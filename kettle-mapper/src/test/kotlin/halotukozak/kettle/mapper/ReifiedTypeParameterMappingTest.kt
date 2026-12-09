@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.mapper.support.objectClass
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -304,10 +305,8 @@ class ReifiedTypeParameterMappingTest {
         val result = mapMember(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]), KObject())
 
         result.unsupported.shouldBeEmpty()
-        val method = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val method = result
+            .objectClass()
             .methods
             .single { it.name == NES("isA") }
         method.jvmOwnerIsStatic shouldEqual false

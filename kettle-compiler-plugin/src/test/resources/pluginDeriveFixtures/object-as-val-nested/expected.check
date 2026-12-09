@@ -1,0 +1,14 @@
+identity: true true true true
+members: reg entry 1 SLOW sub
+deep: deeper 4
+nested types: 1 2 b FAST 5
+data row: 7
+enum: FAST,SLOW
+data object: Marker
+sealed class: idle busy 2 idle
+sealed interface: go stop go
+scala override: scala reg sub deeper 3 true
+kotlin impl: kotlin reg sub deeper 3 true kotlin reg sub deeper 8
+scala sink: scala sink 5
+import: entry 9 sub
+reflection: kettle.sample.Registry$Sub$Deeper, kettle.sample.Registry.Entry, true, Box+Entry+Go+Marker+Mode+Row+Signal+Sink+State+Stop+Sub

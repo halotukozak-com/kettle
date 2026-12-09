@@ -25,14 +25,12 @@ class JvmInternalNameBackingSpecTest {
             moduleInternalName = pointModule,
             simpleName = NES("Point"),
             facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [], defaultForwarders = []),
-            parentInternalName = JvmInternalName("kettle/sample/Base"),
             interfaceInternalNames = [JvmInternalName("java/io/Serializable")],
         )
 
         val text = RuntimeBackingSpec.render(spec)
 
         text shouldContain "root kettle/sample/Point\n"
-        text shouldContain "parent kettle/sample/Base\n"
         text shouldContain "interface java/io/Serializable\n"
         RuntimeBackingSpec.parse(text).rootInternalName shouldEqual point
     }

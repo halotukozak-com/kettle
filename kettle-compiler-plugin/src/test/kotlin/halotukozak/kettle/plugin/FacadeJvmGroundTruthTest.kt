@@ -169,16 +169,6 @@ class FacadeJvmGroundTruthTest {
          * `GETSTATIC Solo.INSTANCE; ...; INVOKEVIRTUAL Solo.hi`, not `INVOKESTATIC Solo.hi`.
          */
         const val OBJECT_METHOD_IS_INSTANCE_NOT_STATIC: Boolean = true
-
-        /**
-         * kotlinc itself never authors `Solo$` -- `object Solo` compiles to `Solo.class` + `INSTANCE`
-         * alone. The `Solo$.class` seen here comes from Kettle's own `IrGenerationExtension`
-         * (`KettleClassFileWriter.emptyClass()`), which already writes a bare, empty placeholder
-         * independent of kotlinc; every member kotlinc puts on [OBJECT_MODULE_FACADE_CLASS_NAME] is zero,
-         * proving as much. The `Solo$`/module-facade `MODULE$` forwarder bytecode must therefore be added
-         * to this already-existing class, not emitted as a brand-new class file.
-         */
-        const val OBJECT_MODULE_FACADE_CLASS_NAME: String = "kettle/sample/Solo$"
     }
 
     @Test
@@ -304,12 +294,5 @@ class FacadeJvmGroundTruthTest {
         solo.methods shouldContain OBJECT_METHOD_MEMBER
         solo.staticMethods shouldNotContain OBJECT_METHOD_MEMBER
         OBJECT_METHOD_IS_INSTANCE_NOT_STATIC.shouldBeTrue()
-
-        // kotlinc itself never authors Solo$: the class present at that key (written by Kettle's own
-        // plugin, not kotlinc) carries exactly zero methods and zero fields today.
-        members shouldContainKey OBJECT_MODULE_FACADE_CLASS_NAME
-        val soloModule = members.getValue(OBJECT_MODULE_FACADE_CLASS_NAME)
-        soloModule.methods.shouldBeEmpty()
-        soloModule.fields.shouldBeEmpty()
     }
 }

@@ -41,7 +41,7 @@ class NestedClassShapeAcceptanceTest {
         return fileWith(PKG, host)
             .mapped()
             .units
-            .single()
+            .first()
             .unit.objectDef
             .shouldNotBeNull()
     }

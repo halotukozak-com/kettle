@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.hasAnnotation
+import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
 
 // 1.9.x-2.3.x: pre-parameters-unification shape -- context parameters are the leading N entries of
@@ -37,6 +38,9 @@ internal val IrCall.typeArgumentList: List<IrType?>
 
 internal val IrAnnotationContainer.hasJvmStatic: Boolean
     get() = hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME)
+
+internal val IrAnnotationContainer.hasJvmField: Boolean
+    get() = hasAnnotation(FqName("kotlin.jvm.JvmField"))
 
 internal val IrDeclarationOrigin.isDelegatedMember: Boolean
     get() = this == IrDeclarationOrigin.DELEGATED_MEMBER

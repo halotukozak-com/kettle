@@ -218,89 +218,21 @@ internal object ClassFileEditor {
         return writer.toByteArray()
     }
 
-    /** The exact synthetic-constructor-overload descriptor Kotlin generates for an externally-callable no-value-arg constructor on an otherwise-private-constructor sealed/abstract class ([moduleClass]'s `superInitDescriptor`). */
-    internal val DEFAULT_CONSTRUCTOR_MARKER_DESC: Descriptor =
-        Descriptor("(Lkotlin/jvm/internal/DefaultConstructorMarker;)V")
-
-    /** How [moduleClass] loads ONE real argument value for its `super(...)` call. [descriptor] is the JVM
-     *  type the loaded value has, and must equal the matching super-constructor parameter descriptor. */
-    internal sealed interface SuperCtorArg {
-        public val descriptor: Descriptor
-
-        /** `ACONST_NULL` — the [DEFAULT_CONSTRUCTOR_MARKER_DESC] shape. */
-        public data class ConstNull(override val descriptor: Descriptor) : SuperCtorArg
-
-        /** `GETSTATIC host.INSTANCE Lhost;; INVOKEVIRTUAL host.getterName ()descriptor` — a real,
-         *  accessible zero-arg getter on the real singleton, possibly inherited. */
-        public data class HostGetter(
-            val hostInternalName: JvmInternalName,
-            val getterName: NonEmptyString,
-            override val descriptor: Descriptor,
-        ) : SuperCtorArg
-
-        /** `GETSTATIC host.INSTANCE Lhost;; INVOKESTATIC owner.accessorName (LparamInternalName;)descriptor`
-         *  — Kotlin's own `access$get<X>$p` private-field bridge, declared on an ancestor and taking that
-         *  ancestor's type. */
-        public data class HostStaticAccessor(
-            val hostInternalName: JvmInternalName,
-            val ownerInternalName: JvmInternalName,
-            val accessorName: NonEmptyString,
-            val paramInternalName: JvmInternalName,
-            override val descriptor: Descriptor,
-        ) : SuperCtorArg
-
-        /** `LDC owner; LDC fieldName; Class.getDeclaredField; setAccessible(true); GETSTATIC host.INSTANCE;
-         *  Field.get; CHECKCAST` — a real private instance field declared on an ancestor that has no
-         *  accessible getter or bridge. */
-        public data class HostPrivateField(
-            val hostInternalName: JvmInternalName,
-            val ownerInternalName: JvmInternalName,
-            val fieldName: NonEmptyString,
-            override val descriptor: Descriptor,
-        ) : SuperCtorArg {
-            init {
-                require(descriptor.isReferenceDescriptor) {
-                    "HostPrivateField reads through Field.get, which boxes primitives; got $descriptor"
-                }
-            }
-        }
-    }
-
     /**
-     * Builds a `public final` module class extending [superInternalName] (`java.lang.Object` by default)
-     * from scratch: a public static final `MODULE$` field, a private `<init>` that delegates to
-     * [superInternalName]'s own constructor with [superInitArgs] loaded as its real argument values, a
-     * `<clinit>` assigning `MODULE$`, then [build] for the caller's own members.
-     *
-     * [superInitArgs] must produce exactly the descriptors [superInitDescriptor]'s parameter types name,
-     * element for element — this is checked eagerly, refusing to emit a `super()` call that cannot link.
-     *
-     * [superInternalName] is not always `java.lang.Object`: a Kotlin `object` that is itself a subtype of a
-     * real class (e.g. `arrow.core.None : arrow.core.Option()`) needs its Kettle-synthesized module class
-     * to be JVM-assignable to that real parent too — any consumer bytecode that stores or passes
-     * `None$.MODULE$` where `Option` is expected fails JVM bytecode verification unless `None$` genuinely
-     * extends `Option`. See `ModuleFacadeRuntimeBacking`'s own KDoc for how the caller determines a safe
-     * [superInternalName]/[superInitDescriptor]/[superInitArgs] triple from the real parent `.class` file,
-     * degrading to plain `Object` whenever no accessible constructor shape can be confirmed.
+     * Builds a `public final` module class extending `java.lang.Object` from scratch: a public static final
+     * `MODULE$` field, a private no-arg `<init>`, a `<clinit>` assigning `MODULE$`, then [build] for the caller's
+     * own members.
      */
     internal fun moduleClass(
         internalName: JvmInternalName,
         interfaces: List<JvmInternalName>,
-        superInternalName: JvmInternalName = OBJECT_INTERNAL_NAME,
-        superInitDescriptor: Descriptor = JvmNames.NO_ARG_VOID_DESCRIPTOR,
-        superInitArgs: List<SuperCtorArg> = [],
         build: Emitter.() -> Unit,
     ): ByteArray {
-        val superInitParams = Type.getMethodType(superInitDescriptor).argumentTypes.map { it.descriptor }
-        require(superInitParams == superInitArgs.map { it.descriptor }) {
-            "moduleClass's super-init argument plan must match $superInternalName.<init>$superInitDescriptor " +
-                "exactly: expected $superInitParams, got ${superInitArgs.map { it.descriptor }}"
-        }
         val selfDescriptor = Descriptor("L$internalName;")
         return with(NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
-            declareModuleShell(internalName, interfaces, superInternalName, selfDescriptor)
+            declareModuleShell(internalName, interfaces, selfDescriptor)
 
-            emitPrivateConstructor(superInternalName, superInitDescriptor, superInitArgs)
+            emitPrivateConstructor()
 
             // build() runs before <clinit> is written so every Emitter.appendToClinit registration is known
             // before <clinit>'s RETURN is emitted — see the object KDoc.
@@ -318,7 +250,6 @@ internal object ClassFileEditor {
     private fun ClassWriter.declareModuleShell(
         internalName: JvmInternalName,
         interfaces: List<JvmInternalName>,
-        superInternalName: JvmInternalName,
         selfDescriptor: Descriptor,
     ) {
         visit(
@@ -326,7 +257,7 @@ internal object ClassFileEditor {
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             internalName,
             null,
-            superInternalName,
+            OBJECT_INTERNAL_NAME,
             interfaces,
         )
 
@@ -339,18 +270,17 @@ internal object ClassFileEditor {
         )
     }
 
-    private fun ClassWriter.emitPrivateConstructor(
-        superInternalName: JvmInternalName,
-        superInitDescriptor: Descriptor,
-        superInitArgs: List<SuperCtorArg>,
-    ) {
+    private fun ClassWriter.emitPrivateConstructor() {
         visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, JvmNames.NO_ARG_VOID_DESCRIPTOR)?.run {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
-            for (arg in superInitArgs) {
-                loadSuperInitArg(arg)
-            }
-            visitMethodInsn(Opcode.INVOKESPECIAL, superInternalName, CONSTRUCTOR_NAME, superInitDescriptor, false)
+            visitMethodInsn(
+                Opcode.INVOKESPECIAL,
+                OBJECT_INTERNAL_NAME,
+                CONSTRUCTOR_NAME,
+                JvmNames.NO_ARG_VOID_DESCRIPTOR,
+                false,
+            )
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
@@ -380,79 +310,6 @@ internal object ClassFileEditor {
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
             visitEnd()
-        }
-    }
-
-    /** What [addPermittedSubclass] did. */
-    internal sealed interface PermittedSubclassPatch {
-        /** [classBytes] is the parent class with the requested name appended to its own `PermittedSubclasses`. */
-        public class Patched(public val classBytes: ByteArray) : PermittedSubclassPatch
-
-        /** The parent carries no `PermittedSubclasses` attribute at all (compiled below JVM 17, or not
-         *  `sealed`) -- nothing for [addPermittedSubclass] to do. */
-        public object NoAttribute : PermittedSubclassPatch
-
-        /** The requested name is already listed; `classBytes` is left byte-for-byte alone. */
-        public object AlreadyListed : PermittedSubclassPatch
-    }
-
-    /**
-     * Adds [permittedSubclass] to [classBytes]' own real `PermittedSubclasses` attribute (JEP 409), IF that
-     * attribute is already present -- i.e. only when kotlinc itself compiled this `sealed` parent at
-     * `-jvm-target 17` or higher. Never adds the attribute where none existed: a parent with no
-     * `PermittedSubclasses` at all is not JVM-enforced, so there is nothing to patch (and adding one where
-     * kotlinc chose not to would be a NEW restriction Kettle invented, not a fix).
-     *
-     * [ModuleFacadeRuntimeBacking] synthesizes an ADDITIONAL class (e.g. `None$`) that also `extends` or
-     * `implements` a real sealed parent (e.g. `arrow/core/Option`, or a `sealed interface`), to give a
-     * Kotlin `object` the `MODULE$`-bearing shape Scala 3's object convention needs. At JVM 17+, kotlinc's
-     * own `PermittedSubclasses` on that parent lists only the REAL Kotlin subclass names it compiled itself
-     * -- never Kettle's synthesized facade -- so the JVM's own class-loading verifier rejects the facade
-     * outright (`IncompatibleClassChangeError`) the moment it is loaded, unconditionally. This function is
-     * how [RuntimeBackingPass] closes that gap: treating `PermittedSubclasses`, like `MODULE$`, as
-     * something runtime backing must patch onto the real parent `.class` file.
-     *
-     * Uses a plain (no-`COMPUTE_*`) [ClassWriter] deliberately -- unlike [augment]/[moduleClass], nothing
-     * here touches a method body or adds a member, so there are no frames or maxs to recompute; a straight
-     * reader-to-writer copy plus one extra `visitPermittedSubclass` call is the whole change.
-     */
-    internal fun addPermittedSubclass(
-        classBytes: ByteArray,
-        permittedSubclass: NonEmptyString
-    ): PermittedSubclassPatch {
-        var sawAttribute = false
-        var alreadyPresent = false
-        ClassReader(classBytes).visit(
-            onPermittedSubclass = { permittedSubclassName ->
-                sawAttribute = true
-                if (permittedSubclassName == permittedSubclass) {
-                    alreadyPresent = true
-                    abort()
-                }
-            },
-        )
-        return when {
-            !sawAttribute -> {
-                PermittedSubclassPatch.NoAttribute
-            }
-
-            alreadyPresent -> {
-                PermittedSubclassPatch.AlreadyListed
-            }
-
-            else -> {
-                val reader = ClassReader(classBytes)
-                val writer = ClassWriter(0, reader)
-                reader.accept(
-                    object : ClassVisitor(APIVersion.ASM9, writer) {
-                        override fun visitEnd() {
-                            super.visitPermittedSubclass(permittedSubclass)
-                            super.visitEnd()
-                        }
-                    },
-                )
-                PermittedSubclassPatch.Patched(writer.toByteArray())
-            }
         }
     }
 }

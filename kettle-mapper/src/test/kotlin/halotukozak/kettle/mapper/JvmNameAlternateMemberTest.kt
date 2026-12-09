@@ -310,8 +310,12 @@ class JvmNameAlternateMemberTest {
         val holder =
             KClassDecl(packageName = PKG, simpleName = NES("Envelope"), shape = shape, functions = members.toList())
         val result = KModule([KFileDecl(PKG, NES("Envelope.kt"), classes = [holder])]).mapped()
-        val unit = result.units.single().unit
-        return result to (unit.classDef?.methods ?: unit.objectDef.shouldNotBeNull().methods)
+        val methods = result.units
+            .first()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+        return result to methods
     }
 
     @Test

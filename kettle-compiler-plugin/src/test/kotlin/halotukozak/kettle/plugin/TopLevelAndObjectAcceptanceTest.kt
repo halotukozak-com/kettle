@@ -34,10 +34,10 @@ class TopLevelAndObjectAcceptanceTest {
         )
         out.kettleWarnings.shouldBeEmpty()
         out.files shouldContain "kettle/sample/Solo.tasty"
-        out.files shouldContain "kettle/sample/Solo$.class"
+        out.files shouldContain "kettle/sample/Solo.class"
 
         val inspector = TastyInspector.open(listOf(out.classesDir) + ScalaOracle.classpathEntries)
-        val module = inspector.moduleClass("kettle.sample.Solo")
+        val module = inspector.topLevelClass("kettle.sample.Solo")
         inspector.declaredNames(module) shouldContain "greet"
     }
 }

@@ -120,15 +120,8 @@ private fun KClassDecl.isJvmPubliclyVisible(): Boolean = visibility == KVisibili
 context(mapper: KotlinToScala3Mapper)
 internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit> = nullable {
     when (kind) {
-        KDeclKind.OBJECT -> {
-            val objectDef = withHostedDeclarations(
-                mapObjectDef(pkg, simpleName, this, isSynthetic = false).nn(),
-                pkg,
-                Scala3TypeRef.inPackage(pkg, simpleName),
-            )
-            val unit = Scala3ObjectUnit(packageName = pkg, rootName = simpleName, objectDef = objectDef)
-            [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
-        }
+        KDeclKind.OBJECT ->
+            mapSingleton(pkg, Scala3TypeRef.inPackage(pkg, simpleName), owner = null).nn().topLevelUnits()
 
         KDeclKind.CLASS, KDeclKind.INTERFACE -> {
             // A nested (non-`inner`) public class, interface, object or enum class becomes a member of the
@@ -143,7 +136,10 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
             } else {
                 Scala3ClassUnit(pkg, simpleName, mapped.classDef)
             }
-            [MappedUnit(unit, kettleMustCreateRootClassFile = false)]
+            val holderUnit = mapped.instanceHolder?.let {
+                MappedUnit(Scala3ObjectUnit(pkg, it.simpleName, it), kettleMustCreateRootClassFile = true)
+            }
+            listOfNotNull(MappedUnit(unit, kettleMustCreateRootClassFile = false), holderUnit)
         }
 
         // A Kotlin enum class maps to a Scala 3 enum root (ENUM/SEALED/ABSTRACT, one @Child
@@ -152,6 +148,14 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
         KDeclKind.ENUM_CLASS -> listOfNotNull(this.mapEnumClass(pkg))
     }
 }.orEmpty()
+
+/** Whether Scala can construct this class, which then needs `apply` members on its companion for `Owner(...)`. */
+private val KClassDecl.isConstructible: Boolean
+    get() = kind == KDeclKind.CLASS && !isAbstract &&
+        (
+            primaryConstructorVisibility == KVisibility.PUBLIC ||
+                secondaryConstructors.any { it.visibility == KVisibility.PUBLIC }
+        )
 
 /** The nested declarations this class can host in its companion, after refusing unsupported inner classes. */
 context(mapper: KotlinToScala3Mapper)
@@ -200,7 +204,11 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
     return nestedDecls - refusedInner.map { it.first }.toSet()
 }
 
-private class ClassWithCompanion(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef?)
+private class ClassWithCompanion(
+    val classDef: Scala3ClassDef,
+    val objectDef: Scala3ObjectDef?,
+    val instanceHolder: Scala3ObjectDef? = null,
+)
 
 private class HostedClass(val classDef: Scala3ClassDef, val companion: Scala3ObjectDef?)
 
@@ -225,14 +233,20 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
         return null
     }
     mapper.hostedNestedNames += selfRef.dottedName
-    val nestedClasses = hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef }
-    val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedObjects + hostedEnums.map { it.objectDef }
+    val nestedClasses =
+        hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef } + hostedObjects.map { it.classDef }
+    val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedObjects.mapNotNull { it.namespace } +
+        hostedEnums.map { it.objectDef }
     val baseCompanion = when {
         classDef.isCase -> classDef.nestedCaseCompanion(pkg)
         nestedClasses.isNotEmpty() || nestedObjects.isNotEmpty() -> Scala3ObjectDef(pkg, simpleName)
         else -> null
     }
-    val companion = baseCompanion?.copy(nestedClasses = nestedClasses, nestedObjects = nestedObjects)
+    val companion = baseCompanion?.copy(
+        nestedClasses = nestedClasses,
+        nestedObjects = nestedObjects,
+        values = baseCompanion.values + hostedObjects.flatMap { it.values },
+    )
     return HostedClass(classDef, companion)
 }
 
@@ -278,31 +292,40 @@ private fun KClassDecl.withHostedDeclarations(
     val hostedEnums = hostNestedEnums(emittableNested, pkg, ownerRef)
     val hostedClasses = hostNestedClasses(emittableNested, pkg, ownerRef)
     return objectDef.copy(
-        nestedClasses = objectDef.nestedClasses + hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef },
-        nestedObjects = objectDef.nestedObjects + hostedClasses.mapNotNull { it.companion } + hostedObjects +
-            hostedEnums.map { it.objectDef },
+        nestedClasses = objectDef.nestedClasses + hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef } +
+            hostedObjects.map { it.classDef },
+        nestedObjects = objectDef.nestedObjects + hostedClasses.mapNotNull { it.companion } +
+            hostedObjects.mapNotNull { it.namespace } + hostedEnums.map { it.objectDef },
+        values = objectDef.values + hostedObjects.flatMap { it.values },
     )
 }
 
-// A nested object is mapped through the existing mapObjectDef -- never mapDataClassCompanion or
-// CaseClassSynthesis, so no apply/unapply/copy/componentN is synthesised for it (a Kotlin `data object`
-// has none of them by design). mapObjectDef computes `jvmFacadeInternalName` as `<pkg>/<simpleName>`,
-// which is wrong for a nested object (the real Kotlin class is `<pkg>/<Owner>$<Name>`), so it is
-// overridden here with the `$`-joining JvmErasure.internalNameOf performs for a nested Scala3TypeRef.
-// A null result (an unrepresentable super-interface, say) is left out of the hosted set, so a sealed
-// parent's `childIsEmittable` correctly returns false and the hierarchy degrades gracefully.
+// An object is mapped through mapObjectDef -- never mapDataClassCompanion or CaseClassSynthesis, so no
+// apply/unapply/copy/componentN is synthesised for it (a Kotlin `data object` has none of them by design). Null (an
+// unrepresentable super-interface, say) leaves it out, so a sealed parent's `childIsEmittable` returns false and the
+// hierarchy degrades gracefully.
+context(mapper: KotlinToScala3Mapper, _: BreakContext)
+private fun KClassDecl.mapSingleton(
+    pkg: NonEmptyString?,
+    selfRef: Scala3TypeRef,
+    owner: Scala3TypeRef?,
+): SingletonDecls? {
+    val members = mapObjectDef(pkg, simpleName, this, isSynthetic = false) ?: return null
+    val namespace = withHostedDeclarations(Scala3ObjectDef(pkg, simpleName, isNamespace = true), pkg, selfRef)
+    return singletonDecls(members, namespace.takeIf { it.nestedClasses.isNotEmpty() }, selfRef, owner)
+}
+
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.hostNestedObjects(
     emittableNested: List<KClassDecl>,
     pkg: NonEmptyString?,
     ownerRef: Scala3TypeRef,
-): List<Scala3ObjectDef> = emittableNested
+): List<SingletonDecls> = emittableNested
     .filter { it.kind == KDeclKind.OBJECT }
     .mapNotNull { objectDecl ->
         val objectRef = Scala3TypeRef(null, objectDecl.simpleName, owner = ownerRef)
-        mapObjectDef(pkg, objectDecl.simpleName, objectDecl, isSynthetic = false)
-            ?.copy(jvmFacadeInternalName = JvmErasure.internalNameOf(objectRef))
-            ?.let { objectDecl.withHostedDeclarations(it, pkg, objectRef) }
+        objectDecl
+            .mapSingleton(pkg, objectRef, owner = ownerRef)
             .also {
                 when (it) {
                     null -> mapper.refusedNestedTypeNames += fullName dot objectDecl.simpleName
@@ -435,6 +458,7 @@ private fun KClassDecl.mapHiddenSealedNode(
 private class CompanionHosted(
     val classes: List<Scala3ClassDef>,
     val objects: List<Scala3ObjectDef>,
+    val values: List<Scala3ValDef>,
     val aliases: List<Scala3TypeAlias>,
 )
 
@@ -446,7 +470,7 @@ private class CompanionHosted(
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
 private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: Scala3TypeRef): CompanionHosted {
-    val companion = companion ?: return CompanionHosted([], [], [])
+    val companion = companion ?: return CompanionHosted([], [], [], [])
     val prefix = "${companion.simpleName}$"
     val prefixed = companion.emittableNestedDecls().map { it.copy(simpleName = NES(prefix + it.simpleName)) }
     val hostedEnums = companion.hostNestedEnums(prefixed, pkg, ownerRef)
@@ -464,8 +488,10 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
             it.kind == KDeclKind.ENUM_CLASS && hostedEnums.any { hosted -> hosted.classDef.simpleName == it.simpleName }
         }.map { it.enumFacade(pkg, prefix, ownerRef) }
     return CompanionHosted(
-        classes,
-        hostedClasses.mapNotNull { it.companion } + hostedObjects + hostedEnums.map { it.objectDef } + enumFacades,
+        classes + hostedObjects.map { it.classDef },
+        hostedClasses.mapNotNull { it.companion } + hostedObjects.mapNotNull { it.namespace } +
+            hostedEnums.map { it.objectDef } + enumFacades,
+        hostedObjects.flatMap { it.values },
         aliases,
     )
 }
@@ -529,10 +555,11 @@ private fun KClassDecl.buildCompanionObjectDef(
     val nestedClassCompanions = hostedClasses.mapNotNull { it.companion }
     val hiddenChildren = if (isSealed) hostHiddenChildren(pkg, ownerRef, simpleName, null) else NO_HIDDEN_CHILDREN
     val companionHosted = hostCompanionNestedDecls(pkg, ownerRef)
-    val nestedClasses =
-        nestedPlainClasses + nestedEnums.map { it.classDef } + hiddenChildren.classes + companionHosted.classes
+    val nestedClasses = nestedPlainClasses + nestedEnums.map { it.classDef } + hiddenChildren.classes +
+        companionHosted.classes + nestedObjects.map { it.classDef }
     val nestedSimpleNames = nestedClasses.map { it.simpleName.toString() }.toSet()
-    val standaloneObjects = nestedObjects + hiddenChildren.objects + companionHosted.objects
+    val standaloneObjects =
+        nestedObjects.mapNotNull { it.namespace } + hiddenChildren.objects + companionHosted.objects
     val nestedObjectNames = standaloneObjects.map { it.simpleName.toString() }.toSet()
     val childIsEmittable: (KSealedSubclass) -> Boolean = { sub ->
         val prefix = "$simpleName."
@@ -555,13 +582,62 @@ private fun KClassDecl.buildCompanionObjectDef(
         objectDef = (objectDef ?: Scala3ObjectDef(pkg, simpleName)).copy(
             nestedClasses = nestedClasses,
             nestedObjects = nestedClassCompanions + standaloneObjects + nestedEnums.map { it.objectDef },
+            values = objectDef?.values.orEmpty() + nestedObjects.flatMap { it.values } + companionHosted.values,
             typeAliases = objectDef?.typeAliases.orEmpty() + companionHosted.aliases,
         )
     }
-    if (companion != null) {
-        objectDef = objectDef?.withCompanionHandle(pkg, simpleName, companion)
+    return withCompanionRepresentation(
+        pkg,
+        classDef,
+        objectDef,
+        hostsNothing = nestedClasses.isEmpty() && standaloneObjects.isEmpty(),
+    )
+}
+
+/** [objectDef] as the companion module with its handle, or the companion's own instance where this class allows it. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext)
+private fun KClassDecl.withCompanionRepresentation(
+    pkg: NonEmptyString?,
+    classDef: Scala3ClassDef,
+    objectDef: Scala3ObjectDef?,
+    hostsNothing: Boolean,
+): ClassWithCompanion {
+    val companion = companion ?: return ClassWithCompanion(classDef, objectDef)
+    val instance = mapCompanionInstance(pkg, companion, classDef, hostsNothing)
+    return if (instance != null) {
+        ClassWithCompanion(classDef, instance.namespace, instance.holder)
+    } else {
+        ClassWithCompanion(classDef, objectDef?.withCompanionHandle(pkg, simpleName, companion))
     }
-    return ClassWithCompanion(classDef, objectDef)
+}
+
+/**
+ * The companion as its own instance, or null when this class keeps a companion module: it hosts nested declarations,
+ * is a data, value or sealed class, has no public primary constructor although it can be constructed, or shares its
+ * name with a top-level function or property.
+ */
+context(mapper: KotlinToScala3Mapper, _: BreakContext)
+private fun KClassDecl.mapCompanionInstance(
+    pkg: NonEmptyString?,
+    companion: KClassDecl,
+    classDef: Scala3ClassDef,
+    hostsNothing: Boolean,
+): CompanionInstance? {
+    val keepsModule = isData || isValueClass || isSealed || !hostsNothing || fullName in mapper.topLevelMemberNames
+    if (keepsModule) return null
+    val creators = if (isConstructible) {
+        constructorApplies(classDef, primaryConstructorVisibility == KVisibility.PUBLIC) ?: return null
+    } else {
+        []
+    }
+    val companionName = NES(companion.simpleName.toString().substringAfterLast('.'))
+    return companionInstance(
+        pkg,
+        simpleName,
+        companionName,
+        mapObjectDef(pkg, simpleName, companion, isSynthetic = false).nn(),
+        creators,
+    )
 }
 
 /**

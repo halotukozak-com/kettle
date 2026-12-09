@@ -2,13 +2,16 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.support.fileWith
 import halotukozak.kettle.mapper.support.mapOne
+import halotukozak.kettle.mapper.support.objectClass
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KInterface
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KSealedSubclass
+import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.scala3.Scala3Annotation
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.TermPackageArg
@@ -319,9 +322,9 @@ class SealedMappingTest {
         )
         val mapped = fileWith(PKG, resultIface, loading).mapped()
         mapped.diagnostics.shouldBeEmpty()
-        val loadingUnit = mapped.units.first { it.unit.rootName == NES("Loading") }.unit
-        loadingUnit.objectDef.shouldNotBeNull().classParent shouldEqual Scala3TypeRef.OBJECT
-        loadingUnit.objectDef.shouldNotBeNull().traitParents shouldEqual listOf(Scala3TypeRef(PKG, NES("Result")))
+        val loadingClass = mapped.objectClass("Loading")
+        loadingClass.classParent shouldEqual Scala3TypeRef.OBJECT
+        loadingClass.traitParents shouldEqual listOf(Scala3TypeRef(PKG, NES("Result")))
     }
 
     @Test
@@ -335,19 +338,17 @@ class SealedMappingTest {
         )
         val mapped = fileWith(PKG, expr, zero).mapped()
         mapped.diagnostics.shouldBeEmpty()
-        val zeroUnit = mapped.units.first { it.unit.rootName == NES("Zero") }.unit
-        zeroUnit.objectDef.shouldNotBeNull().classParent shouldEqual Scala3TypeRef(PKG, NES("Expr"))
-        zeroUnit.objectDef
-            .shouldNotBeNull()
-            .traitParents
+        val zeroClass = mapped.objectClass("Zero")
+        zeroClass.classParent shouldEqual Scala3TypeRef(PKG, NES("Expr"))
+        zeroClass.traitParents
             .shouldBeEmpty()
     }
 
     @Test
     fun `a plain object with no supertypes still maps classParent to java lang Object`() {
         val solo = KClassDecl(packageName = PKG, simpleName = NES("Solo"), shape = KObject())
-        val unit = mapOne(PKG, solo)
-        unit.objectDef.shouldNotBeNull().classParent shouldEqual Scala3TypeRef.OBJECT
+        val cls = fileWith(PKG, solo).mapped().objectClass()
+        cls.classParent shouldEqual Scala3TypeRef.OBJECT
     }
 
     @Test
@@ -359,6 +360,8 @@ class SealedMappingTest {
             simpleName = NES("Foo"),
             shape = KPlainClass(),
             superClass = KTypeRef(PKG, NES("SomeBase")),
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = listOf(companion),
         )
         val mapped = fileWith(PKG, foo).mapped()

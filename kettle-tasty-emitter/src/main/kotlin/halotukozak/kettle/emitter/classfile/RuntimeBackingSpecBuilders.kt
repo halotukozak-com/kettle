@@ -10,8 +10,8 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CaseClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ErasureOverloadRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
-import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ObjectTypeOverloadRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -65,6 +65,19 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     val moduleInternalName =
         objectDef?.let { KettleClassFileWriter.internalName(unit.packageName, it.moduleClassName) }
 
+    if (classDef?.isKotlinObject == true) {
+        val objectSpec = kotlinObjectSpec(rootInternalName, classDef)
+        val namespace = objectDef ?: return [objectSpec]
+        // A root name of its own: a sidecar is keyed by root and kind, and the object's class already has one.
+        val namespaceSpec = ModuleFacade(
+            rootInternalName = JvmInternalName("$rootInternalName\$ns"),
+            moduleInternalName = moduleInternalName,
+            simpleName = unit.rootName,
+            facade = facadeForwarders(namespace, companionOuterInternalName = rootInternalName),
+        )
+        return [objectSpec, namespaceSpec] + nestedSpecsFor(namespace)
+    }
+
     val ownSpec = when (unit) {
         is Scala3ObjectUnit -> {
             val facadeObject = unit.objectDef
@@ -73,9 +86,6 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                 moduleInternalName = moduleInternalName,
                 simpleName = unit.rootName,
                 facade = facadeForwarders(facadeObject),
-                parentInternalName = facadeObject.classParent
-                    .takeIf { it != Scala3TypeRef.OBJECT }
-                    ?.let { JvmDescriptors.internalNameOf(it) },
                 interfaceInternalNames = facadeObject.traitParents.map { JvmDescriptors.internalNameOf(it) },
             )
         }
@@ -401,19 +411,18 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
 
     // A Scala implementor of a TASTY trait gets a mixin forwarder per concrete member that calls the trait's
     // `<name>$` static; the real Kotlin interface declares none.
-    // A class or interface member whose signature names a Kotlin object used as a type is pickled over the
-    // object's module class, while kotlinc compiled it over the object's own class. Its own root-direct spec adds
-    // the module-class overload next to each such member.
-    val objectTypeOverloadSpec = classDef
+    // A class or interface member whose Scala-side erasure differs from kotlinc's gets an overload with the
+    // Scala-side descriptor next to it, from its own root-direct spec.
+    val erasureOverloadSpec = classDef
         ?.methods
-        ?.mapNotNull { buildObjectTypeOverload(it) }
+        ?.mapNotNull { buildErasureOverload(it) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
-            ObjectTypeOverloadRoot(
+            ErasureOverloadRoot(
                 rootInternalName = rootInternalName,
                 moduleInternalName = null,
                 simpleName = unit.rootName,
-                objectTypeOverloads = entries,
+                erasureOverloads = entries,
             )
         }
 
@@ -436,7 +445,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         suspendMemberSpec,
         companionFacadeSpec,
         valueClassConstructionSpec,
-        objectTypeOverloadSpec,
+        erasureOverloadSpec,
         interfaceStaticForwardersSpec,
     ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
 }
@@ -526,3 +535,25 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
  * [KettleClassFileWriter.emptyClass]'s zero-member stub.
  */
 public companion fun RuntimeBackingSpec.of(unit: Scala3SourceUnit): RuntimeBackingSpec? = allFor(unit).firstOrNull()
+
+/** A module facade whose module is the Kotlin object's own class: the forwarders are added to that class. */
+internal fun kotlinObjectSpec(
+    internalName: JvmInternalName,
+    classDef: Scala3ClassDef,
+    companionOuterInternalName: JvmInternalName? = null,
+): RuntimeBackingSpec = ModuleFacade(
+    rootInternalName = internalName,
+    moduleInternalName = internalName,
+    simpleName = classDef.simpleName,
+    facade = RuntimeBackingSpec.facadeForwarders(
+        Scala3ObjectDef(
+            classDef.packageName,
+            classDef.simpleName,
+            methods = classDef.methods,
+            values = classDef.values,
+            jvmFacadeInternalName = internalName,
+        ),
+        companionOuterInternalName = companionOuterInternalName,
+    ),
+    interfaceInternalNames = [],
+)

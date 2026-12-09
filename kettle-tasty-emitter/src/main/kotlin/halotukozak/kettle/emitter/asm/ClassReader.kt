@@ -85,7 +85,6 @@ internal open class ClassReader(internal val underlying: ASMClassReader) {
             name: NonEmptyString,
             descriptor: Descriptor,
         ) -> Unit = { _, _, _ -> },
-        onPermittedSubclass: context(BreakContext) (permittedSubclassName: NonEmptyString) -> Unit = { _ -> },
         parsingOptions: ParsingOptions = SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
     ): Unit = breakable {
         accept(
@@ -110,10 +109,6 @@ internal open class ClassReader(internal val underlying: ASMClassReader) {
                 ): MethodVisitor? {
                     onMethod(access, name, descriptor)
                     return null
-                }
-
-                override fun visitPermittedSubclass(permittedSubclass: NonEmptyString) {
-                    onPermittedSubclass(permittedSubclass)
                 }
             },
             parsingOptions,

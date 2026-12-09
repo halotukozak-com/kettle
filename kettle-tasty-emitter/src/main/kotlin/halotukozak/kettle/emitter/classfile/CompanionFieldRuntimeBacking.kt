@@ -19,13 +19,17 @@ import halotukozak.kettle.util.reason
  * field is confirmed with the exact expected name, descriptor, and `ACC_STATIC`-ness.
  */
 internal object CompanionFieldRuntimeBacking {
-    data class Field(val descriptor: Descriptor, val isStatic: Boolean)
+    data class Field(
+        val descriptor: Descriptor,
+        val isStatic: Boolean,
+        val isFinal: Boolean,
+    )
 
     /** field-name -> (descriptor, isStatic), built via the shared `readDeclaredMembers` walker. */
     private fun readFields(classBytes: ByteArray): Map<NonEmptyString, Field> = buildMap {
         ClassReader(classBytes).visit(
             onField = { access, name, descriptor ->
-                this[name] = Field(descriptor, access.isStatic)
+                this[name] = Field(descriptor, access.isStatic, access.isFinal)
             },
         )
     }
@@ -58,11 +62,30 @@ internal object CompanionFieldRuntimeBacking {
                     "ACC_STATIC (a real @JvmField-hoisted companion constant is always static), but it is an " +
                     "instance field; skipped"
             }
+
+            else if forwarder.isSetter && field.isFinal -> abort {
+                "kettle: expected ${forwarder.fieldOwnerInternalName}.${forwarder.fieldName} to be assignable, " +
+                    "but it is final; skipped"
+            }
         }
     }
 
-    /** `GETSTATIC owner.field fieldDescriptor; <typed return>` -- the whole method body. */
+    /**
+     * `GETSTATIC owner.field fieldDescriptor; <typed return>` -- the whole method body. For a setter, the argument is
+     * loaded and written with `PUTSTATIC`, and the method returns void.
+     */
     fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.FieldForwarder) {
+        if (forwarder.isSetter) {
+            visitVarInsn(Type.getType(forwarder.fieldDescriptor).getOpcode(Opcode.ILOAD), 1)
+            visitFieldInsn(
+                Opcode.PUTSTATIC,
+                forwarder.fieldOwnerInternalName,
+                forwarder.fieldName,
+                forwarder.fieldDescriptor,
+            )
+            visitInsn(Opcode.RETURN)
+            return
+        }
         visitFieldInsn(
             Opcode.GETSTATIC,
             forwarder.fieldOwnerInternalName,

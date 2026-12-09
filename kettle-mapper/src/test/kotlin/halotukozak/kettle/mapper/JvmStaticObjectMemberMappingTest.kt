@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.mapper.support.objectClass
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -7,14 +8,17 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KPropertyDecl
+import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.inspectors.forAll
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
@@ -45,10 +49,8 @@ class JvmStaticObjectMemberMappingTest {
         val result = KModule(listOf(file)).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        val value = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val value = result
+            .objectClass()
             .values
             .single { it.name == NES("answer") }
         value.jvmOwnerIsStatic.shouldBeTrue()
@@ -72,10 +74,8 @@ class JvmStaticObjectMemberMappingTest {
         val result = KModule([file]).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        val value = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val value = result
+            .objectClass()
             .values
             .single { it.name == NES("plain") }
         value.jvmOwnerIsStatic.shouldBeFalse()
@@ -100,6 +100,8 @@ class JvmStaticObjectMemberMappingTest {
             simpleName = NES("Holder"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = listOf(companion),
         )
         val file = KFileDecl(PKG, NES("Holder.kt"), classes = listOf(holder))
@@ -132,13 +134,31 @@ class JvmStaticObjectMemberMappingTest {
         val result = KModule([file]).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        val methods = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val methods = result
+            .objectClass()
             .methods
             .filter { it.name == NES("get") }
         methods.size shouldBeGreaterThanOrEqual 2
         methods.forAll { it.jvmOwnerIsStatic.shouldBeTrue() }
+    }
+
+    @Test
+    fun `every static method of an object, reduced-arity overloads included, gets a name that cannot meet Kotlin's static one`() {
+        val get = KFunctionDecl(
+            name = NES("get"),
+            returnType = KTypeRef.ANY,
+            valueParameters = [
+                KValueParam(NES("clazz"), KTypeRef.ANY),
+                KValueParam(NES("qualifier"), KTypeRef.ANY.copy(isNullable = true), hasDefault = true),
+            ],
+            jvmOwnerInternalName = JvmInternalName("kettle/jvmstatic/Registry"),
+            hasDispatchableTwin = false,
+        )
+        val registry = KClassDecl(packageName = PKG, simpleName = NES("Registry"), shape = KObject(), functions = [get])
+        val result = KModule([KFileDecl(PKG, NES("Registry.kt"), classes = [registry])]).mapped()
+
+        val methods = result.objectClass().methods.filter { it.name == NES("get") }
+        methods.size shouldBeGreaterThanOrEqual 2
+        methods.forAll { it.targetName shouldEqual NES("get\$static") }
     }
 }

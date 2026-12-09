@@ -58,6 +58,7 @@ public object RuntimeBackingPass {
                     Files.deleteIfExists(sidecar)
                 }
             }
+            application.applyCompanionCreators()
             application.applyInterfaceStaticForwarders()
         } finally {
             store.flush()
@@ -84,6 +85,7 @@ public object RuntimeBackingPass {
         private val verifiedMembers = mutableListOf<String>()
         private val refusedReifiedHosts = mutableListOf<RefusedReifiedHost>()
         private val interfaceStaticForwarders = mutableListOf<RuntimeBackingSpec.InterfaceStaticForwarders>()
+        private val companionCreators = mutableListOf<RuntimeBackingSpec.CompanionCreators>()
 
         fun report() = Report(backedFiles, skippedReasons, verifiedMembers, refusedReifiedHosts)
 
@@ -110,9 +112,28 @@ public object RuntimeBackingPass {
                 is RuntimeBackingSpec.ValueClass -> applyValueClass(spec)
                 is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> applyValueClassMemberBridgeRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ValueClassErasureBridge -> applyValueClassErasureBridge(spec, rootClassFile)
-                is RuntimeBackingSpec.ObjectTypeOverloadRoot -> applyObjectTypeOverloadRoot(spec, rootClassFile)
+                is RuntimeBackingSpec.ErasureOverloadRoot -> applyErasureOverloadRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ModuleFacade -> applyModuleFacade(spec)
                 is RuntimeBackingSpec.InterfaceStaticForwarders -> interfaceStaticForwarders += spec
+                is RuntimeBackingSpec.CompanionCreators -> companionCreators += spec
+            }
+        }
+
+        /** After every spec that adds constructors to an owner, so each creator is checked against the final set. */
+        fun applyCompanionCreators() {
+            for (spec in companionCreators) {
+                val companionFile = rootDir.resolve(spec.rootInternalName.toString() + ".class")
+                val ownerFile = rootDir.resolve(spec.ownerInternalName.toString() + ".class")
+                val ownerBytes = ownerFile.takeIf(store::exists)?.let(store::read)
+                when (val result = CompanionCreatorsRuntimeBacking.apply(spec, store.read(companionFile), ownerBytes)) {
+                    is BackingResult.Backed -> {
+                        store.write(companionFile, result.value.rootBytes)
+                        backedFiles.add(companionFile)
+                        skippedReasons += result.value.skipped
+                    }
+
+                    is BackingResult.Skipped -> skippedReasons += result.reason
+                }
             }
         }
 
@@ -245,15 +266,10 @@ public object RuntimeBackingPass {
             }
         }
 
-        private fun applyObjectTypeOverloadRoot(spec: RuntimeBackingSpec.ObjectTypeOverloadRoot, rootClassFile: Path) {
-            // A member whose signature names a Kotlin object gets an overload over the object's module class
-            // patched onto its own real root class, no facade indirection. The object's class may live in
-            // another jar, so the derivation class path is consulted after the compiler output.
-            when (
-                val result = ObjectTypeOverloadRuntimeBacking.apply(spec, store.read(rootClassFile)) {
-                    hostClassBytes(it) ?: externalClassBytes(it)
-                }
-            ) {
+        private fun applyErasureOverloadRoot(spec: RuntimeBackingSpec.ErasureOverloadRoot, rootClassFile: Path) {
+            // A member whose Scala erasure differs from kotlinc's gets an overload with the Scala-side descriptor
+            // patched onto its own real root class, no facade indirection.
+            when (val result = ErasureOverloadRuntimeBacking.apply(spec, store.read(rootClassFile))) {
                 is BackingResult.Backed -> {
                     store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
@@ -458,37 +474,10 @@ public object RuntimeBackingPass {
                     for ((name, bytes) in result.value.extraClasses) {
                         backedFiles.add(writeModuleClass(name, bytes))
                     }
-                    addFacadeToSealedSupertypes(spec, module)
                 }
 
                 is BackingResult.Skipped -> {
                     skippedReasons += result.reason
-                }
-            }
-        }
-
-        /**
-         * The facade class [applyModuleFacade] just wrote extends spec.parentInternalName
-         * and implements spec.interfaceInternalNames, mirroring the Kotlin
-         * `object` it backs (e.g. `None$ : arrow/core/Option`, `Dot$ : Shape2`
-         * for a sealed interface). Any of those compiled sealed at JVM 17+
-         * carries kotlinc's PermittedSubclasses listing only the real Kotlin
-         * subclass names, never this facade, so the facade must be added to each,
-         * or the JVM rejects defining the facade with IncompatibleClassChangeError.
-         */
-        private fun addFacadeToSealedSupertypes(spec: RuntimeBackingSpec.ModuleFacade, module: JvmInternalName) {
-            val supertypes = listOfNotNull(spec.parentInternalName) + spec.interfaceInternalNames
-            for (parent in supertypes.distinct()) {
-                val parentClassFile = rootDir.resolve("$parent.class")
-                if (store.exists(parentClassFile)) {
-                    val patch = ClassFileEditor.addPermittedSubclass(
-                        store.read(parentClassFile),
-                        module.toNonEmptyString(),
-                    )
-                    if (patch is ClassFileEditor.PermittedSubclassPatch.Patched) {
-                        store.write(parentClassFile, patch.classBytes)
-                        backedFiles.add(parentClassFile)
-                    }
                 }
             }
         }

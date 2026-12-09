@@ -262,9 +262,9 @@ class OperatorAliasRuntimeBackingSpecTest {
         )
         val file = KFileDecl(NES("kettle.sample"), NES("Origin.kt"), classes = [origin])
         val mapped = KModule([file]).mapped()
-        val unit = mapped.units.single().unit
+        val unit = mapped.units.first().unit
 
-        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().single()
+        val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ModuleFacade>().first()
         spec.facade.forwarders shouldNotHaveForwarderNamed NES("\$plus")
         val alias = spec.facade.operatorAliases.single()
         alias.name.toString() shouldEqual "\$plus"

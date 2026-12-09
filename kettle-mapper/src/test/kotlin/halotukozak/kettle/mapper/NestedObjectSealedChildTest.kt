@@ -11,6 +11,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.TermOwnerArg
 import halotukozak.kettle.util.JvmInternalName
@@ -74,12 +75,11 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-        val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
-        val str = objectDef.nestedObjects.single { it.simpleName == NES("Str") }
+        val mem = objectDef.nestedClasses.single { it.simpleName == NES("Mem") }
         mem.simpleName.toString() shouldNotContain "."
-        mem.classParent.simpleName shouldEqual NES("Body2")
-        mem.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/dataobj/Body2\$Mem")
-        str.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/dataobj/Body2\$Str")
+        mem.classParent?.simpleName shouldEqual NES("Body2")
+        objectDef.instanceOwner("Mem") shouldEqual JvmInternalName("kettle/dataobj/Body2\$Mem")
+        objectDef.instanceOwner("Str") shouldEqual JvmInternalName("kettle/dataobj/Body2\$Str")
     }
 
     @Test
@@ -91,9 +91,9 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-        val mem = objectDef.nestedObjects.single { it.simpleName == NES("Mem") }
-        mem.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/dataobj/Body2\$Mem")
-        mem.classParent.simpleName shouldEqual NES("Body2")
+        val mem = objectDef.nestedClasses.single { it.simpleName == NES("Mem") }
+        objectDef.instanceOwner("Mem") shouldEqual JvmInternalName("kettle/dataobj/Body2\$Mem")
+        mem.classParent?.simpleName shouldEqual NES("Body2")
     }
 
     @Test
@@ -141,13 +141,11 @@ class NestedObjectSealedChildTest {
         val result = fileWith(PKG, outer).mapped()
 
         result.diagnostics.shouldBeEmpty()
-        val hosted = result.units
+        val companion = result.units
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-            .nestedObjects
-            .single { it.simpleName == NES("Inner") }
-        hosted.jvmFacadeInternalName shouldEqual JvmInternalName("kettle/dataobj/Outer\$Inner")
+        companion.instanceOwner("Inner") shouldEqual JvmInternalName("kettle/dataobj/Outer\$Inner")
     }
 
     @Test
@@ -184,7 +182,7 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-            .nestedObjects
+            .nestedClasses
             .map { it.simpleName } shouldContainExactlyInAnyOrder [NES("Mem"), NES("Extra")]
     }
 
@@ -284,7 +282,7 @@ class NestedObjectSealedChildTest {
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-            .nestedObjects
+            .nestedClasses
             .single { it.simpleName == NES("Mem") }
         val names = mem.methods.map { it.name }
         names
@@ -293,3 +291,6 @@ class NestedObjectSealedChildTest {
             }.shouldBeEmpty()
     }
 }
+
+private fun Scala3ObjectDef.instanceOwner(name: String): JvmInternalName? =
+    values.single { it.name == NES(name) }.jvmOwnerInternalName

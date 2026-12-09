@@ -248,6 +248,29 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `parse of a rendered companion-creators spec round-trips`() {
+        val spec = RuntimeBackingSpec.CompanionCreators(
+            rootInternalName = JvmInternalName("kettle/sample/Counter\$Companion"),
+            moduleInternalName = null,
+            simpleName = NES("Companion"),
+            ownerInternalName = JvmInternalName("kettle/sample/Counter"),
+            constructorDescriptors = [Descriptor("(I)V"), Descriptor("(Ljava/lang/String;I)V")],
+        )
+        RuntimeBackingSpec.render(spec) shouldEqual
+            listOf(
+                "kettle-backing 1",
+                "kind companion_creators",
+                "root kettle/sample/Counter\$Companion",
+                "module ",
+                "simple Companion",
+                "owner kettle/sample/Counter",
+                "creator (I)V",
+                "creator (Ljava/lang/String;I)V",
+            ).joinToString("\n", postfix = "\n")
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
+    }
+
+    @Test
     fun `render produces one forwarder line per member, static and instance both readable, and parse round-trips it`() {
         val rendered = RuntimeBackingSpec.render(twoForwarderFacadeSpec)
         rendered shouldEqual

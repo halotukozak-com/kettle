@@ -56,6 +56,8 @@ public interface KettleCompat {
 
     public fun hasJvmStatic(container: IrAnnotationContainer): Boolean
 
+    public fun hasJvmField(container: IrAnnotationContainer): Boolean
+
     public fun isNullable(type: IrType): Boolean
 
     public fun firstConstantString(call: IrConstructorCall): String?

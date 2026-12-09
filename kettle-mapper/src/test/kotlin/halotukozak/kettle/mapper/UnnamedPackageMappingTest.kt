@@ -36,7 +36,7 @@ class UnnamedPackageMappingTest {
         val result = module.mapped()
 
         result.unsupported.shouldBeEmpty()
-        result.units shouldHaveSize 3
+        result.units shouldHaveSize 4
         result.units.forEach { it.unit.packageName.shouldBeNull() }
     }
 

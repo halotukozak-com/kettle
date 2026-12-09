@@ -125,6 +125,13 @@ public object Scala3ValueClassConstructor : Scala3DefDefSynthesis
 public class Scala3CtorDefaultApply(public val forward: Scala3DefaultForward) : Scala3DefDefSynthesis
 
 /**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED `apply` on the class of a Kotlin companion object whose bare owner name is
+ * a value: `Owner(...)` then resolves to this `apply`, and its runtime body allocates the owner through the
+ * constructor with the same parameter list.
+ */
+public object Scala3ConstructorApply : Scala3DefDefSynthesis
+
+/**
  * Marks a [Scala3DefDef] as a SYNTHESIZED PARTIAL-`copy` overload.
  *
  * [suppliedIndices] are the 0-indexed positions, in `Scala3ClassDef.ctorParams` order, of the constructor
@@ -393,6 +400,21 @@ public data class Scala3DefDef(
     val isExtension: Boolean get() = receiverParam != null
 }
 
+/** What a [Scala3ValDef] stands for. */
+public enum class Scala3ValRole {
+    /** An ordinary property. */
+    MEMBER,
+
+    /** The one instance of a Kotlin `object`, `CASE`-flagged so a `@Child` can name it and a match covers it. */
+    OBJECT_INSTANCE,
+
+    /**
+     * The value through which scalac reaches a [Scala3ObjectDef.isNamespace] module class. Its declared type is that
+     * module class itself, [Scala3ValDef.type] being the module singleton of it.
+     */
+    NAMESPACE_HANDLE,
+}
+
 /** A value: `VALDEF <name> <type tpt>`. No initialiser — see [Scala3DefDef]. */
 public data class Scala3ValDef(
     val name: NonEmptyString,
@@ -428,6 +450,7 @@ public data class Scala3ValDef(
      * worked correctly here).
      */
     val isAbstract: Boolean = false,
+    val role: Scala3ValRole = Scala3ValRole.MEMBER,
     /** Mirrors [halotukozak.kettle.model.intermediate.KPropertyDecl.jvmGetterName] — null means kotlinc compiled NO
      *  getter (the `@JvmField`-hoisted shape). Read by `RuntimeBackingSpec` to decide whether this value's
      *  facade forwarder reads a real static FIELD or calls a real getter METHOD. */

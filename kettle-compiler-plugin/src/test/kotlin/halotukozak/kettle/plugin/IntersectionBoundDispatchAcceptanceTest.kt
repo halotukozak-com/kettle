@@ -81,13 +81,13 @@ class IntersectionBoundDispatchAcceptanceTest {
         val skipped = out.attribution.runtimeBacking.skipped
         namesOfInterest.forAll { skipped shouldHaveNoEntryContaining it }
 
-        val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick$.class"))
+        val mixedPickBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/MixedPick.class"))
         methodDescriptors(mixedPickBytes, "pick") shouldContain "(Lkettle/sample/Animal;)Ljava/lang/String;"
 
-        val describeBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/Describe$.class"))
+        val describeBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/Describe.class"))
         methodDescriptors(describeBytes, "describe") shouldContain "(Lkettle/sample/Aged;)Ljava/lang/String;"
 
-        val describeReversedBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/DescribeReversed$.class"))
+        val describeReversedBytes = Files.readAllBytes(out.classesDir.resolve("kettle/sample/DescribeReversed.class"))
         methodDescriptors(describeReversedBytes, "describe") shouldContain "(Lkettle/sample/Aged;)Ljava/lang/String;"
 
         val groundTruthDir = Path.of("build/ground-truth/intersection-bound")
@@ -95,11 +95,8 @@ class IntersectionBoundDispatchAcceptanceTest {
         for (
         fileName in [
             "MixedPick.class",
-            "MixedPick$.class",
             "Describe.class",
-            "Describe$.class",
             "DescribeReversed.class",
-            "DescribeReversed$.class",
             "Pick.class",
         ]
         ) {

@@ -106,7 +106,7 @@ class Scala3TypeMappingTest {
     fun `a flagged object reference maps to a module singleton, the unflagged one stays an ordinary reference`() {
         val flagged = KTypeRef(NES("kettle.sample"), NES("Registry"), isObject = true).toScala3()
         flagged shouldEqual Scala3TypeRef.ModuleSingleton(Scala3TypeRef(NES("kettle.sample"), NES("Registry")))
-        flagged.descriptor() shouldEqual Descriptor("Lkettle/sample/Registry$;")
+        flagged.descriptor() shouldEqual Descriptor("Lkettle/sample/Registry;")
 
         val unflagged = KTypeRef(NES("kettle.sample"), NES("Registry")).toScala3()
         unflagged shouldEqual Scala3TypeRef(NES("kettle.sample"), NES("Registry"))
@@ -119,10 +119,10 @@ class Scala3TypeMappingTest {
         nested shouldEqual Scala3TypeRef.ModuleSingleton(
             Scala3TypeRef(null, NES("Inner"), owner = Scala3TypeRef(NES("kettle.sample"), NES("Outer"))),
         )
-        nested.descriptor() shouldEqual Descriptor("Lkettle/sample/Outer\$Inner$;")
+        nested.descriptor() shouldEqual Descriptor("Lkettle/sample/Outer\$Inner;")
 
         val deep = KTypeRef(NES("kettle.sample"), NES("Top.Deep"), isObject = true).toScala3()
-        deep.descriptor() shouldEqual Descriptor("Lkettle/sample/Top\$Deep$;")
+        deep.descriptor() shouldEqual Descriptor("Lkettle/sample/Top\$Deep;")
     }
 
     @Test

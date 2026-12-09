@@ -10,7 +10,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | Generics with `in` / `out` | type parameters with `-` / `+` variance |
 | `Array<T>` of a type parameter | `Array[T & AnyRef]` when `T` has no class bound, the way Scala reads a Java `T[]`; it links against kotlinc's `Object[]` |
 | Top-level functions and properties | plain members of the package, no wrapper class |
-| `object` and `companion object` | a Scala `object`; Kettle adds the `Foo$` class with a real `MODULE$` field that forwards to the Kotlin one |
+| `object` and `companion object` | the Kotlin class plus one stable value that is Kotlin's own instance, so identity, `when` over sealed objects and passing the object into Kotlin work; a jar derived by an earlier version has the old `Foo$` shape and must be re-derived; [limits](unsupported-constructs.md#object-and-companion-shapes) |
 | `data class` | a `case class` with `copy`, `equals`, `hashCode`, `unapply` and a `Mirror.Product` |
 | `enum class` | a Scala 3 `enum` with `values`, `valueOf` and `ordinal` |
 | `sealed class` / `sealed interface` | a `sealed trait`, so `match` is checked for exhaustiveness and `when` over it becomes an exhaustive `match` |
@@ -23,7 +23,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 |---|---|
 | Default and named parameters | default and named arguments, including any omittable subset of non-trailing defaults; [limits](unsupported-constructs.md#default-argument) |
 | Operator overloading | `+`, `-`, `*`, `apply`, `update` and the other operators |
-| Extension properties | an `extension` getter `def value` and, for a `var`, a setter `def value_=`; [limits](unsupported-constructs.md#not-supported-yet-could-change) |
+| Extension properties | an `extension` getter `def value` and, for a `var`, a setter `def value_=`; [limits](unsupported-constructs.md#extension-property) |
 | Operator on a member extension (`operator fun Recv.get(i)`) | `recv(i)` and `a + b` after importing the owner |
 | Nullable types (`T?`) | plain `T`, or the boxed `java.lang` wrapper for a primitive |
 | Delegated properties | ordinary properties |

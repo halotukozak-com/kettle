@@ -6,9 +6,14 @@ import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KInterface
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
+import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.KVisibility
+import halotukozak.kettle.model.scala3.Scala3ConstructorApply
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.Scala3ValRole
+import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -40,6 +45,8 @@ class CompanionHandleMappingTest {
             simpleName = NES("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = [companion],
         )
 
@@ -68,7 +75,7 @@ class CompanionHandleMappingTest {
     }
 
     @Test
-    fun `an interface with a companion gets the same handle on its objectDef`() {
+    fun `an interface with a companion stands for its companion instance`() {
         val companion =
             KClassDecl(packageName = PKG, simpleName = NES("Companion"), shape = KObject(isCompanion = true))
         val body = KClassDecl(
@@ -81,12 +88,100 @@ class CompanionHandleMappingTest {
         val result = fileWith(PKG, body).mapped()
         result.diagnostics.shouldBeEmpty()
 
-        val objectDef = result.units
+        val (classUnit, holderUnit) = result.units
+        val namespace = classUnit.unit.objectDef.shouldNotBeNull()
+        namespace.isNamespace shouldEqual true
+        val companionClass = namespace.nestedClasses.single()
+        companionClass.simpleName shouldEqual NES("Companion")
+        companionClass.isKotlinCompanion shouldEqual true
+
+        val instance = holderUnit.unit.objectDef
+            .shouldNotBeNull()
+            .values
+            .single { it.role == Scala3ValRole.OBJECT_INSTANCE }
+        instance.name shouldEqual NES("Body")
+        instance.type shouldEqual Scala3TypeRef(null, NES("Companion"), owner = Scala3TypeRef(PKG, NES("Body")))
+        instance.jvmFieldName shouldEqual NES("Companion")
+    }
+
+    @Test
+    fun `a class that can be constructed stands for its companion instance and gets an apply per constructor`() {
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = NES("Companion"), shape = KObject(isCompanion = true))
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Widget"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            primaryConstructorParams = [KValueParam(NES("x"), KTypeRef.INT)],
+            nested = [companion],
+        )
+
+        val result = fileWith(PKG, widget).mapped()
+        result.diagnostics.shouldBeEmpty()
+
+        val (classUnit, holderUnit) = result.units
+        classUnit.unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .single()
+            .methods
+            .filter { it.synthesis is Scala3ConstructorApply }
+            .map { it.params.map { param -> param.name } } shouldEqual [[NES("x")]]
+        holderUnit.unit.objectDef
+            .shouldNotBeNull()
+            .values
+            .single { it.role == Scala3ValRole.OBJECT_INSTANCE }
+            .name shouldEqual NES("Widget")
+    }
+
+    @Test
+    fun `a class whose primary constructor is not public keeps its companion module`() {
+        val companion =
+            KClassDecl(packageName = PKG, simpleName = NES("Companion"), shape = KObject(isCompanion = true))
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Widget"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [], visibility = KVisibility.PUBLIC)],
+            nested = [companion],
+        )
+
+        val result = fileWith(PKG, widget).mapped()
+        result.diagnostics.shouldBeEmpty()
+
+        result.units
             .single()
             .unit.objectDef
             .shouldNotBeNull()
-        objectDef.nestedClasses.shouldExist { it.simpleName == NES("Companion") }
-        objectDef.values.shouldExist { it.name == NES("Companion") }
+            .isNamespace shouldEqual false
+    }
+
+    @Test
+    fun `a class with a private primary constructor is marked so Scala cannot call it`() {
+        val widget = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Widget"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            primaryConstructorParams = [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)],
+        )
+        val open = widget.copy(
+            simpleName = NES("Open"),
+            primaryConstructorVisibility = KVisibility.PUBLIC,
+        )
+
+        val result = fileWith(PKG, widget, open).mapped()
+        result.diagnostics.shouldBeEmpty()
+
+        val (hidden, visible) = result.units.map { it.unit.classDef.shouldNotBeNull() }
+        hidden.hasPrivateConstructor shouldEqual true
+        hidden.methods.none { it.name.isConstructor } shouldEqual true
+        visible.hasPrivateConstructor shouldEqual false
+        visible.methods.count { it.name.isConstructor } shouldEqual 1
     }
 
     @Test
@@ -150,6 +245,8 @@ class CompanionHandleMappingTest {
             simpleName = NES("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = [companion],
         )
 
@@ -185,6 +282,8 @@ class CompanionHandleMappingTest {
             simpleName = NES("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = [companion],
         )
 

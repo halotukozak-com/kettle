@@ -512,19 +512,6 @@ class RuntimeBackingPassTest {
         rightModuleFacts.methods.shouldNotBeEmpty()
     }
 
-    /** kotlinc-shaped JVM 17 `sealed interface`: an interface carrying [permitted] as its `PermittedSubclasses`. */
-    internal fun sealedInterfaceBytes(internalName: String, permitted: List<String>): ByteArray = with(ClassWriter(0)) {
-        visit(
-            ClassFileVersion.V17,
-            AccessFlag.PUBLIC or AccessFlag.INTERFACE or AccessFlag.ABSTRACT,
-            JvmInternalName(internalName),
-            superName = JvmInternalName("java/lang/Object"),
-        )
-        permitted.forEach { visitPermittedSubclass(NES(it)) }
-        visitEnd()
-        toByteArray()
-    }
-
     private fun permittedSubclassesOf(classFile: Path): List<String> {
         val found = mutableListOf<String>()
         ClassReader(Files.readAllBytes(classFile)).accept(
@@ -536,41 +523,6 @@ class RuntimeBackingPassTest {
             SKIP_CODE or SKIP_DEBUG or SKIP_FRAMES,
         )
         return found
-    }
-
-    @Test
-    fun `a MODULE_FACADE implementing a JVM-sealed interface is added to its PermittedSubclasses`(
-        @TempDir tmp: Path,
-    ) {
-        Files.createDirectories(tmp.resolve("kettle/sample"))
-        val dotSpec = RuntimeBackingSpec.ModuleFacade(
-            rootInternalName = JvmInternalName("kettle/sample/Dot"),
-            moduleInternalName = JvmInternalName($$"kettle/sample/Dot$"),
-            simpleName = NES("Dot"),
-            interfaceInternalNames = [JvmInternalName("kettle/sample/Shape")],
-            facade = RuntimeBackingSpec.FacadeForwarders(
-                forwarders = [],
-                defaultForwarders = [],
-            ),
-        )
-        Files.writeString(tmp.resolve("kettle/sample/Dot.kettle-backing"), RuntimeBackingSpec.render(dotSpec))
-        val shapeClassFile = tmp.resolve("kettle/sample/Shape.class")
-        Files.write(
-            shapeClassFile,
-            sealedInterfaceBytes("kettle/sample/Shape", ["kettle/sample/Dot", "kettle/sample/Line"]),
-        )
-
-        val report = RuntimeBackingPass.run(tmp)
-
-        report.skipped.shouldBeEmpty()
-        permittedSubclassesOf(shapeClassFile) shouldEqual
-            listOf("kettle/sample/Dot", "kettle/sample/Line", $$"kettle/sample/Dot$")
-        report.backed shouldContain shapeClassFile
-
-        // The JVM itself enforces PermittedSubclasses when it defines the implementing class.
-        urlClassLoaderOf([tmp], null).use { loader ->
-            Class.forName($$"kettle.sample.Dot$", false, loader)
-        }
     }
 
     // ---- inherited-final accessor collisions: a subclass may not re-declare a method its own

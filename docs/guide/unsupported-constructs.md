@@ -42,7 +42,17 @@ Refused:
 - A generic value class as a constructor parameter, a supertype, a `var`, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
 - A `vararg` of an unsigned type (`vararg xs: UInt`).
 
-No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Unsigned values cannot be written as literals in Scala; use `toUInt`.
+No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
+
+## Object and companion shapes
+
+Limits of how a Kotlin `object`, a companion and a class constructor are derived:
+
+- A member with the same name as a nested class or object of the same `object` (`fun Name(...)` next to `data class Name`): the member is the one `Registry.Name(...)` selects. The nested type stays usable as `new Registry.Name(...)` and in type positions, but its companion or object value, and so a `case Registry.Name(v)` pattern, is not reachable.
+- A `typealias` nested in an `object` is not exposed; members that mention it are typed with the aliased type.
+- A companion of an `enum class`: its members compile but fail at run time with `NoSuchMethodError`, and the bare enum name is not the companion instance.
+- A companion that declares `@JvmStatic`, `const` or `@JvmField` members, or a class that hosts nested declarations, data, value and sealed classes: the bare owner name is a Scala companion module, not Kotlin's own companion instance.
+- A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor derives only when it has a defaulted parameter, as in the secondary-constructor rule below.
 
 ## Default argument
 
@@ -71,6 +81,21 @@ A class member whose type parameter has several bounds, one naming itself (`fun 
 
 Separately, kotlin-stdlib's `sorted` and `maxOf` work only from Scala 3.10.1 ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)).
 
+## Annotation class
+
+A Kotlin annotation class is not derived. Scala reads it from the classfile as it reads a Java annotation, so a marker, defaulted parameters and `KClass` parameters work. The front end reports each one as skipped; that is expected.
+
+- Arguments must be named: `@Defaults(count = 5)`, not `@Defaults(5)`.
+- `@RequiresOptIn` is enforced by kotlinc only. scalac applies the marker as an ordinary annotation and reports nothing.
+- An explicit array of derived enum constants (`@Levels(levels = Array(Level.HIGH))`) fails with `not a constant`. A derived enum is a Scala `enum`, and scalac accepts only Java enums as annotation arguments. The default empty array works.
+
+## Extension property
+
+An extension property derives as an `extension` getter, and a `var` also as a setter. Two limits:
+
+- A receiver written through a type alias is derived with the expanded type: `Atomic<T>`, an alias of `AtomicReference<T>`, gives an extension on `AtomicReference[T]`.
+- A `@PublishedApi internal` extension property is not public API, so it is left out without a diagnostic.
+
 ## Limits that follow from a JVM or Scala rule
 
 | Limit | What happens |
@@ -93,8 +118,6 @@ Separately, kotlin-stdlib's `sorted` and `maxOf` work only from Scala 3.10.1 ([s
 
 | Construct | State |
 |---|---|
-| Passing a Kotlin `object` from Scala into Kotlin | Compiles, but Kotlin does not see its own instance: `===` is false and a `when` can throw `NoWhenBranchMatchedException` ([#381](https://github.com/halotukozak-com/kettle/issues/381)) |
-| A Scala override of a member that takes a Kotlin `object` | Compiles, but a call from Kotlin throws `AbstractMethodError` ([#380](https://github.com/halotukozak-com/kettle/issues/380)) |
 | Extension property with context parameters | Skipped with a diagnostic |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` needs a curried method that Kettle does not derive |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |
