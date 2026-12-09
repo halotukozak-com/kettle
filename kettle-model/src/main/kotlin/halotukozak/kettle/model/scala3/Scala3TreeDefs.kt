@@ -469,8 +469,8 @@ public data class Scala3ValDef(
      */
     val valueClassMemberBridge: Boolean = false,
     /**
-     * True for a property whose type is a `@JvmInline value class` the emitter has to box (`Box<String>` read-only,
-     * a non-generic one also as a `var`): kotlinc
+     * True for a property whose type is a `@JvmInline value class` the emitter has to box (`Box<String>`, also as a `var`;
+     * a non-generic one likewise): kotlinc
      * compiles its getter to the erased underlying type under a mangled name, so the emitter patches a getter
      * returning the box class that calls the real one and boxes its result.
      */

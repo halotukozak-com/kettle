@@ -412,21 +412,26 @@ internal fun buildGetterBridge(
     }
 }
 
-/** [buildGetterBridge]'s write side for a `var`: unboxes the value and calls the real, name-mangled setter. */
+/**
+ * [buildGetterBridge]'s write side for a `var`: unboxes the value and calls the real, name-mangled setter, which takes
+ * the erased underlying type, or `Object` for a generic value class.
+ */
 internal fun buildSetterBridge(
     value: Scala3ValDef,
     host: JvmInternalName,
     receiverSource: DefaultReceiverSource,
     companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
-): DirectBoxBridge? = value.directBridgeUnderlying?.takeIf { value.isMutable }?.let { underlying ->
+): DirectBoxBridge? = ifOrNull(value.isMutable && value.directBridgeGetter) {
     catchToNull {
         DirectBoxBridge(
             name = scalaJvmName(NES("${value.name}_=")),
             descriptor = JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT),
             hostInternalName = host,
             hostName = kotlinSetterName(value.name),
-            hostDescriptor = JvmDescriptors.methodDescriptor([underlying], Scala3TypeRef.UNIT),
+            hostDescriptor = value.directBridgeUnderlying
+                ?.let { JvmDescriptors.methodDescriptor([it], Scala3TypeRef.UNIT) }
+                ?: Descriptor("(Ljava/lang/Object;)V"),
             returnBridged = false,
             paramBridgedIndices = setOf(0),
             receiverSource = receiverSource,

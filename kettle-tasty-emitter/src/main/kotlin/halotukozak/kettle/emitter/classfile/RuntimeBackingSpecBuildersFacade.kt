@@ -237,7 +237,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
     // setter method -- the field itself may not even be stably visible/named across kotlinc
     // versions).
     val setterForwarders = objectDef.values.mapNullable { value ->
-        assume(value.isMutable && value.directBridgeUnderlying == null)
+        assume(value.isMutable && !value.directBridgeGetter)
         // A getter-less `@JvmField var` has no Kotlin setter either; fieldSetters below writes its field.
         assume(value.jvmGetterName != null || value.jvmFieldName == null)
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
@@ -364,7 +364,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         )
     }
     val setterBridges = objectDef.values.mapNullable { value ->
-        assume(value.directBridgeUnderlying != null)
+        assume(value.isMutable && value.directBridgeGetter)
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val receiverSource = when {
             value.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
