@@ -1032,9 +1032,9 @@ Plans:
 **Requirements**: ARROW-06
 **Depends on:** Phase 206. A design step (plan 01) comes first: the representation of a Kotlin annotation class in Scala 3 (a class extending `scala.annotation.Annotation` or a StaticAnnotation, retention and target mapping, repeatable and parameterised annotations) is a decision, taken from the measured usage.
 **Success criteria:**
-1. The census count `annotation-class` is 0 in every lane; the front end no longer reports `out of scope: ANNOTATION_CLASS`.
-2. A Scala file applies each derived Arrow annotation (including one with `@RequiresOptIn` meaning) and `scalac -Werror` compiles it; the runtime-visible attribute on the Kotlin class is unchanged.
-3. The design choice and what it does not model are written in `docs/UNSUPPORTED_CONSTRUCTS.md` or removed from it.
+1. Decided 2026-12-09 (`no-tasty`; analysis in the 210 verification and the scratchpad TASTy analysis): no TASTy is generated for annotation classes. The census records `annotation-class` as `works-from-classfile`, not as a refusal; the front-end skip diagnostic stays and is expected.
+2. A Scala file applies a real Arrow annotation (`DelicateRaiseApi`, `RaiseDSL`) and a synthetic `@RequiresOptIn` one under `scalac -Werror`; the runtime-visible attribute on the Kotlin class is unchanged.
+3. `docs/guide/unsupported-constructs.md` states the design (read from the classfile, named arguments only) and the explicit enum-array limit with its cause (a Kettle-derived enum is a Scala enum, so scalac rejects it as an annotation constant); a fixture pins that failure as an intended negative.
 **Plans:** not yet sized (see list)
 
 Plans:
