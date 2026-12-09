@@ -73,7 +73,7 @@ Separately, kotlin-stdlib's `sorted` and `maxOf` work only from Scala 3.10.1 ([s
 
 ## Annotation class
 
-A Kotlin annotation class is not derived. Scala reads it from the classfile as it reads a Java annotation, so a marker, defaulted parameters and `KClass` parameters work, including real ones such as Arrow's `RaiseDSL`. The front end reports each one as skipped; that is expected.
+A Kotlin annotation class is not derived. Scala reads it from the classfile as it reads a Java annotation, so a marker, defaulted parameters and `KClass` parameters work. The front end reports each one as skipped; that is expected.
 
 - Arguments must be named: `@Defaults(count = 5)`, not `@Defaults(5)`.
 - `@RequiresOptIn` is enforced by kotlinc only. scalac applies the marker as an ordinary annotation and reports nothing.
@@ -84,7 +84,7 @@ A Kotlin annotation class is not derived. Scala reads it from the classfile as i
 An extension property derives as an `extension` getter, and a `var` also as a setter. Two limits:
 
 - A receiver written through a type alias is derived with the expanded type: `Atomic<T>`, an alias of `AtomicReference<T>`, gives an extension on `AtomicReference[T]`.
-- A `@PublishedApi internal` extension property is not public API, so it is left out without a diagnostic. Arrow's `ExitCase.errorOrNull` is one.
+- A `@PublishedApi internal` extension property is not public API, so it is left out without a diagnostic.
 
 ## Limits that follow from a JVM or Scala rule
 
