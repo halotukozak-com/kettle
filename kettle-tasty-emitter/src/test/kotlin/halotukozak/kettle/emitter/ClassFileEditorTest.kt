@@ -250,8 +250,7 @@ class ClassFileEditorTest {
     }
 
     /** `kettle/fixture/PrivBase` -- mirrors `BiDiPathLensSpec`'s real shape: a package-visible `tag` field
-     *  plus a PRIVATE `sink` field with NO getter and NO `access$` bridge -- the exact zero-accessible-
-     *  candidate shape [ClassFileEditor.SuperCtorArg.HostPrivateField] exists to read around. */
+     *  plus a PRIVATE `sink` field with NO getter and NO `access$` bridge, so no accessible candidate exists. */
     private fun privBaseFixtureBytes(): ByteArray {
         val writer = ClassWriter(ClassWriter.COMPUTE_MAXS)
         writer.visit(

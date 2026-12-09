@@ -106,6 +106,10 @@ val scalaOracle = resolvableProbe("scalaOracle")
 // with and without it. kotlin-compiler drags in an unrelated, much older kotlin-reflect transitively.
 val kotlinReflectProbe = detachedJarProbe("kotlinReflectProbe")
 
+// The kotlinx.serialization compiler plugin at this build's own Kotlin pin, for fixtures whose Kotlin side
+// declares @Serializable types (setup.properties: kotlincArgs=@serialization-plugin).
+val serializationPluginProbe = detachedJarProbe("serializationPluginProbe")
+
 // The four production-module dependencies every main-shaped source set needs, declared once since
 // every main-shaped source set (default main, every per-line mainKt<line>) compiles the identical shared
 // src/main/kotlin against them.
@@ -185,6 +189,9 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
     "kotlinReflectProbe"("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
+    "serializationPluginProbe"("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin:2.5.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
 
     testFixturesApi(libs.kotest.assertions.core)
 }
@@ -264,6 +271,8 @@ fun Test.configureKettlePluginTest() {
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath").withPathSensitivity(PathSensitivity.NAME_ONLY)
     inputs.files(kotlinReflectProbe).withPropertyName("kotlinReflectProbeFile")
         .withPathSensitivity(PathSensitivity.NAME_ONLY)
+    inputs.files(serializationPluginProbe).withPropertyName("serializationPluginProbeFile")
+        .withPathSensitivity(PathSensitivity.NAME_ONLY)
     inputs.dir(coreFixtureSrcDir).withPropertyName("coreFixtureSrcDir").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(dataEnumSealedFixtureSrcDir).withPropertyName("dataEnumSealedFixtureSrcDir")
         .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -280,6 +289,7 @@ fun Test.configureKettlePluginTest() {
     // four source directories are fixed paths, so they are flattened to Strings here.
     val scalaOracleFiles = files(scalaOracle)
     val kotlinReflectProbeFiles = files(kotlinReflectProbe)
+    val serializationPluginProbeFiles = files(serializationPluginProbe)
     val scalaOracleVersion = scalaTestVersion
     val coreFixtureSrcPath = coreFixtureSrcDir.asFile.absolutePath
     val dataEnumSealedFixtureSrcPath = dataEnumSealedFixtureSrcDir.asFile.absolutePath
@@ -302,6 +312,7 @@ fun Test.configureKettlePluginTest() {
                 "-Dkettle.arrowPin=$arrowPinValue",
                 "-Dkettle.runtime.derivedStdlibJar=${derivedStdlibJarFiles.asPath}",
                 "-Dkettle.kotlinReflect.jar=${kotlinReflectProbeFiles.asPath}",
+                "-Dkettle.serializationPlugin.jar=${serializationPluginProbeFiles.asPath}",
             )
         },
     )
