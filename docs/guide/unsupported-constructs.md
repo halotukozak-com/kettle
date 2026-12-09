@@ -42,7 +42,7 @@ Refused:
 - A generic value class as a constructor parameter, a supertype, a `var`, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
 - A `vararg` of an unsigned type (`vararg xs: UInt`).
 
-No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Unsigned values cannot be written as literals in Scala; use `toUInt`.
+No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
 
 ## Default argument
 
@@ -70,6 +70,21 @@ A class type parameter with several interface bounds, one of them generic (`clas
 A class member whose type parameter has several bounds, one naming itself (`fun <T> pick(a: T): T where T : Comparable<T>, T : Serializable`). Top-level functions and `object` members derive.
 
 Separately, kotlin-stdlib's `sorted` and `maxOf` work only from Scala 3.10.1 ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)).
+
+## Annotation class
+
+A Kotlin annotation class is not derived. Scala reads it from the classfile as it reads a Java annotation, so a marker, defaulted parameters and `KClass` parameters work, including real ones such as Arrow's `RaiseDSL`. The front end reports each one as skipped; that is expected.
+
+- Arguments must be named: `@Defaults(count = 5)`, not `@Defaults(5)`.
+- `@RequiresOptIn` is enforced by kotlinc only. scalac applies the marker as an ordinary annotation and reports nothing.
+- An explicit array of derived enum constants (`@Levels(levels = Array(Level.HIGH))`) fails with `not a constant`. A derived enum is a Scala `enum`, and scalac accepts only Java enums as annotation arguments. The default empty array works.
+
+## Extension property
+
+An extension property derives as an `extension` getter, and a `var` also as a setter. Two limits:
+
+- A receiver written through a type alias is derived with the expanded type: `Atomic<T>`, an alias of `AtomicReference<T>`, gives an extension on `AtomicReference[T]`.
+- A `@PublishedApi internal` extension property is not public API, so it is left out without a diagnostic. Arrow's `ExitCase.errorOrNull` is one.
 
 ## Limits that follow from a JVM or Scala rule
 

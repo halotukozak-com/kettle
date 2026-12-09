@@ -23,7 +23,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 |---|---|
 | Default and named parameters | default and named arguments, including any omittable subset of non-trailing defaults; [limits](unsupported-constructs.md#default-argument) |
 | Operator overloading | `+`, `-`, `*`, `apply`, `update` and the other operators |
-| Extension properties | an `extension` getter `def value` and, for a `var`, a setter `def value_=`; [limits](unsupported-constructs.md#not-supported-yet-could-change) |
+| Extension properties | an `extension` getter `def value` and, for a `var`, a setter `def value_=`; [limits](unsupported-constructs.md#extension-property) |
 | Operator on a member extension (`operator fun Recv.get(i)`) | `recv(i)` and `a + b` after importing the owner |
 | Nullable types (`T?`) | plain `T`, or the boxed `java.lang` wrapper for a primitive |
 | Delegated properties | ordinary properties |
