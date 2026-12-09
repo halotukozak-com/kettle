@@ -324,7 +324,7 @@ internal class IrModuleExtractor {
                     .filter { !it.isFakeOverride }
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
                     .filter { !it.hasContextParameters() }
-                    .map { it to extractProperty(it, file) }
+                    .map { it to extractProperty(it, file, ownerIsValueClass = irClass.isValue) }
                     .toList()
                 KClassDecl(
                     packageName = pkg.toNonEmptyOrNull(),
@@ -544,11 +544,15 @@ internal class IrModuleExtractor {
      * parameters live on those accessor functions in IR, so they stay on the declaration and never need an
      * enclosing class to be qualified against. An accessor's `@JvmName` supplies its real compiled name.
      */
-    private fun extractProperty(property: IrProperty, file: IrFile): PropertyExtraction =
+    private fun extractProperty(
+        property: IrProperty,
+        file: IrFile,
+        ownerIsValueClass: Boolean = false,
+    ): PropertyExtraction =
         if (property.hasExtensionReceiver()) {
             PropertyExtraction(functions = extractExtensionAccessors(property, file))
         } else {
-            PropertyExtraction(properties = [extractOrdinaryProperty(property, file)])
+            PropertyExtraction(properties = [extractOrdinaryProperty(property, file, ownerIsValueClass)])
         }
 
     private fun extractExtensionAccessors(property: IrProperty, file: IrFile): List<KFunctionDecl> {
@@ -570,10 +574,14 @@ internal class IrModuleExtractor {
         )
     }
 
-    private fun extractOrdinaryProperty(property: IrProperty, file: IrFile): KPropertyDecl {
+    private fun extractOrdinaryProperty(property: IrProperty, file: IrFile, ownerIsValueClass: Boolean): KPropertyDecl {
         val type = property.getter?.returnType
             ?: property.backingField?.type
             ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
+        val isOverride = property.getter
+            ?.overriddenSymbols
+            .orEmpty()
+            .isNotEmpty()
         return KPropertyDecl(
             name = NES(property.name.asString()),
             type = type.toKotlin().let {
@@ -595,10 +603,10 @@ internal class IrModuleExtractor {
                 property.getter?.let { JvmAbi.getterName(property.name.asString()) }?.toNonEmpty()
             },
             jvmFieldName = ifOrNull(property.isConst) { NES(property.name.asString()) },
-            isOverride = property.getter
-                ?.overriddenSymbols
-                .orEmpty()
-                .isNotEmpty(),
+            isOverride = isOverride,
+            // Only the underlying property of a value class keeps an instance getter; any other member property
+            // compiles to a static getX-impl, plus an instance getter only when it overrides something.
+            hasDispatchableTwin = !ownerIsValueClass || property.backingField != null || isOverride,
         )
     }
 
