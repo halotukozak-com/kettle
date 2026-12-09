@@ -34,12 +34,11 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
     val directBoxBridges = mutableListOf<DirectBoxBridge>()
     val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
     val valueClassErasureForwarders = mutableListOf<ValueClassErasureForwarder>()
-    val objectTypeOverloads = mutableListOf<ObjectTypeOverload>()
+    val erasureOverloads = mutableListOf<ErasureOverload>()
     val varargCollisionDiagnostics = mutableListOf<String>()
     val interfaceInternalNames = mutableListOf<JvmInternalName>()
     var owner: JvmInternalName? = null
     val creators = mutableListOf<Descriptor>()
-    var parent: JvmInternalName? = null
     var erasedCtorDescriptor: Descriptor? = null
 
     for (line in lines.drop(1)) {
@@ -65,8 +64,6 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             line.startsWith("owner ") -> owner = JvmInternalName(line.removePrefix("owner "))
 
             line.startsWith("creator ") -> creators += line.removePrefix("creator ").toDescriptor()
-
-            line.startsWith("parent ") -> parent = JvmInternalName(line.removePrefix("parent "))
 
             line.startsWith("interface ") -> interfaceInternalNames += JvmInternalName(line.removePrefix("interface "))
 
@@ -273,10 +270,10 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 )
             }
 
-            line.startsWith("objecttypeoverload ") -> {
-                val parts = line.removePrefix("objecttypeoverload ").split(" ").map { NES(it) }
-                require(parts.size == 4) { "malformed objecttypeoverload line '$line'" }
-                objectTypeOverloads += ObjectTypeOverload(
+            line.startsWith("erasureoverload ") -> {
+                val parts = line.removePrefix("erasureoverload ").split(" ").map { NES(it) }
+                require(parts.size == 4) { "malformed erasureoverload line '$line'" }
+                erasureOverloads += ErasureOverload(
                     name = parts[0].unescapeSidecarName(),
                     descriptor = parts[1].toDescriptor(),
                     hostName = parts[2].unescapeSidecarName(),
@@ -380,7 +377,6 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 suspendForwarders = suspendForwarders,
                 directBoxBridges = directBoxBridges,
             ),
-            parentInternalName = parent,
             interfaceInternalNames = interfaceInternalNames,
         )
 
@@ -456,11 +452,11 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             erasedCtorDescriptor = erasedCtorDescriptor,
         )
 
-        KIND_OBJECT_TYPE_OVERLOAD -> ObjectTypeOverloadRoot(
+        KIND_ERASURE_OVERLOAD -> ErasureOverloadRoot(
             rootInternalName = requiredRoot,
             moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
-            objectTypeOverloads = objectTypeOverloads,
+            erasureOverloads = erasureOverloads,
         )
 
         KIND_INTERFACE_STATIC_FORWARDERS -> InterfaceStaticForwarders(

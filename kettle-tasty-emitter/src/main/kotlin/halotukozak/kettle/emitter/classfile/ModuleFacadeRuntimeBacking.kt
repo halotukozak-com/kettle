@@ -8,7 +8,6 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.NewArrayType
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
-import halotukozak.kettle.emitter.classfile.ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC
 import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitBody
@@ -18,13 +17,8 @@ import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.emitUn
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Ok
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking.CaptureResult.Skip
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.castNothingArg
-import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.getterSourcedSuperInit
-import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.isKotlinDefaultDispatchCtor
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
-import halotukozak.kettle.emitter.classfile.ObjectTypeOverloadRuntimeBacking.isModuleOf
-import halotukozak.kettle.emitter.classfile.ObjectTypeOverloadRuntimeBacking.loadHostInstance
-import halotukozak.kettle.emitter.classfile.ObjectTypeOverloadRuntimeBacking.loadModuleInstance
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.model.scala3.isConstructor
@@ -165,13 +159,9 @@ internal object ModuleFacadeRuntimeBacking {
     ) {
         var slot = firstSlot
         for ([index, type] in facadeParams.withIndex()) {
-            if (isModuleOf(type, hostParam[index])) {
-                loadHostInstance(hostParam[index])
-            } else {
-                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-                castNothingArg(type, hostParam[index])
-                castBoundArg(type, hostParam[index])
-            }
+            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+            castNothingArg(type, hostParam[index])
+            castBoundArg(type, hostParam[index])
             slot += type.size
         }
     }
@@ -191,15 +181,11 @@ internal object ModuleFacadeRuntimeBacking {
     ) {
         var slot = firstSlot
         for ([index, type] in types.withIndex()) {
-            if (hostArgs != null && isModuleOf(type, hostArgs[index])) {
-                loadHostInstance(hostArgs[index])
-            } else {
-                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-                if (index in bridgedIndices) {
-                    emitUnboxImpl()
-                }
-                hostArgs?.let { castNothingArg(type, it[index]) }
+            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+            if (index in bridgedIndices) {
+                emitUnboxImpl()
             }
+            hostArgs?.let { castNothingArg(type, it[index]) }
             slot += type.size
         }
     }
@@ -265,317 +251,8 @@ internal object ModuleFacadeRuntimeBacking {
         }
     }
 
-    /** A real, accessible superclass `<init>` [ClassFileEditor.moduleClass] can safely delegate to. */
-    private data class SuperInit(
-        val internalName: JvmInternalName,
-        val descriptor: Descriptor,
-        val args: List<ClassFileEditor.SuperCtorArg> = [],
-    )
-
     private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
-    private val PLAIN_NO_ARG_INIT_DESC = JvmNames.NO_ARG_VOID_DESCRIPTOR
-
-    /**
-     * Reads [parentInternalName]'s real `.class` (via [hostClassBytes]) for a PUBLIC or PROTECTED `<init>`
-     * this module class's own `<init>` can call in `super()` position, preferring
-     * [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] over a plain `()V` one — measured directly on real
-     * vendored `arrow.core.Option`/`None`: Kotlin's own `private Option()` primary constructor is
-     * NOT externally callable, but Kotlin always also generates a PUBLIC
-     * `Option(DefaultConstructorMarker)` overload specifically for external subclass delegation, which is
-     * exactly the one `None`'s own real `<init>` itself calls (`aload_0; aconst_null; invokespecial
-     * Option.<init>(DefaultConstructorMarker); return`). When neither shape is confirmed PUBLIC/PROTECTED
-     * on the real class file (including when [parentInternalName] is null, or the class file cannot be
-     * read), this degrades to plain `java.lang.Object` — [ClassFileEditor.moduleClass]'s original
-     * fallback behaviour — rather than emitting a `super()` call that would fail to link.
-     */
-    private fun resolveSuperInit(
-        parentInternalName: JvmInternalName?,
-        rootInternalName: JvmInternalName,
-        hostClassBytes: (JvmInternalName) -> ByteArray?,
-    ): SuperInit = nullable {
-        val bytes = hostClassBytes(parentInternalName.nn()).nn()
-
-        var hasMarkerCtor = false
-        var hasPlainCtor = false
-        ClassReader(bytes).visit(
-            onMethod = { access, name, descriptor ->
-                if (name.isConstructor && access.isAccessible) {
-                    when (descriptor) {
-                        DEFAULT_CONSTRUCTOR_MARKER_DESC -> hasMarkerCtor = true
-                        PLAIN_NO_ARG_INIT_DESC -> hasPlainCtor = true
-                    }
-                    if (hasMarkerCtor && hasPlainCtor) abort()
-                }
-            },
-        )
-
-        when {
-            hasMarkerCtor -> SuperInit(
-                parentInternalName,
-                DEFAULT_CONSTRUCTOR_MARKER_DESC,
-                [ClassFileEditor.SuperCtorArg.ConstNull(Descriptor("Lkotlin/jvm/internal/DefaultConstructorMarker;"))],
-            )
-
-            hasPlainCtor -> SuperInit(parentInternalName, PLAIN_NO_ARG_INIT_DESC)
-
-            else -> getterSourcedSuperInit(parentInternalName, bytes, rootInternalName, hostClassBytes)
-        }
-    } ?: SuperInit(OBJECT_INTERNAL_NAME, PLAIN_NO_ARG_INIT_DESC)
-
-    /** One real member [getterSourcedSuperInit]'s chain walk found that could supply a super-constructor
-     *  argument: a real, accessible zero-arg instance getter; a real `access$get<X>$p` static bridge (with
-     *  its declaring class and its single parameter's class, for [ClassFileEditor
-     *  .SuperCtorArg.HostStaticAccessor]'s own owner/param fields); or, as a last resort, a real private
-     *  instance field with no getter or bridge of its own, read reflectively. Keyed for matching by
-     *  [returnDescriptor] — the JVM type the member actually produces. */
-    private sealed interface SuperCtorArgCandidate {
-        val returnDescriptor: Descriptor
-
-        data class InstanceGetter(val name: NonEmptyString, override val returnDescriptor: Descriptor) :
-            SuperCtorArgCandidate
-
-        data class StaticAccessor(
-            val ownerInternalName: JvmInternalName,
-            val name: NonEmptyString,
-            val paramInternalName: JvmInternalName,
-            override val returnDescriptor: Descriptor,
-        ) : SuperCtorArgCandidate
-
-        /** A real private instance field declared on [ownerInternalName], with no accessible getter or
-         *  `access$get` bridge of its own — the fourth, last-resort tier. Never placed in the main `pool`;
-         *  only consulted per-parameter when the accessible pool has zero matches. */
-        data class PrivateField(
-            val ownerInternalName: JvmInternalName,
-            val name: NonEmptyString,
-            override val returnDescriptor: Descriptor,
-        ) : SuperCtorArgCandidate
-    }
-
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
-
-    private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = Descriptor("Lkotlin/jvm/internal/DefaultConstructorMarker;")
-
-    /**
-     * True for kotlinc's own "has default-valued parameters" ctor-dispatch shape: the real DECLARED
-     * parameter list plus a trailing `(..., int, DefaultConstructorMarker)` pair, generated ALONGSIDE a
-     * shorter sibling ctor whenever at least one parameter has a Kotlin default value. Never callable
-     * usefully from outside Kotlin -- a real caller needs to compute the bitmask of omitted positions
-     * first, which this facade's `super()` call has no way to do -- so it must never be treated as a
-     * normal candidate the shorter, real sibling ctor should lose to on ambiguity. The simpler no-arg-only
-     * `(DefaultConstructorMarker)V` shape is a DIFFERENT, already-handled case (see
-     * [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC]'s own KDoc) -- this checks the general ARGS-taking
-     * shape that check cannot match.
-     */
-    private fun isKotlinDefaultDispatchCtor(descriptor: Descriptor): Boolean {
-        val params = Type.getMethodType(descriptor).argumentTypes
-        if (params.size < 2) return false
-        val marker = params.last()
-        val mask = params[params.size - 2]
-        return marker.descriptor == DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR && mask.descriptor == Descriptor("I")
-    }
-
-    /** This descriptor's own param list with a trailing `(int, DefaultConstructorMarker)` pair appended --
-     *  the exact shape [isKotlinDefaultDispatchCtor] recognizes as a REAL ctor's dispatch sibling. Used to
-     *  identify, among several non-dispatch `<init>` candidates, which ONE is the genuine full-arity
-     *  kotlinc ctor (its own dispatch sibling really exists) versus a Kettle-synthesized reduced-arity
-     *  overload (which never has one). */
-    private fun Descriptor.withTrailingMarkerAndMask(): Descriptor {
-        val methodType = Type.getMethodType(this)
-        val params =
-            methodType.argumentTypes.map { it.descriptor } +
-                listOf(Descriptor("I"), DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)
-        return Descriptor("(${params.joinToString("")})${methodType.returnType.descriptor}")
-    }
-
-    /**
-     * The third, getter-sourced `resolveSuperInit` tier: reached only when [parentInternalName]'s real
-     * `.class` has neither a [ClassFileEditor.DEFAULT_CONSTRUCTOR_MARKER_DESC] nor a plain `()V` accessible
-     * `<init>`. Resolves [parentInternalName]'s ONE accessible arguments-taking constructor IF AND ONLY IF
-     * every one of its parameters can be sourced, unambiguously, from a real, accessible member reachable on
-     * [rootInternalName]'s own superclass chain (the real Kotlin singleton this facade fronts) — never a
-     * fabricated value. A reference-typed parameter with zero accessible getter or `access$get` bridge
-     * candidates falls back to a single matching real private instance field on the chain, read reflectively
-     * from the real singleton — still never fabricated; ambiguous or primitive still declines. Declines
-     * (returns null, degrading the caller to plain `java.lang.Object`) the moment any single check fails: an
-     * abstract parent, zero or more than one candidate constructor, a host with no real class file or no
-     * `INSTANCE` singleton field, or any single parameter with zero or more than one matching candidate. A
-     * decline is always a safe, silent degradation — this project never emits a
-     * `super()` call it cannot prove links to a real, correctly-typed value.
-     */
-    private fun getterSourcedSuperInit(
-        parentInternalName: JvmInternalName,
-        parentBytes: ByteArray,
-        rootInternalName: JvmInternalName,
-        hostClassBytes: (JvmInternalName) -> ByteArray?,
-    ): SuperInit? = nullable {
-        val parentReader = ClassReader(parentBytes)
-        assume(!parentReader.access.isAbstract)
-
-        val candidateCtorDescriptors = mutableListOf<Descriptor>()
-        val dispatchCtorDescriptors = mutableListOf<Descriptor>()
-
-        ClassReader(parentBytes).visit(
-            onMethod = { access, name, descriptor ->
-                if (name.isConstructor && access.isAccessible &&
-                    Type.getMethodType(descriptor).argumentTypes.isNotEmpty()
-                ) {
-                    if (isKotlinDefaultDispatchCtor(descriptor)) {
-                        dispatchCtorDescriptors += descriptor
-                    } else {
-                        candidateCtorDescriptors += descriptor
-                    }
-                }
-            },
-        )
-
-        // More than one non-dispatch candidate usually means genuine ambiguity -- EXCEPT when the parent's
-        // primary ctor has a Kotlin default-valued parameter: kotlinc's own dispatch-marker sibling then
-        // coexists with a REDUCED-ARITY `<init>` Kettle itself may have patched directly onto this very
-        // class ([CtorDefaultForwarderRuntimeBacking], real measured gap via
-        // `org.http4k.format.ConfigurableJackson`: its Kettle-synthesized 1-arg convenience ctor made this
-        // tier see two "real" candidates and decline to `java.lang.Object`, silently dropping every
-        // inherited member). The REAL, full-arity ctor is identifiable without guessing: it is the one
-        // non-dispatch candidate whose own parameter list, with a trailing `(int,
-        // DefaultConstructorMarker)` appended, exactly matches a genuinely-declared dispatch sibling --
-        // every OTHER non-dispatch candidate is, by construction, missing that sibling and is treated as
-        // Kettle's own reduced-arity overload rather than a second ambiguous real ctor.
-        val ctorDescriptor = when {
-            candidateCtorDescriptors.size == 1 -> candidateCtorDescriptors.single()
-
-            candidateCtorDescriptors.size > 1 && dispatchCtorDescriptors.isNotEmpty() -> {
-                val fullArityMatches = candidateCtorDescriptors.filter { candidate ->
-                    candidate.withTrailingMarkerAndMask() in dispatchCtorDescriptors
-                }
-                fullArityMatches.singleOrNull().nn()
-            }
-
-            else -> abort()
-        }
-
-        val rootBytes = hostClassBytes(rootInternalName).nn()
-        assume(declaresInstanceField(rootBytes, rootInternalName))
-
-        // Walk rootInternalName's own superclass chain (root first), stopping at java.lang.Object, an
-        // unreadable class, or MAX_SUPERCLASS_CHAIN_HOPS -- never visiting java.lang.Object itself, which is
-        // what keeps its own toString()/getClass() out of the candidate pool below.
-        val chainNodes = if (rootInternalName == OBJECT_INTERNAL_NAME) {
-            []
-        } else {
-            generateSequence(rootInternalName to rootBytes) { [_, bytes] ->
-                val superName = ClassReader(bytes).superName
-                ifOrNull(superName != OBJECT_INTERNAL_NAME) {
-                    hostClassBytes(superName)?.let { superName to it }
-                }
-            }.take(MAX_SUPERCLASS_CHAIN_HOPS).toList()
-        }
-        val chainInternalNames = chainNodes.map { it.first }
-
-        val pool = mutableListOf<SuperCtorArgCandidate>()
-        val privateFields = mutableListOf<SuperCtorArgCandidate.PrivateField>()
-        for ([className, bytes] in chainNodes) {
-            ClassReader(bytes).visit(
-                onField = { access, name, descriptor ->
-                    if (!access.isStatic && access.isPrivate && !access.isSynthetic) {
-                        privateFields += SuperCtorArgCandidate.PrivateField(className, name, descriptor)
-                    }
-                },
-                onMethod = { access, name, descriptor ->
-                    val methodType = Type.getMethodType(descriptor)
-                    when {
-                        name.startsWith("get") && !access.isStatic && !access.isBridgeOrSynthetic &&
-                            access.isAccessible &&
-                            descriptor.startsWith(
-                                "()",
-                            ) -> {
-                            pool += SuperCtorArgCandidate.InstanceGetter(
-                                name,
-                                methodType.returnType.descriptor,
-                            )
-                        }
-
-                        name.startsWith($$"access$get") && access.isStatic && access.isPublic -> {
-                            val paramInternalName = methodType.argumentTypes
-                                .singleOrNull()
-                                ?.descriptor
-                                ?.takeIf {
-                                    it.startsWith("L") && it.endsWith(";")
-                                }?.removeSurrounding("L", ";")
-                                ?.let { JvmInternalName(it.toString()) }
-
-                            if (paramInternalName != null && paramInternalName in chainInternalNames) {
-                                pool += SuperCtorArgCandidate.StaticAccessor(
-                                    className,
-                                    name,
-                                    paramInternalName,
-                                    methodType.returnType.descriptor,
-                                )
-                            }
-                        }
-                    }
-                },
-            )
-        }
-
-        val args = mutableListOf<ClassFileEditor.SuperCtorArg>()
-        for (type in Type.getMethodType(ctorDescriptor).argumentTypes) {
-            val descriptor = type.descriptor
-            val accessible = pool.filter { it.returnDescriptor == descriptor }
-            val match = when {
-                accessible.size == 1 -> accessible.single()
-
-                accessible.isEmpty() && (descriptor.startsWith("L") || descriptor.startsWith("[")) ->
-                    privateFields
-                        .singleOrNull { it.returnDescriptor == descriptor }
-                        .nn()
-
-                else -> abort()
-            }
-            args += when (match) {
-                is SuperCtorArgCandidate.InstanceGetter -> {
-                    ClassFileEditor.SuperCtorArg.HostGetter(
-                        rootInternalName,
-                        match.name,
-                        descriptor,
-                    )
-                }
-
-                is SuperCtorArgCandidate.StaticAccessor -> {
-                    ClassFileEditor.SuperCtorArg.HostStaticAccessor(
-                        rootInternalName,
-                        match.ownerInternalName,
-                        match.name,
-                        match.paramInternalName,
-                        descriptor,
-                    )
-                }
-
-                is SuperCtorArgCandidate.PrivateField -> {
-                    ClassFileEditor.SuperCtorArg.HostPrivateField(
-                        rootInternalName,
-                        match.ownerInternalName,
-                        match.name,
-                        descriptor,
-                    )
-                }
-            }
-        }
-        SuperInit(parentInternalName, ctorDescriptor, args)
-    }
-
-    /** True when [hostBytes] declares a `public static final INSTANCE` field of exactly `L<hostInternalName>;`
-     *  -- a real Kotlin singleton, never a `$package` facade's own synthetic, kotlinc-never-compiled name. */
-    private fun declaresInstanceField(hostBytes: ByteArray, hostInternalName: JvmInternalName): Boolean {
-        var found = false
-        ClassReader(hostBytes).visit(
-            onField = { access, name, descriptor ->
-                if (name == JvmNames.INSTANCE && access.isStatic && descriptor == Descriptor("L$hostInternalName;")) {
-                    found = true
-                    abort()
-                }
-            },
-        )
-        return found
-    }
 
     private fun readHostAccess(hostClassBytes: ByteArray) = buildMap {
         ClassReader(hostClassBytes).visit(
@@ -683,8 +360,6 @@ internal object ModuleFacadeRuntimeBacking {
             abort()
         }
 
-        val superInit = resolveSuperInit(spec.parentInternalName, spec.rootInternalName, hostClassBytes)
-
         // A module that is its own root is a Kotlin object's real class: add the forwarders to it.
         val augmentsObjectClass = moduleInternalName == spec.rootInternalName
         val build: ClassFileEditor.Emitter.() -> Unit = {
@@ -749,25 +424,6 @@ internal object ModuleFacadeRuntimeBacking {
                         skip(
                             "kettle: $moduleInternalName.$name expected $hostInternalName.$effectiveHostName$hostDescriptor to be ${if (hostIsStatic) "static" else "an instance method"}, but it is ${if (actualAccess.isStatic) "static" else "an instance method"}; skipped",
                         )
-                    }
-
-                    // An object used as a type is bridged through `X.INSTANCE` / `X$.MODULE$`, which needs a readable
-                    // object class with an INSTANCE field, and a body this forwarder emits itself (a transplanted
-                    // or vararg-converted body does not bridge an object position).
-                    val objectPositions = ObjectTypeOverloadRuntimeBacking
-                        .objectPositions(forwarder.descriptor, hostDescriptor)
-                    if (objectPositions.isNotEmpty()) {
-                        ObjectTypeOverloadRuntimeBacking
-                            .objectProblem(forwarder.descriptor, hostDescriptor) {
-                                hostClassBytes(it) ?: externalClassBytes(it)
-                            }?.let { skip("kettle: $moduleInternalName.$name: $it; skipped") }
-                        if (forwarder.varargElementInternalName != null || !actualAccess.isPublic ||
-                            forwarder.reifiedClassParams.isNotEmpty()
-                        ) {
-                            skip(
-                                "kettle: $moduleInternalName.$name names an object type in a vararg, reified or non-public member; skipped",
-                            )
-                        }
                     }
 
                     // Real, measured gap (IllegalAccessError on kotlin.Result.success/.failure, both
@@ -919,13 +575,8 @@ internal object ModuleFacadeRuntimeBacking {
                     // .capture (it carried the PRIVATE target's own real, erased return type, not this
                     // facade's) -- every path, transplanted or not, ends with this SAME, correctly-typed
                     // return. castNothingReturn is a no-op whenever the host didn't just return Void.
-                    if (isModuleOf(descriptorTpe.returnType, hostParamTpe.returnType)) {
-                        visitInsn(Opcode.POP)
-                        loadModuleInstance(descriptorTpe.returnType)
-                    } else {
-                        castNothingReturn(descriptorTpe.returnType.descriptor, hostParamTpe.returnType.descriptor)
-                        castBoundReturn(descriptorTpe.returnType, hostParamTpe.returnType)
-                    }
+                    castNothingReturn(descriptorTpe.returnType.descriptor, hostParamTpe.returnType.descriptor)
+                    castBoundReturn(descriptorTpe.returnType, hostParamTpe.returnType)
                     emitReturn(descriptorTpe.returnType)
                 }
             }
@@ -1225,9 +876,6 @@ internal object ModuleFacadeRuntimeBacking {
             ClassFileEditor.moduleClass(
                 moduleInternalName,
                 interfaces = spec.interfaceInternalNames.map { it },
-                superInternalName = superInit.internalName,
-                superInitDescriptor = superInit.descriptor,
-                superInitArgs = superInit.args,
                 build = build,
             )
         }

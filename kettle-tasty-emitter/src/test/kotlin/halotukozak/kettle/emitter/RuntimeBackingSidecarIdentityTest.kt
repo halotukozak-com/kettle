@@ -36,12 +36,11 @@ class RuntimeBackingSidecarIdentityTest {
             "entry RED",
             "entry GREEN",
         ),
-        "facade with parents and forwarders" to sidecar(
+        "facade with interfaces and forwarders" to sidecar(
             "facade",
             "kettle/sample/Greet",
             "kettle/sample/Greet$",
             "Greet",
-            "parent kettle/sample/Base",
             "interface kettle/sample/Named",
             "interface java/io/Serializable",
             "forwarder greet greet (Ljava/lang/String;)Ljava/lang/String; kettle/sample/GreetKt static",

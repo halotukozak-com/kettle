@@ -39,7 +39,7 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
     is ValueClass, is DirectBoxBridgeRoot, is ValueClassMemberBridgeRoot, is ValueClassErasureBridge ->
         valueClassKindTag(spec)
 
-    is ObjectTypeOverloadRoot -> "object_type_overload"
+    is ErasureOverloadRoot -> "erasure_overload"
 
     is InterfaceStaticForwarders -> "interface_static_forwarders"
 
@@ -70,7 +70,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is DirectBoxBridgeRoot -> KIND_DIRECT_BOX_BRIDGE
         is ValueClassMemberBridgeRoot -> KIND_VALUE_CLASS_MEMBER_BRIDGE
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
-        is ObjectTypeOverloadRoot -> KIND_OBJECT_TYPE_OVERLOAD
+        is ErasureOverloadRoot -> KIND_ERASURE_OVERLOAD
         is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
         is CompanionCreators -> KIND_COMPANION_CREATORS
     }
@@ -103,7 +103,6 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     }
 
     if (spec is ModuleFacade) {
-        spec.parentInternalName?.let { this += "parent $it" }
         for (iface in spec.interfaceInternalNames) {
             this += "interface $iface"
         }
@@ -346,10 +345,10 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             hostName.escapeSidecarName() + boxedReturnSuffix(boxedReturn)
     }
     // One line per object-typed overload. Descriptors never contain a space.
-    val objectTypeOverloads = if (spec is ObjectTypeOverloadRoot) spec.objectTypeOverloads else []
-    for ((name, descriptor, hostName, hostDescriptor) in objectTypeOverloads) {
+    val erasureOverloads = if (spec is ErasureOverloadRoot) spec.erasureOverloads else []
+    for ((name, descriptor, hostName, hostDescriptor) in erasureOverloads) {
         this +=
-            "objecttypeoverload ${name.escapeSidecarName()} $descriptor ${hostName.escapeSidecarName()} $hostDescriptor"
+            "erasureoverload ${name.escapeSidecarName()} $descriptor ${hostName.escapeSidecarName()} $hostDescriptor"
     }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.

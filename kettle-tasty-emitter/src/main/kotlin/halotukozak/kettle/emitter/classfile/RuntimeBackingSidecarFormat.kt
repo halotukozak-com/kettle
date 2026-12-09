@@ -33,7 +33,7 @@ internal const val KIND_VALUE_CLASS = "value_class"
 internal const val KIND_DIRECT_BOX_BRIDGE = "direct_box_bridge"
 internal const val KIND_VALUE_CLASS_MEMBER_BRIDGE = "value_class_member_bridge"
 internal const val KIND_VALUE_CLASS_ERASURE_BRIDGE = "value_class_erasure_bridge"
-internal const val KIND_OBJECT_TYPE_OVERLOAD = "object_type_overload"
+internal const val KIND_ERASURE_OVERLOAD = "erasure_overload"
 internal const val KIND_INTERFACE_STATIC_FORWARDERS = "interface_static_forwarders"
 internal const val KIND_COMPANION_CREATORS = "companion_creators"
 

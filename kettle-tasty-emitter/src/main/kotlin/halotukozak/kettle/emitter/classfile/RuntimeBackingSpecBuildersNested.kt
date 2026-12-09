@@ -72,9 +72,6 @@ private val standaloneNestedModuleSpecsForFunction: DeepRecursiveFunction<Nested
                 moduleInternalName = JvmInternalName("$nestedRootInternalName\$"),
                 simpleName = nested.simpleName,
                 facade = facade,
-                parentInternalName = nested.classParent
-                    .takeIf { it != Scala3TypeRef.OBJECT }
-                    ?.let { JvmDescriptors.internalNameOf(it) },
                 interfaceInternalNames = nested.traitParents.map { JvmDescriptors.internalNameOf(it) },
             )
             nestedSpecsForFunction.callRecursive(NestedWalk(nested, ownerRef, nestedRootInternalName, out))
