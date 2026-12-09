@@ -129,6 +129,10 @@ public class KotlinToScala3Mapper {
      * which may live in a different file than its sealed parent. */
     internal var topLevelDeclsByFullName: Map<NonEmptyString, KClassDecl> = emptyMap()
 
+    /** The qualified name of every top-level function and property in the module being mapped. A class sharing one
+     * keeps a companion module, since the member is re-homed into it. */
+    internal var topLevelMemberNames: Set<NonEmptyString> = emptySet()
+
     context(location: KSourceLocation)
     internal fun refuse(
         construct: UnsupportedConstruct,

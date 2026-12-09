@@ -18,6 +18,8 @@ import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking
 import halotukozak.kettle.emitter.classfile.CompanionFieldRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
+import halotukozak.kettle.emitter.classfile.parse
+import halotukozak.kettle.emitter.classfile.render
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -54,6 +56,7 @@ class CompanionFieldRuntimeBackingTest {
         fieldName: String = "READY",
         fieldDescriptor: String = signalDescriptor,
         isStatic: Boolean = true,
+        isFinal: Boolean = true,
     ): ByteArray = with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
         visit(
             ClassFileVersion.V1_8,
@@ -61,7 +64,9 @@ class CompanionFieldRuntimeBackingTest {
             JvmInternalName(signalInternalName),
             superName = JvmInternalName("java/lang/Object"),
         )
-        val access = AccessFlag.PUBLIC or AccessFlag.FINAL or (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
+        val access = AccessFlag.PUBLIC or
+            (if (isFinal) AccessFlag.FINAL else AccessFlag(0)) or
+            (if (isStatic) AccessFlag.STATIC else AccessFlag(0))
         visitField(access, NES(fieldName), Descriptor(fieldDescriptor))
         visitEnd()
         toByteArray()
@@ -84,9 +89,16 @@ class CompanionFieldRuntimeBackingTest {
             insns += opcodeName(opcode)
         }
 
+        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
+            insns += "${opcodeName(opcode)} $varIndex"
+        }
+
         companion {
             private fun opcodeName(op: Opcode): String = when (op) {
                 Opcode.GETSTATIC -> "GETSTATIC"
+                Opcode.PUTSTATIC -> "PUTSTATIC"
+                Opcode.ILOAD -> "ILOAD"
+                Opcode.RETURN -> "RETURN"
                 Opcode.ARETURN -> "ARETURN"
                 Opcode.IRETURN -> "IRETURN"
                 else -> "OP_$op"
@@ -190,5 +202,52 @@ class CompanionFieldRuntimeBackingTest {
         result.shouldBeInstanceOf<BackingResult.Backed<ModuleFacadeRuntimeBacking.Applied>>()
         result.value.skippedMembers.shouldBeEmpty()
         declaresMethod(result.value.moduleBytes, "READY", "()Lkettle/companion/Signal;").shouldBeTrue()
+    }
+
+    private val setter = RuntimeBackingSpec.FieldForwarder(
+        name = NES("level_\$eq"),
+        descriptor = Descriptor("(I)V"),
+        fieldOwnerInternalName = JvmInternalName(signalInternalName),
+        fieldName = NES("level"),
+        isSetter = true,
+    )
+
+    @Test
+    fun `a setter's emitBody loads the argument, stores it with PUTSTATIC and returns void`() {
+        val recorder = Recorder()
+        recorder.emitBody(setter)
+        recorder.insns shouldEqual listOf("ILOAD 1", "PUTSTATIC $signalInternalName.level I", "RETURN")
+    }
+
+    @Test
+    fun `a setter's field is the parameter type, and verify accepts it on a matching static field`() {
+        setter.fieldDescriptor shouldEqual Descriptor("I")
+        CompanionFieldRuntimeBacking
+            .verify(setter, signalHostBytes(fieldName = "level", fieldDescriptor = "I", isFinal = false))
+            .shouldBeNull()
+    }
+
+    @Test
+    fun `verify refuses a setter whose field is final`() {
+        val reason = CompanionFieldRuntimeBacking.verify(
+            setter,
+            signalHostBytes(fieldName = "level", fieldDescriptor = "I", isFinal = true),
+        )
+        reason.shouldNotBeNull() shouldContain "level"
+    }
+
+    @Test
+    fun `a setter forwarder round-trips through the sidecar`() {
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = JvmInternalName(signalInternalName),
+            moduleInternalName = JvmInternalName(signalInternalName),
+            simpleName = NES("Signal"),
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = [],
+                defaultForwarders = [],
+                fieldForwarders = [forwarder, setter],
+            ),
+        )
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 }

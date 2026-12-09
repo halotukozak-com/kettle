@@ -44,6 +44,16 @@ Refused:
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
 
+## Object and companion shapes
+
+Limits of how a Kotlin `object`, a companion and a class constructor are derived:
+
+- A member with the same name as a nested class or object of the same `object` (`fun Name(...)` next to `data class Name`): the member is the one `Registry.Name(...)` selects. The nested type stays usable as `new Registry.Name(...)` and in type positions, but its companion or object value, and so a `case Registry.Name(v)` pattern, is not reachable.
+- A `typealias` nested in an `object` is not exposed; members that mention it are typed with the aliased type.
+- A companion of an `enum class`: its members compile but fail at run time with `NoSuchMethodError`, and the bare enum name is not the companion instance.
+- A companion that declares `@JvmStatic`, `const` or `@JvmField` members, or a class that hosts nested declarations, data, value and sealed classes: the bare owner name is a Scala companion module, not Kotlin's own companion instance.
+- A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor derives only when it has a defaulted parameter, as in the secondary-constructor rule below.
+
 ## Default argument
 
 Defaults work for functions, methods and constructors. Two cases give no shorter overload:
@@ -108,8 +118,6 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 
 | Construct | State |
 |---|---|
-| Passing a Kotlin `object` from Scala into Kotlin | Compiles, but Kotlin does not see its own instance: `===` is false and a `when` can throw `NoWhenBranchMatchedException` ([#381](https://github.com/halotukozak-com/kettle/issues/381)) |
-| A Scala override of a member that takes a Kotlin `object` | Compiles, but a call from Kotlin throws `AbstractMethodError` ([#380](https://github.com/halotukozak-com/kettle/issues/380)) |
 | Extension property with context parameters | Skipped with a diagnostic |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` needs a curried method that Kettle does not derive |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |

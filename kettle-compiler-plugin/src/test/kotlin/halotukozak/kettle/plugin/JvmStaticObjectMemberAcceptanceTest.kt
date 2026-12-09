@@ -122,7 +122,7 @@ class JvmStaticObjectMemberAcceptanceTest {
         @TempDir tmp: Path,
     ) {
         val derived = deriveRegistryJar(tmp)
-        val moduleBytes = readJarEntryBytes(derived.jar, "kettle/jvmstatic/Registry$.class")
+        val moduleBytes = readJarEntryBytes(derived.jar, "kettle/jvmstatic/Registry.class")
         val moduleMethods = readMethodStaticness(moduleBytes)
         moduleMethods.keys.shouldExist { it.startsWith("answer(") }
 

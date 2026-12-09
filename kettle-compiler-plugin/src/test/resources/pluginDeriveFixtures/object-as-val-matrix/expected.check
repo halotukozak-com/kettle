@@ -1,0 +1,27 @@
+1 identity: true
+2 when: empty true
+3 generic: none
+4 interface: impl true true
+5 base: 7:seven true
+6 data: Datum true true true Datum
+7 override: scala-11 true
+8 kotlin-impl: kotlin-11 true kotlin-11 true
+9 fun: 8
+9 default: 5
+9 vararg: 6
+9 val: lbl
+9 var: 9 9
+9 jvmfield: 4
+9 const: 42
+9 jvmstatic: static
+9 type: 11
+9 match: case-empty case-full 2 case-none case-some 1
+10 companion: companion false true
+10 named: fac false true
+10 bare companion: true true
+11 names: kettle.sample.Marker, Marker, kettle.sample.Marker
+11 sameClass: true
+11 objectInstance: true
+11 sealedSubclasses: Empty, Full
+11 serialization: false
+11 serialization-kotlin: false false

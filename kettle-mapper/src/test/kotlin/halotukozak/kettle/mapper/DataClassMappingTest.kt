@@ -6,8 +6,10 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
+import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3CopyOverload
 import halotukozak.kettle.model.scala3.Scala3Param
@@ -331,6 +333,8 @@ class DataClassMappingTest {
             simpleName = NES("Widget"),
             shape = KPlainClass(),
             superClass = KTypeRef.ANY,
+            primaryConstructorVisibility = KVisibility.PRIVATE,
+            secondaryConstructors = [KSecondaryConstructor(params = [])],
             nested = listOf(companion),
         )
         val unit = mapOne(PKG, decl)

@@ -89,7 +89,7 @@ object KmpGroundTruthSupport {
         "com.example.Greeter" to true,
         "com.example.Formatter" to false,
         "com.example.MyAnno" to false,
-        "com.example.Registry" to true,
+        "com.example.Registry" to false,
         "com.example.ApiJvm\$package" to true,
         "com.example.Common\$package" to true,
     ]

@@ -145,7 +145,7 @@ internal fun buildDefaultForwarder(
                 }
             )
         DefaultForwarder(
-            name = scalaJvmName(def.name),
+            name = scalaJvmName(def.targetName ?: def.name),
             descriptor = descriptor,
             hostInternalName = host,
             defaultMethodDescriptor = defaultMethodDescriptor.toDescriptor(),
@@ -254,14 +254,14 @@ private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nulla
 }
 
 /**
- * Builds the [RuntimeBackingSpec.ObjectTypeOverload] for [def], an ordinary member of a class or interface whose
- * Scala-visible descriptor names the module class of a Kotlin object (`LX$;`) where the real host member names the
- * object's own class (`LX;`), or whose type parameter erases to a different bound in Scala than in kotlinc
- * ([halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure]). Null for every other def: a synthesized one,
+ * Builds the [RuntimeBackingSpec.ErasureOverload] for [def], an ordinary member of a class or interface whose
+ * Scala-visible descriptor differs from the real host member's, because a type parameter erases to a different
+ * bound in Scala than in kotlinc ([halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure]) or a `Nothing`
+ * is called as `scala.runtime.Nothing$` where kotlinc has `Void`. Null for every other def: a synthesized one,
  * a constructor, a suspend, vararg, reified, value-class or direct-box shape (each has its own backing and its own
  * descriptor rules), and a def whose two descriptors agree. Never throws: a type that has no descriptor drops just this one entry.
  */
-internal fun buildObjectTypeOverload(def: Scala3DefDef): RuntimeBackingSpec.ObjectTypeOverload? = nullable {
+internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.ErasureOverload? = nullable {
     assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && def.suspendClause == null)
     assume(!def.valueClassMangledHost && !def.valueClassMemberBridge)
     assume(def.reifiedClassParams.isEmpty() && def.reifiedTagParams.isEmpty())
@@ -269,12 +269,11 @@ internal fun buildObjectTypeOverload(def: Scala3DefDef): RuntimeBackingSpec.Obje
     val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
     assume(descriptors.varargElementInternalName == null)
     assume(
-        ObjectTypeOverloadRuntimeBacking.objectPositions(descriptors.facade, descriptors.host).isNotEmpty() ||
-            def.typeParams.any { it.scalaErasure != null } ||
+        def.typeParams.any { it.scalaErasure != null } ||
             // kotlinc compiles `Nothing` to `Void`, scalac calls it as `scala.runtime.Nothing$`.
             "Lscala/runtime/Nothing$;" in descriptors.facade.toString(),
     )
-    RuntimeBackingSpec.ObjectTypeOverload(
+    RuntimeBackingSpec.ErasureOverload(
         name = scalaJvmName(def.name),
         descriptor = descriptors.facade,
         hostName = def.jvmMethodName ?: def.name,

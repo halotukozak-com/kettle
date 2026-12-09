@@ -387,7 +387,7 @@ class Http4kConsumerProofTest {
     ) {
         val d = deriveRecording(tmp, "40.1-03-queryfacade")
 
-        val queryFacadeEntryName = "org/http4k/lens/Query$.class"
+        val queryFacadeEntryName = "org/http4k/lens/Query.class"
         val facadeBytes = ZipFile(d.jar.toFile()).getBytes(queryFacadeEntryName).shouldNotBeNull()
         val facts = ClassFileFacts.read(facadeBytes)
         val queryMentioningSkips = d.skipped.filter { "Query" in it }
@@ -457,7 +457,7 @@ class Http4kConsumerProofTest {
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
                 appendLine()
-                appendLine("derived facade class: org/http4k/lens/Query$")
+                appendLine("derived class: org/http4k/lens/Query")
                 appendLine(
                     "measured superName (must be org/http4k/lens/BiDiLensSpec; 37-04's own pre-fix " +
                         "baseline was java/lang/Object): ${facts.superName}",
@@ -504,7 +504,7 @@ class Http4kConsumerProofTest {
 
         // ---- Hard assertions, in order. ----
         withClue(
-            "expected the derived org/http4k/lens/Query$.class to declare super_class " +
+            "expected the derived org/http4k/lens/Query.class to declare super_class " +
                 "org/http4k/lens/BiDiLensSpec (37-04's own pre-fix baseline recorded java/lang/Object -- " +
                 "see evidence/37-04-lens-rung3-scala-3.8.4.txt); measured: ${facts.superName}",
         ) {

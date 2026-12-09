@@ -48,8 +48,10 @@ class KettleGradlePluginFunctionalTest {
         produced shouldContain "com/example/Greeter.tasty"
         produced shouldContain "com/example/Circle.tasty"
         produced shouldContain "com/example/Solo.tasty"
-        // Kettle authors the module class kotlinc never emits.
-        produced shouldContain $$"com/example/Solo$.class"
+        // The object is kotlinc's own single-instance class; Kettle authors the holder class kotlinc never emits.
+        produced shouldContain "com/example/Solo.class"
+        produced shouldContain $$"com/example/Solo$object$package.class"
+        produced shouldContain $$"com/example/Solo$object$package.tasty"
     }
 
     @Test
@@ -171,7 +173,8 @@ class KettleGradlePluginFunctionalTest {
         }
         entries shouldContain "com/example/Widget.class"
         entries shouldContain "com/example/Widget.tasty"
-        entries shouldContain $$"com/example/Solo$.class"
+        entries shouldContain "com/example/Solo.class"
+        entries shouldContain $$"com/example/Solo$object$package.class"
     }
 
     private fun runner(projectDir: Path): GradleRunner =

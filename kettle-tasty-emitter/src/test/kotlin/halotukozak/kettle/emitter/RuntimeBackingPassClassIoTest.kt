@@ -140,22 +140,6 @@ class RuntimeBackingPassClassIoTest {
         // module facade over a host class
         writeSidecar(tmp, fixtures.facadeSpec)
         write(tmp, "kettle/sample/TopsKt", fixtures.stubTopsKtBytes())
-        // module facade implementing a sealed interface: the interface file is patched
-        writeSidecar(
-            tmp,
-            RuntimeBackingSpec.ModuleFacade(
-                rootInternalName = JvmInternalName("kettle/sample/Dot"),
-                moduleInternalName = JvmInternalName($$"kettle/sample/Dot$"),
-                simpleName = NES("Dot"),
-                interfaceInternalNames = [JvmInternalName("kettle/sample/Shape")],
-                facade = RuntimeBackingSpec.FacadeForwarders(forwarders = [], defaultForwarders = []),
-            ),
-        )
-        write(
-            tmp,
-            "kettle/sample/Shape",
-            fixtures.sealedInterfaceBytes("kettle/sample/Shape", ["kettle/sample/Dot", "kettle/sample/Line"]),
-        )
         // value class: the module facade written first is augmented by the value-class spec
         val idRoot = JvmInternalName("kettle/sample/Id")
         val idModule = JvmInternalName($$"kettle/sample/Id$")
@@ -219,7 +203,6 @@ class RuntimeBackingPassClassIoTest {
     private val expectedMixedDirectory = $$"""
             kettle/sample/Color$.class 78f5bdf3b6ae0dc90f27205fc8bff6f8684fe1baecab8e6d1d72751cc66edc17
             kettle/sample/Color.class f084a07501bfe2a0a53ec1ac149a7af33999101ace79488d5f05a68a6b4b498d
-            kettle/sample/Dot$.class d3f738e4a7b90e9f8d95281a46496264b2d493c51a5fcef81d7b070802eef284
             kettle/sample/Greeter.class 4dc74430553e977c97d49853159d0c53599883521298ba9082752590bc45e76e
             kettle/sample/Id$.class 8bb21c3fdd2f0737591b1f2fa94471fabfec061e7f28f589a728f52283cf68e9
             kettle/sample/Id.class c24dad0eb03154cc935df4f07ac8fccaec14e572a3cd41a394ed9990cce780eb
@@ -227,13 +210,10 @@ class RuntimeBackingPassClassIoTest {
             kettle/sample/Point$.class 1380a995fdec513793c5df96faa0e5b2f384252ce4fc95f3ef1a5e5b15320e36
             kettle/sample/Point.class f47f3b0d72490a076d0cd6a6ba78d3925a4a06100bd773cb8cdd22ea5c9ff667
             kettle/sample/Point.tasty e8db88accd53587115dce4e959d89db467f700c73880c68daea70c4201043857
-            kettle/sample/Shape.class 4b8cd746bb39cc4012cf12c0d83c4d55bf573165a101b36e4847d7df3161e4bf
             kettle/sample/Tops$package$.class 1b86a6da997142adf51ba38cd1352df215eec6454695506c814d08e82cbce7de
             kettle/sample/TopsKt.class 946fd527066a7d487893e4b1d0be40a62d4a631bd106a81b048c904858c97cda
             backed kettle/sample/Color.class
             backed kettle/sample/Color$.class
-            backed kettle/sample/Dot$.class
-            backed kettle/sample/Shape.class
             backed kettle/sample/Id$.class
             backed kettle/sample/Id$.class
             backed kettle/sample/Leaf.class

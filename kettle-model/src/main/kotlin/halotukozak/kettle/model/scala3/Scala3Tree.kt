@@ -57,7 +57,7 @@ private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyStr
 private val withObjectsAsHostClassesFunction: DeepRecursiveFunction<Scala3TypeRef, Scala3TypeRef> =
     DeepRecursiveFunction { ref ->
         when {
-            ref is Scala3TypeRef.ModuleSingleton -> ref.objectRef
+            ref is Scala3TypeRef.ModuleSingleton -> if (ref.isScalaModule) ref else ref.objectRef
 
             ref is Scala3TypeRef.UpperBoundedWildcard ->
                 Scala3TypeRef
@@ -214,14 +214,14 @@ public sealed class Scala3TypeRef {
     /**
      * The singleton type `X.type` of a Kotlin `object` used as a type. [objectRef] names the object itself
      * ([TopLevel], [EmptyPackageTopLevel] or an owner-qualified [Nested] for a nested object) and carries no type
-     * arguments. It pickles as `SINGLETONtpt` over a `TERMREF` of the object, and the Scala-visible erasure is the
-     * object's module class (`Registry$`, `Outer$Inner$`).
-     *
-     * kotlinc compiled the host code against the object's own class (`Registry`), so a call that reaches the host
-     * needs that descriptor instead: [withObjectsAsHostClasses] turns every module singleton inside a reference back
-     * into the plain object class.
+     * arguments. It pickles as `SINGLETONtpt` over a `TERMREF` of the object's instance value, so it erases to the
+     * object's own class, the one kotlinc compiled its signatures against.
      */
-    public data class ModuleSingleton(val objectRef: Scala3TypeRef) : Scala3TypeRef() {
+    public data class ModuleSingleton(
+        val objectRef: Scala3TypeRef,
+        /** True for the singleton type of a real Scala module (a nested companion), which erases to `X$`. */
+        val isScalaModule: Boolean = false,
+    ) : Scala3TypeRef() {
         init {
             require(objectRef !is ModuleSingleton && !objectRef.isTypeParamRef && objectRef.typeArguments.isEmpty()) {
                 "a module singleton wraps a plain object reference without type arguments; got $objectRef"

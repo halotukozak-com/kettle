@@ -39,9 +39,11 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
     is ValueClass, is DirectBoxBridgeRoot, is ValueClassMemberBridgeRoot, is ValueClassErasureBridge ->
         valueClassKindTag(spec)
 
-    is ObjectTypeOverloadRoot -> "object_type_overload"
+    is ErasureOverloadRoot -> "erasure_overload"
 
     is InterfaceStaticForwarders -> "interface_static_forwarders"
+
+    is CompanionCreators -> "companion_creators"
 }
 
 private companion fun RuntimeBackingSpec.valueClassKindTag(spec: RuntimeBackingSpec): String = when (spec) {
@@ -68,8 +70,9 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is DirectBoxBridgeRoot -> KIND_DIRECT_BOX_BRIDGE
         is ValueClassMemberBridgeRoot -> KIND_VALUE_CLASS_MEMBER_BRIDGE
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
-        is ObjectTypeOverloadRoot -> KIND_OBJECT_TYPE_OVERLOAD
+        is ErasureOverloadRoot -> KIND_ERASURE_OVERLOAD
         is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
+        is CompanionCreators -> KIND_COMPANION_CREATORS
     }
     this += "root ${spec.rootInternalName}"
     // Written even when null -- an empty-after-prefix "module " line round-trips as null in
@@ -100,9 +103,15 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     }
 
     if (spec is ModuleFacade) {
-        spec.parentInternalName?.let { this += "parent $it" }
         for (iface in spec.interfaceInternalNames) {
             this += "interface $iface"
+        }
+    }
+
+    if (spec is CompanionCreators) {
+        this += "owner ${spec.ownerInternalName}"
+        for (descriptor in spec.constructorDescriptors) {
+            this += "creator $descriptor"
         }
     }
 
@@ -132,8 +141,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     }
     // One line per getter-less, @JvmField-hoisted companion val -- no companion/mangled
     // suffix needed, since fieldOwnerInternalName already carries the resolved outer-vs-host rule.
-    for ((name, descriptor, fieldOwnerInternalName, fieldName) in facade?.fieldForwarders.orEmpty()) {
-        this += "fieldforwarder $name $descriptor $fieldOwnerInternalName $fieldName"
+    for ((name, descriptor, fieldOwnerInternalName, fieldName, isSetter) in facade?.fieldForwarders.orEmpty()) {
+        this += "fieldforwarder $name $descriptor $fieldOwnerInternalName $fieldName" + if (isSetter) " setter" else ""
     }
     // One line per trailing-default-suffix overload (default-value half). Descriptors
     // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
@@ -336,10 +345,10 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             hostName.escapeSidecarName() + boxedReturnSuffix(boxedReturn)
     }
     // One line per object-typed overload. Descriptors never contain a space.
-    val objectTypeOverloads = if (spec is ObjectTypeOverloadRoot) spec.objectTypeOverloads else []
-    for ((name, descriptor, hostName, hostDescriptor) in objectTypeOverloads) {
+    val erasureOverloads = if (spec is ErasureOverloadRoot) spec.erasureOverloads else []
+    for ((name, descriptor, hostName, hostDescriptor) in erasureOverloads) {
         this +=
-            "objecttypeoverload ${name.escapeSidecarName()} $descriptor ${hostName.escapeSidecarName()} $hostDescriptor"
+            "erasureoverload ${name.escapeSidecarName()} $descriptor ${hostName.escapeSidecarName()} $hostDescriptor"
     }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.

@@ -57,6 +57,9 @@ internal fun Scala3ObjectDef.withCompanionHandle(
                 pkg,
                 name,
                 classParent = handleParent,
+                traitParents = companion.superInterfaces
+                    .filter { Scala3TypeMapping.unrepresentableReason(it) == null }
+                    .map { it.toScala3() },
                 owner = owner,
             ),
             values = values + Scala3ValDef(

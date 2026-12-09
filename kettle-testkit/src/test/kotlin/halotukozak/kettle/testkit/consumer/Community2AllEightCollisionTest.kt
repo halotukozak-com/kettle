@@ -304,7 +304,7 @@ class Community2AllEightCollisionTest {
         println("COMMUNITY2-COMBINED-E2E: $value")
         value shouldEqual
             "admin|hello, kettle||stubbed-value|verifyFailed=false|wrongCountFailed=true||kettle|hi|smoke||" +
-            $$"ExitCase$Completed$,Cancelled,Failure,Failure|" +
+            "Completed,Cancelled,Failure,Failure|" +
             "Cancelled(exception=java.util.concurrent.CancellationException: c)|2,1,0||" +
             "alpha,alpha|5,hello|Hearts,Spades|65,true"
     }

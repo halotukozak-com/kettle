@@ -131,7 +131,8 @@ class NothingErasureAcceptanceTest {
         }) {
             jarEntryNames(derived.jar)
                 .singleOrNull {
-                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class") &&
+                        !it.contains($$"$object$package")
                 }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
@@ -157,7 +158,8 @@ class NothingErasureAcceptanceTest {
         }) {
             jarEntryNames(derived.jar)
                 .singleOrNull {
-                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class")
+                    it.startsWith("kettle/nothing/") && it.endsWith($$"$package$.class") &&
+                        !it.contains($$"$object$package")
                 }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))

@@ -137,7 +137,7 @@ class JvmErasureTest {
         Scala3TypeRef.ANY_REF_WILDCARD.descriptor() shouldEqual Descriptor("Ljava/lang/Object;")
     }
 
-    // --- a module singleton (`X.type`) erases to the object's module class ---
+    // --- `X.type` of a Kotlin object erases to the object's own class ---
 
     private val registry = Scala3TypeRef(NES("kettle.sample"), NES("Registry"))
     private val outerInner =
@@ -145,15 +145,18 @@ class JvmErasureTest {
     private val topDeep = Scala3TypeRef(null, NES("Deep"), owner = Scala3TypeRef(NES("kettle.sample"), NES("Top")))
 
     @Test
-    fun `a top-level module singleton erases to the module class`() {
-        Scala3TypeRef.ModuleSingleton(registry).descriptor() shouldEqual Descriptor("Lkettle/sample/Registry$;")
-        registry.descriptor() shouldEqual Descriptor("Lkettle/sample/Registry;")
+    fun `an object singleton erases to the object's class`() {
+        Scala3TypeRef.ModuleSingleton(registry).descriptor() shouldEqual Descriptor("Lkettle/sample/Registry;")
+        Scala3TypeRef.ModuleSingleton(outerInner).descriptor() shouldEqual Descriptor("Lkettle/sample/Outer\$Inner;")
+        Scala3TypeRef.ModuleSingleton(topDeep).descriptor() shouldEqual Descriptor("Lkettle/sample/Top\$Deep;")
     }
 
     @Test
-    fun `a nested module singleton erases to the nested module class`() {
-        Scala3TypeRef.ModuleSingleton(outerInner).descriptor() shouldEqual Descriptor("Lkettle/sample/Outer\$Inner$;")
-        Scala3TypeRef.ModuleSingleton(topDeep).descriptor() shouldEqual Descriptor("Lkettle/sample/Top\$Deep$;")
+    fun `a Scala module singleton erases to the module class`() {
+        Scala3TypeRef.ModuleSingleton(registry, isScalaModule = true).descriptor() shouldEqual
+            Descriptor("Lkettle/sample/Registry$;")
+        Scala3TypeRef.ModuleSingleton(outerInner, isScalaModule = true).descriptor() shouldEqual
+            Descriptor("Lkettle/sample/Outer\$Inner$;")
     }
 
     @Test

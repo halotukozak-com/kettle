@@ -1,0 +1,12 @@
+sealed child hosting: origin 1
+interface object: true 2
+object extending class: config true true
+object in class: true true true
+nested types: 10
+generic: 5
+generic interface: heard x
+hidden child: on off standby
+name shared with a function: 7 42 2
+qualified: config inner
+wildcard import: 3 config on
+object in companion: 0

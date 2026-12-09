@@ -106,7 +106,6 @@ public sealed interface RuntimeBackingSpec {
         override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val facade: FacadeForwarders,
-        val parentInternalName: JvmInternalName? = null,
         val interfaceInternalNames: List<JvmInternalName> = [],
     ) : RuntimeBackingSpec
 
@@ -116,6 +115,17 @@ public sealed interface RuntimeBackingSpec {
         override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val accessors: List<Accessor> = [],
+    ) : RuntimeBackingSpec
+
+    /** The `apply` members of a companion class that stands for its owner's bare name: each allocates
+     *  [ownerInternalName] through the constructor whose descriptor is one of [constructorDescriptors], and is added
+     *  to [rootInternalName], the companion's own class. Applied after every spec that adds constructors to the owner. */
+    public data class CompanionCreators(
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
+        override val simpleName: NonEmptyString,
+        val ownerInternalName: JvmInternalName,
+        val constructorDescriptors: List<Descriptor>,
     ) : RuntimeBackingSpec
 
     /** A derived interface's concrete members, each given the `<name>$` static a Scala implementor's mixin
@@ -208,14 +218,14 @@ public sealed interface RuntimeBackingSpec {
         val erasedCtorDescriptor: Descriptor? = null,
     ) : RuntimeBackingSpec
 
-    /** A class or interface's own members whose signature names a Kotlin `object` used as a type, each given an
-     *  overload over the object's module class (root-direct). Named *Root* to avoid colliding with the nested
-     *  [ObjectTypeOverload] entry-payload type. */
-    public data class ObjectTypeOverloadRoot(
+    /** A class or interface's own members whose Scala-side erasure differs from the host's, each given an
+     *  overload with the Scala-side descriptor (root-direct). Named *Root* to avoid colliding with the nested
+     *  [ErasureOverload] entry-payload type. */
+    public data class ErasureOverloadRoot(
         override val rootInternalName: JvmInternalName,
         override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
-        val objectTypeOverloads: List<ObjectTypeOverload> = [],
+        val erasureOverloads: List<ErasureOverload> = [],
     ) : RuntimeBackingSpec
 
     /** What [facadeForwarders] produces: ordinary forwarders, plus any trailing-default-suffix
@@ -242,13 +252,11 @@ public sealed interface RuntimeBackingSpec {
     }
 
     /**
-     * One overload added next to a host member whose signature names a Kotlin object: the same [name] with
-     * [descriptor] naming the object's module class (`LX$;`) at each object position, delegating to the host
-     * member [hostName] with [hostDescriptor] (`LX;` at those positions). The object positions are the
-     * parameters where the two descriptors differ (they pass `X.INSTANCE`) and the return when it differs (the
-     * host result is replaced by `X$.MODULE$`).
+     * One overload added next to a host member whose Scala-side erasure differs from kotlinc's: the same [name]
+     * with the Scala-side [descriptor], delegating to the host member [hostName] with [hostDescriptor] after
+     * casting each argument and the result where the two differ.
      */
-    public data class ObjectTypeOverload(
+    public data class ErasureOverload(
         val name: NonEmptyString,
         val descriptor: Descriptor,
         val hostName: NonEmptyString,
@@ -647,9 +655,18 @@ public sealed interface RuntimeBackingSpec {
         val fieldOwnerInternalName: JvmInternalName,
         /** The real field name ([halotukozak.kettle.model.scala3.Scala3ValDef.jvmFieldName]). */
         val fieldName: NonEmptyString,
+        /** True for the assignment of a mutable `@JvmField`: the method takes the value and writes the field. */
+        val isSetter: Boolean = false,
     ) {
-        /** The field's own descriptor -- always [descriptor]'s return type. */
-        val fieldDescriptor: Descriptor get() = Descriptor(descriptor.toString().substringAfter(')'))
+        /** The field's own descriptor: [descriptor]'s return type, or for a setter its one parameter. */
+        val fieldDescriptor: Descriptor
+            get() = Descriptor(
+                if (isSetter) {
+                    descriptor.toString().substringAfter('(').substringBefore(')')
+                } else {
+                    descriptor.toString().substringAfter(')')
+                },
+            )
     }
 
     companion {

@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.mapper.support.objectClass
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -172,10 +173,8 @@ class SuspendMappingTest {
         val result = mapModule(KModule([file]))
 
         result.diagnostics.shouldBeEmpty()
-        val method = result.units
-            .single()
-            .unit.objectDef
-            .shouldNotBeNull()
+        val method = result
+            .objectClass()
             .methods
             .single()
         method.suspendClause.shouldNotBeNull()
