@@ -37,10 +37,13 @@ A nested class with a backticked name that is not a Scala identifier cannot be r
 
 A value class keeps its own Scala type in parameters, receivers and return types, also with default arguments and in `suspend` functions.
 
+A `vararg` of an unsigned type (`vararg xs: UInt`, `ULong`) derives. A top-level function takes it as a repeated `Int*` (`Long*`) parameter, and the call reaches the name-mangled Kotlin host with the array rebuilt from the arguments. A member of an ordinary class keeps the host array type, as every class-member `vararg` does, so Scala passes an `Array[Int]`. Scala sees the underlying primitive rather than `UInt`.
+
+A generic value class as a type argument of a supertype derives. Kotlin itself rejects a value class as a direct supertype.
+
 Refused:
 
-- A generic value class as a constructor parameter, a supertype, a `var`, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
-- A `vararg` of an unsigned type (`vararg xs: UInt`).
+- A generic value class as a constructor parameter, a `var`, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
 
