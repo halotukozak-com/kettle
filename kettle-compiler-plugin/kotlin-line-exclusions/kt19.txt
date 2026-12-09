@@ -35,5 +35,5 @@ SuspendExtensionRuntimeRoundTripTest#SC2 did-not-suspend -- arity-0 suspend exte
 SuspendExtensionRuntimeRoundTripTest#SC2 did-not-suspend -- context param, receiver and trailing continuation all on one function | CONSTRUCT-ABSENT | fixture uses context(...) parameter syntax, introduced in Kotlin 2.2
 SuspendExtensionRuntimeRoundTripTest#SC2 did-suspend-and-resumed -- a reference-returning suspend extension with own params resumes with the real value | CONSTRUCT-ABSENT | fixture uses context(...) parameter syntax, introduced in Kotlin 2.2
 ResultValueClassRuntimeRoundTripTest#Result context-parameter receivers derive with zero skips and zero warnings | CONSTRUCT-ABSENT | the context-receiver fixture's context(tag: Tag) extension function is rejected at parse level on this Kotlin line (context parameters were introduced in 2.2)
-IrExtensionPropertyExtractionTest#a contextual extension property is still skipped | CONSTRUCT-ABSENT | fixture uses context(...) parameter syntax, introduced in Kotlin 2.2
+IrExtensionPropertyExtractionTest#a contextual extension property is extracted with its context parameter on the getter | CONSTRUCT-ABSENT | fixture uses context(...) parameter syntax, introduced in Kotlin 2.2
 KettleCompatsTest | API-ABSENT | the compat bands are not part of the 1.9 build, which keeps its own seam directories
