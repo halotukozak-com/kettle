@@ -161,7 +161,7 @@ class IrExtensionPropertyExtractionTest {
     }
 
     @Test
-    fun `a contextual extension property is still skipped`() {
+    fun `a contextual extension property is extracted with its context parameter on the getter`() {
         val file = extract(
             """
             package kettle.sample
@@ -172,7 +172,11 @@ class IrExtensionPropertyExtractionTest {
             contextParametersFlagArgs(),
         )
 
-        file.topLevelFunctions.map { it.name } shouldNotContain NES("described")
+        file.topLevelFunctions
+            .single { it.name == NES("described") }
+            .contextParameters
+            .map { it.name } shouldEqual
+            [NES("logger")]
         file.topLevelProperties.map { it.name } shouldNotContain NES("described")
     }
 }
