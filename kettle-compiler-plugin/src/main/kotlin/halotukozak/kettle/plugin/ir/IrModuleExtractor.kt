@@ -548,12 +548,11 @@ internal class IrModuleExtractor {
         property: IrProperty,
         file: IrFile,
         ownerIsValueClass: Boolean = false,
-    ): PropertyExtraction =
-        if (property.hasExtensionReceiver()) {
-            PropertyExtraction(functions = extractExtensionAccessors(property, file))
-        } else {
-            PropertyExtraction(properties = [extractOrdinaryProperty(property, file, ownerIsValueClass)])
-        }
+    ): PropertyExtraction = if (property.hasExtensionReceiver()) {
+        PropertyExtraction(functions = extractExtensionAccessors(property, file))
+    } else {
+        PropertyExtraction(properties = [extractOrdinaryProperty(property, file, ownerIsValueClass)])
+    }
 
     private fun extractExtensionAccessors(property: IrProperty, file: IrFile): List<KFunctionDecl> {
         val getter = property.getter ?: return []
@@ -574,7 +573,11 @@ internal class IrModuleExtractor {
         )
     }
 
-    private fun extractOrdinaryProperty(property: IrProperty, file: IrFile, ownerIsValueClass: Boolean): KPropertyDecl {
+    private fun extractOrdinaryProperty(
+        property: IrProperty,
+        file: IrFile,
+        ownerIsValueClass: Boolean
+    ): KPropertyDecl {
         val type = property.getter?.returnType
             ?: property.backingField?.type
             ?: error("${property.name}: property has neither a getter nor a backing field to read a type from")
