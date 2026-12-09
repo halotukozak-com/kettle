@@ -165,8 +165,10 @@ class PluginDeriveFixtureSpec(
         ]
 
         private const val CONTEXT_PARAMETERS_TOKEN = "@context-parameters"
+        private const val SERIALIZATION_PLUGIN_TOKEN = "@serialization-plugin"
+        private const val SERIALIZATION_PLUGIN_PROPERTY = "kettle.serializationPlugin.jar"
         internal val CONSUMER_CLASSPATH_TOKENS =
-            ["kettle-runtime", "kettle-runtime-reflect", "kettle-runtime-derived-stdlib"]
+            ["kettle-runtime", "kettle-runtime-reflect", "kettle-runtime-derived-stdlib", "kotlinx-serialization"]
         internal val INVOKE_CLASSPATH_TOKENS = ["kotlin-reflect"]
 
         /** Parses a fixture folder's `setup.properties`. Required keys: `mode`
@@ -177,7 +179,7 @@ class PluginDeriveFixtureSpec(
          *  present-but-blank value parses to an empty list), `arrowCore` (`true`/`false`, defaults false).
          *  Also optional: `kotlincArgs` (space-separated; `@context-parameters` expands to the Test task's
          *  context-parameters flag), `jvmTarget`, `consumerClasspath` (`kettle-runtime`, `kettle-runtime-reflect`,
-         *  `kettle-runtime-derived-stdlib`), `invokeClasspath` (`kotlin-reflect`) and `expectConsumerOutputBlank`.
+         *  `kettle-runtime-derived-stdlib`, `kotlinx-serialization`), `invokeClasspath` (`kotlin-reflect`) and `expectConsumerOutputBlank`.
          *  Also required: `description` (free text, one line). Optional emit-time checks: see [EmitChecks]. */
         fun parse(setupFile: Path): PluginDeriveFixtureSpec {
             val setup = SetupProperties(setupFile)
@@ -231,7 +233,13 @@ class PluginDeriveFixtureSpec(
                 ?.trim()
                 ?.split(Regex("\\s+"))
                 ?.filter { it.isNotBlank() }
-                ?.flatMap { if (it == CONTEXT_PARAMETERS_TOKEN) contextParametersFlagArgs() else listOf(it) } ?: []
+                ?.flatMap {
+                    when (it) {
+                        CONTEXT_PARAMETERS_TOKEN -> contextParametersFlagArgs()
+                        SERIALIZATION_PLUGIN_TOKEN -> ["-Xplugin=${System.getProperty(SERIALIZATION_PLUGIN_PROPERTY)}"]
+                        else -> [it]
+                    }
+                } ?: []
             val jvmTarget = props.getProperty("jvmTarget")?.trim()?.ifBlank { null }
             check((kotlincArgs.isEmpty() && jvmTarget == null) || !arrowCore) {
                 "$setupFile sets kotlincArgs/jvmTarget, which only apply to a freshly derived fixture"
@@ -584,6 +592,18 @@ object PluginDeriveFixtureRunner {
             "kettle-runtime-derived-stdlib" -> pathsOfProperty("kettle.runtime.derivedStdlibJar")
 
             "kotlin-reflect" -> pathsOfProperty("kettle.kotlinReflect.jar")
+
+            "kotlinx-serialization" -> listOf(
+                "kotlinx.serialization.KSerializer",
+                "kotlinx.serialization.json.Json",
+            ).map {
+                Paths.get(
+                    Class
+                        .forName(it)
+                        .protectionDomain.codeSource.location
+                        .toURI(),
+                )
+            }
 
             else -> error("unknown classpath token '$token'")
         }
