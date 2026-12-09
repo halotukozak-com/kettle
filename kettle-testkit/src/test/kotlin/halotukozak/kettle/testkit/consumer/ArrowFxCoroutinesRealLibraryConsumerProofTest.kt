@@ -200,6 +200,63 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
         value shouldEqual "3"
     }
 
+    /**
+     * `raceN` and `parZip` declare one overload with and one without the `CoroutineContext` parameter, and the
+     * Kotlin default for it resolves to the one without. Both arities run, and the winner and the sum are the
+     * values the same Kotlin calls return.
+     */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `raceN and parZip run with and without the CoroutineContext argument`(
+        @TempDir tmp: Path
+    ) {
+        val d = derive(tmp)
+        val derived = DerivedJarResult(derivedJar = d.jar, skipped = d.skipped, extraRuntimeJars = consumerRuntime)
+        val sources = mapOf(
+            "RaceParZipConsumer.scala" to """
+                package kettle.consumer.arrowfx
+
+                import halotukozak.kettle.runtime.{CoroutineSuspended, fromSuspend, suspend, suspend3}
+                import kotlin.coroutines.{Continuation, EmptyCoroutineContext}
+                import arrow.core.Either
+                import kotlinx.coroutines.CoroutineScope
+                import scala.concurrent.Future
+
+                object RaceParZipConsumer {
+                  private def await[T](call: Continuation[T] => Object): String =
+                    scala.concurrent.Await.result(
+                      Future.fromSuspend[T] { c ?=> call(c).asInstanceOf[T | CoroutineSuspended] },
+                      scala.concurrent.duration.DurationInt(20).seconds,
+                    ).toString
+
+                  def run(): String = {
+                    val fast = suspend[CoroutineScope, Integer](_ => Integer.valueOf(1))
+                    val slow = suspend[CoroutineScope, Integer](_ => { Thread.sleep(300); Integer.valueOf(2) })
+                    val one = suspend[CoroutineScope, Integer](_ => Integer.valueOf(1))
+                    val two = suspend[CoroutineScope, Integer](_ => Integer.valueOf(2))
+                    val sum = suspend3[CoroutineScope, Integer, Integer, Integer]((_, a, b) => Integer.valueOf(a.intValue() + b.intValue()))
+                    List(
+                      "race=" + await[Either[? <: Integer, ? <: Integer]](c => arrow.fx.coroutines.Race2Kt.raceN[Integer, Integer](fast, slow, c)),
+                      "raceCtx=" + await[Either[? <: Integer, ? <: Integer]](c => arrow.fx.coroutines.Race2Kt.raceN[Integer, Integer](EmptyCoroutineContext.INSTANCE, fast, slow, c)),
+                      "parZip=" + await[Integer](c => arrow.fx.coroutines.ParZipKt.parZip[Integer, Integer, Integer](one, two, sum, c)),
+                      "parZipCtx=" + await[Integer](c => arrow.fx.coroutines.ParZipKt.parZip[Integer, Integer, Integer](EmptyCoroutineContext.INSTANCE, one, two, sum, c)),
+                    ).mkString("|")
+                  }
+                }
+            """.trimIndent(),
+        )
+        val value = ConsumerJarOracle.assertRoundTripsAgainst(
+            sources = sources,
+            outDir = tmp.resolve("arrowfx-race-out"),
+            derived = derived,
+            objectFqn = "kettle.consumer.arrowfx.RaceParZipConsumer",
+            methodName = "run",
+            expected = RACE_PARZIP_EXPECTED,
+        )
+        println("ARROWFX-RACE-PARZIP: $value")
+        value shouldEqual RACE_PARZIP_EXPECTED
+    }
+
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
     fun `CountDownLatch counts down and its suspend await completes through the bridge`(
@@ -301,6 +358,8 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
 
     private companion object {
         const val FIXED_RATE_EXPECTED = "duration:3:true|duration-undampened:3:true|long:3:true"
+
+        const val RACE_PARZIP_EXPECTED = "race=Either.Left(1)|raceCtx=Either.Left(1)|parZip=3|parZipCtx=3"
 
         const val EXIT_CASE_EXPECTED =
             "Completed,Cancelled,Failure,Failure|Cancelled(exception=java.util.concurrent.CancellationException: c)"

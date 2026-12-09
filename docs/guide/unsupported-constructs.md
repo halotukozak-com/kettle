@@ -56,9 +56,9 @@ Limits of how a Kotlin `object`, a companion and a class constructor are derived
 
 ## Default argument
 
-Defaults work for functions, methods and constructors. Two cases give no shorter overload:
+Defaults work for functions, methods and constructors. When omitting a parameter would produce the JVM signature of an overload the Kotlin source declares, the call goes to that declared overload, as in Kotlin, and nothing is reported. Two cases give no shorter overload:
 
-- Omitting two different parameter sets would produce the same JVM signature. The caller passes the parameter.
+- Omitting two different parameter sets would produce the same JVM signature, or the signature of a declared overload whose Scala parameter types differ. The caller passes the parameter.
 - An extension function declared as a class member.
 
 Secondary constructors without defaults are not derived.
