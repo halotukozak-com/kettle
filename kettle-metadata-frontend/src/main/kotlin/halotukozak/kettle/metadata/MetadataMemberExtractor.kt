@@ -267,11 +267,19 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
             visibility = property.visibility.toKotlin(),
             location = location,
             jvmOwnerInternalName = ownerInternalName,
-            jvmGetterName = property.getterName,
+            jvmGetterName = property.getterName?.let(::instanceGetterName),
             jvmFieldName = property.fieldName,
             isOverride = property.kind == MemberKind.DELEGATION,
         )
     }
+
+    /**
+     * A value class compiles a member property getter to a static `getX-impl` helper (plus an instance `getX` for an
+     * override). The helper's name is not what Scala calls the accessor and, hyphen included, is mangled to
+     * `getX$minusimpl` by scalac, a method the class does not declare; the instance accessor keeps the bare name.
+     */
+    private fun instanceGetterName(getterName: NonEmptyString): NonEmptyString =
+        getterName.toString().takeIf { it.endsWith("-impl") }?.let { NES(it.removeSuffix("-impl")) } ?: getterName
 
     /**
      * The name Kettle gives an extension receiver in emitted TASTY — mirrors
