@@ -46,7 +46,11 @@ No `apply` is generated for a value class with a `private` constructor or one de
 
 ## Object and companion shapes
 
-A Kotlin `object` is its own class plus one stable value, so `Foo === Foo` holds from both languages. These corners differ:
+A Kotlin `object` is its own class plus one stable value, so `Foo === Foo` holds from both languages. An object can be passed into Kotlin, matched in a Kotlin `when`, and used in a Scala override without a second instance appearing.
+
+Earlier Kettle versions described an object as a separate `Foo$` module class. A derived jar or `.tasty` file produced by such a version keeps that shape and does not link against code compiled with the current one, so re-derive the library, and rebuild any Scala code compiled against it. Consumers of a library that applies Kettle pick up the new shape when the library is rebuilt and republished.
+
+These corners differ:
 
 - A member with the same name as a nested class or object of the same `object` (`fun Name(...)` next to `data class Name`): the member is the one `Registry.Name(...)` selects. The nested type stays usable as `new Registry.Name(...)` and in type positions, but its companion or object value, and so a `case Registry.Name(v)` pattern, is not reachable.
 - A `typealias` nested in an `object` is not exposed; members that mention it are typed with the aliased type.
@@ -103,8 +107,6 @@ Separately, kotlin-stdlib's `sorted` and `maxOf` work only from Scala 3.10.1 ([s
 
 | Construct | State |
 |---|---|
-| Passing a Kotlin `object` from Scala into Kotlin | Compiles, but Kotlin does not see its own instance: `===` is false and a `when` can throw `NoWhenBranchMatchedException` ([#381](https://github.com/halotukozak-com/kettle/issues/381)) |
-| A Scala override of a member that takes a Kotlin `object` | Compiles, but a call from Kotlin throws `AbstractMethodError` ([#380](https://github.com/halotukozak-com/kettle/issues/380)) |
 | Extension property with context parameters | Skipped with a diagnostic |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` needs a curried method that Kettle does not derive |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |
