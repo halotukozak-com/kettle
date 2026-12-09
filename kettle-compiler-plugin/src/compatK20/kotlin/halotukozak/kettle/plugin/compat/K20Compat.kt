@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.hasAnnotation
+import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.resolve.annotations.JVM_STATIC_ANNOTATION_FQ_NAME
 import org.jetbrains.kotlin.ir.types.isNullable as irIsNullable
 
@@ -73,6 +74,9 @@ public object K20Compat : KettleCompat {
 
     override fun hasJvmStatic(container: IrAnnotationContainer): Boolean =
         container.hasAnnotation(JVM_STATIC_ANNOTATION_FQ_NAME)
+
+    override fun hasJvmField(container: IrAnnotationContainer): Boolean =
+        container.hasAnnotation(FqName("kotlin.jvm.JvmField"))
 
     override fun isNullable(type: IrType): Boolean = type.irIsNullable()
 

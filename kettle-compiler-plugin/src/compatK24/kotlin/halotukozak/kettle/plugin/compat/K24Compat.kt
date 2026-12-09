@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.hasAnnotation
 import org.jetbrains.kotlin.ir.util.isNullable
+import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.JvmStandardClassIds
 
 /** Kotlin 2.4: the unified IR parameters, but annotations are still `IrConstructorCall`s. */
@@ -78,6 +79,9 @@ public object K24Compat : KettleCompat {
 
     override fun hasJvmStatic(container: IrAnnotationContainer): Boolean =
         container.hasAnnotation(JvmStandardClassIds.Annotations.JvmStatic)
+
+    override fun hasJvmField(container: IrAnnotationContainer): Boolean =
+        container.hasAnnotation(FqName("kotlin.jvm.JvmField"))
 
     override fun isNullable(type: IrType): Boolean = type.isNullable()
 

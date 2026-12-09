@@ -44,6 +44,9 @@ internal val IrCall.typeArgumentList: List<IrType?>
 internal val IrAnnotationContainer.hasJvmStatic: Boolean
     get() = KettleCompats.current.hasJvmStatic(this)
 
+internal val IrAnnotationContainer.hasJvmField: Boolean
+    get() = KettleCompats.current.hasJvmField(this)
+
 internal val IrType.isNullable: Boolean
     get() = KettleCompats.current.isNullable(this)
 

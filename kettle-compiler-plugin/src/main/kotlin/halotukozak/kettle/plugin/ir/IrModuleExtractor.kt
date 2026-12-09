@@ -61,7 +61,6 @@ import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
-import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
@@ -619,9 +618,7 @@ internal class IrModuleExtractor {
     private val IrClass.isPlainObject: Boolean get() = kind == ClassKind.OBJECT && !isCompanion
 
     /** True when [this] property, or its backing field, carries `@kotlin.jvm.JvmField`. */
-    private fun IrProperty.isJvmField(): Boolean = (annotations + backingField?.annotations.orEmpty()).any {
-        it.type.classFqName?.asString() == "kotlin.jvm.JvmField"
-    }
+    private fun IrProperty.isJvmField(): Boolean = hasJvmField || backingField?.hasJvmField == true
 
     /** True when [this] property (or its getter) carries `@kotlin.jvm.JvmStatic`. */
     private fun IrProperty.isJvmStatic(): Boolean = hasJvmStatic || getter?.hasJvmStatic == true
