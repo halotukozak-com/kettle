@@ -191,7 +191,7 @@ dependencies {
     "kotlinReflectProbe"("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
     "serializationPluginProbe"("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin:2.5.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0")
 
     testFixturesApi(libs.kotest.assertions.core)
 }
