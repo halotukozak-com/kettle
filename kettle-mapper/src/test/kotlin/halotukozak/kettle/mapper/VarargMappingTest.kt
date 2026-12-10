@@ -233,7 +233,7 @@ class VarargMappingTest {
     }
 
     @Test
-    fun `a vararg of a value class element is still refused`() {
+    fun `a vararg whose parameter erases to a value class underlying type is mapped`() {
         val meters = KTypeRef(
             NES("kettle.sample"),
             NES("Meters"),
@@ -246,7 +246,7 @@ class VarargMappingTest {
             valueParameters = [KValueParam(NES("xs"), meters, varargElementType = meters)],
         )
         val result = mapHolder(fn)
-        result.methods().filter { it.name == NES("total") }.shouldBeEmpty()
-        result.unsupported shouldHaveSize 1
+        result.methods().filter { it.name == NES("total") } shouldHaveSize 1
+        result.unsupported.shouldBeEmpty()
     }
 }
