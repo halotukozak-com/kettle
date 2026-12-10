@@ -37,9 +37,11 @@ A nested class with a backticked name that is not a Scala identifier cannot be r
 
 A value class keeps its own Scala type in parameters, receivers and return types, also with default arguments and in `suspend` functions.
 
+A non-null generic value class works as a parameter of a plain `suspend` function, top-level or a class member. A `suspend` function that also has a receiver, context parameters, default arguments or a `vararg`, or is abstract, still refuses it.
+
 Refused:
 
-- A generic value class as a constructor parameter, a supertype, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
+- A generic value class as a constructor parameter, a supertype, an abstract or overriding property, a context parameter, or the receiver of an abstract function.
 - A `vararg` of an unsigned type (`vararg xs: UInt`).
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
