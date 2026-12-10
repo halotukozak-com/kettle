@@ -118,15 +118,22 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  * overloads whose JVM-erased parameter lists are identical cannot both exist on one class; emitting both
  * produces ambiguous or outright invalid bytecode. A SYNTHESIZED default overload
  * (`synthesis is Scala3DefaultForward`) whose [halotukozak.kettle.mapper.jvmOverloadKey] is already occupied
- * is left out of the result, with one of three outcomes:
+ * ends one of four ways:
  *
  * - kept: its key is free;
  * - dropped silently: a DECLARED overload occupies the key and has the same Scala call shape
  *   ([sameScalaCallShape]), so omitting the parameter reaches that declared overload, as it does in Kotlin
  *   where a candidate that needs no default wins;
- * - refused with a located diagnostic -- skip with warning, never abort: an earlier synthesized overload
- *   occupies the key, or a declared one does with different Scala parameter types. Constructors follow the
- *   same rules: `constructor(a, b = 0)` beside a primary `(a)` drops the omission, as Kotlin resolves `C(1)`.
+ * - dropped silently: another synthesized overload has the same Scala call shape and omits fewer defaulted
+ *   parameters, which is the candidate Kotlin's overload resolution picks (two declared overloads with defaults,
+ *   such as a constructor and its longer sibling, reach the same shorter call);
+ * - kept under `@targetName(<jvmName>)`: the occupant differs in Scala parameter types and this overload's own
+ *   host method was renamed with `@JvmName`, so scalac sees two overloads and the call links to the real host;
+ * - refused with a located diagnostic -- skip with warning, never abort: an earlier synthesized overload with the
+ *   same Scala call shape and the same number of omitted parameters occupies the key (for example two defaulted
+ *   `Int` parameters, which only named arguments tell apart in Kotlin), or the occupant differs in Scala
+ *   parameter types and there is no JVM name to tell them apart. Constructors follow the same rules:
+ *   `constructor(a, b = 0)` beside a primary `(a)` drops the omission, as Kotlin resolves `C(1)`.
  *
  * A declared overload always wins over a synthesized one with the same erasure, regardless of declaration
  * order; two declared overloads are both kept.
@@ -138,26 +145,67 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
-    val candidates = resolveJvmNameOverloadCollisions(ownerFullName)
-    val declaredByKey = candidates.filter { it.synthesis !is Scala3DefaultForward }.groupBy { it.jvmOverloadKey }
+    val resolved = resolveJvmNameOverloadCollisions(ownerFullName)
+    val synthesized = resolved.filter { it.synthesis is Scala3DefaultForward }
+    val candidates = resolved.filterNot { def -> synthesized.any { it.supersedes(def) } }
 
-    val seen = mutableSetOf<NonEmptyString>()
+    val held = candidates
+        .filter { it.synthesis !is Scala3DefaultForward }
+        .groupByTo(mutableMapOf<NonEmptyString, MutableList<Scala3DefDef>>()) { it.jvmOverloadKey }
+    val retargeted = mutableListOf<Scala3DefDef>()
     return buildList {
         for (def in candidates) {
-            val key = def.jvmOverloadKey
-            val declared = declaredByKey[key]
             when {
-                def.synthesis !is Scala3DefaultForward || (declared == null && key !in seen) -> {
-                    seen += key
-                    this += def
-                }
+                def.synthesis !is Scala3DefaultForward -> this += def
 
-                declared == null || declared.none { it.sameScalaCallShape(def) } ->
-                    mapper.refuseDefaultCollision(ownerFullName, def, key)
+                else -> {
+                    val key = def.jvmOverloadKey
+                    val occupants = held.getOrPut(key) { mutableListOf() }
+                    val sameShape = occupants.filter { it.sameScalaCallShape(def) }
+                    when {
+                        occupants.isEmpty() -> {
+                            occupants += def
+                            this += def
+                        }
+
+                        sameShape.any { it.synthesis !is Scala3DefaultForward } -> Unit
+
+                        sameShape.isNotEmpty() || !def.hasRenamedHost ->
+                            mapper.refuseDefaultCollision(ownerFullName, def, key)
+
+                        retargeted.any { it.isSameCallUnderAnotherName(def) } -> Unit
+
+                        else -> {
+                            val renamed = def.copy(targetName = def.jvmMethodName)
+                            retargeted += renamed
+                            occupants += renamed
+                            this += renamed
+                        }
+                    }
+                }
             }
         }
     }
 }
+
+private fun Scala3DefDef.droppedCount(): Int = (synthesis as Scala3DefaultForward).droppedParams.size
+
+/** True when [other] is a default overload that Kotlin resolves to `this` instead: same call, fewer omitted parameters. */
+private fun Scala3DefDef.supersedes(other: Scala3DefDef): Boolean = other.synthesis is Scala3DefaultForward &&
+    jvmOverloadKey == other.jvmOverloadKey &&
+    droppedCount() < other.droppedCount() &&
+    sameScalaCallShape(other)
+
+private val Scala3DefDef.hasRenamedHost: Boolean
+    get() = jvmMethodName != null && jvmMethodName != name
+
+/**
+ * True for the forwarder reaching the same host method with the same parameters under another Scala name, which
+ * is the operator alias of a default overload that was just retargeted and would repeat its JVM name.
+ */
+private fun Scala3DefDef.isSameCallUnderAnotherName(other: Scala3DefDef): Boolean = name != other.name &&
+    jvmMethodName == other.jvmMethodName &&
+    receiverParam == other.receiverParam && contextParams == other.contextParams && params == other.params
 
 /**
  * Resolves two declared overloads that Kotlin keeps apart only through `@JvmName` (a `@JvmName("x")` overload
@@ -263,8 +311,8 @@ private fun KotlinToScala3Mapper.refuseDefaultCollision(
         "function",
         ownerFullName dot def.name,
         "omitting its defaulted parameter would produce the JVM signature $key, which another " +
-            "overload of the same name already occupies; that specific overload is skipped and " +
-            "the parameter must be supplied explicitly",
+            "overload of the same name already occupies; scalac cannot keep the two apart, so that " +
+            "specific overload is skipped and the parameter must be supplied explicitly",
     )
 }
 

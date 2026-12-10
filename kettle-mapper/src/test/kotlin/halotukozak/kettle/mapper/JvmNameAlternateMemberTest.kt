@@ -378,16 +378,18 @@ class JvmNameAlternateMemberTest {
     )
 
     @Test
-    fun `a renamed overload with a defaulted parameter keeps its primary and refuses only the colliding default overload`() {
+    fun `a renamed overload with a defaulted parameter keeps its default overload under the real JVM name`() {
         val (result, methods) = facadeMethods(
             flattenOverload(KTypeRef.INT, depth = false),
             flattenOverload(KTypeRef.INT, depth = true),
             flattenOverload(KTypeRef.STRING, depth = true, defaulted = true, jvmName = "flattenStrings"),
         )
 
-        methods.single { it.targetName != null }.targetName shouldEqual NES("flattenStrings")
+        result.unsupported.shouldBeEmpty()
+        val renamed = methods.filter { it.targetName != null }
+        renamed.map { it.targetName } shouldEqual listOf(NES("flattenStrings"), NES("flattenStrings"))
+        renamed.map { it.params.size }.sorted() shouldEqual listOf(0, 1)
         methods.map { it.name.toString() }.distinct() shouldEqual listOf("flatten")
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
     }
 
     @Test

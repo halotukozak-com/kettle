@@ -1,0 +1,5 @@
+layout(IILkotlin/jvm/functions/Function1;)
+scalac cannot keep the two apart
+
+layout(ILkotlin/jvm/functions/Function1;)
+scalac cannot keep the two apart
