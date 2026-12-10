@@ -12,13 +12,12 @@ class Tag(val label: String)
 fun Tag.withWrap(w: Wrap): String = label + w.v
 
 @JvmInline
-value class Outcome<out V, out E> internal constructor(private val raw: Any?) {
+value class Outcome<out V, out E> internal constructor(private val raw: V?) {
     companion object {
         fun <V> ok(value: V): Outcome<V, Nothing> = Outcome(value)
     }
 
-    @Suppress("UNCHECKED_CAST")
-    internal fun valueOrNull(): V? = raw as V?
+    internal fun valueOrNull(): V? = raw
 }
 
 fun <V, E, U> Outcome<V, E>.mapValue(transform: (V) -> U): Outcome<U, E> = Outcome(valueOrNull()?.let(transform))
