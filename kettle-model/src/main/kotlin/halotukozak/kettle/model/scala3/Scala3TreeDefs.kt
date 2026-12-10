@@ -380,9 +380,10 @@ public data class Scala3DefDef(
         require(!directBridgeReceiver || receiverParam != null) {
             "$name: directBridgeReceiver needs a receiverParam"
         }
-        require(contextParams.isEmpty() || hasParamClause) {
-            "$name declares a using clause but hasParamClause=false; a Kotlin-derived contextual function " +
-                "is always fully parenthesized and needs EMPTYCLAUSE after the using clause"
+        require(contextParams.isEmpty() || hasParamClause || receiverParam != null) {
+            "$name declares a using clause but hasParamClause=false and no receiver; a Kotlin-derived contextual " +
+                "function is fully parenthesized and needs EMPTYCLAUSE after the using clause, except an " +
+                "extension property getter, whose receiver clause follows the using clause"
         }
         require(contextParams.map { it.name }.toSet().size == contextParams.size) {
             "$name has duplicate contextual-parameter names: ${contextParams.map { it.name }}"
@@ -469,8 +470,8 @@ public data class Scala3ValDef(
      */
     val valueClassMemberBridge: Boolean = false,
     /**
-     * True for a property whose type is a `@JvmInline value class` the emitter has to box (`Box<String>` read-only,
-     * a non-generic one also as a `var`): kotlinc
+     * True for a property whose type is a `@JvmInline value class` the emitter has to box (`Box<String>`, also as a `var`;
+     * a non-generic one likewise): kotlinc
      * compiles its getter to the erased underlying type under a mangled name, so the emitter patches a getter
      * returning the box class that calls the real one and boxes its result.
      */

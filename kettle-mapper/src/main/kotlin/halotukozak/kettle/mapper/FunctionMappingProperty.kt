@@ -40,7 +40,7 @@ internal fun KPropertyDecl.toScala3(
             (jvmGetterName != null || jvmFieldName == null)
         // kotlinc's accessors of a value class property take and return the underlying type.
         val underlying = ifOrNull(hasOwnAccessor && type.isBridgedNonGenericValueClass) { type.bridgedUnderlying }
-        val bridgedGetter = underlying != null || (hasOwnAccessor && !isMutable && type.isBridgedGenericValueClass)
+        val bridgedGetter = underlying != null || (hasOwnAccessor && type.isBridgedGenericValueClass)
         if (erased == null) {
             val boxedGetter =
                 !isMutable && !isAbstract && !isOverride && !ownerIsValueClass && type.isBoxedGenericValueClass

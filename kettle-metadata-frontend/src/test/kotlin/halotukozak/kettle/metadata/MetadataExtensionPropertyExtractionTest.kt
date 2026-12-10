@@ -245,7 +245,7 @@ class MetadataExtensionPropertyExtractionTest {
     }
 
     @Test
-    fun `a contextual extension property is still skipped as contextual`() {
+    fun `a contextual extension property keeps its context parameters on the getter`() {
         val contextual = KmProperty("ctx").apply {
             receiverParameterType = classType("kotlin/Int")
             returnType = classType("kotlin/Int")
@@ -256,8 +256,11 @@ class MetadataExtensionPropertyExtractionTest {
 
         val extraction = extract(contextual)
 
-        extraction.functions.shouldBeEmpty()
-        diagnostics.all.shouldHaveSingleDiagnostic() shouldHaveReasonContaining "contextual property"
+        extraction.functions
+            .single()
+            .contextParameters
+            .map { it.name } shouldEqual [NES("logger")]
+        diagnostics.all.shouldBeEmpty()
     }
 
     @Test

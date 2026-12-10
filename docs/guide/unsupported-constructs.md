@@ -43,7 +43,8 @@ A generic value class as a type argument of a supertype derives. Kotlin itself r
 
 Refused:
 
-- A generic value class as a constructor parameter, a `var`, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
+- A generic value class as a constructor parameter, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
+- A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
 
@@ -94,10 +95,11 @@ A Kotlin annotation class is not derived. Scala reads it from the classfile as i
 
 ## Extension property
 
-An extension property derives as an `extension` getter, and a `var` also as a setter. Two limits:
+An extension property derives as an `extension` getter, and a `var` also as a setter. Three limits:
 
 - A receiver written through a type alias is derived with the expanded type: `Atomic<T>`, an alias of `AtomicReference<T>`, gives an extension on `AtomicReference[T]`.
 - A `@PublishedApi internal` extension property is not public API, so it is left out without a diagnostic.
+- An extension property with context parameters (`context(l: Logger) var Box.counter: Int`) derives with a `using` clause before the receiver. The getter reads as a property, `box.counter`, with the given in scope. The setter does not support assignment syntax: `box.counter = 7` fails with a type mismatch, because the `using` clause comes before the receiver. Call it explicitly as `box.counter_=(7)`. A contextual property without an extension receiver is still skipped with a diagnostic.
 
 ## Limits that follow from a JVM or Scala rule
 
@@ -121,6 +123,6 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 
 | Construct | State |
 |---|---|
-| Extension property with context parameters | Skipped with a diagnostic |
+| Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` needs a curried method that Kettle does not derive |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |
