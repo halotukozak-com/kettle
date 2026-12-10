@@ -1095,6 +1095,17 @@ val ktomlCoreProbe = resolvableProbe("ktomlCoreProbe")
 val kamlProbe = resolvableProbe("kamlProbe")
 val kotlinRetryProbe = resolvableProbe("kotlinRetryProbe")
 val mockitoKotlinProbe = resolvableProbe("mockitoKotlinProbe")
+val mordantCoreProbe = resolvableProbe("mordantCoreProbe")
+val kotlinpoetProbe = resolvableProbe("kotlinpoetProbe")
+val kodeinDiProbe = resolvableProbe("kodeinDiProbe")
+val assertkProbe = resolvableProbe("assertkProbe")
+val striktCoreProbe = resolvableProbe("striktCoreProbe")
+val turbineProbe = resolvableProbe("turbineProbe")
+val ktorHttpProbe = resolvableProbe("ktorHttpProbe")
+val kotestPropertyProbe = resolvableProbe("kotestPropertyProbe")
+val ktormCoreProbe = resolvableProbe("ktormCoreProbe")
+val wireRuntimeProbe = resolvableProbe("wireRuntimeProbe")
+val kotlinInjectRuntimeProbe = resolvableProbe("kotlinInjectRuntimeProbe")
 
 dependencies {
     implementation(project(":kettle-model"))
@@ -1263,6 +1274,28 @@ dependencies {
     "kotlinRetryProbe"(kotlin("stdlib"))
     "mockitoKotlinProbe"("org.mockito.kotlin:mockito-kotlin:6.4.0")
     "mockitoKotlinProbe"(kotlin("stdlib"))
+    "mordantCoreProbe"("com.github.ajalt.mordant:mordant-core-jvm:3.1.1")
+    "mordantCoreProbe"(kotlin("stdlib"))
+    "kotlinpoetProbe"("com.squareup:kotlinpoet-jvm:2.4.0")
+    "kotlinpoetProbe"(kotlin("stdlib"))
+    "kodeinDiProbe"("org.kodein.di:kodein-di-jvm:7.33.0")
+    "kodeinDiProbe"(kotlin("stdlib"))
+    "assertkProbe"("com.willowtreeapps.assertk:assertk-jvm:0.28.1")
+    "assertkProbe"(kotlin("stdlib"))
+    "striktCoreProbe"("io.strikt:strikt-core:0.35.1")
+    "striktCoreProbe"(kotlin("stdlib"))
+    "turbineProbe"("app.cash.turbine:turbine-jvm:1.2.1")
+    "turbineProbe"(kotlin("stdlib"))
+    "ktorHttpProbe"("io.ktor:ktor-http-jvm:3.6.2")
+    "ktorHttpProbe"(kotlin("stdlib"))
+    "kotestPropertyProbe"("io.kotest:kotest-property-jvm:6.2.7")
+    "kotestPropertyProbe"(kotlin("stdlib"))
+    "ktormCoreProbe"("org.ktorm:ktorm-core:4.2.1")
+    "ktormCoreProbe"(kotlin("stdlib"))
+    "wireRuntimeProbe"("com.squareup.wire:wire-runtime-jvm:7.2.2")
+    "wireRuntimeProbe"(kotlin("stdlib"))
+    "kotlinInjectRuntimeProbe"("me.tatarka.inject:kotlin-inject-runtime-jvm:0.9.0")
+    "kotlinInjectRuntimeProbe"(kotlin("stdlib"))
     arrowCensusModules.forEach { (artifact, packaging) ->
         val coordinate =
             if (packaging == "kmp") "io.arrow-kt:$artifact-jvm:$kettleArrowRelease" else "io.arrow-kt:$artifact:$kettleArrowRelease"
@@ -1376,6 +1409,17 @@ tasks.test {
     inputs.files(kamlProbe).withPropertyName("kamlProbeFiles")
     inputs.files(kotlinRetryProbe).withPropertyName("kotlinRetryProbeFiles")
     inputs.files(mockitoKotlinProbe).withPropertyName("mockitoKotlinProbeFiles")
+    inputs.files(mordantCoreProbe).withPropertyName("mordantCoreProbeFiles")
+    inputs.files(kotlinpoetProbe).withPropertyName("kotlinpoetProbeFiles")
+    inputs.files(kodeinDiProbe).withPropertyName("kodeinDiProbeFiles")
+    inputs.files(assertkProbe).withPropertyName("assertkProbeFiles")
+    inputs.files(striktCoreProbe).withPropertyName("striktCoreProbeFiles")
+    inputs.files(turbineProbe).withPropertyName("turbineProbeFiles")
+    inputs.files(ktorHttpProbe).withPropertyName("ktorHttpProbeFiles")
+    inputs.files(kotestPropertyProbe).withPropertyName("kotestPropertyProbeFiles")
+    inputs.files(ktormCoreProbe).withPropertyName("ktormCoreProbeFiles")
+    inputs.files(wireRuntimeProbe).withPropertyName("wireRuntimeProbeFiles")
+    inputs.files(kotlinInjectRuntimeProbe).withPropertyName("kotlinInjectRuntimeProbeFiles")
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
@@ -1456,6 +1500,17 @@ tasks.test {
     val kamlProbeFiles = files(kamlProbe)
     val kotlinRetryProbeFiles = files(kotlinRetryProbe)
     val mockitoKotlinProbeFiles = files(mockitoKotlinProbe)
+    val mordantCoreProbeFiles = files(mordantCoreProbe)
+    val kotlinpoetProbeFiles = files(kotlinpoetProbe)
+    val kodeinDiProbeFiles = files(kodeinDiProbe)
+    val assertkProbeFiles = files(assertkProbe)
+    val striktCoreProbeFiles = files(striktCoreProbe)
+    val turbineProbeFiles = files(turbineProbe)
+    val ktorHttpProbeFiles = files(ktorHttpProbe)
+    val kotestPropertyProbeFiles = files(kotestPropertyProbe)
+    val ktormCoreProbeFiles = files(ktormCoreProbe)
+    val wireRuntimeProbeFiles = files(wireRuntimeProbe)
+    val kotlinInjectRuntimeProbeFiles = files(kotlinInjectRuntimeProbe)
     val evidenceRoot = layout.buildDirectory.get()
     val corruptEvidencePath =
         evidenceRoot.dir("evidence/30-corrupted-classfile-root-cause-fix").asFile.absolutePath
@@ -1596,6 +1651,17 @@ tasks.test {
                 "-Dkettle.kamlJvm.files=${kamlProbeFiles.asPath}",
                 "-Dkettle.kotlinRetryJvm.files=${kotlinRetryProbeFiles.asPath}",
                 "-Dkettle.mockitoKotlinJvm.files=${mockitoKotlinProbeFiles.asPath}",
+                "-Dkettle.mordantCoreJvm.files=${mordantCoreProbeFiles.asPath}",
+                "-Dkettle.kotlinpoetJvm.files=${kotlinpoetProbeFiles.asPath}",
+                "-Dkettle.kodeinDiJvm.files=${kodeinDiProbeFiles.asPath}",
+                "-Dkettle.assertkJvm.files=${assertkProbeFiles.asPath}",
+                "-Dkettle.striktCoreJvm.files=${striktCoreProbeFiles.asPath}",
+                "-Dkettle.turbineJvm.files=${turbineProbeFiles.asPath}",
+                "-Dkettle.ktorHttpJvm.files=${ktorHttpProbeFiles.asPath}",
+                "-Dkettle.kotestPropertyJvm.files=${kotestPropertyProbeFiles.asPath}",
+                "-Dkettle.ktormCoreJvm.files=${ktormCoreProbeFiles.asPath}",
+                "-Dkettle.wireRuntimeJvm.files=${wireRuntimeProbeFiles.asPath}",
+                "-Dkettle.kotlinInjectRuntimeJvm.files=${kotlinInjectRuntimeProbeFiles.asPath}",
                 "-Dkettle.ktorGlueFixture.jar=" +
                     ktorGlueFixtureJarFile.get().asFile.absolutePath,
             )
