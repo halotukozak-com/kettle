@@ -40,6 +40,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
     var owner: JvmInternalName? = null
     val creators = mutableListOf<Descriptor>()
     var erasedCtorDescriptor: Descriptor? = null
+    var genericCtorBridge: GenericCtorBridge? = null
 
     for (line in lines.drop(1)) {
         when {
@@ -283,6 +284,12 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
 
             line.startsWith("erasedctor ") -> erasedCtorDescriptor = line.removePrefix("erasedctor ").toDescriptor()
 
+            line.startsWith("genericctor ") -> {
+                val parts = line.removePrefix("genericctor ").split(" ")
+                require(parts.size == 2) { "malformed genericctor line '$line'" }
+                genericCtorBridge = GenericCtorBridge(parts[0].toDescriptor(), parts[1].toDescriptor())
+            }
+
             line.startsWith("fieldforwarder ") -> {
                 val parts = line.removePrefix("fieldforwarder ").split(" ")
                 require(parts.size == 4 || (parts.size == 5 && parts[4] == "setter")) {
@@ -450,6 +457,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             simpleName = requiredSimple,
             valueClassErasureForwarders = valueClassErasureForwarders,
             erasedCtorDescriptor = erasedCtorDescriptor,
+            genericCtorBridge = genericCtorBridge,
         )
 
         KIND_ERASURE_OVERLOAD -> ErasureOverloadRoot(
