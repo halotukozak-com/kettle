@@ -1411,6 +1411,27 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a generic value class var property keeps the boxed class with a bridged getter and setter`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            properties = [KPropertyDecl(NES("b"), boxOfStringRef, isMutable = true)],
+        )
+        val result = mapModuleWithClass(holder)
+        result.diagnostics.shouldBeEmpty()
+        val property = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .values
+            .single { it.name == NES("b") }
+        property.type shouldEqual boxOfStringRef.toScala3()
+        property.isMutable.shouldBeTrue()
+        property.directBridgeGetter.shouldBeTrue()
+    }
+
+    @Test
     fun `a nullable generic value class property keeps the boxed class with no bridged getter`() {
         val holder = KClassDecl(
             packageName = PKG,

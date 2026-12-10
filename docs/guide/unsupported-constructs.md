@@ -39,8 +39,9 @@ A value class keeps its own Scala type in parameters, receivers and return types
 
 Refused:
 
-- A generic value class as a constructor parameter, a supertype, a `var`, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
+- A generic value class as a constructor parameter, a supertype, an abstract or overriding property, a context parameter, a non-null `suspend` parameter, or the receiver of an abstract function.
 - A `vararg` of an unsigned type (`vararg xs: UInt`).
+- A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
 

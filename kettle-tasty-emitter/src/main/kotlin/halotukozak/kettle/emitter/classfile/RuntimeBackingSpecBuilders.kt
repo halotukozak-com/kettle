@@ -189,8 +189,11 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
 
     val getterBridges = classDef
         ?.values
-        ?.mapNotNull { value ->
-            buildGetterBridge(value, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS)
+        ?.flatMap { value ->
+            listOfNotNull(
+                buildGetterBridge(value, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS),
+                buildSetterBridge(value, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS),
+            )
         }.orEmpty()
 
     val directBoxBridgeSpec = (
