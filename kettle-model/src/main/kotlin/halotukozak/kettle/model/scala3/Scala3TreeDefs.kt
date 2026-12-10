@@ -380,9 +380,10 @@ public data class Scala3DefDef(
         require(!directBridgeReceiver || receiverParam != null) {
             "$name: directBridgeReceiver needs a receiverParam"
         }
-        require(contextParams.isEmpty() || hasParamClause) {
-            "$name declares a using clause but hasParamClause=false; a Kotlin-derived contextual function " +
-                "is always fully parenthesized and needs EMPTYCLAUSE after the using clause"
+        require(contextParams.isEmpty() || hasParamClause || receiverParam != null) {
+            "$name declares a using clause but hasParamClause=false and no receiver; a Kotlin-derived contextual " +
+                "function is fully parenthesized and needs EMPTYCLAUSE after the using clause, except an " +
+                "extension property getter, whose receiver clause follows the using clause"
         }
         require(contextParams.map { it.name }.toSet().size == contextParams.size) {
             "$name has duplicate contextual-parameter names: ${contextParams.map { it.name }}"

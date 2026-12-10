@@ -91,10 +91,11 @@ A Kotlin annotation class is not derived. Scala reads it from the classfile as i
 
 ## Extension property
 
-An extension property derives as an `extension` getter, and a `var` also as a setter. Two limits:
+An extension property derives as an `extension` getter, and a `var` also as a setter. Three limits:
 
 - A receiver written through a type alias is derived with the expanded type: `Atomic<T>`, an alias of `AtomicReference<T>`, gives an extension on `AtomicReference[T]`.
 - A `@PublishedApi internal` extension property is not public API, so it is left out without a diagnostic.
+- An extension property with context parameters (`context(l: Logger) var Box.counter: Int`) derives with a `using` clause before the receiver. The getter reads as a property, `box.counter`, with the given in scope. The setter does not support assignment syntax: `box.counter = 7` fails with a type mismatch, because the `using` clause comes before the receiver. Call it explicitly as `box.counter_=(7)`. A contextual property without an extension receiver is still skipped with a diagnostic.
 
 ## Limits that follow from a JVM or Scala rule
 
@@ -118,6 +119,6 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 
 | Construct | State |
 |---|---|
-| Extension property with context parameters | Skipped with a diagnostic |
+| Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` needs a curried method that Kettle does not derive |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |

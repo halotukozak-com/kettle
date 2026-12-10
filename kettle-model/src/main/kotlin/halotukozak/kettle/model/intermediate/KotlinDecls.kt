@@ -291,12 +291,13 @@ public data class KTypeAbbreviation(
 /**
  * The accessor functions an extension property lowers to: a getter named [name] and, when [setterJvmName] is
  * given (a `var`), a setter named `<name>_=` taking the property's value. Both carry [receiver], [typeParameters]
- * and the real compiled accessor name in [KFunctionDecl.jvmMethodName]; only the getter is parameterless.
+ * and the real compiled accessor name in [KFunctionDecl.jvmMethodName]; only the getter is parameterless. [contextParameters] lead both accessors, as in the compiled signature.
  */
 public fun extensionPropertyAccessors(
     name: NonEmptyString,
     receiver: KValueParam,
     typeParameters: List<KTypeParam>,
+    contextParameters: List<KValueParam> = [],
     type: KTypeRef,
     getterJvmName: NonEmptyString,
     setterJvmName: NonEmptyString?,
@@ -310,6 +311,7 @@ public fun extensionPropertyAccessors(
         returnType = type,
         typeParameters = typeParameters,
         extensionReceiver = receiver,
+        contextParameters = contextParameters,
         hasParameterClause = false,
         isPropertyAccessor = true,
         isAbstract = isAbstract,

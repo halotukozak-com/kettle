@@ -185,7 +185,7 @@ internal class IrModuleExtractor {
                     functions +=
                         extractFunction(decl, file)
 
-                is IrProperty if !decl.isExpect && !decl.hasContextParameters() -> {
+                is IrProperty if !decl.isExpect && !decl.isUnrepresentableContextual() -> {
                     val extracted = extractProperty(decl, file)
                     properties += extracted.properties
                     functions += extracted.functions
@@ -322,7 +322,7 @@ internal class IrModuleExtractor {
                     .filterIsInstance<IrProperty>()
                     .filter { !it.isFakeOverride }
                     .filter { !(kind == KDeclKind.ENUM_CLASS && it.name.asString() in ENUM_SYNTHETIC_NAMES) }
-                    .filter { !it.hasContextParameters() }
+                    .filter { !it.isUnrepresentableContextual() }
                     .map { it to extractProperty(it, file, ownerIsValueClass = irClass.isValue) }
                     .toList()
                 KClassDecl(
@@ -562,6 +562,7 @@ internal class IrModuleExtractor {
             name = NES(name),
             receiver = KValueParam(name = receiverName(receiver, []), type = receiver.type.toKotlin()),
             typeParameters = getter.typeParameters.map { it.toKotlin() },
+            contextParameters = getter.contextParameters.map { it.toKotlin() },
             type = getter.returnType.toKotlin(),
             getterJvmName = (getter.jvmNameAnnotation ?: JvmAbi.getterName(name)).toNonEmpty(),
             setterJvmName = setter?.let { (it.jvmNameAnnotation ?: JvmAbi.setterName(name)).toNonEmpty() },
@@ -636,12 +637,13 @@ internal class IrModuleExtractor {
 
     /**
      * A Kotlin PROPERTY may itself declare context parameters (`context(l: Logger) val summary: String`).
-     * `extractProperty` reads only the getter's RETURN type, so such a property would be emitted as a
-     * plain, zero-parameter member whose real JVM getter takes an extra leading argument -- a
-     * NoSuchMethodError waiting to happen. Context parameters are only handled for functions; a contextual
-     * property is skipped here.
+     * Only an EXTENSION property carries them through, as the leading parameters of its accessor functions.
+     * `extractOrdinaryProperty` reads only the getter's RETURN type, so an ordinary contextual property would be
+     * emitted as a plain zero-parameter member whose real JVM getter takes an extra leading argument -- a
+     * NoSuchMethodError waiting to happen -- and is skipped here.
      */
-    private fun IrProperty.hasContextParameters(): Boolean = getter?.contextParameters.orEmpty().isNotEmpty()
+    private fun IrProperty.isUnrepresentableContextual(): Boolean =
+        !hasExtensionReceiver() && getter?.contextParameters.orEmpty().isNotEmpty()
 
     /**
      * Excludes compiler-generated members this extractor does not model: fake overrides (a member

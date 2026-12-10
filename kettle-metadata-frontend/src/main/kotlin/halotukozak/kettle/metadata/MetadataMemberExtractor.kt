@@ -179,9 +179,10 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
 
     /**
      * An ordinary property becomes a [KPropertyDecl]; an extension property becomes the accessor functions it
-     * compiles to (see [extensionPropertyAccessors]). A contextual property is skipped: its real compiled
-     * getter takes extra leading arguments a plain property cannot represent, a `NoSuchMethodError` waiting
-     * to happen for a Scala consumer, so it degrades safely instead of silently mis-mapping.
+     * compiles to (see [extensionPropertyAccessors]). A contextual property that is not an extension is skipped:
+     * its real compiled getter takes extra leading arguments a plain property cannot represent, a
+     * `NoSuchMethodError` waiting to happen for a Scala consumer, so it degrades safely instead of silently
+     * mis-mapping.
      */
     @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation, scope: TypeParameterScope)
@@ -199,12 +200,12 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
     }
 
     /** False, with a diagnostic when it is a refusal, for a property that is not a declared member or declares
-     *  context parameters, and silently for a Kotlin-synthesized one. */
+     *  context parameters without an extension receiver, and silently for a Kotlin-synthesized one. */
     @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation)
     private fun isDeclaredAndRepresentable(property: KmProperty, owner: OwnerFacts): Boolean {
         val refusal = when {
-            property.contextParameters.isNotEmpty() ->
+            property.receiverParameterType == null && property.contextParameters.isNotEmpty() ->
                 "contextual property (has context parameters) is not representable here"
 
             property.kind == MemberKind.FAKE_OVERRIDE -> "MemberKind.${property.kind} property, not a declared member"
@@ -223,6 +224,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
 
     /** The getter, and for a `var` the setter, an extension property compiles to; null (with a diagnostic) when
      *  the metadata does not name a compiled accessor, since a name is never recomputed. */
+    @OptIn(ExperimentalContextParameters::class)
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun extractExtensionAccessors(
         property: KmProperty,
@@ -240,6 +242,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                 name = NES(property.name),
                 receiver = KValueParam(name = NES(RECEIVER_BASE_NAME), type = receiver.toKotlin()),
                 typeParameters = property.typeParameters.map { it.toKotlin() },
+                contextParameters = property.contextParameters.map { it.toKotlin() },
                 type = property.returnType.toKotlin(),
                 getterJvmName = getterName,
                 setterJvmName = setterName,
