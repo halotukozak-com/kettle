@@ -1089,6 +1089,12 @@ val sqldelightRuntimeProbe = resolvableProbe("sqldelightRuntimeProbe")
 val arrowFxCoroutinesProbe = resolvableProbe("arrowFxCoroutinesProbe")
 val kotlinxIoCoreProbe = resolvableProbe("kotlinxIoCoreProbe")
 val cliktProbe = resolvableProbe("cliktProbe")
+val kotlinResultProbe = resolvableProbe("kotlinResultProbe")
+val kotlinCsvProbe = resolvableProbe("kotlinCsvProbe")
+val ktomlCoreProbe = resolvableProbe("ktomlCoreProbe")
+val kamlProbe = resolvableProbe("kamlProbe")
+val kotlinRetryProbe = resolvableProbe("kotlinRetryProbe")
+val mockitoKotlinProbe = resolvableProbe("mockitoKotlinProbe")
 
 dependencies {
     implementation(project(":kettle-model"))
@@ -1245,6 +1251,18 @@ dependencies {
     "kotlinxIoCoreProbe"(kotlin("stdlib"))
     "cliktProbe"("com.github.ajalt.clikt:clikt-jvm:5.1.0")
     "cliktProbe"(kotlin("stdlib"))
+    "kotlinResultProbe"("com.michael-bull.kotlin-result:kotlin-result-jvm:2.3.1")
+    "kotlinResultProbe"(kotlin("stdlib"))
+    "kotlinCsvProbe"("com.jsoizo:kotlin-csv-jvm:2.1.0")
+    "kotlinCsvProbe"(kotlin("stdlib"))
+    "ktomlCoreProbe"("com.akuleshov7:ktoml-core-jvm:0.7.1")
+    "ktomlCoreProbe"(kotlin("stdlib"))
+    "kamlProbe"("com.charleskorn.kaml:kaml-jvm:0.104.0")
+    "kamlProbe"(kotlin("stdlib"))
+    "kotlinRetryProbe"("com.michael-bull.kotlin-retry:kotlin-retry-jvm:2.0.2")
+    "kotlinRetryProbe"(kotlin("stdlib"))
+    "mockitoKotlinProbe"("org.mockito.kotlin:mockito-kotlin:6.4.0")
+    "mockitoKotlinProbe"(kotlin("stdlib"))
     arrowCensusModules.forEach { (artifact, packaging) ->
         val coordinate =
             if (packaging == "kmp") "io.arrow-kt:$artifact-jvm:$kettleArrowRelease" else "io.arrow-kt:$artifact:$kettleArrowRelease"
@@ -1352,6 +1370,12 @@ tasks.test {
     }
     inputs.files(kotlinxIoCoreProbe).withPropertyName("kotlinxIoCoreProbeFiles")
     inputs.files(cliktProbe).withPropertyName("cliktProbeFiles")
+    inputs.files(kotlinResultProbe).withPropertyName("kotlinResultProbeFiles")
+    inputs.files(kotlinCsvProbe).withPropertyName("kotlinCsvProbeFiles")
+    inputs.files(ktomlCoreProbe).withPropertyName("ktomlCoreProbeFiles")
+    inputs.files(kamlProbe).withPropertyName("kamlProbeFiles")
+    inputs.files(kotlinRetryProbe).withPropertyName("kotlinRetryProbeFiles")
+    inputs.files(mockitoKotlinProbe).withPropertyName("mockitoKotlinProbeFiles")
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
@@ -1426,6 +1450,12 @@ tasks.test {
     val arrowCensusFile = layout.projectDirectory.file("arrow-census-modules.txt").asFile.absolutePath
     val kotlinxIoCoreProbeFiles = files(kotlinxIoCoreProbe)
     val cliktProbeFiles = files(cliktProbe)
+    val kotlinResultProbeFiles = files(kotlinResultProbe)
+    val kotlinCsvProbeFiles = files(kotlinCsvProbe)
+    val ktomlCoreProbeFiles = files(ktomlCoreProbe)
+    val kamlProbeFiles = files(kamlProbe)
+    val kotlinRetryProbeFiles = files(kotlinRetryProbe)
+    val mockitoKotlinProbeFiles = files(mockitoKotlinProbe)
     val evidenceRoot = layout.buildDirectory.get()
     val corruptEvidencePath =
         evidenceRoot.dir("evidence/30-corrupted-classfile-root-cause-fix").asFile.absolutePath
@@ -1560,6 +1590,12 @@ tasks.test {
             } + listOf(
                 "-Dkettle.kotlinxIoCoreJvm.files=${kotlinxIoCoreProbeFiles.asPath}",
                 "-Dkettle.cliktJvm.files=${cliktProbeFiles.asPath}",
+                "-Dkettle.kotlinResultJvm.files=${kotlinResultProbeFiles.asPath}",
+                "-Dkettle.kotlinCsvJvm.files=${kotlinCsvProbeFiles.asPath}",
+                "-Dkettle.ktomlCoreJvm.files=${ktomlCoreProbeFiles.asPath}",
+                "-Dkettle.kamlJvm.files=${kamlProbeFiles.asPath}",
+                "-Dkettle.kotlinRetryJvm.files=${kotlinRetryProbeFiles.asPath}",
+                "-Dkettle.mockitoKotlinJvm.files=${mockitoKotlinProbeFiles.asPath}",
                 "-Dkettle.ktorGlueFixture.jar=" +
                     ktorGlueFixtureJarFile.get().asFile.absolutePath,
             )
