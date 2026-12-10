@@ -155,6 +155,14 @@ class CompanionFieldRuntimeBackingTest {
     }
 
     @Test
+    fun `an unsigned accessor is verified against the primitive field and boxed on read`() {
+        val unsigned = forwarder.copy(descriptor = Descriptor("()Lkotlin/UInt;"))
+        unsigned.fieldDescriptor shouldEqual Descriptor("I")
+        CompanionFieldRuntimeBacking.verify(unsigned, signalHostBytes(fieldDescriptor = "I")).shouldBeNull()
+        CompanionFieldRuntimeBacking.verify(unsigned, signalHostBytes()).shouldNotBeNull()
+    }
+
+    @Test
     fun `verify reports a field that exists with the right name and descriptor but is not ACC_STATIC`() {
         val reason = CompanionFieldRuntimeBacking.verify(forwarder, signalHostBytes(isStatic = false))
         reason.shouldNotBeNull() shouldContain "READY"

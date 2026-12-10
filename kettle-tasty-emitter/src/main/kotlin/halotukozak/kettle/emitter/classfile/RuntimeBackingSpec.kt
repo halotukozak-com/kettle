@@ -658,8 +658,8 @@ public sealed interface RuntimeBackingSpec {
         /** True for the assignment of a mutable `@JvmField`: the method takes the value and writes the field. */
         val isSetter: Boolean = false,
     ) {
-        /** The field's own descriptor: [descriptor]'s return type, or for a setter its one parameter. */
-        val fieldDescriptor: Descriptor
+        /** The accessor's own value type: [descriptor]'s return type, or for a setter its one parameter. */
+        val accessorValueDescriptor: Descriptor
             get() = Descriptor(
                 if (isSetter) {
                     descriptor.toString().substringAfter('(').substringBefore(')')
@@ -667,6 +667,10 @@ public sealed interface RuntimeBackingSpec {
                     descriptor.toString().substringAfter(')')
                 },
             )
+
+        /** The real field's descriptor: [accessorValueDescriptor], with an unsigned box erased to its primitive. */
+        val fieldDescriptor: Descriptor
+            get() = CompanionFieldRuntimeBacking.unsignedUnderlying(accessorValueDescriptor) ?: accessorValueDescriptor
     }
 
     companion {

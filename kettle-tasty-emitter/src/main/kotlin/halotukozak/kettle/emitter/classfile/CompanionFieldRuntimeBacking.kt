@@ -70,28 +70,39 @@ internal object CompanionFieldRuntimeBacking {
         }
     }
 
+    private val UNSIGNED_UNDERLYING: Map<Descriptor, Descriptor> = mapOf(
+        Descriptor("Lkotlin/UByte;") to Descriptor("B"),
+        Descriptor("Lkotlin/UShort;") to Descriptor("S"),
+        Descriptor("Lkotlin/UInt;") to Descriptor("I"),
+        Descriptor("Lkotlin/ULong;") to Descriptor("J"),
+    )
+
+    /** The primitive kotlinc stores an unsigned `const val` / `@JvmField` in, or null for any other descriptor. */
+    fun unsignedUnderlying(descriptor: Descriptor): Descriptor? = UNSIGNED_UNDERLYING[descriptor]
+
     /**
      * `GETSTATIC owner.field fieldDescriptor; <typed return>` -- the whole method body. For a setter, the argument is
-     * loaded and written with `PUTSTATIC`, and the method returns void.
+     * loaded and written with `PUTSTATIC`, and the method returns void. An unsigned accessor type is boxed after the
+     * read and unboxed before the write, since the field itself holds the bare primitive.
      */
     fun MethodVisitor.emitBody(forwarder: RuntimeBackingSpec.FieldForwarder) {
+        val accessorType = forwarder.accessorValueDescriptor
+        val isUnsigned = unsignedUnderlying(accessorType) != null
+        val box = Type.getType(accessorType).internalName
+        val raw = forwarder.fieldDescriptor
         if (forwarder.isSetter) {
-            visitVarInsn(Type.getType(forwarder.fieldDescriptor).getOpcode(Opcode.ILOAD), 1)
-            visitFieldInsn(
-                Opcode.PUTSTATIC,
-                forwarder.fieldOwnerInternalName,
-                forwarder.fieldName,
-                forwarder.fieldDescriptor,
-            )
+            visitVarInsn(Type.getType(accessorType).getOpcode(Opcode.ILOAD), 1)
+            if (isUnsigned) {
+                visitMethodInsn(Opcode.INVOKEVIRTUAL, box, JvmNames.UNBOX_IMPL, Descriptor("()$raw"), false)
+            }
+            visitFieldInsn(Opcode.PUTSTATIC, forwarder.fieldOwnerInternalName, forwarder.fieldName, raw)
             visitInsn(Opcode.RETURN)
             return
         }
-        visitFieldInsn(
-            Opcode.GETSTATIC,
-            forwarder.fieldOwnerInternalName,
-            forwarder.fieldName,
-            forwarder.fieldDescriptor,
-        )
-        visitInsn(Type.getType(forwarder.fieldDescriptor).getOpcode(Opcode.IRETURN))
+        visitFieldInsn(Opcode.GETSTATIC, forwarder.fieldOwnerInternalName, forwarder.fieldName, raw)
+        if (isUnsigned) {
+            visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, Descriptor("($raw)L$box;"), false)
+        }
+        visitInsn(Type.getType(accessorType).getOpcode(Opcode.IRETURN))
     }
 }
