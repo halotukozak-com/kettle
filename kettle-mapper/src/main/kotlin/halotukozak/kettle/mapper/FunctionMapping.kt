@@ -158,6 +158,20 @@ internal fun KFunctionDecl.representsGenericValueClass(type: KTypeRef, ownerIsVa
         (genericValueClassBridgeable(ownerIsValueClass) && !type.isNullable)
 
 /**
+ * [representsGenericValueClass] for a value parameter, which additionally bridges a non-null generic value class
+ * in a plain suspend function: the host `name-<hash>(Object, Continuation)` takes the parameter unboxed like any
+ * other, and the result arrives through the Continuation. A suspend function with a receiver, context
+ * parameters, defaults, a vararg or an abstract/value-class owner keeps refusing it.
+ */
+internal fun KFunctionDecl.representsGenericValueClassParameter(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
+    representsGenericValueClass(type, ownerIsValueClass) ||
+        (!type.isNullable && suspendGenericValueClassParameterBridgeable(ownerIsValueClass))
+
+private fun KFunctionDecl.suspendGenericValueClassParameterBridgeable(ownerIsValueClass: Boolean): Boolean =
+    isSuspend && !ownerIsValueClass && !isAbstract && extensionReceiver == null && contextParameters.isEmpty() &&
+        valueParameters.none { it.hasDefault || it.isVararg }
+
+/**
  * [representsGenericValueClass] for a return position, which additionally bridges a nullable generic value class
  * over a non-null reference type except as a member of a value class, which has no bridge for it.
  */

@@ -1318,6 +1318,38 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a non-null generic value class parameter of a suspend function is bridged`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("load"),
+                KTypeRef.STRING,
+                isSuspend = true,
+                valueParameters = [KValueParam(NES("b"), boxOfStringRef)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "load")
+        fn.directBridgeParamIndices shouldEqual setOf(0)
+        fn.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `a non-null generic value class parameter of a suspend function with a default stays refused`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("load"),
+                KTypeRef.STRING,
+                isSuspend = true,
+                valueParameters = [
+                    KValueParam(NES("b"), boxOfStringRef),
+                    KValueParam(NES("n"), KTypeRef.INT, hasDefault = true),
+                ],
+            ),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("declaring its own type parameter(s)")
+    }
+
+    @Test
     fun `a nullable generic value class parameter beside a default derives with no bridge`() {
         val result = mapTopLevel(
             KFunctionDecl(

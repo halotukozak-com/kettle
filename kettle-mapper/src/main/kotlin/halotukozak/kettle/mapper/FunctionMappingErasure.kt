@@ -117,7 +117,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
                     vp.type,
                     "function",
                     fullName,
-                    genericValueClassBridged = representsGenericValueClass(vp.type, ownerIsValueClass),
+                    genericValueClassBridged = representsGenericValueClassParameter(vp.type, ownerIsValueClass),
                 )
         } else {
             valueClassInSignature = true
