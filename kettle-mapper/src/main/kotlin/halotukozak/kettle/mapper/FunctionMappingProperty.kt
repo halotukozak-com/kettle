@@ -36,8 +36,12 @@ internal fun KPropertyDecl.toScala3(
     context(location) {
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
         val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
-        val hasOwnAccessor = erased == null && !isAbstract && !isOverride && !ownerIsValueClass &&
-            (jvmGetterName != null || jvmFieldName == null)
+        // An abstract or overriding read-only property keeps a non-null generic value class boxed too: its real
+        // getter is the mangled one, and the runtime backing adds the typed getter beside it and, for an abstract
+        // member, makes the mangled one a default over the typed one.
+        val hasOwnAccessor = erased == null && !ownerIsValueClass &&
+            (jvmGetterName != null || jvmFieldName == null) &&
+            ((!isAbstract && !isOverride) || (!isMutable && type.isBridgedGenericValueClass))
         // kotlinc's accessors of a value class property take and return the underlying type.
         val underlying = ifOrNull(hasOwnAccessor && type.isBridgedNonGenericValueClass) { type.bridgedUnderlying }
         val bridgedGetter = underlying != null || (hasOwnAccessor && type.isBridgedGenericValueClass)
@@ -77,7 +81,9 @@ internal fun KPropertyDecl.toScala3(
             // patches a two-way name bridge onto the class instead (RuntimeBackingSpec's
             // propertyNameBridges). An abstract OVERRIDE keeps the alias -- bridging it could shadow
             // a final accessor kotlinc already generated higher up (AbstractList.size).
-            targetName = ifOrNull((isAbstract && !abstractAccessorBridged) || isOverride) { jvmGetterName },
+            targetName = ifOrNull(((isAbstract && !abstractAccessorBridged) || isOverride) && !bridgedGetter) {
+                jvmGetterName
+            },
             valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin,
             directBridgeGetter = bridgedGetter,
             directBridgeUnderlying = underlying,
