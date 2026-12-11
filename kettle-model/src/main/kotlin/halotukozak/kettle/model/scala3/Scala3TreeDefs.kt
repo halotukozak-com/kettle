@@ -286,6 +286,12 @@ public data class Scala3DefDef(
      */
     val directBridgeReceiver: Boolean = false,
     /**
+     * 0-based indices into [contextParams] that are each a bridged non-null generic value class: kotlinc compiles
+     * a context parameter to a leading host parameter of the underlying type, so `DIRECT_BOX_BRIDGE` unboxes
+     * each marked argument before forwarding it. The underlying type is keyed by [contextBridgeKey].
+     */
+    val directBridgeContextIndices: Set<Int> = [],
+    /**
      * True for a `@JvmInline value class` member whose real compiled method does not exist under this
      * name and descriptor: static-only, or a name-mangled instance form. The emitter patches a real
      * instance method under this name that forwards to the real one.
@@ -317,7 +323,7 @@ public data class Scala3DefDef(
     val privateWithin: NonEmptyString? = null,
     /**
      * The underlying type each bridged generic value class position wraps, keyed by param index,
-     * [BRIDGE_RECEIVER] or [BRIDGE_RETURN]. Absent when unknown; the real host method is then matched on any
+     * [BRIDGE_RECEIVER], [BRIDGE_RETURN] or [contextBridgeKey]. Absent when unknown; the real host method is then matched on any
      * reference type at that position.
      */
     val directBridgeUnderlying: Map<Int, Scala3TypeRef> = emptyMap(),
@@ -325,6 +331,10 @@ public data class Scala3DefDef(
     companion {
         const val BRIDGE_RECEIVER: Int = -1
         const val BRIDGE_RETURN: Int = -2
+        private const val BRIDGE_CONTEXT_FIRST: Int = -3
+
+        /** The [directBridgeUnderlying] key of the context parameter at [index]. */
+        public fun contextBridgeKey(index: Int): Int = BRIDGE_CONTEXT_FIRST - index
 
         private val CLASS_TAG = Scala3TypeRef(NES("scala.reflect"), NES("ClassTag"))
 
@@ -341,7 +351,8 @@ public data class Scala3DefDef(
 
     /** True when the return, the receiver or a parameter is bridged between its box type and the real host's type. */
     val hasDirectBridge: Boolean
-        get() = directBridgeReturn || directBridgeParamIndices.isNotEmpty() || directBridgeReceiver
+        get() = directBridgeReturn || directBridgeParamIndices.isNotEmpty() || directBridgeReceiver ||
+            directBridgeContextIndices.isNotEmpty()
 
     /**
      * The trailing `using` parameters for [reifiedClassParams], named as scalac names context-bound evidence: a
@@ -376,6 +387,10 @@ public data class Scala3DefDef(
         }
         require(directBridgeParamIndices.all { it in params.indices }) {
             "$name: directBridgeParamIndices $directBridgeParamIndices must all index into params (size ${params.size})"
+        }
+        require(directBridgeContextIndices.all { it in contextParams.indices }) {
+            "$name: directBridgeContextIndices $directBridgeContextIndices must all index into contextParams " +
+                "(size ${contextParams.size})"
         }
         require(!directBridgeReceiver || receiverParam != null) {
             "$name: directBridgeReceiver needs a receiverParam"

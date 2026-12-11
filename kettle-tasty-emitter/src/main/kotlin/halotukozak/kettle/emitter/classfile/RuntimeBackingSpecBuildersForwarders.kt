@@ -461,11 +461,12 @@ internal fun buildDirectBoxBridge(
     companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
 ): DirectBoxBridge? = nullable {
-    assume(def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver)
+    assume(def.hasDirectBridge)
     catchToNull {
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val all = leading + def.params.map { it.type } + listOfNotNull(def.suspendClause?.param?.type)
-        val bridged = (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
+        val bridged = def.directBridgeContextIndices +
+            (if (def.directBridgeReceiver) setOf(def.contextParams.size) else emptySet()) +
             def.directBridgeParamIndices.map { it + leading.size }
         val varargDescriptors = VarargOverloadDisambiguation
             .descriptorsOf(def)
@@ -476,10 +477,10 @@ internal fun buildDirectBoxBridge(
         val receiverOffset = def.contextParams.size
         val hostParamDescriptors = all.mapIndexed { index, type ->
             if (index in bridged) {
-                val key = if (def.directBridgeReceiver && index == receiverOffset) {
-                    Scala3DefDef.BRIDGE_RECEIVER
-                } else {
-                    index - leading.size
+                val key = when {
+                    index in def.directBridgeContextIndices -> Scala3DefDef.contextBridgeKey(index)
+                    def.directBridgeReceiver && index == receiverOffset -> Scala3DefDef.BRIDGE_RECEIVER
+                    else -> index - leading.size
                 }
                 def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
             } else {
@@ -526,7 +527,7 @@ internal fun Scala3DefDef.bridgesGenericValueClass(): Boolean {
     val bridged = listOfNotNull(
         returnType.takeIf { directBridgeReturn },
         receiverParam?.type?.takeIf { directBridgeReceiver },
-    ) + directBridgeParamIndices.map { params[it].type }
+    ) + directBridgeContextIndices.map { contextParams[it].type } + directBridgeParamIndices.map { params[it].type }
     return bridged.any { !it.isKotlinResult() }
 }
 

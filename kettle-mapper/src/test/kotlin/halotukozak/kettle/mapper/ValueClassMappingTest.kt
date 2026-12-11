@@ -2057,7 +2057,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `an abstract interface member with a generic value class receiver stays refused`() {
+    fun `an abstract interface member with a generic value class receiver keeps its Scala view and ships bridge-marked`() {
         val (result, def) = mapInterfaceMember(
             KFunctionDecl(
                 NES("peek"),
@@ -2066,8 +2066,87 @@ class ValueClassMappingTest {
                 extensionReceiver = KValueParam(NES("receiver"), boxOfStringRef),
             ),
         )
+        result.diagnostics.shouldBeEmpty()
+        val peek = def.shouldNotBeNull()
+        peek.isAbstract.shouldBeTrue()
+        peek.receiverParam?.type shouldEqual boxOfStringRef.toScala3()
+        peek.directBridgeReceiver.shouldBeTrue()
+        peek.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `an abstract interface member with a generic value class context parameter ships bridge-marked`() {
+        val (result, def) = mapInterfaceMember(
+            KFunctionDecl(
+                NES("peek"),
+                KTypeRef.STRING,
+                isAbstract = true,
+                contextParameters = [KValueParam(NES("b"), boxOfStringRef)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val peek = def.shouldNotBeNull()
+        peek.contextParams.single().type shouldEqual boxOfStringRef.toScala3()
+        peek.directBridgeContextIndices shouldEqual setOf(0)
+        peek.valueClassMangledHost.shouldBeTrue()
+    }
+
+    @Test
+    fun `an abstract interface member with a nullable generic value class receiver stays refused`() {
+        val (result, def) = mapInterfaceMember(
+            KFunctionDecl(
+                NES("peek"),
+                KTypeRef.STRING,
+                isAbstract = true,
+                extensionReceiver = KValueParam(NES("receiver"), boxOfStringRef.copy(isNullable = true)),
+            ),
+        )
         def.shouldBeNull()
         result.diagnostics.shouldHaveDiagnosticContaining("peek", "direct parameter, return, receiver and property")
+    }
+
+    @Test
+    fun `a generic value class context parameter keeps its Scala view and ships bridge-marked`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("ctx"),
+                KTypeRef.STRING,
+                contextParameters = [KValueParam(NES("b"), boxOfStringRef)],
+                valueParameters = [KValueParam(NES("n"), KTypeRef.INT)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "ctx")
+        fn.contextParams.single().type shouldEqual boxOfStringRef.toScala3()
+        fn.directBridgeContextIndices shouldEqual setOf(0)
+        fn.directBridgeParamIndices.shouldBeEmpty()
+        fn.valueClassMangledHost.shouldBeTrue()
+        fn.directBridgeUnderlying[Scala3DefDef.contextBridgeKey(0)].shouldNotBeNull()
+    }
+
+    @Test
+    fun `a nullable generic value class context parameter stays refused`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("ctx"),
+                KTypeRef.STRING,
+                contextParameters = [KValueParam(NES("b"), boxOfStringRef.copy(isNullable = true))],
+            ),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("ctx", "direct parameter, return, receiver and property")
+    }
+
+    @Test
+    fun `a suspend function with a generic value class context parameter stays refused`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("ctx"),
+                KTypeRef.STRING,
+                isSuspend = true,
+                contextParameters = [KValueParam(NES("b"), boxOfStringRef)],
+            ),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("ctx", "direct parameter, return, receiver and property")
     }
 
     @Test

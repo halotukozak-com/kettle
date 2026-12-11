@@ -172,6 +172,14 @@ private fun KFunctionDecl.suspendGenericValueClassParameterBridgeable(ownerIsVal
         valueParameters.none { it.hasDefault || it.isVararg }
 
 /**
+ * True when a context parameter of this function is a non-null generic value class that is bridged: kotlinc compiles
+ * it to a leading host parameter of the underlying type, which the bridge unboxes. A member of a value class has no
+ * such bridge and keeps refusing it.
+ */
+internal fun KFunctionDecl.bridgesContextParameter(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
+    !ownerIsValueClass && type.isBridgedGenericValueClass && genericValueClassBridgeable(false)
+
+/**
  * [representsGenericValueClass] for a return position, which additionally bridges a nullable generic value class
  * over a non-null reference type except as a member of a value class, which has no bridge for it.
  */
@@ -187,11 +195,10 @@ internal fun KFunctionDecl.representsGenericValueClassReturn(type: KTypeRef, own
  * fine for a function with a facade forwarder, which rebuilds the host array from the repeated `Seq` parameter;
  * a member of a value class has no such forwarder and keeps refusing it. An abstract member is bridged by
  * the interface itself (a typed default method over the real mangled one, and the reverse for a Scala
- * implementor), which covers neither a receiver, a context parameter nor a vararg.
+ * implementor), which covers a receiver and a context parameter but not a vararg or a defaulted parameter.
  */
 internal fun KFunctionDecl.genericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean = !isSuspend &&
-    valueParameters.none { (it.hasDefault || it.isVararg) && (ownerIsValueClass || isAbstract) } &&
-    (!isAbstract || (extensionReceiver == null && contextParameters.isEmpty()))
+    valueParameters.none { (it.hasDefault || it.isVararg) && (ownerIsValueClass || isAbstract) }
 
 /**
  * Maps one Kotlin function to one or more [Scala3DefDef]s -- the single shared mapping point for all three
