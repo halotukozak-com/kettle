@@ -13,7 +13,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | `object` and `companion object` | the Kotlin class plus one stable value that is Kotlin's own instance, so identity, `when` over sealed objects and passing the object into Kotlin work; a jar derived by an earlier version has the old `Foo$` shape and must be re-derived; [limits](unsupported-constructs.md#object-and-companion-shapes) |
 | `data class` | a `case class` with `copy`, `equals`, `hashCode`, `unapply` and a `Mirror.Product` |
 | `enum class` | a Scala 3 `enum` with `values`, `valueOf` and `ordinal` |
-| `sealed class` / `sealed interface` | a `sealed trait`, so `match` is checked for exhaustiveness and `when` over it becomes an exhaustive `match` |
+| `sealed class` / `sealed interface` | a `sealed trait`, so `match` is checked for exhaustiveness and `when` over it becomes an exhaustive `match`; this also holds when a child is declared inside another class, whether that is the sealed type itself, a sibling in the same class or an unrelated class. A hierarchy with a child Kettle does not emit stays an ordinary open type and Kettle reports why |
 | Extension functions | extension methods, called with dot syntax |
 | Method bodies | not translated: the Scala method calls kotlinc's own bytecode |
 
