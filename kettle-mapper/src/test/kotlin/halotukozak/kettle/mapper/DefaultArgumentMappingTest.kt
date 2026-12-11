@@ -12,6 +12,7 @@ import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.testing.shouldHaveRefusals
@@ -73,6 +74,7 @@ class DefaultArgumentMappingTest {
         .unit.classDef
         .shouldNotBeNull()
         .methods
+        .filterNot { it.synthesis is Scala3CurriedInline }
 
     // The top-level/file-facade sibling of mapHolder/methods above -- mirrors ExtensionMappingTest's own
     // topLevelFunctions helper shape.

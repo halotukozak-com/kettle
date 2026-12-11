@@ -350,7 +350,9 @@ private fun KFunctionDecl.mapErased(
         // `(III)`). Done here, with this function's own precise `fn.location`, so a single-declaration
         // collision names the function's real source line; the same pass is also chained at every mapped-
         // function call site to catch a cross-declaration collision.
-        (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(ownerFullName)
+        val resolved = (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(ownerFullName)
+        // The curried twin is `inline` and leaves no JVM method, so it takes no part in the erasure-collision pass.
+        resolved + listOfNotNull(synthesizeCurriedInline(primary)?.takeIf { primary in resolved })
     }
 }.orEmpty()
 

@@ -309,6 +309,9 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
     internal fun tpt(ref: Scala3TypeRef, owner: Scala3ClassDef?): ByteArray =
         if (ref.isTypeParamRef) identTpt(ref, owner) else typeRef(ref, owner)
 
+    /** The type `THIS` stands for inside [owner]: its own class, which must not be generic. */
+    internal fun thisType(owner: Scala3ClassDef): ByteArray = typeRef(owner.selfRef(), owner = null)
+
     internal fun identTpt(ref: Scala3TypeRef, owner: Scala3ClassDef?): ByteArray = buffer {
         writeByte(TastyFormat.IDENTtpt())
         writeNat(names.utf8(ref.simpleName.toString()))

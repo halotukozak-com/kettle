@@ -6,11 +6,13 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
 import halotukozak.kettle.model.intermediate.KFunctionDecl
+import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.invoke
@@ -183,3 +185,28 @@ internal fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHos
     ifOrNull(!isAbstract && !isPropertyAccessor && !primary.valueClassMemberBridge && !realHostNameMangled) {
         jvmMethodName?.let { realJvmName -> primary.copy(name = realJvmName) }
     }
+
+/**
+ * The curried `inline` twin of [primary] for a Kotlin trailing lambda: `body("c") { b => ... }` next to the flat
+ * `body("c", b => ...)`. Only a plain function qualifies: no extension receiver, context, type or
+ * reified parameter, no `suspend`, no value-class bridging, no `vararg`, at least one parameter before the function
+ * one, and not abstract. The twin keeps the Scala name and is told apart from the flat method by `@targetName`.
+ */
+internal fun KFunctionDecl.synthesizeCurriedInline(primary: Scala3DefDef): Scala3DefDef? {
+    val trailingKotlin = valueParameters.lastOrNull() ?: return null
+    val trailing = primary.params.lastOrNull() ?: return null
+    val qualifies = with(Scala3TypeMapping) { trailingKotlin.type.isKotlinFunctionType } &&
+        primary.params.size >= 2 && primary.params.none { it.isVararg } &&
+        primary.receiverParam == null && primary.contextParams.isEmpty() && primary.typeParams.isEmpty() &&
+        primary.suspendClause == null && primary.reifiedClassParams.isEmpty() && primary.reifiedTagParams.isEmpty() &&
+        !primary.isAbstract && !primary.valueClassMangledHost && !primary.valueClassMemberBridge &&
+        !primary.hasDirectBridge && primary.targetName == null && primary.synthesis == null &&
+        primary.hasParamClause
+    return primary.takeIf { qualifies }?.copy(
+        params = primary.params.dropLast(1),
+        synthesis = Scala3CurriedInline(trailing),
+        targetName = NES(primary.name.toString() + CURRIED_TARGET_NAME_SUFFIX),
+    )
+}
+
+private const val CURRIED_TARGET_NAME_SUFFIX: String = "\$curried"

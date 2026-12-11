@@ -3,6 +3,7 @@ package halotukozak.kettle.mapper
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
@@ -38,35 +39,40 @@ private data class OperatorSignature(
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> =
-    context(KSourceLocation.UNKNOWN) {
-        val seenSignatures = mutableSetOf<OperatorSignature>()
-        val realJvmKeys = filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.realJvmOverloadKey }
-        mapNotNull { method ->
-            val signature = OperatorSignature(method.name, method.receiverParam?.type, method.params.map { it.type })
-            val alias = method.synthesis
-            val encodedKey = method.encodedJvmOverloadKey
-            when {
-                alias == null && encodedKey != null && encodedKey in realJvmKeys -> mapper.refuse(
-                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                    "function",
-                    ownerFullName dot method.name,
-                    "is a name that encodes to the same JVM name '${scalaJvmName(method.name)}' as another " +
-                        "member with the same erased parameters; it is skipped and the other member is kept",
-                )
+    keepingCurriedTwins { it.resolveOperatorAliasCollisionsUntwinned(ownerFullName) }
 
-                seenSignatures.add(signature) || alias !is Scala3OperatorAlias -> method
+context(mapper: KotlinToScala3Mapper)
+private fun List<Scala3DefDef>.resolveOperatorAliasCollisionsUntwinned(
+    ownerFullName: NonEmptyString
+): List<Scala3DefDef> = context(KSourceLocation.UNKNOWN) {
+    val seenSignatures = mutableSetOf<OperatorSignature>()
+    val realJvmKeys = filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.realJvmOverloadKey }
+    mapNotNull { method ->
+        val signature = OperatorSignature(method.name, method.receiverParam?.type, method.params.map { it.type })
+        val alias = method.synthesis
+        val encodedKey = method.encodedJvmOverloadKey
+        when {
+            alias == null && encodedKey != null && encodedKey in realJvmKeys -> mapper.refuse(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                "function",
+                ownerFullName dot method.name,
+                "is a name that encodes to the same JVM name '${scalaJvmName(method.name)}' as another " +
+                    "member with the same erased parameters; it is skipped and the other member is kept",
+            )
 
-                else -> mapper.refuse(
-                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                    "operator alias",
-                    ownerFullName dot method.name,
-                    "the Scala alias '${method.name}' for Kotlin operator '${alias.realMethodName}' collides " +
-                        "with another already-mapped member of the same signature on the same owner; the " +
-                        "alias is skipped, the original plain-named Kotlin method is unaffected",
-                )
-            }
+            seenSignatures.add(signature) || alias !is Scala3OperatorAlias -> method
+
+            else -> mapper.refuse(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                "operator alias",
+                ownerFullName dot method.name,
+                "the Scala alias '${method.name}' for Kotlin operator '${alias.realMethodName}' collides " +
+                    "with another already-mapped member of the same signature on the same owner; the " +
+                    "alias is skipped, the original plain-named Kotlin method is unaffected",
+            )
         }
     }
+}
 
 /**
  * Resolves a value-class overload pair that Scala cannot tell apart. Kotlin keeps `f(Long)` and
@@ -85,7 +91,13 @@ internal fun List<Scala3DefDef>.resolveOperatorAliasCollisions(ownerFullName: No
  * `toScala3` emits a function's family.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
-internal fun List<Scala3DefDef>.resolveValueClassOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
+internal fun List<Scala3DefDef>.resolveValueClassOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> =
+    keepingCurriedTwins { it.resolveValueClassOverloadCollisionsUntwinned(ownerFullName) }
+
+context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+private fun List<Scala3DefDef>.resolveValueClassOverloadCollisionsUntwinned(
+    ownerFullName: NonEmptyString
+): List<Scala3DefDef> {
     val plainKeys = filter { it.synthesis == null && !it.valueClassMangledHost }
         .mapTo(mutableSetOf()) { it.jvmOverloadKey }
     var skippingFamily = false
@@ -144,7 +156,13 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  * erased form determines whether the JVM accepts both methods.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
-internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
+internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> =
+    keepingCurriedTwins { it.resolveDefaultOverloadCollisionsUntwinned(ownerFullName) }
+
+context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
+    ownerFullName: NonEmptyString
+): List<Scala3DefDef> {
     val resolved = resolveJvmNameOverloadCollisions(ownerFullName)
     val synthesized = resolved.filter { it.synthesis is Scala3DefaultForward }
     val candidates = resolved.filterNot { def -> synthesized.any { it.supersedes(def) } }
@@ -406,5 +424,21 @@ internal fun defaultOverloadDroppedIndexSets(
 
             nonTrailingDefaulted.map { setOf(it) } + followers
         }
+    }
+}
+
+/**
+ * Runs [resolve] without the curried `inline` twins, which leave no JVM method and so occupy no erasure key, then
+ * puts back each twin whose flat sibling survived.
+ */
+private fun List<Scala3DefDef>.keepingCurriedTwins(
+    resolve: (List<Scala3DefDef>) -> List<Scala3DefDef>,
+): List<Scala3DefDef> {
+    val (twins, rest) = partition { it.synthesis is Scala3CurriedInline }
+    if (twins.isEmpty()) return resolve(this)
+    val resolved = resolve(rest)
+    return resolved + twins.filter { twin ->
+        val trailing = (twin.synthesis as Scala3CurriedInline).trailing
+        resolved.any { it.synthesis == null && it.name == twin.name && it.params == twin.params + trailing }
     }
 }
