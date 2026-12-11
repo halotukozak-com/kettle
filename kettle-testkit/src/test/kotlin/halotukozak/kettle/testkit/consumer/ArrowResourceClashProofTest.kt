@@ -53,15 +53,16 @@ class ArrowResourceClashProofTest {
         val members = DerivedSurfaceScalac.listMembers(derived, classpath)
         val report = DerivedSurfaceScalac.check(members, [derived] + classpath, tmp.resolve("check"))
 
-        val resourceFunctions = listOf(
-            "arrow.fx.coroutines.Resource\$package.resource#1",
-            "arrow.fx.coroutines.Resource\$package.resource#2",
-        )
+        val resourcePrefix = "arrow.fx.coroutines.Resource\$package.resource#"
+        val resourceFunctions = members.map { it.id }.filter { it.startsWith(resourcePrefix) }
         withClue({ "failures on the resource functions: ${report.failed.filter { it.member in resourceFunctions }}" }) {
             report.failed.filter { it.member in resourceFunctions }.shouldBeEmpty()
         }
         report.failed.filter { "does not take parameters" in it.detail }.shouldBeEmpty()
-        resourceFunctions.forEach { report.ok.map { ok -> ok.member } shouldContain it }
+        val inlineTwins = report.unreferenced.filter { it.member in resourceFunctions }.map { it.member }
+        val referenced = resourceFunctions - inlineTwins.toSet()
+        referenced.size shouldEqual 2
+        referenced.forEach { report.ok.map { ok -> ok.member } shouldContain it }
         (report.ok.size + report.unreferenced.size + report.failed.size) shouldEqual members.size
     }
 }
