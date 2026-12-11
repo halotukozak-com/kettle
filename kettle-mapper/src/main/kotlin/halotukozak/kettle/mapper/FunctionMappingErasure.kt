@@ -239,7 +239,8 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
             ?.bridgedUnderlying
             ?.let { put(Scala3DefDef.BRIDGE_RECEIVER, it) }
         for (index in directBridgeContextIndices) {
-            contextParameters[index].type.bridgedUnderlying
+            contextParameters[index]
+                .type.bridgedUnderlying
                 ?.let { put(Scala3DefDef.contextBridgeKey(index), it) }
         }
         for (index in directBridgeParamIndices) {
