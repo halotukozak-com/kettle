@@ -312,16 +312,37 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                 )
             }
         }
+    val genericCtorBridge = classDef
+        ?.takeIf { !it.isValueClass && !it.isTrait && it.genericValueClassCtorParams.isNotEmpty() }
+        ?.let { cd ->
+            catchToNull {
+                RuntimeBackingSpec.GenericCtorBridge(
+                    JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT),
+                    JvmDescriptors.methodDescriptor(
+                        cd.ctorParams.mapIndexed {
+                            index,
+                            param
+                            ->
+                            cd.genericValueClassCtorParams[index] ?: param.type
+                        },
+                        Scala3TypeRef.UNIT,
+                    ),
+                )
+            }
+        }
     val valueClassErasureBridgeSpec = classDef
         ?.takeIf { !it.isValueClass && !it.isTrait }
-        ?.takeIf { valueClassErasureForwarderEntries.isNotEmpty() || erasedCtorDescriptor != null }
-        ?.let {
+        ?.takeIf {
+            valueClassErasureForwarderEntries.isNotEmpty() || erasedCtorDescriptor != null ||
+                genericCtorBridge != null
+        }?.let {
             ValueClassErasureBridge(
                 rootInternalName = rootInternalName,
                 moduleInternalName = null,
                 simpleName = unit.rootName,
                 valueClassErasureForwarders = valueClassErasureForwarderEntries,
                 erasedCtorDescriptor = erasedCtorDescriptor,
+                genericCtorBridge = genericCtorBridge,
             )
         }
 

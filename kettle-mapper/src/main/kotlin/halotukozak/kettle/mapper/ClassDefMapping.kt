@@ -50,7 +50,7 @@ internal fun KClassDecl.mapClassDef(
 
         val parents = mapParentsAndInterfaces(isTrait)
 
-        val ctorParams = mapCtorParams()
+        val ctorParams = mapCtorParams(nested)
 
         // Applied when the class is generic (e.g. Arrow's own `data class Some<out T>(val value: T)`)
         // so a synthesized member returning "the class's own type" -- copy's return type, most directly --
@@ -141,6 +141,7 @@ internal fun KClassDecl.mapClassDef(
             // ctorParams.anyErased is only ever true here for a non-value class whose own ctor param
             // happens to be value-class-typed -- see Scala3ClassDef.valueClassErasedCtor's own KDoc.
             valueClassErasedCtor = ctorParams.anyErased,
+            genericValueClassCtorParams = ctorParams.genericBridged,
             isSealed = sealedAnnotations.emitSealed,
             // A value class is forced ABSTRACT regardless of its own (always-false) Kotlin modality --
             // this is the mechanism that keeps a Scala consumer from `new`-ing it directly (its real
@@ -272,22 +273,46 @@ private fun KClassDecl.mapParentsAndInterfaces(isTrait: Boolean): ClassParents {
     return ClassParents(classParent, traitParents)
 }
 
-private class CtorParams(val mapped: List<Scala3Param>, val anyErased: Boolean)
+private class CtorParams(
+    val mapped: List<Scala3Param>,
+    val anyErased: Boolean,
+    val genericBridged: Map<Int, Scala3TypeRef> = emptyMap(),
+)
 
 // A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
 
-/** Maps the primary-constructor parameters, erasing value-class-typed ones unless this class is itself one. */
+/**
+ * Maps the primary-constructor parameters, erasing value-class-typed ones unless this class is itself one. A
+ * non-null generic value class keeps its boxed type in a class that [bridgesGenericCtorParams] accepts: the
+ * runtime backing adds the constructor of that shape, unboxing into kotlinc's private erased one.
+ */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KClassDecl.mapCtorParams(): CtorParams {
+private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
     var anyCtorParamErased = false
-    val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
-        val erased = if (isValueClass) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
-        if (erased == null) mapper.refuseAndAbortIfUnrepresentable(type, "class", fullName)
+    val bridgeable = bridgesGenericCtorParams(nested)
+    val bridged = mutableMapOf<Int, Scala3TypeRef>()
+    val mappedCtorParams = primaryConstructorParams.mapIndexed { index, (name, type) ->
+        val genericBridged = bridgeable && type.isBridgedGenericValueClass
+        val erased = if (isValueClass ||
+            genericBridged
+        ) {
+            null
+        } else {
+            Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+        }
+        if (erased == null) {
+            mapper.refuseAndAbortIfUnrepresentable(type, "class", fullName, genericValueClassBridged = genericBridged)
+        }
         if (erased != null) anyCtorParamErased = true
+        if (genericBridged) bridged[index] = type.bridgedUnderlying ?: Scala3TypeRef.OBJECT
         Scala3Param(name, erased ?: type.toScala3())
     }
-    return CtorParams(mappedCtorParams, anyCtorParamErased)
+    return CtorParams(mappedCtorParams, anyCtorParamErased, bridged)
 }
+
+private fun KClassDecl.bridgesGenericCtorParams(nested: Boolean): Boolean =
+    !nested && kind == KDeclKind.CLASS && !isData && !isValueClass && !isAbstract && !isSealed && !isInner &&
+        primaryConstructorVisibility == KVisibility.PUBLIC && primaryConstructorParams.none { it.hasDefault }
 
 // A defaulted PRIMARY-constructor parameter gets a real, reduced-arity Scala constructor overload --
 // appended to Scala3ClassDef.methods as an ordinary Scala3DefDef named CONSTRUCTOR_NAME ("<init>"),

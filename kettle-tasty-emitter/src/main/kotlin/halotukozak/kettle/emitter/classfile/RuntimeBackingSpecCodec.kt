@@ -354,6 +354,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     // erased a value-class parameter. Never contains a space.
     if (spec is ValueClassErasureBridge) {
         spec.erasedCtorDescriptor?.let { this += "erasedctor $it" }
+        spec.genericCtorBridge?.let { this += "genericctor ${it.descriptor} ${it.hostDescriptor}" }
     }
 }.joinToString("\n", postfix = "\n")
 

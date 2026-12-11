@@ -520,6 +520,72 @@ class ValueClassErasureBridgeRuntimeBackingTest {
         RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
+    // ---- GenericCtorBridge ----
+
+    private fun genericCtorSpec() = RuntimeBackingSpec.ValueClassErasureBridge(
+        rootInternalName = ROOT,
+        moduleInternalName = null,
+        simpleName = NES("Ruler"),
+        genericCtorBridge = RuntimeBackingSpec.GenericCtorBridge(
+            Descriptor("(Lkettle/sample/Box;I)V"),
+            Descriptor("(Ljava/lang/Object;I)V"),
+        ),
+    )
+
+    @Test
+    fun `allFor builds a spec carrying genericCtorBridge for a class with a generic value class ctor param`() {
+        val classDef = Scala3ClassDef(
+            packageName = PKG,
+            simpleName = NES("Ruler"),
+            classParent = Scala3TypeRef.OBJECT,
+            ctorParams = [
+                Scala3Param(NES("b"), Scala3TypeRef.inPackage(PKG, NES("Box"))),
+                Scala3Param(NES("n"), Scala3TypeRef.INT),
+            ],
+            genericValueClassCtorParams = mapOf(0 to Scala3TypeRef.OBJECT),
+        )
+        val spec = RuntimeBackingSpec
+            .allFor(Scala3ClassUnit(PKG, NES("Ruler"), classDef))
+            .filterIsInstance<RuntimeBackingSpec.ValueClassErasureBridge>()
+            .single()
+        spec.genericCtorBridge shouldEqual genericCtorSpec().genericCtorBridge
+    }
+
+    @Test
+    fun `a spec with a genericCtorBridge round-trips through render and parse`() {
+        val spec = genericCtorSpec()
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
+    }
+
+    @Test
+    fun `apply adds a constructor that unboxes the value class argument into the private erased one`() {
+        val root = buildRootBytes(
+            ROOT,
+            methods = [
+                StubMethod("<init>", "(Ljava/lang/Object;I)V", access = AccessFlag.PRIVATE),
+            ],
+        )
+        val result = ValueClassErasureBridgeRuntimeBacking.apply(genericCtorSpec(), root)
+        result.shouldBeInstanceOf<BackingResult.Backed<RootBytesWithSkips>>()
+        result.value.skipped.shouldBeEmpty()
+        accessFlagsOf(result.value.rootBytes, "<init>", "(Lkettle/sample/Box;I)V")
+            .shouldNotBeNull()
+            .isPublic
+            .shouldBeTrue()
+        val instructions = instructionsOf(result.value.rootBytes, "<init>", "(Lkettle/sample/Box;I)V")
+        instructions.any { it.contains("unbox-impl") }.shouldBeTrue()
+        instructions.any { it.contains("(Ljava/lang/Object;I)V") }.shouldBeTrue()
+    }
+
+    @Test
+    fun `apply located-skips the generic ctor bridge when the erased constructor is missing`() {
+        val root = buildRootBytes(ROOT, methods = [StubMethod("other", "(I)I")])
+        val result = ValueClassErasureBridgeRuntimeBacking.apply(genericCtorSpec(), root)
+        result.shouldBeInstanceOf<BackingResult.Skipped>()
+        result.reason shouldContain "<init>(Ljava/lang/Object;I)V"
+        accessFlagsOf(root, "<init>", "(Lkettle/sample/Box;I)V").shouldBeNull()
+    }
+
     // ---- ClassFileEditor.widenToPublic ----
 
     @Test

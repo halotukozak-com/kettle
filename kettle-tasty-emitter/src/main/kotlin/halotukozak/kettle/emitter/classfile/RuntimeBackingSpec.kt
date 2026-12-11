@@ -216,7 +216,22 @@ public sealed interface RuntimeBackingSpec {
         /** Set when the primary constructor erased a value-class parameter -- kotlinc compiles that ctor
          *  PRIVATE, so this descriptor is widened to PUBLIC before a Scala `new`/`apply`/`copy` can link. */
         val erasedCtorDescriptor: Descriptor? = null,
+        /** Set when the primary constructor takes a generic value class; see [GenericCtorBridge]. */
+        val genericCtorBridge: GenericCtorBridge? = null,
     ) : RuntimeBackingSpec
+
+    /**
+     * A NEW public constructor on the real class that takes each generic value class parameter boxed and
+     * unboxes it into kotlinc's private erased constructor. A parameter is unboxed exactly where
+     * [descriptor] and [hostDescriptor] differ: the box class is the argument type in [descriptor], and its
+     * `unbox-impl` returns the type [hostDescriptor] has there.
+     */
+    public data class GenericCtorBridge(
+        /** The new constructor's own descriptor, with the box class at each bridged position. */
+        val descriptor: Descriptor,
+        /** kotlinc's own erased constructor, with the underlying type at each bridged position. */
+        val hostDescriptor: Descriptor,
+    )
 
     /** A class or interface's own members whose Scala-side erasure differs from the host's, each given an
      *  overload with the Scala-side descriptor (root-direct). Named *Root* to avoid colliding with the nested
