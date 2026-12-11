@@ -10,6 +10,7 @@ import halotukozak.kettle.model.intermediate.KTypeAliasDecl
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
+import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
@@ -347,6 +348,10 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
                                     "${m.name} may not resolve from Scala",
                             )
                         }
+
+                        // A curried inline twin calls its flat sibling on the facade object, which is no longer its
+                        // owner once that sibling moves to the companion; it is dropped, not re-homed.
+                        m.synthesis is Scala3CurriedInline -> Unit
 
                         else -> {
                             val moved = m.copy(

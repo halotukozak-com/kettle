@@ -73,6 +73,10 @@ Defaults work for functions, methods and constructors. When omitting a parameter
 
 Secondary constructors without defaults are not derived.
 
+## Trailing lambda
+
+A function or method whose last parameter is a lambda, such as `fun body(classes: String, block: Body.() -> Unit)`, can be called with the lambda in a second parameter list: `body("c") { b => ... }` next to the flat `body("c", b => ...)`. The second form is an `inline` overload that expands to the flat call at the call site, so it adds no class or method to the derived jar. It is derived for a function with at least one parameter before the lambda and nothing else special: no extension receiver, context parameter, type parameter, `vararg`, `suspend` or reified parameter, no default arguments omitted, and not abstract. A member of a generic class gets no curried form.
+
 ## Member name collision with a synthesized member
 
 Scala cannot hold two members with one name and erased signature, so one is skipped:
@@ -130,5 +134,5 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 | Construct | State |
 |---|---|
 | Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
-| Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` needs a curried method that Kettle does not derive |
+| Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` is an extension function with defaults; the curried form is derived only for a plain function, see Trailing lambda |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |
