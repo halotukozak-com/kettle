@@ -18,14 +18,13 @@ The author-side plugin reports it as a compiler warning. The label names the kin
 Kotlin inlines a `reified` function at each call site, which Scala cannot trigger. Kettle derives another method where it can:
 
 - A type parameter the body never uses gives an ordinary generic function.
-- A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, multi-file facades and `try`/`catch`.
+- A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A trailing `vararg` is a repeated parameter before the evidence clause, and one in the middle of the list is an array, as for any other function.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
 
 Refused:
 
 - A member of a class. Members of an `object` or companion derive.
-- A `vararg` parameter.
-- An object expression whose superclass is generic in the type parameter, such as Jackson's `TypeReference<T>`.
+- An object expression whose superclass is generic in the type parameter, such as Jackson's `TypeReference<T>`. The type is read back from the class's own generic superclass, so a copy cannot carry a runtime type; Kodein's `bindSingleton`, `bindEagerSingleton`, `bindSingletonOf` and `instance` fall here, because each builds a `TypeReference<T>` object.
 - A `suspend` function that uses the result of a suspend call, or calls one inside `try`.
 - With the author-side plugin, delegation to a reified function of another module, and a lambda passed to a `crossinline` parameter of another function.
 
