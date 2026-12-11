@@ -565,7 +565,10 @@ private fun KClassDecl.buildCompanionObjectDef(
         val prefix = "$simpleName."
         val bareName = sub.type.simpleName.removePrefix(prefix)
         sub.isTopLevel ||
-            (sub.type.simpleName.startsWith(prefix) && (bareName in nestedSimpleNames || bareName in nestedObjectNames)) ||
+            (
+                sub.type.simpleName.startsWith(prefix) &&
+                    (bareName in nestedSimpleNames || bareName in nestedObjectNames)
+            ) ||
             mapper.isEmittableChild(sub)
     }
 
