@@ -1372,10 +1372,10 @@ Closed partial 2026-12-08. Delivered outside the written wording: `docs/COMPATIB
 - [x] **ARROW-03** (Phase 207): A generic `@JvmInline value class` works in direct parameter, return, receiver and property positions (plans 151-62, 151-64). — green main run 45010546282 on 89a371a63 (scheduled run 45011611773 failed only at the report upload on the storage quota; accepted by the user 2026-11-22)
 - [x] **ARROW-04** (Phase 208): Default-argument overloads that collide on the JVM derive and run (plan 151-34).
 - [ ] **ARROW-05** (Phase 209): Reified inline functions work or are approved intended negatives, and no ClassTag variant throws at runtime (plans 151-65..69, PR #79).
-- [ ] **ARROW-06** (Phase 210): Kotlin annotation classes are derived and applicable from Scala.
-- [ ] **ARROW-07** (Phase 211): An `internal` value-class constructor keeps a factory (plan 151-63), with `internal` mapped to `private[pkg]` (user decision 2026-11-15).
+- [ ] **ARROW-06** (Phase 210): Kotlin annotation classes work from Scala straight from the classfile, with no TASTy generated (user acknowledged the rewording 2026-12-11); a real Arrow annotation applied under `-Werror` and a pinned explicit enum-array limit are the remaining proofs (in progress).
+- [ ] **ARROW-07** (Phase 211): An `internal` value-class constructor keeps a factory (plan 151-63), with `internal` mapped to `private[pkg]` (user decision 2026-11-15). User 2026-12-11: add a proof on the real NonEmptyList and NonEmptySet before ticking (in progress).
 - [ ] **ARROW-08** (Phase 212): A sealed type with a child declared inside another class is emitted sealed with exhaustiveness.
-- [ ] **ARROW-09** (Phase 213): Extension properties derive and are callable.
+- [ ] **ARROW-09** (Phase 213): Extension properties derive and are callable. User 2026-12-11: NOT accepted as is; `errorOrNull` is `@PublishedApi internal`, and the user wants such a function derivable once it becomes public API, so the requirement stays open until then or until the owner narrows it.
 - [ ] **ARROW-10** (Phase 214): Every cause found by the extended census is fixed or on the user-approved intended-negatives list.
 - [ ] **ARROW-12** (Phase 235): The optics plugin jars are measured lanes and the retrofit2/okhttp3 probe dependencies are part of the repo.
 - [ ] **ARROW-13** (Phase 235): Every cause found by the first full Arrow surface measurement is diagnosed on emitted output and either fixed with a proof test or documented as a counted real Kotlin limit.
