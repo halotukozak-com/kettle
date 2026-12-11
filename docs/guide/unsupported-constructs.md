@@ -75,7 +75,7 @@ Secondary constructors without defaults are not derived.
 
 ## Trailing lambda
 
-A function or method whose last parameter is a lambda, such as `fun body(classes: String, block: Body.() -> Unit)`, can be called with the lambda in a second parameter list: `body("c") { b => ... }` next to the flat `body("c", b => ...)`. The second form is an `inline` overload that expands to the flat call at the call site, so it adds no class or method to the derived jar. It is derived for a function with at least one parameter before the lambda and nothing else special: no extension receiver, context parameter, type parameter, `vararg`, `suspend` or reified parameter, no default arguments omitted, and not abstract. A member of a generic class gets no curried form.
+A function whose last parameter is a lambda, such as `fun Html.body(classes: String, block: Body.() -> Unit)`, can be called with the lambda in a second parameter list: `h.body("c") { b => ... }` next to the flat `h.body("c", b => ...)`. The second form is an `inline` overload that expands to the flat call at the call site, so it adds no class or method to the derived jar. It is derived for top-level functions, extension functions on a top-level owner and `object` members, and also for each overload that omits defaulted parameters (`div(classes = "x") { ... }`). It needs at least one parameter before the lambda and nothing else special: no context parameter, type parameter (this includes extensions on a generic receiver), `vararg`, `suspend` or reified parameter, and not abstract. A member of a generic class gets no curried form. The cost is one extra declaration per qualifying overload: for kotlinx-html about 600 of them, roughly +30% TASTy and about 3% more consumer compile time.
 
 ## Member name collision with a synthesized member
 
@@ -134,5 +134,5 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 | Construct | State |
 |---|---|
 | Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
-| Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` is an extension function with defaults; the curried form is derived only for a plain function, see Trailing lambda |
+| Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` works for extensions on a concrete receiver; those on a generic receiver (`T : Tag`) still take the lambda in the same argument list, see Trailing lambda |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |

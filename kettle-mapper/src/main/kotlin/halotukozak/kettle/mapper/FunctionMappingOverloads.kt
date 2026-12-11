@@ -187,26 +187,34 @@ internal fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHos
     }
 
 /**
- * The curried `inline` twin of [primary] for a Kotlin trailing lambda: `body("c") { b => ... }` next to the flat
- * `body("c", b => ...)`. Only a plain function qualifies: no extension receiver, context, type or
- * reified parameter, no `suspend`, no value-class bridging, no `vararg`, at least one parameter before the function
- * one, and not abstract. The twin keeps the Scala name and is told apart from the flat method by `@targetName`.
+ * The curried `inline` twin of [flat] for a Kotlin trailing lambda: `body("c") { b => ... }` next to the flat
+ * `body("c", b => ...)`. [flat] is the primary method or one of its omitted-default overloads, so each reachable
+ * shorter call gets its own twin. Only a plain function qualifies: no context, type or reified parameter, no `suspend`,
+ * no value-class bridging, no `vararg`, at least one parameter before the function one, not abstract, and an
+ * extension receiver only on a static owner. The twin keeps the Scala name and is told apart from the flat method
+ * by `@targetName`.
  */
-internal fun KFunctionDecl.synthesizeCurriedInline(primary: Scala3DefDef): Scala3DefDef? {
+internal fun KFunctionDecl.synthesizeCurriedInline(flat: Scala3DefDef, jvmOwnerIsStatic: Boolean): Scala3DefDef? {
     val trailingKotlin = valueParameters.lastOrNull() ?: return null
-    val trailing = primary.params.lastOrNull() ?: return null
-    val qualifies = with(Scala3TypeMapping) { trailingKotlin.type.isKotlinFunctionType } &&
-        primary.params.size >= 2 && primary.params.none { it.isVararg } &&
-        primary.receiverParam == null && primary.contextParams.isEmpty() && primary.typeParams.isEmpty() &&
-        primary.suspendClause == null && primary.reifiedClassParams.isEmpty() && primary.reifiedTagParams.isEmpty() &&
-        !primary.isAbstract && !primary.valueClassMangledHost && !primary.valueClassMemberBridge &&
-        !primary.hasDirectBridge && primary.targetName == null && primary.synthesis == null &&
-        primary.hasParamClause
-    return primary.takeIf { qualifies }?.copy(
-        params = primary.params.dropLast(1),
+    val trailing = flat.params.lastOrNull() ?: return null
+    // An omitted-default overload may have dropped the lambda itself, leaving another parameter last.
+    val endsInLambda = with(Scala3TypeMapping) { trailingKotlin.type.isKotlinFunctionType } &&
+        trailing.name == trailingKotlin.name
+    val qualifies = endsInLambda && flat.params.size >= 2 && flat.params.none { it.isVararg } &&
+        (flat.receiverParam == null || jvmOwnerIsStatic) && flat.isPlainForCurrying
+    return flat.takeIf { qualifies }?.copy(
+        params = flat.params.dropLast(1),
         synthesis = Scala3CurriedInline(trailing),
-        targetName = NES(primary.name.toString() + CURRIED_TARGET_NAME_SUFFIX),
+        targetName = NES(flat.name.toString() + CURRIED_TARGET_NAME_SUFFIX),
+        directBridgeParamIndices = emptySet(),
     )
 }
+
+/** No context, type or reified parameter, no `suspend`, no value-class bridging, not abstract, and a real host method. */
+private val Scala3DefDef.isPlainForCurrying: Boolean
+    get() = contextParams.isEmpty() && typeParams.isEmpty() && suspendClause == null &&
+        reifiedClassParams.isEmpty() && reifiedTagParams.isEmpty() && !isAbstract && !valueClassMangledHost &&
+        !valueClassMemberBridge && !hasDirectBridge && targetName == null && hasParamClause &&
+        (synthesis == null || synthesis is Scala3DefaultForward)
 
 private const val CURRIED_TARGET_NAME_SUFFIX: String = "\$curried"

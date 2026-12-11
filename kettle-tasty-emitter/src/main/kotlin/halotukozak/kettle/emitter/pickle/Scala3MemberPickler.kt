@@ -112,7 +112,7 @@ internal class Scala3MemberPickler(
                 def,
                 it,
                 owner,
-                requireNotNull(enclosingThisType) { "a curried inline def needs its enclosing object's type" },
+                enclosingThisType ?: error("a curried inline def needs its enclosing object's type"),
                 scopeId,
             )
         }
@@ -389,10 +389,13 @@ internal class Scala3MemberPickler(
     private class CurriedInlinePicked(val clauses: List<Picked>, val rhs: Picked)
 
     /**
-     * `def name(<leading>)(inline <trailing>): R = name(<leading>, <trailing>)`: two clauses split by SPLITCLAUSE, the
-     * second parameter flagged INLINE, and a body that calls the flat sibling by its SIGNED name on `this` of the
-     * enclosing object. Parameters are referenced by the address of their own PARAM node, the shape scalac pickles
-     * for the same source (`TERMREFdirect`), so every PARAM carries a label that the call's patches resolve against.
+     * `def name(<leading>)(inline <trailing>): R = name(<leading>, <trailing>)`, or, for an extension,
+     * `extension (r: R) inline def name(<leading>)(inline <trailing>): T = r.name(<leading>, <trailing>)`: the receiver
+     * clause, then the leading clause, then the second clause, each split by SPLITCLAUSE, the last parameter flagged
+     * INLINE, and a body that calls the flat sibling by its SIGNED name on `this` of the enclosing object (an extension's
+     * flat sibling takes the receiver in a clause of its own, so the call applies it first). Parameters are referenced by
+     * the address of their own PARAM node, the shape scalac pickles for the same source (`TERMREFdirect`), so every PARAM
+     * carries a label that the call's patches resolve against.
      */
     private fun pickleCurriedInline(
         def: Scala3DefDef,
@@ -402,7 +405,8 @@ internal class Scala3MemberPickler(
         scopeId: Int,
     ): CurriedInlinePicked {
         val noTypeParams = emptyMap<NonEmptyString, String>()
-        val all = def.params + curried.trailing
+        val receiver = def.receiverParam
+        val all = listOfNotNull(receiver) + def.params + curried.trailing
         val labels = all.indices.map { "curried$scopeId:$it" }
 
         fun param(index: Int, isInline: Boolean): Picked {
@@ -416,9 +420,13 @@ internal class Scala3MemberPickler(
             val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
             return framed.copy(labels = framed.labels + (labels[index] to 0))
         }
-        val leading = def.params.indices.map { param(it, isInline = false) }
-        val clauses =
-            leading + plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) }) + param(def.params.size, isInline = true)
+
+        fun split(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
+
+        val receiverCount = if (receiver != null) 1 else 0
+        val receiverClause = if (receiver != null) listOf(param(0, isInline = false), split()) else emptyList()
+        val leading = def.params.indices.map { param(receiverCount + it, isInline = false) }
+        val clauses = receiverClause + leading + split() + param(all.lastIndex, isInline = true)
 
         val signedName = names.signedRef(
             names.utf8(def.name.toString()),
@@ -433,13 +441,21 @@ internal class Scala3MemberPickler(
             } +
                 enclosingThisType,
         )
-        val arguments = labels.map { label ->
-            Picked(
-                buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
-                patches = [Patch(1, label)],
-            )
+
+        fun argument(label: String) = Picked(
+            buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
+            patches = [Patch(1, label)],
+        )
+
+        val receiverApplied = if (receiver != null) {
+            lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, argument(labels.first())]))
+        } else {
+            callee
         }
-        val call = lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee] + arguments))
+        val call = lengthFramedPicked(
+            TastyFormat.APPLY(),
+            concatPicked([receiverApplied] + labels.drop(receiverCount).map(::argument)),
+        )
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
             concatPicked([call, plain(types.tpt(def.returnType, owner))]),

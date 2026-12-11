@@ -1,8 +1,10 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
@@ -69,8 +71,8 @@ class CurriedInlineMappingTest {
     }
 
     @Test
-    fun `an extension function gets no curried twin`() {
-        curried(
+    fun `an extension function gets a curried twin that keeps its receiver`() {
+        val twin = curried(
             KFunctionDecl(
                 NES("tag"),
                 KTypeRef.UNIT,
@@ -80,6 +82,76 @@ class CurriedInlineMappingTest {
                     KValueParam(NES("block"), BLOCK),
                 ],
             ),
-        ).shouldBeEmpty()
+        ).single()
+
+        twin.receiverParam
+            .shouldNotBeNull()
+            .name
+            .toString() shouldEqual "receiver"
+        twin.params.map { it.name.toString() } shouldEqual ["name"]
+    }
+
+    @Test
+    fun `every omitted-default overload that still ends in the lambda gets its own twin`() {
+        val twins = curried(
+            KFunctionDecl(
+                NES("section"),
+                KTypeRef.UNIT,
+                valueParameters = [
+                    KValueParam(NES("classes"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("count"), KTypeRef.INT, hasDefault = true),
+                    KValueParam(NES("block"), BLOCK),
+                ],
+            ),
+        )
+
+        twins.map { twin -> twin.params.map { it.name.toString() } }.toSet() shouldEqual
+            setOf(["classes", "count"], ["classes"], ["count"])
+    }
+
+    @Test
+    fun `an overload that omitted a defaulted lambda gets no twin on its other parameters`() {
+        val twins = curried(
+            KFunctionDecl(
+                NES("body"),
+                KTypeRef.UNIT,
+                valueParameters = [
+                    KValueParam(NES("classes"), KTypeRef.STRING),
+                    KValueParam(NES("block"), BLOCK, hasDefault = true),
+                ],
+            ),
+        )
+
+        twins.map { twin -> (twin.synthesis as Scala3CurriedInline).trailing.name.toString() }.toSet() shouldEqual
+            setOf("block")
+    }
+
+    @Test
+    fun `an extension that is a member of a class gets no curried twin`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            functions = [
+                KFunctionDecl(
+                    NES("tag"),
+                    KTypeRef.UNIT,
+                    extensionReceiver = KValueParam(NES("receiver"), KTypeRef.STRING),
+                    valueParameters = [
+                        KValueParam(NES("name"), KTypeRef.STRING),
+                        KValueParam(NES("block"), BLOCK),
+                    ],
+                ),
+            ],
+        )
+        KModule([KFileDecl(PKG, NES("Holder.kt"), classes = [holder])])
+            .mapped()
+            .units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.synthesis is Scala3CurriedInline }
+            .shouldBeEmpty()
     }
 }

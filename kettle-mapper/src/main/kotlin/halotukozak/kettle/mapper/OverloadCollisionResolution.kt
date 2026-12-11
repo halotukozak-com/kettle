@@ -439,6 +439,9 @@ private fun List<Scala3DefDef>.keepingCurriedTwins(
     val resolved = resolve(rest)
     return resolved + twins.filter { twin ->
         val trailing = (twin.synthesis as Scala3CurriedInline).trailing
-        resolved.any { it.synthesis == null && it.name == twin.name && it.params == twin.params + trailing }
+        resolved.any {
+            (it.synthesis == null || it.synthesis is Scala3DefaultForward) && it.name == twin.name &&
+                it.receiverParam == twin.receiverParam && it.params == twin.params + trailing
+        }
     }
 }
