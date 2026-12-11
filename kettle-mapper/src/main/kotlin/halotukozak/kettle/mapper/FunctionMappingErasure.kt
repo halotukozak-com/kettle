@@ -29,6 +29,28 @@ internal class ErasedPrimarySignature(
     val params: List<Scala3Param>,
 )
 
+/** The extension receiver as a leading parameter, refusing a receiver type that has no representation. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KFunctionDecl.receiverParam(
+    fullName: NonEmptyString,
+    ownerIsValueClass: Boolean,
+    erasedReceiver: Scala3TypeRef?,
+): Scala3Param? = extensionReceiver?.let { receiver ->
+    if (erasedReceiver == null) {
+        // Same machinery as every other type reference: a generic (applied) receiver type
+        // such as `Either<A, B>` is rejected here, not specially handled -- this is a
+        // pre-existing limit, not specific to extension functions.
+        val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
+            receiver.type,
+            genericValueClassBridged = representsGenericValueClass(receiver.type, ownerIsValueClass),
+        )
+        if (receiverInfo != null) {
+            mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
+        }
+    }
+    Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
+}
+
 /** Maps the return type, context parameters, receiver and value parameters, erasing direct value-class positions. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 internal fun KFunctionDecl.erasePrimarySignature(
@@ -81,21 +103,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // class into a position kotlinc itself never boxes would typecheck from Scala and throw at
     // runtime, exactly the hazard this whole mechanism exists to avoid.
     val erasedReceiver = extensionReceiver?.let { erasedUnderlying(it.type, ownerIsValueClass) }
-    val receiverParam: Scala3Param? = extensionReceiver?.let { receiver ->
-        if (erasedReceiver == null) {
-            // Same machinery as every other type reference: a generic (applied) receiver type
-            // such as `Either<A, B>` is rejected here, not specially handled — this is a
-            // pre-existing limit, not specific to extension functions.
-            val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
-                receiver.type,
-                genericValueClassBridged = representsGenericValueClass(receiver.type, ownerIsValueClass),
-            )
-            if (receiverInfo != null) {
-                mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
-            }
-        }
-        Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
-    }
+    val receiverParam = receiverParam(fullName, ownerIsValueClass, erasedReceiver)
 
     var valueClassInSignature = returnUnderlying != null || erasedReceiver != null
     val bridgedGenericReceiver = extensionReceiver?.type?.let { bridgesPosition(it, ownerIsValueClass) } == true
