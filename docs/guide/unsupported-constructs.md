@@ -41,11 +41,14 @@ A `vararg` of an unsigned type (`vararg xs: UInt`, `ULong`) derives. A top-level
 
 A generic value class as a type argument of a supertype derives. Kotlin itself rejects a value class as a direct supertype.
 
+A non-null generic value class works as a primary-constructor parameter of an ordinary top-level class, including one other classes extend. Scala passes the boxed value class, and the class gets a constructor of that shape that unboxes it into the real one.
+
 A non-null generic value class works as a parameter of a plain `suspend` function, top-level or a class member. A `suspend` function that also has a receiver, context parameters, default arguments or a `vararg`, or is abstract, still refuses it.
 
 Refused:
 
-- A generic value class as a constructor parameter, an abstract or overriding property, a context parameter, or the receiver of an abstract function.
+- A generic value class as a constructor parameter of a `data` class, a nested class, an abstract or sealed class, or a class whose constructor has a defaulted parameter or is not public.
+- A generic value class as an abstract or overriding property, a context parameter, or the receiver of an abstract function.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.

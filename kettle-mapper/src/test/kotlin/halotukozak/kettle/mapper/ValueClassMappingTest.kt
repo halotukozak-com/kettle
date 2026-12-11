@@ -1551,16 +1551,52 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a generic value class constructor parameter stays refused`() {
+    fun `a generic value class constructor parameter of a data class stays refused`() {
         val holder = KClassDecl(
             packageName = PKG,
             simpleName = NES("Holder"),
-            shape = KPlainClass(),
+            shape = KPlainClass(isData = true),
             primaryConstructorParams = [KValueParam(NES("b"), boxOfStringRef)],
         )
         mapModuleWithClass(holder)
             .diagnostics
             .shouldHaveDiagnosticContaining("Holder", "direct parameter, return, receiver and property")
+    }
+
+    @Test
+    fun `a generic value class constructor parameter of an ordinary class keeps its boxed type and is marked bridged`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            primaryConstructorParams = [KValueParam(NES("b"), boxOfStringRef), KValueParam(NES("n"), KTypeRef.INT)],
+        )
+        val result = mapModuleWithClass(holder)
+        result.diagnostics.shouldBeEmpty()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+        classDef.ctorParams.map { it.type } shouldEqual listOf(boxOfStringRef.toScala3(), KTypeRef.INT.toScala3())
+        classDef.genericValueClassCtorParams.keys shouldEqual setOf(0)
+        classDef.valueClassErasedCtor.shouldBeFalse()
+    }
+
+    @Test
+    fun `a nullable generic value class constructor parameter is not marked bridged`() {
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            primaryConstructorParams = [KValueParam(NES("b"), boxOfStringRef.copy(isNullable = true))],
+        )
+        val bridged = mapModuleWithClass(holder)
+            .units
+            .singleOrNull()
+            ?.unit
+            ?.classDef
+            ?.genericValueClassCtorParams
+        bridged.orEmpty().keys shouldEqual emptySet()
     }
 
     @Test
