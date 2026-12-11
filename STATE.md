@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.32
 milestone_name: Full Arrow Support
 status: in_progress
-last_updated: "2026-12-08T14:00:00.000Z"
-last_activity: 2026-12-08
+last_updated: "2026-12-11T12:00:00.000Z"
+last_activity: 2026-12-11
 progress:
   total_phases: 0
   completed_phases: 0
@@ -24,14 +24,14 @@ See: `.planning/PROJECT.md`.
 
 **Core value:** A Scala 3 project can add a Kotlin library as a dependency and `scalac` typechecks it
 directly from Kettle-generated TASTY, no Java-interop fallback needed.
-**Current focus:** everything ships before the `v1.0.0` tag (user decision 2026-12-08): v0.28 (publishing), v0.32 (full Arrow, with Phase 243 one instance for Kotlin objects), v0.34, v0.35, v0.36 and v0.37. The repository has been public since 2026-12-08.
+**Current focus:** everything ships before the `v1.0.0` tag (user decision 2026-12-08): v0.32 (full Arrow, with Phase 243 one instance for Kotlin objects), v0.34, v0.35, v0.36 and v0.37. The repository has been public since 2026-12-08.
 
 ## Current Position
 
 Updated 2026-12-11.
 
 - **Public release:** the repository is public, the site is live at kettle.halotukozak.com, `v1.0.0-RC1` is on Maven Central. `release.yml` publishes on a `v*` tag after approval of the `release` environment; the Central deployment is AUTOMATIC. `v1.0.0-RC2` ran the whole workflow on 2026-12-09. Gradle approved the plugin id and `1.0.0-RC2` of both plugins is listed on the plugin portal and in Central (checked 2026-12-11). No `v1.0.0` tag yet.
-- **v0.28:** Phases 195-198 ticked; PUBLISH-04 was reworded on 2026-12-11 (user decision) to the real RC1 and RC2 publications, with no separate runbook. Engineering complete; `/gsd:audit-milestone` and archival pending.
+- **v0.28:** shipped 2026-12-11 (phases 195-198, audit tech_debt, archive in `milestones/v0.28-*`). PUBLISH-04 was reworded to the real RC1 and RC2 publications (user decision); no milestone tag was created because a `v*` tag starts the release workflow.
 - **v0.31:** closed PARTIAL 2026-12-08 (SITE-05 and SITE-06 open).
 - **v0.32:** Phase 207 ticked. Verified PARTIAL on 2026-12-08: 206, 208, 209, 214 (see each `*-VERIFICATION.md`); no ARROW requirement is ticked beyond ARROW-01 and ARROW-03. Phases 210, 211, 213 and 215 have no plans. Phases 243 (OBJECT-INSTANCE-01, PR #402) and 208 (plan 208-04, PR #407) are closed 2026-12-09, with ARROW-04 and OBJ-01..04 ticked. The `@Serializable object` proof is PR #405.
 - **v0.34:** Phase 222 NOT VERIFIED, its work is in draft PR #137 and not on main. Scope of v0.34, v0.35, v0.36 and v0.37 is not approved.

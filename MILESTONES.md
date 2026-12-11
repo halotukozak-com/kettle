@@ -1,5 +1,24 @@
 # Milestones
 
+## v0.28 Publishing CI (Shipped: 2026-12-11)
+
+**Phases completed:** 4 phases (195-198), 8 plans with a SUMMARY (198-01 and 198-02 superseded). Audit: tech_debt, no blockers
+(`milestones/v0.28-MILESTONE-AUDIT.md`). Timeline: 2026-11-14 → 2026-12-11.
+
+**Delivered:** A release version derived from a `v*` tag by a tested script and a publication checker for the artifact set
+(main, sources and javadoc jars, POM, module metadata); signing from an in-memory key and inert Central and plugin-portal
+targets; a workflow safety checker, a pull-request publish dry run and a tag-gated `release.yml` (gate job, then an
+approval-protected publish job, then a GitHub release). The real `v1.0.0-RC1` and `v1.0.0-RC2` publications proved the path:
+Maven Central lists both, and the Gradle plugin portal lists `1.0.0-RC2` of both plugin ids after Gradle's approval.
+
+**Accepted deviations (user):** the staged rehearsal and the release runbook were replaced by the real RC1 and RC2
+publications (2026-12-11), so PUBLISH-04 was reworded; no `docs/contributing/release.md` exists.
+
+**Known debt:** the 197 `release.yml` wording deviation is still `pending owner`; two RC1 workflow runs failed at the Central
+upload step although RC1 is on Central (cause not read); `docs/contributing/publishing.md` sufficiency for `v1.0.0` not
+audited; the `v1.0.0` tag is not pushed; no milestone tag was created because any `v*` tag starts the release workflow.
+Archive in `milestones/v0.28-ROADMAP.md` and `milestones/v0.28-REQUIREMENTS.md`.
+
 ## v0.24 Public-Ready Documentation & Repository (Shipped: 2026-11-22)
 
 **Phases completed:** 9 phases (145, 148, 165, 166, 168, 169, 170, 226, 237), all plans with a SUMMARY. Audit: tech_debt, no blockers

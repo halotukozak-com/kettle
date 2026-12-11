@@ -125,35 +125,9 @@ before any batch is migrated.
   [`.planning/milestones/v0.27-ROADMAP.md`](milestones/v0.27-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
   <!-- phases: 189, 190, 191 -->
 
-- 📋 **v0.28 Publishing CI (PLANNED, scope approved to plan by the user 2026-11-14; drafted 2026-11-13)** — user request 2026-11-13: add CI
-  publishing to the repository before v1.0.0, so the first public release is produced by a workflow, not by hand.
-  Starts after v0.27 and ends before v1.0.0. Draft scope: (1) decide what is published and where: Maven Central for
-  the library modules (`com.halotukozak:kettle-*`), the Gradle plugin portal for `com.halotukozak.kettle`, and which
-  modules stay unpublished (consumer, testkit, showcase); (2) POM and plugin metadata (name, description, licence,
-  SCM `halotukozak-com/kettle`, developers), sources and javadoc jars, signing; (3) a release workflow triggered by
-  a `v*` tag (and a manual dispatch): version taken from the tag, full CI gate first, publish, then a GitHub
-  release with notes; (4) a snapshot or dry-run path (`publishToMavenLocal`, staging repository, or a
-  non-publishing rehearsal on a pull request) so the workflow is proven without a real release; (5) secrets and
-  runners: signing key and portal credentials as repository or environment secrets, environment protection with a
-  manual approval, and a decision on whether publishing runs on the self-hosted runners or on GitHub-hosted ones
-  (credentials must never reach a runner that untrusted pull requests can use); (6) the tag policy: tags stay local
-  until v1.0.0 and the first published tag is `v1.0.0`; rehearsals use pre-release or staging versions only. The
-  user approves the final scope before `/gsd:new-milestone` runs. Reference, measured 2026-11-13 (user request: follow
-  how the sibling repositories release): `made`, `mcodec`, `alpaca`, `commons`, `mrpc` and `regex` in `halotukozak-com`
-  each carry `.github/workflows/publish.yml` triggered by `push: tags: ['v*']` plus `workflow_dispatch`, running on
-  GitHub-hosted `ubuntu-latest` with `permissions: contents: read`, `actions/checkout` with `fetch-depth: 0` (the
-  version comes from the tag) and a Temurin 21 setup. They publish to the Central Portal with the shared org secrets
-  `SONATYPE_USERNAME`, `SONATYPE_PASSWORD`, `PGP_PRIVATE_KEY` and `PGP_PASSPHRASE` (Mill: `SonatypeCentralPublishModule`
-  with the armoured key base64-encoded at run time and masked; `made`: `scala-cli publish`, plus a hand-made Central
-  Portal bundle upload for Scala.js). The org `.github` repository holds `release.yml` (changelog config), `shared/`
-  templates (`publish-mill.yml`, `ci.yml`, `mima.yml`, `docs.yaml`) and `sync-shared-config.yml`, so a Kettle
-  `publish.yml` should start from `shared/` and be synced, not hand-written; `mima.yml` (binary compatibility) is a
-  candidate companion once there is a published baseline. Kettle differences to settle: it is a Gradle build (the
-  siblings are Mill or scala-cli), so the publishing plugin (the Central Portal-aware Gradle publish plugin, signing)
-  is a Context7-checked choice; and the org secrets show `visibility: all` while the Kettle repo itself has none, so
-  whether org secrets reach a private free-plan repo must be tested, and the publish job must run only on GitHub-hosted
-  runners and only from tag or dispatch, never on a self-hosted runner or a pull request.
-  <!-- phases:  -->
+- ✅ **v0.28 Publishing CI** — Phases 195-198 (SHIPPED 2026-12-11; audit tech_debt, no blockers; the staged rehearsal and the runbook were replaced by the real `v1.0.0-RC1` and `v1.0.0-RC2` publications) — see
+  [`.planning/milestones/v0.28-ROADMAP.md`](milestones/v0.28-ROADMAP.md) and [`.planning/MILESTONES.md`](MILESTONES.md).
+  <!-- phases: 195, 196, 197, 198 -->
 
 - 📋 **Parallel work rule (user, 2026-11-13)** — after v0.29, v0.23 (engine, Phase 151) runs in parallel with the CI and docs parts of v0.24 (145, 148-07, docs); the mass format (ktlint 2.0, scalafmt) and Phase 153 (zero warnings) wait for a window with no open engine PRs; the idiomatic-Kotlin, inline and value-class work (v0.26, v0.30) goes module by module after Phase 151, because it touches the same files; only isolated cleanups and analysis run alongside it.
 
@@ -864,71 +838,7 @@ Phase details moved to [`.planning/milestones/v0.26-ROADMAP.md`](milestones/v0.2
 Phase details moved to [`.planning/milestones/v0.27-ROADMAP.md`](milestones/v0.27-ROADMAP.md); phase files stay in `.planning/phases/189-*`, `190-*`, `191-*`.
 
 
-### Phase 195: PUBLISH-01 — Release Version and Artifact Set
-
-**Goal:** A release version can come from a tag without touching the snapshot default, and every published module ships the artifact set Maven Central requires.
-**Requirements**: PUBLISH-01
-**Depends on:** Phase 170 (checker and metadata). Blocker: Phase 170 is not on main yet; its plans 170-01 to 170-03 must be executed and merged first (POM metadata and `docs/contributing/publishing.md`; there is no committed checker).
-**Success criteria:**
-1. `release_version.py` maps `v1.0.0` and `v1.2.3-rc.1` to versions and rejects malformed tags, tests first.
-2. `-PreleaseVersion=X` sets the version of every module; without it the version stays `0.1.0-SNAPSHOT` and CI is unchanged.
-3. A temporary `publishToMavenLocal` yields main, sources, javadoc jars, POM and module metadata for the 10 publishable modules, and the checker fails when any is missing.
-4. Nothing is uploaded.
-**Plans:** 2 plans
-
-Plans:
-- [ ] 195-01-PLAN.md — tag to version script and opt-in release version, test-first
-- [ ] 195-02-PLAN.md — sources and javadoc jars, checker completeness rule
-
-### Phase 196: PUBLISH-02 — Signing and Repository Targets
-
-**Goal:** Signed artifacts and inert remote targets; credentials and namespace stay user actions.
-**Requirements**: PUBLISH-02
-**Depends on:** Phase 195 (and Phase 170). Decided 2026-11-14, not asked again: namespace `com.halotukozak`, no licence headers, security contact = GitHub private vulnerability reporting, sbt and Mill plugins published too. User checkpoint (credentials only): portal token, plugin-portal key and secret, signing key, switching on private vulnerability reporting.
-**Success criteria:**
-1. With a release version and a key in the environment every artifact has a verifying `.asc`; without the key the build fails naming the variable; without a release version nothing changes.
-2. The Central upload mechanism is chosen from a recorded comparison (staging and drop support required).
-3. Remote tasks and `publishPlugins` are skipped unless release version, credentials and `-Pkettle.publish.remote=true` are all present; `--validate-only` result recorded.
-4. No key or token appears in the repository.
-5. The sbt and Mill plugins take a release version, sign from the environment and publish inertly by the same three guards; the checker covers their coordinates. Their remote publication is conditional on the launchers working on a GitHub-hosted runner (proved in Phase 197).
-**Plans:** 3 plans
-
-Plans:
-- [ ] 196-01-PLAN.md — signing with a throwaway-key rehearsal, signature check, docs
-- [ ] 196-02-PLAN.md — mechanism spike, credentials checkpoint, inert wiring
-- [ ] 196-03-PLAN.md — sbt and Mill plugins: release-aware version, signing, inert publication, checker coverage
-
-### Phase 197: PUBLISH-03 — Release and Dry-Run Workflows
-
-**Goal:** Tag-gated release behind approval, and a secret-free dry run on pull requests; secrets never reach a self-hosted runner.
-**Requirements**: PUBLISH-03
-**Depends on:** Phases 195, 196 (and Phase 170). User checkpoint: environment `release` with deployment policy `main` plus tags `v*`, and its secrets (confirm the private-repository plan supports required reviewers).
-**Success criteria:**
-1. `check_workflows.py [--publishing NAME[,NAME...]]... FILE...` fails on secrets or environments in self-hosted jobs, `pull_request_target` and secrets outside the publish job (all files), and on unpinned actions and missing `permissions` (only files in the publishing list); an empty file set fails; `ci.yml` and `scala-nightly.yml` pass without a publishing list.
-2. `publish-dry-run.yml` is green on GitHub-hosted runners with a throwaway key and no secret, publishing the Gradle modules and the sbt and Mill plugins; it is proven on a draft pull request (workflows trigger on `pull_request`, not on a bare branch push).
-3. `release.yml` runs verify, the CI gate (via `workflow_call`), the approved publish job and the GitHub release; secrets only in `publish`.
-4. `docs/contributing/release.md` documents the path and names secrets without values.
-**Plans:** 3 plans
-
-Plans:
-- [ ] 197-01-PLAN.md — workflow safety checker, test-first
-- [ ] 197-02-PLAN.md — pull-request dry-run workflow
-- [ ] 197-03-PLAN.md — release workflow, environment checkpoint, docs
-
-### Phase 198: PUBLISH-04 — Release Path Proven by Pre-Releases
-
-**Goal:** The release path is proven before `v1.0.0`. Changed on 2026-12-11 (user decision): the staged rehearsal and the separate runbook were replaced by the real pre-release publications `v1.0.0-RC1` and `v1.0.0-RC2`, and no `docs/contributing/release.md` is written.
-**Requirements**: PUBLISH-04
-**Depends on:** Phase 197.
-**Success criteria:**
-1. `v1.0.0-RC1` (2026-12-08) and `v1.0.0-RC2` (workflow run 2026-12-09) went through the tag-gated release workflow, the second one end to end.
-2. On 2026-12-11 the Central metadata of `kettle-model` lists both RC1 and RC2, and the plugin portal pages of `com.halotukozak.kettle` and `com.halotukozak.kettle.consumer` list `1.0.0-RC2` after the Gradle approval.
-3. The release steps live in the workflow and in `docs/contributing/publishing.md`; no further runbook is required.
-**Plans:** superseded
-
-Plans:
-- [x] 198-01-PLAN.md — superseded by the real RC1 and RC2 publications
-- [x] 198-02-PLAN.md — superseded: the runbook is not written (user decision 2026-12-11)
+Phase details moved to [`.planning/milestones/v0.28-ROADMAP.md`](milestones/v0.28-ROADMAP.md); phase files stay in `.planning/phases/195-*`, `196-*`, `197-*`, `198-*`.
 
 ### Phases 199-204, 224, 227: IDIOM and DETEKT — shipped 2026-11-19 (v0.30)
 
@@ -1418,10 +1328,10 @@ Shipped 2026-11-19; PINS-01..08 are archived in [`.planning/milestones/v0.25-REQ
 Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3-SUPPRESS-01 192 (Complete 2026-11-17). CLEAN-01..04 (v0.27, shipped 2026-11-19) are archived in [`.planning/milestones/v0.27-REQUIREMENTS.md`](milestones/v0.27-REQUIREMENTS.md).
 
 
-- [x] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.
-- [x] **PUBLISH-02** (Phase 196): Artifacts are signed from an in-memory key in the environment (required only for release versions, verified locally with a throwaway key); the Central Portal upload mechanism and the plugin-portal path are chosen and wired but cannot upload without a release version, credentials and an explicit flag; the sbt and Mill plugins are released the same way (release-aware version, signing, inert publication, covered by the checker); credential creation is a recorded user checkpoint and the namespace, licence-header and security-contact decisions are applied, not re-asked.
-- [x] **PUBLISH-03** (Phase 197): A tested checker enforces the runner and secret rules; a pull-request dry run on GitHub-hosted runners proves signed publication of the Gradle modules and the sbt and Mill plugins with no real secret (launcher availability on the hosted runner is the proof the plugins' publication is conditional on); a `v*`-tag release workflow (a `gate` job that checks the commit is on main and, for a release without a suffix, a green CI run and the docs pin, then a `publish` job in an approval-protected `release` environment (deployment policy: `main` and tags `v*`) and a GitHub release, with secrets only in the publish job.
-- [x] **PUBLISH-04** (Phase 198): The release path is proven by real pre-release publications instead of a staged rehearsal: `v1.0.0-RC1` (Maven Central, 2026-12-08) and `v1.0.0-RC2` (whole workflow, 2026-12-09; listed on Central and on the Gradle plugin portal on 2026-12-11) went through the tag-gated release workflow; no separate runbook is written (user decision 2026-12-11).
+## v0.28 Requirements
+
+Shipped 2026-12-11; PUBLISH-01..04 are archived in [`.planning/milestones/v0.28-REQUIREMENTS.md`](milestones/v0.28-REQUIREMENTS.md).
+
 - [x] **IDIOM-01** (Phase 199): A script-backed census and baseline exist for every idiom lens, inline use and value-class candidate, with one ranked list that the user approved.
 - [x] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.
 - [x] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
