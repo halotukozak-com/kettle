@@ -100,9 +100,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         // whether buildDirectBoxBridge ACTUALLY builds for this exact def -- a def whose bridge
         // fails to build (a real, measured divergence) keeps its ordinary forwarder here, so its
         // own located skip still surfaces rather than going silent.
-        if (def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() ||
-            def.directBridgeReceiver
-        ) {
+        if (def.hasDirectBridge) {
             val bridgeReceiverSource = when {
                 def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
                 companionOuterInternalName != null -> DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
@@ -382,9 +380,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
     val directBoxBridges = objectDef.methods.mapNullable { def ->
         assume(def.synthesis == null || def.isBackedLikePrimary)
         assume(def.suspendClause == null || def.bridgesGenericValueClass())
-        assume(
-            def.directBridgeReturn || def.directBridgeParamIndices.isNotEmpty() || def.directBridgeReceiver,
-        )
+        assume(def.hasDirectBridge)
         val host = (def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val receiverSource = when {
             def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE

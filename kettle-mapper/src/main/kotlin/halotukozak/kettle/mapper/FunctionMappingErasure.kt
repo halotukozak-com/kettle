@@ -29,6 +29,28 @@ internal class ErasedPrimarySignature(
     val params: List<Scala3Param>,
 )
 
+/** The extension receiver as a leading parameter, refusing a receiver type that has no representation. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KFunctionDecl.receiverParam(
+    fullName: NonEmptyString,
+    ownerIsValueClass: Boolean,
+    erasedReceiver: Scala3TypeRef?,
+): Scala3Param? = extensionReceiver?.let { receiver ->
+    if (erasedReceiver == null) {
+        // Same machinery as every other type reference: a generic (applied) receiver type
+        // such as `Either<A, B>` is rejected here, not specially handled -- this is a
+        // pre-existing limit, not specific to extension functions.
+        val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
+            receiver.type,
+            genericValueClassBridged = representsGenericValueClass(receiver.type, ownerIsValueClass),
+        )
+        if (receiverInfo != null) {
+            mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
+        }
+    }
+    Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
+}
+
 /** Maps the return type, context parameters, receiver and value parameters, erasing direct value-class positions. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 internal fun KFunctionDecl.erasePrimarySignature(
@@ -65,7 +87,12 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // what Kettle's existing receiverClause/splitClause/clause pickler machinery already produces once
     // a leading context clause is prepended.
     val contextParams = contextParameters.map { (name, type) ->
-        mapper.refuseAndAbortIfUnrepresentable(type, "contextual function", fullName)
+        mapper.refuseAndAbortIfUnrepresentable(
+            type,
+            "contextual function",
+            fullName,
+            genericValueClassBridged = bridgesContextParameter(type, ownerIsValueClass),
+        )
         Scala3Param(name, type.toScala3())
     }
 
@@ -76,21 +103,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // class into a position kotlinc itself never boxes would typecheck from Scala and throw at
     // runtime, exactly the hazard this whole mechanism exists to avoid.
     val erasedReceiver = extensionReceiver?.let { erasedUnderlying(it.type, ownerIsValueClass) }
-    val receiverParam: Scala3Param? = extensionReceiver?.let { receiver ->
-        if (erasedReceiver == null) {
-            // Same machinery as every other type reference: a generic (applied) receiver type
-            // such as `Either<A, B>` is rejected here, not specially handled — this is a
-            // pre-existing limit, not specific to extension functions.
-            val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
-                receiver.type,
-                genericValueClassBridged = representsGenericValueClass(receiver.type, ownerIsValueClass),
-            )
-            if (receiverInfo != null) {
-                mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
-            }
-        }
-        Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
-    }
+    val receiverParam = receiverParam(fullName, ownerIsValueClass, erasedReceiver)
 
     var valueClassInSignature = returnUnderlying != null || erasedReceiver != null
     val bridgedGenericReceiver = extensionReceiver?.type?.let { bridgesPosition(it, ownerIsValueClass) } == true
@@ -105,8 +118,9 @@ internal fun KFunctionDecl.erasePrimarySignature(
     val nullableValueClassReturn = returnType.isBoxedGenericValueClass && !jvmOwnerIsStatic
     val defaultedBridgedReturn = returnType.isBridgedGenericValueClass && !jvmOwnerIsStatic &&
         valueParameters.any { it.hasDefault }
+    val bridgedContext = contextParameters.any { (_, type) -> bridgesContextParameter(type, ownerIsValueClass) }
     var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
-        nullableValueClassReturn || defaultedBridgedReturn ||
+        nullableValueClassReturn || defaultedBridgedReturn || bridgedContext ||
         (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.mapIndexed { index, vp ->
         // Same direct-position erase as the return type above.
@@ -189,6 +203,7 @@ internal class DirectResultBridges(
     val directBridgeReturn: Boolean,
     val directBridgeParamIndices: Set<Int>,
     val directBridgeReceiver: Boolean,
+    val directBridgeContextIndices: Set<Int>,
     val directBridgeUnderlying: Map<Int, Scala3TypeRef>,
     val directBridgeReturnNullable: Boolean,
 )
@@ -211,13 +226,18 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
         .filter { [_, vp] -> (!isAbstract && vp.type.isDirectResult) || bridgesParameter(vp, ownerIsValueClass) }
         .map { it.index }
         .toSet()
+    val directBridgeContextIndices = contextParameters
+        .withIndex()
+        .filter { [_, param] -> bridgesContextParameter(param.type, ownerIsValueClass) }
+        .map { it.index }
+        .toSet()
     // The receiver is the same direct position, checked against the ORIGINAL extensionReceiver's
     // KTypeRef for the identical reason: a nullable or generic-argument-nested receiver is already
-    // boxed by kotlinc itself. Scoped to concrete members only, same as the return/param siblings
-    // above -- an abstract member has no forwarder to bridge.
+    // boxed by kotlinc itself. An abstract member bridges only a generic value class receiver, like its return
+    // and parameter siblings above; it has no forwarder for `Result`.
     val receiverType = extensionReceiver?.type
-    val directBridgeReceiver = !isAbstract &&
-        (receiverType?.isDirectResult == true || receiverType?.isBridged() == true)
+    val directBridgeReceiver = (!isAbstract && receiverType?.isDirectResult == true) ||
+        receiverType?.isBridged() == true
     val underlying = buildMap {
         if (directBridgeReturnNullable || (directBridgeReturn && bridgesReturn(returnType, ownerIsValueClass))) {
             returnType.bridgedUnderlying?.let { put(Scala3DefDef.BRIDGE_RETURN, it) }
@@ -226,6 +246,11 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
             ?.takeIf { directBridgeReceiver && it.isBridged() }
             ?.bridgedUnderlying
             ?.let { put(Scala3DefDef.BRIDGE_RECEIVER, it) }
+        for (index in directBridgeContextIndices) {
+            contextParameters[index]
+                .type.bridgedUnderlying
+                ?.let { put(Scala3DefDef.contextBridgeKey(index), it) }
+        }
         for (index in directBridgeParamIndices) {
             val param = valueParameters[index]
             if (bridgesParameter(param, ownerIsValueClass)) param.type.bridgedUnderlying?.let { put(index, it) }
@@ -235,6 +260,7 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
         directBridgeReturn,
         directBridgeParamIndices,
         directBridgeReceiver,
+        directBridgeContextIndices,
         underlying,
         directBridgeReturnNullable,
     )
@@ -309,6 +335,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         directBridgeReturnNullable = bridges.directBridgeReturnNullable,
         directBridgeParamIndices = bridges.directBridgeParamIndices,
         directBridgeReceiver = bridges.directBridgeReceiver,
+        directBridgeContextIndices = bridges.directBridgeContextIndices,
         directBridgeUnderlying = bridges.directBridgeUnderlying,
         valueClassMemberBridge = valueClassMemberBridge,
         reifiedClassParams = reifiedClassParams,
