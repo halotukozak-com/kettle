@@ -693,7 +693,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 195: PUBLISH-01** (v0.28) — release version from a tag, sources and javadoc jars, checker extended.
 - [x] **Phase 196: PUBLISH-02** (v0.28) — signing, upload mechanism decision, inert remote targets (user checkpoints).
 - [x] **Phase 197: PUBLISH-03** (v0.28) — workflow safety checker, PR dry run, tag-gated release workflow (user checkpoint).
-- [ ] **Phase 198: PUBLISH-04** (v0.28) — staged rehearsal and release runbook (user checkpoints).
+- [x] **Phase 198: PUBLISH-04** (v0.28) — release path proven by the real `v1.0.0-RC1` and `v1.0.0-RC2` publications; no separate runbook (user decision 2026-12-11).
 - [x] **Phase 199: IDIOM-01** (v0.30) — census script, baseline and ranked list; both plans done, ranked list approved by the user 2026-11-14.
 - [x] **Phase 200: IDIOM-02** (v0.30) — idiom slices per module group; all six plans done, PRs #139, #140 and #142 merged 2026-11-17.
 - [x] **Phase 201: IDIOM-03** (v0.30) — inline audit with measurements; both plans done, PR #155 merged, main green at 96d9eb1d 2026-11-17.
@@ -915,20 +915,20 @@ Plans:
 - [ ] 197-02-PLAN.md — pull-request dry-run workflow
 - [ ] 197-03-PLAN.md — release workflow, environment checkpoint, docs
 
-### Phase 198: PUBLISH-04 — Rehearsal and Runbook
+### Phase 198: PUBLISH-04 — Release Path Proven by Pre-Releases
 
-**Goal:** The path is proven once without a public release, and v1.0.0 has a runbook.
+**Goal:** The release path is proven before `v1.0.0`. Changed on 2026-12-11 (user decision): the staged rehearsal and the separate runbook were replaced by the real pre-release publications `v1.0.0-RC1` and `v1.0.0-RC2`, and no `docs/contributing/release.md` is written.
 **Requirements**: PUBLISH-04
-**Depends on:** Phase 197 (and Phase 170) and the user checkpoints. No tag is pushed; the rehearsal is a `workflow_dispatch` from `main` (the environment admits main and `v*` tags) with a pre-release version staged as `USER_MANAGED`.
+**Depends on:** Phase 197.
 **Success criteria:**
-1. REHEARSAL.md records run URL, job results, checker output and deployment state; the user dropped the deployment.
-2. The plugin portal step ran only as `--validate-only`; the residual risk is written down.
-3. `docs/contributing/release.md` lists release, pre-release and failure steps and open decisions; link check passes; nothing claims a publication.
-**Plans:** 2 plans
+1. `v1.0.0-RC1` (2026-12-08) and `v1.0.0-RC2` (workflow run 2026-12-09) went through the tag-gated release workflow, the second one end to end.
+2. On 2026-12-11 the Central metadata of `kettle-model` lists both RC1 and RC2, and the plugin portal pages of `com.halotukozak.kettle` and `com.halotukozak.kettle.consumer` list `1.0.0-RC2` after the Gradle approval.
+3. The release steps live in the workflow and in `docs/contributing/publishing.md`; no further runbook is required.
+**Plans:** superseded
 
 Plans:
-- [ ] 198-01-PLAN.md — prerequisites checkpoint, dispatch rehearsal, drop deployment
-- [ ] 198-02-PLAN.md — runbook and roadmap close
+- [x] 198-01-PLAN.md — superseded by the real RC1 and RC2 publications
+- [x] 198-02-PLAN.md — superseded: the runbook is not written (user decision 2026-12-11)
 
 ### Phases 199-204, 224, 227: IDIOM and DETEKT — shipped 2026-11-19 (v0.30)
 
@@ -1421,7 +1421,7 @@ Traceability: REFAC3-01 185, REFAC3-02 186, REFAC3-03 187, REFAC3-04 188, REFAC3
 - [x] **PUBLISH-01** (Phase 195): A release version is derived from a `vX.Y.Z[-pre]` tag by a tested script and accepted by the build only as an explicit `-PreleaseVersion`; every publishable module produces main, sources and javadoc jars, POM and module metadata, enforced by the publication checker; the default snapshot build is unchanged.
 - [x] **PUBLISH-02** (Phase 196): Artifacts are signed from an in-memory key in the environment (required only for release versions, verified locally with a throwaway key); the Central Portal upload mechanism and the plugin-portal path are chosen and wired but cannot upload without a release version, credentials and an explicit flag; the sbt and Mill plugins are released the same way (release-aware version, signing, inert publication, covered by the checker); credential creation is a recorded user checkpoint and the namespace, licence-header and security-contact decisions are applied, not re-asked.
 - [x] **PUBLISH-03** (Phase 197): A tested checker enforces the runner and secret rules; a pull-request dry run on GitHub-hosted runners proves signed publication of the Gradle modules and the sbt and Mill plugins with no real secret (launcher availability on the hosted runner is the proof the plugins' publication is conditional on); a `v*`-tag release workflow (a `gate` job that checks the commit is on main and, for a release without a suffix, a green CI run and the docs pin, then a `publish` job in an approval-protected `release` environment (deployment policy: `main` and tags `v*`) and a GitHub release, with secrets only in the publish job.
-- [ ] **PUBLISH-04** (Phase 198): One rehearsal with a pre-release version (`v1.0.0-RC1`, published to Central on 2026-12-08) is recorded, and `docs/contributing/release.md` lets a maintainer release `v1.0.0` from the runbook; no document claims anything is published.
+- [x] **PUBLISH-04** (Phase 198): The release path is proven by real pre-release publications instead of a staged rehearsal: `v1.0.0-RC1` (Maven Central, 2026-12-08) and `v1.0.0-RC2` (whole workflow, 2026-12-09; listed on Central and on the Gradle plugin portal on 2026-12-11) went through the tag-gated release workflow; no separate runbook is written (user decision 2026-12-11).
 - [x] **IDIOM-01** (Phase 199): A script-backed census and baseline exist for every idiom lens, inline use and value-class candidate, with one ranked list that the user approved.
 - [x] **IDIOM-02** (Phase 200): The approved idiom rows are applied module by module, each slice behaviour-preserving under proof P1-P4.
 - [x] **IDIOM-03** (Phase 201): Every `inline fun` and higher-order function is judged by a written rule; each added or removed `inline` is backed by a bytecode-size or allocation measurement.
