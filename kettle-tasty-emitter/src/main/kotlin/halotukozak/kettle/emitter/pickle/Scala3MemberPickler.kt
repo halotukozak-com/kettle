@@ -114,6 +114,7 @@ internal class Scala3MemberPickler(
                 owner,
                 enclosingThisType ?: error("a curried inline def needs its enclosing object's type"),
                 scopeId,
+                methodTypeParamLabels,
             )
         }
 
@@ -403,8 +404,8 @@ internal class Scala3MemberPickler(
         owner: Scala3ClassDef?,
         enclosingThisType: ByteArray,
         scopeId: Int,
+        typeParamLabels: Map<NonEmptyString, String>,
     ): CurriedInlinePicked {
-        val noTypeParams = emptyMap<NonEmptyString, String>()
         val receiver = def.receiverParam
         val all = listOfNotNull(receiver) + def.params + curried.trailing
         val labels = all.indices.map { "curried$scopeId:$it" }
@@ -413,7 +414,7 @@ internal class Scala3MemberPickler(
             val inner = concatPicked(
                 [
                     plain(buffer { writeNat(names.utf8(all[index].name.toString())) }),
-                    types.selfAwareTpt(all[index].type, owner, noTypeParams),
+                    types.selfAwareTpt(all[index].type, owner, typeParamLabels),
                     plain(if (isInline) buffer { writeByte(TastyFormat.INLINE()) } else ByteArray(0)),
                 ],
             )
@@ -430,10 +431,11 @@ internal class Scala3MemberPickler(
 
         val signedName = names.signedRef(
             names.utf8(def.name.toString()),
-            names.qualified(def.returnType.dottedName),
-            all.map { names.qualified(it.type.dottedName) },
+            names.qualified(def.erasedName(def.returnType)),
+            all.map { names.qualified(def.erasedName(it.type)) },
+            def.typeParams.size,
         )
-        val callee = plain(
+        val select = plain(
             buffer {
                 writeByte(TastyFormat.SELECT())
                 writeNat(signedName)
@@ -441,6 +443,13 @@ internal class Scala3MemberPickler(
             } +
                 enclosingThisType,
         )
+        // A generic flat method is applied to its own type parameters, as scalac pickles an inferred call.
+        val callee = if (def.typeParams.isEmpty()) {
+            select
+        } else {
+            val typeArguments = def.typeParams.map { typeParamRef(typeParamLabels.getValue(it.name)) }
+            lengthFramedPicked(TastyFormat.TYPEAPPLY(), concatPicked([select] + typeArguments))
+        }
 
         fun argument(label: String) = Picked(
             buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
@@ -458,9 +467,25 @@ internal class Scala3MemberPickler(
         )
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
-            concatPicked([call, plain(types.tpt(def.returnType, owner))]),
+            concatPicked([call, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
         )
         return CurriedInlinePicked(clauses, typed)
+    }
+
+    private fun typeParamRef(label: String): Picked = Picked(
+        buffer { writeByte(TastyFormat.TYPEREFdirect()) } + addrPlaceholder(),
+        patches = [Patch(1, label)],
+    )
+
+    /**
+     * The dotted name of the class [ref] erases to in a signed name: a type parameter erases to its erasure bound
+     * (`Object` when unbounded), anything else to its own class.
+     */
+    private fun Scala3DefDef.erasedName(ref: Scala3TypeRef): NonEmptyString {
+        val typeParam =
+            typeParams.firstOrNull { ref.isTypeParamRef && it.name == ref.simpleName } ?: return ref.dottedName
+        val bound = typeParam.scalaErasure ?: typeParam.upperBound
+        return if (bound == Scala3TypeRef.ANY) Scala3TypeRef.OBJECT.dottedName else erasedName(bound)
     }
 
     private fun pickleMethodTypeParams(

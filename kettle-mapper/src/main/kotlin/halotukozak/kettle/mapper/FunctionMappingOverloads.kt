@@ -189,7 +189,7 @@ internal fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHos
 /**
  * The curried `inline` twin of [flat] for a Kotlin trailing lambda: `body("c") { b => ... }` next to the flat
  * `body("c", b => ...)`. [flat] is the primary method or one of its omitted-default overloads, so each reachable
- * shorter call gets its own twin. Only a plain function qualifies: no context, type or reified parameter, no `suspend`,
+ * shorter call gets its own twin. Only a plain function qualifies: no context or reified parameter, no `suspend`,
  * no value-class bridging, no `vararg`, at least one parameter before the function one, not abstract, and an
  * extension receiver only on a static owner. The twin keeps the Scala name and is told apart from the flat method
  * by `@targetName`.
@@ -210,9 +210,9 @@ internal fun KFunctionDecl.synthesizeCurriedInline(flat: Scala3DefDef, jvmOwnerI
     )
 }
 
-/** No context, type or reified parameter, no `suspend`, no value-class bridging, not abstract, and a real host method. */
+/** No context or reified parameter, no `suspend`, no value-class bridging, not abstract, and a real host method. */
 private val Scala3DefDef.isPlainForCurrying: Boolean
-    get() = contextParams.isEmpty() && typeParams.isEmpty() && suspendClause == null &&
+    get() = contextParams.isEmpty() && suspendClause == null &&
         reifiedClassParams.isEmpty() && reifiedTagParams.isEmpty() && !isAbstract && !valueClassMangledHost &&
         !valueClassMemberBridge && !hasDirectBridge && targetName == null && hasParamClause &&
         (synthesis == null || synthesis is Scala3DefaultForward)
