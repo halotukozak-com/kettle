@@ -8,6 +8,9 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.resolve
 import halotukozak.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.widenErasedCtor
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
+import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
@@ -125,6 +128,50 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     }
 
     /**
+     * Adds [bridge]'s public constructor to [bytes]: its body loads `this`, every argument (unboxing each one
+     * whose type differs from the host's with the box class's own `unbox-impl`) and `INVOKESPECIAL`s kotlinc's
+     * erased constructor, which only has to exist on the real class (private is fine from inside it).
+     */
+    private fun bridgeGenericCtor(
+        root: JvmInternalName,
+        bridge: RuntimeBackingSpec.GenericCtorBridge,
+        bytes: ByteArray,
+    ): BackingResult<ByteArray> {
+        val hostKey = "<init>${bridge.hostDescriptor}"
+        if (hostKey !in methodAccessFlags(bytes, [hostKey])) {
+            return BackingResult.Skipped(
+                "kettle: $root.$hostKey: expected kotlinc's erased constructor for a generic value class parameter; " +
+                    "not found, no ${bridge.descriptor} constructor added",
+            )
+        }
+        val boxed = Type.getArgumentTypes(bridge.descriptor)
+        val host = Type.getArgumentTypes(bridge.hostDescriptor)
+        return BackingResult.Backed(
+            ClassFileEditor.augment(bytes) {
+                method(CONSTRUCTOR_NAME, bridge.descriptor) {
+                    visitVarInsn(Opcode.ALOAD, 0)
+                    var slot = 1
+                    for ([index, argType] in boxed.withIndex()) {
+                        visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+                        slot += argType.size
+                        if (argType != host[index]) {
+                            visitMethodInsn(
+                                Opcode.INVOKEVIRTUAL,
+                                argType.internalName,
+                                NES("unbox-impl"),
+                                Descriptor("()${host[index].descriptor}"),
+                                false,
+                            )
+                        }
+                    }
+                    visitMethodInsn(Opcode.INVOKESPECIAL, root, CONSTRUCTOR_NAME, bridge.hostDescriptor, false)
+                    visitInsn(Opcode.RETURN)
+                }
+            },
+        )
+    }
+
+    /**
      * [RuntimeBackingSpec.ValueClassErasureBridge] only: augments [rootClassBytes] directly with one
      * new instance method per resolvable [RuntimeBackingSpec.ValueClassErasureBridge.valueClassErasureForwarders] entry, and widens
      * [RuntimeBackingSpec.ValueClassErasureBridge.erasedCtorDescriptor]'s constructor to PUBLIC when the real bytes show the
@@ -153,12 +200,23 @@ internal object ValueClassErasureBridgeRuntimeBacking {
 
             is BackingResult.Skipped -> skipped += widenResult.reason
         }
+        var ctorBridged = false
+        spec.genericCtorBridge?.let { bridge ->
+            when (val result = bridgeGenericCtor(spec.rootInternalName, bridge, bytes)) {
+                is BackingResult.Backed -> {
+                    bytes = result.value
+                    ctorBridged = true
+                }
+
+                is BackingResult.Skipped -> skipped += result.reason
+            }
+        }
         val table = ClassMemberTable.read(bytes)
         val ready = spec.valueClassErasureForwarders
             .asSequence()
             .filterNot { NES("${it.name}${it.descriptor}") in table.methods }
             .resolveBacked(skipped) { resolve(it, table) }
-        if (ready.isEmpty() && !ctorWidened) {
+        if (ready.isEmpty() && !ctorWidened && !ctorBridged) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
                     ?: "kettle: ${spec.rootInternalName} has no representable value-class erasure forwarders; skipped",

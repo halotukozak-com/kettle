@@ -111,6 +111,12 @@ public data class Scala3ClassDef(
      * enum (never set).
      */
     val valueClassErasedCtor: Boolean = false,
+    /**
+     * Primary-constructor parameter index to the type the real constructor takes there, for each non-null generic
+     * value class parameter. [ctorParams] keeps the boxed class at those positions, and the runtime backing adds a
+     * constructor of that shape which unboxes each such argument into kotlinc's private erased constructor.
+     */
+    val genericValueClassCtorParams: Map<Int, Scala3TypeRef> = emptyMap(),
     val annotations: List<Scala3Annotation> = [],
     /**
      * The COMPANION OBJECT this class is a member of, as an owner-qualified reference target, or null for
