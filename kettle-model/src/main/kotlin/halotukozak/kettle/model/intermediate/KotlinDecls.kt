@@ -100,6 +100,13 @@ public data class KTypeRef(
      * kind of the referenced class by both front ends; false when that class cannot be resolved.
      */
     val isObject: Boolean = false,
+    /**
+     * The use-site variance this reference was written with as a type argument: [KVariance.IN] for `Column<in S>`
+     * (Java `? super S`), [KVariance.OUT] for `Column<out S>`. Invariant everywhere else, so a plain `Column<S>`
+     * and a declaration-site `Function1<in T, out R>` carry nothing here. Only [KVariance.IN] is read, by the
+     * mapper, which turns it into a lower-bounded wildcard.
+     */
+    val useSiteVariance: KVariance = KVariance.INVARIANT,
 ) {
     init {
         require(shape !is TypeParam || typeArguments.isEmpty()) {

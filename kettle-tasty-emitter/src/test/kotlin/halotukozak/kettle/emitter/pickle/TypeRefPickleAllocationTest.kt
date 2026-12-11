@@ -27,7 +27,7 @@ class TypeRefPickleAllocationTest {
         Scala3TypeRef.TopLevel(
             listPkg,
             NES("List"),
-            typeArguments = [Scala3TypeRef.UpperBoundedWildcard(chain)],
+            typeArguments = [Scala3TypeRef.BoundedWildcard(chain)],
         )
     }
 

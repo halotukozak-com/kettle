@@ -355,12 +355,22 @@ private fun Scala3TypeRef.renamed(names: Map<NonEmptyString, NonEmptyString>): S
     val args = typeArguments.map { it.renamed(names) }
     return when (this) {
         is Scala3TypeRef.TypeParam -> copy(simpleName = names[simpleName] ?: simpleName, typeArguments = args)
+
         is Scala3TypeRef.TopLevel -> copy(typeArguments = args)
+
         is Scala3TypeRef.Nested -> copy(owner = owner.renamed(names), typeArguments = args)
+
         is Scala3TypeRef.Alias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
+
         is Scala3TypeRef.EmptyPackageTopLevel -> copy(typeArguments = args)
+
         is Scala3TypeRef.EmptyPackageAlias -> copy(aliasExpansion = aliasExpansion.renamed(names), typeArguments = args)
-        is Scala3TypeRef.UpperBoundedWildcard -> copy(upperBound = upperBound.renamed(names))
+
+        is Scala3TypeRef.BoundedWildcard -> copy(
+            upperBound = upperBound.renamed(names),
+            lowerBound = lowerBound.renamed(names),
+        )
+
         is Scala3TypeRef.ModuleSingleton -> this
     }
 }
