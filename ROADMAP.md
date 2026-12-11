@@ -679,8 +679,8 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
 - [x] **Phase 207: ARROW-VALUE-01** (v0.32) — value class in direct position (existing plans 151-62, 151-64).
 - [x] **Phase 208: ARROW-DEFAULT-01** (v0.32) — default-argument JVM-signature collision; plans 208-01..04 (the old plan 151-34 is stale, its default-getter mechanism was proven impossible). Closed 2026-12-09: plan 208-04 executed (PR #407): `default argument` is 0 in every lane on three Scala legs, and 504 of 520 real-jar entries are byte-identical to the pre-fix derivation (208-04-SUMMARY.md).
 - [ ] **Phase 209: ARROW-REIFIED-01** (v0.32) — reified type parameters (existing plans 151-65..69, PR #79). PARTIAL 2026-12-08: three refusals remain, plans 05 and 06 not executed (209-VERIFICATION.md).
-- [ ] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes (no plan yet, design first).
-- [ ] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, decided 2026-11-15: `private[pkg]`; depends on 207).
+- [x] **Phase 210: ARROW-ANNOT-01** (v0.32) — Kotlin annotation classes work from the classfile, no TASTy (decided 2026-12-09; verified 2026-12-11).
+- [x] **Phase 211: ARROW-CTOR-01** (v0.32) — non-public value-class constructor (151-63, decided 2026-11-15: `private[pkg]`; verified 2026-12-11).
 - [ ] **Phase 212: ARROW-SEALED-01** (v0.32) — sealed child declared inside another class.
 - [x] **Phase 213: ARROW-EXTPROP-01** (v0.32) — extension properties in general (getter `def value`, setter `def value_=`, generic receivers such as `Atomic<T>.value`, plus `errorOrNull`), measured first, then derived and callable from Scala.
 - [ ] **Phase 214: ARROW-NEW-01** (v0.32) — PLACEHOLDER: causes the extended census finds (plans after Phases 205-206). PARTIAL 2026-12-08: classification only, nothing fixed here (214-VERIFICATION.md).
@@ -951,7 +951,7 @@ Plans:
 **Plans:** not yet sized (see list)
 
 Plans:
-- [ ] 210-01-PLAN.md — design and test-first fixture (plans after Phase 205 measurement)
+- [x] 210-01-PLAN.md — design settled by the `no-tasty` decision; proofs are the `annotation-*` consumer fixtures (no plan file)
 
 
 ### Phase 211: ARROW-CTOR-01 — Non-Public Value-Class Constructor
@@ -961,13 +961,13 @@ Plans:
 **Requirements**: ARROW-07
 **Depends on:** Phase 207 (changes the model, so after the value-class lane). The work is existing plan 151-63 (`private[pkg] def apply` on the companion). DECIDED by the user 2026-11-15: an `internal` constructor maps to `private[pkg]`, where `pkg` is the package of the declaring module; `private[pkg]` is package-scoped and Kotlin `internal` is module-scoped, so the lifted factory is visible to the whole package in every module, and that approximation is documented.
 **Success criteria:**
-1. The decision (`internal` maps to `private[pkg]`, 2026-11-15) is recorded in the phase context and the approximation is documented in `docs/UNSUPPORTED_CONSTRUCTS.md`.
+1. The decision (`internal` maps to `private[pkg]`, 2026-11-15) is recorded in the phase context and the approximation is documented in `docs/guide/unsupported-constructs.md`.
 2. The `value-class-ctor` cause is 0 (2 refusals today in both the consumer and the source lane).
 3. Construction through the derived factory compiles and runs for NonEmptyList and NonEmptySet.
 **Plans:** not yet sized (see list)
 
 Plans:
-- [ ] 151-63-PLAN.md — existing, user decision recorded 2026-11-15 (`private[pkg]`), runs after Phase 207 (referenced)
+- [x] 151-63-PLAN.md — existing, user decision recorded 2026-11-15 (`private[pkg]`), runs after Phase 207 (referenced)
 
 
 ### Phase 212: ARROW-SEALED-01 — Sealed Child Declared Inside Another Class
