@@ -47,14 +47,21 @@ A non-null generic value class works as a context parameter (`context(b: Box<Str
 
 A non-null generic value class works as a parameter of a plain `suspend` function, top-level or a class member. A `suspend` function that also has a receiver, context parameters, default arguments or a `vararg`, or is abstract, still refuses it.
 
+A non-null generic value class works as a read-only (`val`) property that is abstract, declared in an interface or overridden, in Kotlin and in Scala. The property keeps its boxed Scala type, and the typed getter and the mangled Kotlin one reach each other, so a Scala subclass can implement it and Kotlin code can read it. An abstract or overriding `var` of one still refuses it.
+
 Refused:
 
 - A generic value class as a constructor parameter of a `data` class, a nested class, an abstract or sealed class, or a class whose constructor has a defaulted parameter or is not public.
-- A generic value class as an abstract or overriding property.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
+
+## Annotation classes
+
+A Kotlin annotation class is not derived: no Scala definition is generated for it, and the front end reports its skip. Scala reads it from the compiled class file instead, so applying it works as for a Java annotation, with named arguments, including a defaulted parameter and a `KClass` parameter. The runtime-visible attribute on the Kotlin class is unchanged.
+
+An explicit array of enum constants as an annotation argument does not compile (`not a constant`). A derived Kotlin enum is a Scala enum, and scalac accepts only a Java enum as an annotation constant. An empty default array keeps working.
 
 ## Object and companion shapes
 

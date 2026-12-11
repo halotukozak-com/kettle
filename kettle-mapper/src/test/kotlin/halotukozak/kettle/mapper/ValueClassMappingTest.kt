@@ -2045,6 +2045,43 @@ class ValueClassMappingTest {
         }
     }
 
+    @Test
+    fun `an abstract interface property of a generic value class keeps its Scala view and ships getter-bridge-marked`() {
+        val result = mapModuleWithClass(
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Named"),
+                shape = KInterface(),
+                properties = [KPropertyDecl(NES("label"), boxOfStringRef, isAbstract = true)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val label = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .values
+            .single()
+        label.type shouldEqual boxOfStringRef.toScala3()
+        label.directBridgeGetter.shouldBeTrue()
+        withClue("the typed getter is bridged, not aliased to the mangled JVM name") {
+            label.targetName.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `an abstract interface var of a generic value class stays refused`() {
+        val result = mapModuleWithClass(
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Cell"),
+                shape = KInterface(),
+                properties = [KPropertyDecl(NES("b"), boxOfStringRef, isAbstract = true, isMutable = true)],
+            ),
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("b", "direct parameter, return, receiver and property")
+    }
+
     private fun mapInterfaceMember(function: KFunctionDecl): Pair<MappedModule, Scala3DefDef?> {
         val result = mapModuleWithClass(
             KClassDecl(packageName = PKG, simpleName = NES("Sink"), shape = KInterface(), functions = [function]),
