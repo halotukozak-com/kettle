@@ -169,7 +169,10 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         ?.mapNotNull { value ->
             val realGetterName = value.jvmGetterName
             val bridgeable = classDef.isTrait || value.targetName == null
-            ifOrNull(value.isAbstract && bridgeable && realGetterName != null && realGetterName != value.name) {
+            ifOrNull(
+                value.isAbstract && !value.directBridgeGetter && bridgeable && realGetterName != null &&
+                    realGetterName != value.name,
+            ) {
                 val descriptor = catchToNull {
                     JvmDescriptors.methodDescriptor([], value.type)
                 }
