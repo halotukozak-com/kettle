@@ -53,6 +53,12 @@ Refused:
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
 
+## Annotation classes
+
+A Kotlin annotation class is not derived: no Scala definition is generated for it, and the front end reports its skip. Scala reads it from the compiled class file instead, so applying it works as for a Java annotation, with named arguments, including a defaulted parameter and a `KClass` parameter. The runtime-visible attribute on the Kotlin class is unchanged.
+
+An explicit array of enum constants as an annotation argument does not compile (`not a constant`). A derived Kotlin enum is a Scala enum, and scalac accepts only a Java enum as an annotation constant. An empty default array keeps working.
+
 ## Object and companion shapes
 
 Limits of how a Kotlin `object`, a companion and a class constructor are derived:
