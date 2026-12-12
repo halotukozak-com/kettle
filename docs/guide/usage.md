@@ -106,7 +106,30 @@ scala-cli has no hook that runs after dependency resolution and before compilati
 
 ## Configuration
 
-The Gradle plugins have no settings. The sbt plugin and the Mill module have one:
+### Features (Gradle)
+
+Both Gradle plugins read one `kettle { }` block. It switches optional parts of the derived Scala surface; every feature is on until you turn it off, so a build without the block derives exactly what it did before.
+
+```kotlin
+// build.gradle.kts
+kettle {
+    features {
+        curriedInline = false
+    }
+}
+```
+
+| Feature | Default | What it controls |
+|---|---|---|
+| `curriedInline` | `true` | Whether a Kotlin function with a trailing lambda also gets the `inline` second-parameter-list overload, so `h.body("c") { b => ... }` compiles next to `h.body("c", b => ...)`. See [Trailing lambda](unsupported-constructs.md#trailing-lambda). |
+
+Each curried overload is one more declaration in the derived surface. For kotlinx-html that is about 600 declarations, roughly 30% more TASTy and 3% more consumer compile time. Turn the feature off when your Scala code calls such functions only in the flat form: the flat call is unaffected, and a curried call then fails to compile with scalac's "missing argument" error.
+
+With the author-side plugin the block reaches the compiler plugin as the `features` option, and the consumer-side plugin passes it to the derivation of every dependency jar, so one block covers both. A new feature gets a new line in this table and nothing else changes in how the setting travels. The sbt plugin and the Mill module do not have the block yet.
+
+### sbt and Mill
+
+The sbt plugin and the Mill module have one setting:
 
 | Setting | Environment variable | System property | What it sets | Default |
 |---|---|---|---|---|

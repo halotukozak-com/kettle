@@ -47,6 +47,8 @@ internal class KettleConsumerGradlePlugin : Plugin<Project> {
                 ?.orNull ?: "unknown"
         }
 
+        val features = KettleExtension.of(project).renderedFeatures()
+
         project.dependencies.attributesSchema { it.attribute(kettleDerived) }
         project.dependencies.artifactTypes.getByName(ArtifactTypeDefinition.JAR_TYPE) {
             it.attributes.attribute(kettleDerived, false)
@@ -61,6 +63,7 @@ internal class KettleConsumerGradlePlugin : Plugin<Project> {
             spec.parameters { params ->
                 params.kettleVersion.set(KETTLE_VERSION)
                 params.scalaVersion.set(scalaVersionProvider)
+                params.features.set(features)
                 params.toolClasspath.from(toolClasspath)
                 params.resolutionClasspath.from(resolutionClasspath)
             }

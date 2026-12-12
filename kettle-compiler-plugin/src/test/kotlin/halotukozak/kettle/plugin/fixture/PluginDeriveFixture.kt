@@ -1,6 +1,7 @@
 package halotukozak.kettle.plugin.fixture
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.plugin.support.ArrowEmittedClasspath
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.KettleEmittedOutput
@@ -127,6 +128,8 @@ class PluginDeriveFixtureSpec(
     val kotlincArgs: List<String> = [],
     /** `-jvm-target` for the fixture's own compilation (IR-plugin mode, one `.kt` file only). */
     val jvmTarget: String? = null,
+    /** The `kettle { features { } }` switches the fixture derives with; every feature is on by default. */
+    val features: KettleFeatures = KettleFeatures.DEFAULT,
     /** Tokens naming jars added to the scalac compile classpath and the invoke classpath. */
     val consumerClasspath: List<String> = [],
     /** Tokens naming jars added to the invoke classpath only. */
@@ -158,7 +161,7 @@ class PluginDeriveFixtureSpec(
         private val KNOWN_KEYS = [
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
-            "kotlincArgs", "jvmTarget", "consumerClasspath", "invokeClasspath", "expectFiles",
+            "kotlincArgs", "jvmTarget", "features", "consumerClasspath", "invokeClasspath", "expectFiles",
             "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "derivedStdlibFirst", "scalaLibrary",
             "skipKotlinLines",
             "minScalaVersion", "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
@@ -310,6 +313,7 @@ class PluginDeriveFixtureSpec(
                 emitChecks = EmitChecks.parse(props, setupFile),
                 kotlincArgs = kotlincArgs,
                 jvmTarget = jvmTarget,
+                features = props.getProperty("features")?.let(KettleFeatures::parse) ?: KettleFeatures.DEFAULT,
                 consumerClasspath = tokens("consumerClasspath", CONSUMER_CLASSPATH_TOKENS),
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
@@ -638,6 +642,7 @@ object PluginDeriveFixtureRunner {
                         only.name to only.readText(),
                         jvmTarget = spec.jvmTarget,
                         extraArgs = spec.kotlincArgs,
+                        features = spec.features,
                     )
                 } else {
                     check(spec.kotlincArgs.isEmpty() && spec.jvmTarget == null) {
@@ -648,7 +653,7 @@ object PluginDeriveFixtureRunner {
                         Files.writeString(dest, file.readText())
                         dest
                     }
-                    KettleEmittedClasspath.fromFiles(tmp, written)
+                    KettleEmittedClasspath.fromFiles(tmp, written, spec.features)
                 }
                 Derivation(out.classesDir, out.observe())
             }
@@ -664,6 +669,7 @@ object PluginDeriveFixtureRunner {
                     classpath = [ConsumerJarOracle.kotlinStdlibJar],
                     workRoot = tmp.resolve("derive"),
                     outJar = tmp.resolve("derived.jar"),
+                    features = spec.features,
                 )
                 Derivation(
                     derived.jar,

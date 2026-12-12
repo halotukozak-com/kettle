@@ -32,11 +32,14 @@ import java.util.Properties
  */
 internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
     /**
-     * Nothing to do at apply time. Every piece of wiring is per-compilation and happens in
-     * [applyToCompilation], which the Kotlin Gradle Plugin calls for each compilation [isApplicable]
-     * accepts — including when this plugin is applied before the Kotlin plugin itself.
+     * Registers the `kettle { }` extension so a build script can switch features before any compilation exists.
+     * Every other piece of wiring is per-compilation and happens in [applyToCompilation], which the Kotlin Gradle
+     * Plugin calls for each compilation [isApplicable] accepts — including when this plugin is applied before the
+     * Kotlin plugin itself.
      */
-    override fun apply(target: Project): Unit = Unit
+    override fun apply(target: Project) {
+        KettleExtension.of(target)
+    }
 
     override fun isApplicable(kotlinCompilation: KotlinCompilation<*>): Boolean =
         kotlinCompilation.platformType == KotlinPlatformType.jvm
@@ -68,7 +71,10 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         // Kotlin Gradle Plugin) — so the fallback alone is sufficient and carries no self-reference problem,
         // since the compiler plugin reads it from inside kotlinc's own process, after compileKotlin's inputs
         // are already resolved.
-        return kotlinCompilation.project.provider { [] }
+        // Only a build that switched a feature off carries the option, so the default build's task inputs are unchanged.
+        return KettleExtension.of(kotlinCompilation.project).renderedFeatures().map { rendered ->
+            if (rendered.isEmpty()) [] else [SubpluginOption(KettlePluginCoordinates.FEATURES_OPTION, rendered)]
+        }
     }
 
     /**

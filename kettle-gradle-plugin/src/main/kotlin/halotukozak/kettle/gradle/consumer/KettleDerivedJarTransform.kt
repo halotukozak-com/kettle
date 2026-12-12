@@ -43,6 +43,10 @@ internal abstract class KettleDerivedJarTransform : TransformAction<KettleDerive
         @get:Input
         public val scalaVersion: Property<String>
 
+        /** [halotukozak.kettle.model.KettleFeatures.render] form; blank when every feature is at its default. */
+        @get:Input
+        public val features: Property<String>
+
         @get:Classpath
         public val toolClasspath: ConfigurableFileCollection
 
@@ -100,7 +104,11 @@ internal abstract class KettleDerivedJarTransform : TransformAction<KettleDerive
                 execOperations.javaexec {
                     it.classpath(parameters.toolClasspath)
                     it.mainClass.set(CONSUMER_MAIN_CLASS)
-                    it.args = listOf(input.absolutePath, outJar.absolutePath) + classpathRoots
+                    val featuresFlag = parameters.features
+                        .get()
+                        .takeIf(String::isNotEmpty)
+                        ?.let { listOf("--features=$it") }
+                    it.args = featuresFlag.orEmpty() + listOf(input.absolutePath, outJar.absolutePath) + classpathRoots
                 } // throws ExecException on non-zero exit -- do not set isIgnoreExitValue}
             }
         }

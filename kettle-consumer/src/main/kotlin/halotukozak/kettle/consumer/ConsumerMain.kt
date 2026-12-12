@@ -1,5 +1,6 @@
 package halotukozak.kettle.consumer
 
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.util.IO
 import java.nio.file.Files
 import java.nio.file.Path
@@ -8,17 +9,27 @@ import java.nio.file.Path
  * Headless entry point for [DerivedJarAssembler]. No build-tool dependency here -- wiring this into a
  * build's own task graph is left to the caller.
  *
- * Usage: `ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]`
+ * Usage: `ConsumerMain [--features=<name=value,...>] <plainJar> <outJar> [<classpathRoot> ...]`, where the
+ * features are the [KettleFeatures.render] form.
  */
 public object ConsumerMain {
     @JvmStatic
     public fun main(args: Array<String>) {
-        require(args.size >= 2) { "usage: ConsumerMain <plainJar> <outJar> [<classpathRoot> ...]" }
+        val [flags, positional] = args.partition { it.startsWith(FEATURES_FLAG) }
+        require(positional.size >= 2) {
+            "usage: ConsumerMain [$FEATURES_FLAG<name=value,...>] <plainJar> <outJar> [<classpathRoot> ...]"
+        }
+        val features = flags
+            .lastOrNull()
+            ?.removePrefix(FEATURES_FLAG)
+            ?.let(KettleFeatures::parse)
+            ?: KettleFeatures.DEFAULT
         context(IO.System) {
             main(
-                plainJar = Path.of(args[0]),
-                outJar = Path.of(args[1]),
-                *args.drop(2).map(Path::of).toTypedArray(),
+                plainJar = Path.of(positional[0]),
+                outJar = Path.of(positional[1]),
+                features = features,
+                classpathRoots = positional.drop(2).map(Path::of).toTypedArray(),
             )
         }
     }
@@ -28,12 +39,14 @@ public object ConsumerMain {
         plainJar: Path,
         outJar: Path,
         vararg classpathRoots: Path,
+        features: KettleFeatures = KettleFeatures.DEFAULT,
     ) {
         val derived = DerivedJarAssembler.assemble(
             plainJar = plainJar,
             classpath = classpathRoots.toList(),
             workRoot = Files.createTempDirectory("kettle-consumer"),
             outJar = outJar,
+            features = features,
         )
         io.println(
             "Kettle: derived $outJar — patched=${derived.report.patched.size} " +
@@ -49,4 +62,6 @@ public object ConsumerMain {
             io.println("Kettle: $it")
         }
     }
+
+    private const val FEATURES_FLAG: String = "--features="
 }
