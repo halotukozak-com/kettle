@@ -249,8 +249,11 @@ internal object Scala3TypeMapping {
      * An ORDINARY dotted nested-class reference (`Either.Left`) is representable too — see
      * [ownerQualified]. Only a dot chain with a non-identifier segment stays refused.
      */
-    internal fun unrepresentableInfo(ref: KTypeRef, genericValueClassBridged: Boolean = false): UnrepresentableInfo? =
-        unrepresentableInfoOf(Position(ref, direct = true, genericValueClassBridged))
+    internal fun unrepresentableInfo(
+        ref: KTypeRef,
+        genericValueClassBridged: Boolean = false,
+        direct: Boolean = true,
+    ): UnrepresentableInfo? = unrepresentableInfoOf(Position(ref, direct, genericValueClassBridged))
 
     // `Position.direct` is true for the reference a declaration site itself carries and false for any type
     // argument nested inside it. `genericValueClassBridged` is true only for a site whose generic value class is
