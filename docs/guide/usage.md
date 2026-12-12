@@ -106,7 +106,40 @@ scala-cli has no hook that runs after dependency resolution and before compilati
 
 ## Configuration
 
-The Gradle plugins have no settings. The sbt plugin and the Mill module have one:
+### Features (Gradle)
+
+Both Gradle plugins read one `kettle { }` block. It switches optional parts of the derived Scala surface; every feature is on until you turn it off, so a build without the block derives exactly what it did before.
+
+```kotlin
+// build.gradle.kts
+kettle {
+    // global: applies to every dependency and to the project's own code
+    features { curriedInline = true }
+
+    // per library: overrides the global value for one dependency
+    library("org.jetbrains.kotlinx:kotlinx-html-jvm") {
+        features { curriedInline = false }
+    }
+}
+```
+
+| Feature | Default | What it controls |
+|---|---|---|
+| `curriedInline` | `true` | Whether a Kotlin function with a trailing lambda also gets the `inline` second-parameter-list overload, so `h.body("c") { b => ... }` compiles next to `h.body("c", b => ...)`. See [Trailing lambda](unsupported-constructs.md#trailing-lambda). |
+
+Each curried overload is one more declaration in the derived surface. For kotlinx-html that is about 600 declarations, roughly 30% more TASTy and 3% more consumer compile time. Turn the feature off when your Scala code calls such functions only in the flat form: the flat call is unaffected, and a curried call then fails to compile with scalac's "missing argument" error.
+
+**Precedence.** For a dependency, the `library(...)` setting wins over the global `features { }` setting, which wins over the default. A feature a block does not mention is left to the level below it, so `library(...) { features { } }` with nothing set changes nothing. Both directions work: a library can switch a feature off while the global value is on, and on while the global value is off.
+
+**Keys.** A library is named by its Maven coordinates without a version, `group:artifact`; a name with a version or without an artifact fails the build with the expected shape. The key is the module Gradle resolves the dependency to, which for a Kotlin Multiplatform library is usually its JVM module (`kotlinx-html-jvm`) rather than the root one you declared; `./gradlew kettleDoctor` lists the jars on your classpath. A `library(...)` block applies on the consumer path only. The author-side plugin derives your own code and uses the global setting alone.
+
+**A key that matches nothing.** If a `library(...)` coordinate matches no dependency on the compile or runtime classpath, the build still succeeds and prints a warning naming that coordinate, because a dependency that was removed or swapped should not break an otherwise fine build. The setting does nothing until the coordinate is fixed or deleted. Nothing is resolved for the lookup when no `library(...)` block exists.
+
+How it travels: the author-side plugin hands the global value to the compiler plugin as the `features` option, and the consumer-side plugin resolves the value for each dependency jar and hands it to the derivation of that jar. A changed `library(...)` block changes the cache key of every derived jar, not only its own. A new feature gets a new line in the table above and nothing else changes in how settings travel. The sbt plugin and the Mill module do not have the block yet.
+
+### sbt and Mill
+
+The sbt plugin and the Mill module have one setting:
 
 | Setting | Environment variable | System property | What it sets | Default |
 |---|---|---|---|---|

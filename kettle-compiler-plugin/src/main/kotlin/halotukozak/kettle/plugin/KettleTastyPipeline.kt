@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.Scala3TastyEmitter
 import halotukozak.kettle.emitter.classfile.refusingEveryReifiedVariant
 import halotukozak.kettle.mapper.MappedUnit
 import halotukozak.kettle.mapper.mapped
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
 import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
@@ -43,7 +44,7 @@ internal class KettleTastyPipeline(private val configuration: CompilerConfigurat
         }
 
         else -> {
-            val mapped = module.mapped()
+            val mapped = module.mapped(features())
             for (feature in mapped.unsupported) {
                 warn(feature.render())
             }
@@ -74,7 +75,7 @@ internal class KettleTastyPipeline(private val configuration: CompilerConfigurat
         val refusing = module.refusingEveryReifiedVariant()
         if (refusing == module) return
         val emitted = units.associate { it.unit.tastyPath to it.unit }
-        for (fallback in refusing.mapped().units) {
+        for (fallback in refusing.mapped(features()).units) {
             val original = emitted[fallback.unit.tastyPath]
             if (original != null && original != fallback.unit) emitter.writeFallbackTo(fallback.unit, outDir)
         }
@@ -87,6 +88,9 @@ internal class KettleTastyPipeline(private val configuration: CompilerConfigurat
      */
     internal fun resolveOutputDir(): Path? = configuration[KettleConfigurationKeys.OUTPUT_DIR]?.let(Path::of)
         ?: configuration[JVMConfigurationKeys.OUTPUT_DIRECTORY]?.toPath()
+
+    private fun features(): KettleFeatures =
+        configuration[KettleConfigurationKeys.FEATURES]?.let(KettleFeatures::parse) ?: KettleFeatures.DEFAULT
 
     private fun warn(message: String) {
         configuration.kettleMessageCollector.report(CompilerMessageSeverity.WARNING, "Kettle: $message", null)

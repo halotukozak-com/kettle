@@ -359,7 +359,7 @@ private fun KFunctionDecl.mapErased(
         // function call site to catch a cross-declaration collision.
         val resolved = (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(ownerFullName)
         // The curried twin is `inline` and leaves no JVM method, so it takes no part in the erasure-collision pass.
-        resolved + resolved.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
+        withCurriedTwins(resolved, jvmOwnerIsStatic)
     }
 }.orEmpty()
 

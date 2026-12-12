@@ -31,6 +31,8 @@ const SOURCES = {
     ['examples/consumer-showcase/build.sbt'],
     // The fixture assembles build.mill line by line, with its own module name and coordinates.
     [`${spike}/spike/MillPluginFixture.kt`],
+    // The KDoc of the extension carries the same block, kept in step with the guide by this test.
+    ['kettle-gradle-plugin/src/main/kotlin/halotukozak/kettle/gradle/KettleExtension.kt'],
   ],
 };
 

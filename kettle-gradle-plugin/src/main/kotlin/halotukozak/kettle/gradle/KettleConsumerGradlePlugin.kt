@@ -3,6 +3,7 @@ package halotukozak.kettle.gradle
 import halotukozak.kettle.consumer.support.MissingRuntimeWarning
 import halotukozak.kettle.gradle.consumer.KettleDerivedJarTransform
 import halotukozak.kettle.gradle.consumer.KettleDoctorTask
+import halotukozak.kettle.gradle.consumer.libraryCoordinatesByFile
 import halotukozak.kettle.model.KettlePluginCoordinates
 import org.gradle.api.Plugin
 import org.gradle.api.Project
@@ -47,6 +48,12 @@ internal class KettleConsumerGradlePlugin : Plugin<Project> {
                 ?.orNull ?: "unknown"
         }
 
+        val extension = KettleExtension.of(project)
+        val libraryFeatures = extension.renderedLibraryOverrides()
+        val libraryCoordinates = project.provider {
+            project.libraryCoordinatesByFile(kettleDerived, libraryFeatures.get().keys)
+        }
+
         project.dependencies.attributesSchema { it.attribute(kettleDerived) }
         project.dependencies.artifactTypes.getByName(ArtifactTypeDefinition.JAR_TYPE) {
             it.attributes.attribute(kettleDerived, false)
@@ -61,6 +68,9 @@ internal class KettleConsumerGradlePlugin : Plugin<Project> {
             spec.parameters { params ->
                 params.kettleVersion.set(KETTLE_VERSION)
                 params.scalaVersion.set(scalaVersionProvider)
+                params.globalFeatures.set(extension.renderedGlobalOverrides())
+                params.libraryFeatures.set(libraryFeatures)
+                params.libraryCoordinates.set(libraryCoordinates)
                 params.toolClasspath.from(toolClasspath)
                 params.resolutionClasspath.from(resolutionClasspath)
             }

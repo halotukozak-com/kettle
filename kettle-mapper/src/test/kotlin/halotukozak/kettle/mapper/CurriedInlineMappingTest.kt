@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -47,6 +48,25 @@ class CurriedInlineMappingTest {
         twin.params.map { it.name.toString() } shouldEqual ["classes"]
         (twin.synthesis as Scala3CurriedInline).trailing.name.toString() shouldEqual "block"
         twin.targetName.toString() shouldEqual "body\$curried"
+    }
+
+    @Test
+    fun `switching the curriedInline feature off leaves only the flat method`() {
+        val fn = KFunctionDecl(
+            NES("body"),
+            KTypeRef.UNIT,
+            valueParameters = [KValueParam(NES("classes"), KTypeRef.STRING), KValueParam(NES("block"), BLOCK)],
+        )
+        val methods = KModule([KFileDecl(PKG, NES("Dsl.kt"), topLevelFunctions = [fn])])
+            .mapped(KettleFeatures(curriedInline = false))
+            .units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+
+        methods.map { it.name.toString() } shouldEqual ["body"]
+        methods.filter { it.synthesis is Scala3CurriedInline }.shouldBeEmpty()
     }
 
     @Test

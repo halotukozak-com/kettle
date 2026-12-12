@@ -3,6 +3,7 @@ package halotukozak.kettle.plugin.support
 import com.tschuchort.compiletesting.JvmCompilationResult
 import com.tschuchort.compiletesting.KotlinCompilation
 import com.tschuchort.compiletesting.SourceFile
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.plugin.KettleCommandLineProcessor
 import halotukozak.kettle.plugin.KettleConfigurationKeys
@@ -41,6 +42,7 @@ object KettleCompilation {
         onIrModule: (IrModuleFragment) -> Unit = {},
         jvmTarget: String? = null,
         extraArgs: List<String> = [],
+        features: KettleFeatures = KettleFeatures.DEFAULT,
     ): KettleCompilationResult = run(
         sources.map { [name, text] -> SourceFile.kotlin(name, text) },
         workingDir = workingDir,
@@ -48,6 +50,7 @@ object KettleCompilation {
         onIrModule = onIrModule,
         extraArgs = extraArgs,
         jvmTarget = jvmTarget,
+        features = features,
     )
 
     /**
@@ -67,6 +70,7 @@ object KettleCompilation {
         workingDir: File? = null,
         outputDir: File? = null,
         onIrModule: (IrModuleFragment) -> Unit = {},
+        features: KettleFeatures = KettleFeatures.DEFAULT,
     ): KettleCompilationResult {
         // Real Arrow source needs three experimental flags kotlinc's defaults disable/forbid:
         //  - `-Xreturn-value-checker=check`: Either.kt uses `@IgnorableReturnValue`, whose mere
@@ -110,6 +114,7 @@ object KettleCompilation {
             outputDir = outputDir,
             onIrModule = onIrModule,
             extraArgs = extraArgs,
+            features = features,
         )
     }
 
@@ -133,6 +138,7 @@ object KettleCompilation {
         onIrModule: (IrModuleFragment) -> Unit,
         extraArgs: List<String> = [],
         jvmTarget: String? = null,
+        features: KettleFeatures = KettleFeatures.DEFAULT,
     ): KettleCompilationResult {
         val extracted = mutableListOf<KModule>()
         val compilation = KotlinCompilation().apply {
@@ -144,6 +150,7 @@ object KettleCompilation {
                         if (outputDir != null) {
                             configuration.put(KettleConfigurationKeys.OUTPUT_DIR, outputDir.absolutePath)
                         }
+                        configuration.put(KettleConfigurationKeys.FEATURES, features.render())
                     },
                     onIrModule = onIrModule,
                 ),

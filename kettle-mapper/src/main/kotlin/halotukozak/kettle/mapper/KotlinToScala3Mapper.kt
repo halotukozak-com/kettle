@@ -1,5 +1,6 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KSealedSubclass
@@ -40,7 +41,8 @@ public class MappedModule(public val units: List<MappedUnit>, public val unsuppo
 /** Fresh [KotlinToScala3Mapper] instance per call -- [KotlinToScala3Mapper.unsupported]/
  * [KotlinToScala3Mapper.topLevelDeclsByFullName] are per-mapping-run state, never shared across calls or
  * callers. */
-public fun KModule.mapped(): MappedModule = with(KotlinToScala3Mapper()) { this@mapped.mapModule() }
+public fun KModule.mapped(features: KettleFeatures = KettleFeatures.DEFAULT): MappedModule =
+    with(KotlinToScala3Mapper(features)) { this@mapped.mapModule() }
 
 /**
  * Turns the language-neutral [KModule] the IR extractor produces into the [Scala3SourceUnit] values the
@@ -69,7 +71,7 @@ public fun KModule.mapped(): MappedModule = with(KotlinToScala3Mapper()) { this@
  * Behaviour is unchanged: `mapNotNull`-and-continue is still what skips one declaration and lets the rest
  * of the module emit; this only makes WHY diagnosable.
  */
-public class KotlinToScala3Mapper {
+public class KotlinToScala3Mapper(internal val features: KettleFeatures = KettleFeatures.DEFAULT) {
     companion {
         /**
          * Operator alias table: Kotlin `operator` function name -> the Scala 3 method name a caller needs
