@@ -11,6 +11,7 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
@@ -206,6 +207,7 @@ class JvmNameAlternateMemberTest {
                     .unit.objectDef
                     .shouldNotBeNull()
                     .methods
+                    .filterNot { it.synthesis is Scala3CurriedInline }
             }
 
     private fun mapFlatten(plainReceiver: KTypeRef, renamedReceiver: KTypeRef) = facadeMethods(
