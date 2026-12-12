@@ -59,7 +59,7 @@ asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
 asm-util = { module = "org.ow2.asm:asm-util", version.ref = "asm" }
 
 [plugins]
-detekt = { id = "dev.detekt", version = "2.0.0-alpha.7" }
+detekt = { id = "dev.detekt", version = "2.0.0-alpha.8" }
 # Uploads the release publications to the Central Publisher Portal as one bundle; applied only to a release build.
 nmcp-aggregation = { id = "com.gradleup.nmcp.aggregation", version = "1.6.2" }
 # Publishes kettle-gradle-plugin to the Gradle plugin portal; applied only to a release build.
