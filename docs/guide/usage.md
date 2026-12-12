@@ -114,15 +114,11 @@ Both Gradle plugins read one `kettle { }` block. It switches optional parts of t
 // build.gradle.kts
 kettle {
     // global: applies to every dependency and to the project's own code
-    features {
-        curriedInline = true
-    }
+    features { curriedInline = true }
 
     // per library: overrides the global value for one dependency
     library("org.jetbrains.kotlinx:kotlinx-html-jvm") {
-        features {
-            curriedInline = false
-        }
+        features { curriedInline = false }
     }
 }
 ```
