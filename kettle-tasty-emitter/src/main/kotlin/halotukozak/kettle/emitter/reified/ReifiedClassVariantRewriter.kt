@@ -205,7 +205,7 @@ internal object ReifiedClassVariantRewriter {
                     hostInstance,
                     followStub = false,
                 )
-            } ?: Result.Skip(
+            } ?: markerFreeReplay(capture, hostClassBytes, externalClassBytes) ?: Result.Skip(
                 "kettle: cannot rewrite reified $hostName$hostDescriptor -- ${capture.rejected ?: "the host holds no reified marker, so replaying it would call an unrewritten method"}; skipped",
             )
         }
@@ -213,6 +213,58 @@ internal object ReifiedClassVariantRewriter {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
         return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.typeOfParameters)
+    }
+
+    /**
+     * A host that holds no marker and instantiates nothing to clone never uses its type parameter reifiedly, as in an
+     * overload that takes the value itself (`spyk(objToCopy: T)`) while only its `$default` sibling asks for `T::class`.
+     * Replaying the body unchanged is then correct, unless it calls a static method that holds a marker of its own,
+     * which would be left unrewritten. A target whose class cannot be read belongs to another module, where a reified function
+     * is inlined and never called.
+     */
+    private fun markerFreeReplay(
+        capture: Capture,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
+    ): Result.Ok? {
+        val callsMarkerHolder = capture.staticCallTargets.any { target ->
+            (hostClassBytes(target.owner) ?: externalClassBytes(target.owner))?.let { methodHoldsMarker(it, target) } ==
+                true
+        }
+        return if (capture.rejected == null && !callsMarkerHolder) {
+            Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.typeOfParameters)
+        } else {
+            null
+        }
+    }
+
+    private fun methodHoldsMarker(classBytes: ByteArray, target: MethodRef): Boolean {
+        var holds = false
+        ClassReader(classBytes).accept(
+            object : ClassVisitor(APIVersion.ASM9) {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: Descriptor,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor? {
+                    if (name != target.name || descriptor != target.descriptor) return null
+                    return object : MethodVisitor(APIVersion.ASM9) {
+                        override fun visitMethodInsn(
+                            opcode: Opcode,
+                            owner: JvmInternalName,
+                            name: NonEmptyString,
+                            descriptor: Descriptor,
+                            isInterface: Boolean,
+                        ) {
+                            if (owner == INTRINSICS && name == MARKER) holds = true
+                        }
+                    }
+                }
+            },
+        )
+        return holds
     }
 
     private data class MethodRef(
@@ -253,6 +305,8 @@ internal object ReifiedClassVariantRewriter {
         private var instructionCount = 0
         private var loadCount = 0
         private val staticCalls = mutableListOf<MethodRef>()
+
+        val staticCallTargets: List<MethodRef> get() = staticCalls
 
         private var markerCount = 0
         private var clonedCount = 0
