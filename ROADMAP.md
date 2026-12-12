@@ -982,11 +982,11 @@ Plans:
 **Plans:** not yet sized (see list)
 
 Plans:
-- [ ] 212-01-PLAN.md — measurement: mapper dump of the 5 declarations, Scala 3 TASTY probe, leaf-first versus recompute design (no PR)
+- [x] 212-01-PLAN.md — measurement: mapper dump of the 5 declarations, Scala 3 TASTY probe, leaf-first versus recompute design (no PR)
 - [x] 212-02-PLAN.md — seal hosted sealed types whose children are nested in the sealed type itself (State, OpeningStrategy, Decision)
-- [ ] 212-03-PLAN.md — seal hosted sealed types whose children are siblings in the same outer class (Value, TargetWithFoci)
+- [x] 212-03-PLAN.md — seal hosted sealed types whose children are siblings in the same outer class (Value, TargetWithFoci)
 - [ ] 212-04-PLAN.md — closure: combined smoke, docs, baseline ratchet, census re-measurement
-- [ ] 212-05-PLAN.md — a sealed type whose child is declared in an unrelated class: measured as representable (user chose measure-first); small-to-medium, one PR, after 212-02 and 212-03 provide the registry of hosted children
+- [x] 212-05-PLAN.md — a sealed type whose child is declared in an unrelated class: measured as representable (user chose measure-first); small-to-medium, one PR, after 212-02 and 212-03 provide the registry of hosted children
 - [ ] 212-06-PLAN.md — sealed type with a private or protected child declared in another class: user chose to build a mechanism (2026-11-22); today such a child is silently dropped; plan after 212-05, measure first whether a Scala match can still be exhaustive
 
 
