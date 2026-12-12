@@ -40,10 +40,30 @@ internal fun KModule.mapModule(): MappedModule {
                 file.packageName dot it
             }
         }.toSet()
-    val perFile = files.map { file -> MappedFile(file, file.toScala3()) }
+    var perFile = files.map { file -> MappedFile(file, file.toScala3()) }
+    if (hasSealedChildHostedElsewhere()) {
+        // A sealed class mapped before the unrelated class that hosts its child could not see the child yet, so
+        // the module is mapped once more now that every hosted name is known.
+        mapper.unsupported.clear()
+        perFile = files.map { file -> MappedFile(file, file.toScala3()) }
+    }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
         .map { it.copy(unit = it.unit.withReferenceArrayElements()) }
     return MappedModule(units, mapper.unsupported.toList())
+}
+
+/** Whether a top-level sealed class lists a child that another top-level class hosts and this mapper has hosted. */
+context(mapper: KotlinToScala3Mapper)
+private fun KModule.hasSealedChildHostedElsewhere(): Boolean = files.any { file ->
+    file.classes.any { decl ->
+        decl.isSealed && decl.sealedSubclasses.any { sub ->
+            !sub.isTopLevel &&
+                !sub.type.dottedName
+                    .toString()
+                    .startsWith("${decl.fullName}.") &&
+                sub.type.dottedName in mapper.hostedNestedNames
+        }
+    }
 }
 
 /**
