@@ -72,7 +72,7 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         // since the compiler plugin reads it from inside kotlinc's own process, after compileKotlin's inputs
         // are already resolved.
         // Only a build that switched a feature off carries the option, so the default build's task inputs are unchanged.
-        return KettleExtension.of(kotlinCompilation.project).renderedFeatures().map { rendered ->
+        return KettleExtension.of(kotlinCompilation.project).renderedProjectFeatures().map { rendered ->
             if (rendered.isEmpty()) [] else [SubpluginOption(KettlePluginCoordinates.FEATURES_OPTION, rendered)]
         }
     }

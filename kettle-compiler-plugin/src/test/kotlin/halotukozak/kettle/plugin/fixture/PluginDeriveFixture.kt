@@ -1,6 +1,8 @@
 package halotukozak.kettle.plugin.fixture
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.model.KettleFeatureOverrides
+import halotukozak.kettle.model.KettleFeatureSettings
 import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.plugin.support.ArrowEmittedClasspath
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
@@ -128,8 +130,11 @@ class PluginDeriveFixtureSpec(
     val kotlincArgs: List<String> = [],
     /** `-jvm-target` for the fixture's own compilation (IR-plugin mode, one `.kt` file only). */
     val jvmTarget: String? = null,
-    /** The `kettle { features { } }` switches the fixture derives with; every feature is on by default. */
-    val features: KettleFeatures = KettleFeatures.DEFAULT,
+    /** The global `kettle { features { } }` entries the fixture derives with; a feature nobody sets stays on. */
+    val features: KettleFeatureOverrides = KettleFeatureOverrides(),
+    /** The entries of a `kettle { library("...") { features { } } }` block for the fixture's one library. Only the
+     *  derived-jar path has libraries: the compiler-plugin path derives the project's own code from the global entries. */
+    val libraryFeatures: KettleFeatureOverrides = KettleFeatureOverrides(),
     /** Tokens naming jars added to the scalac compile classpath and the invoke classpath. */
     val consumerClasspath: List<String> = [],
     /** Tokens naming jars added to the invoke classpath only. */
@@ -155,13 +160,20 @@ class PluginDeriveFixtureSpec(
     /** Why the fixture is gated by `skipKotlinLines` / `minScalaVersion` / `maxScalaVersion`; required with any of them. */
     val skipReason: String? = null,
 ) {
+    /** The features this fixture derives with: the one library's own entries over the global ones on the jar path, the global ones alone on the compiler-plugin path. */
+    fun resolvedFeatures(): KettleFeatures = KettleFeatureSettings(features, mapOf(FIXTURE_LIBRARY to libraryFeatures))
+        .resolve(FIXTURE_LIBRARY.takeIf { mode == PluginDeriveMode.DERIVED_JAR })
+
     companion {
+        /** The `group:artifact` a fixture's `libraryFeatures` are keyed by. */
+        private const val FIXTURE_LIBRARY = "kettle.fixture:library"
+
         private val KOTLIN_LINE_TOKENS = ["19", "20", "21", "22", "23", "24"]
 
         private val KNOWN_KEYS = [
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
-            "kotlincArgs", "jvmTarget", "features", "consumerClasspath", "invokeClasspath", "expectFiles",
+            "kotlincArgs", "jvmTarget", "features", "libraryFeatures", "consumerClasspath", "invokeClasspath", "expectFiles",
             "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "derivedStdlibFirst", "scalaLibrary",
             "skipKotlinLines",
             "minScalaVersion", "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
@@ -313,7 +325,8 @@ class PluginDeriveFixtureSpec(
                 emitChecks = EmitChecks.parse(props, setupFile),
                 kotlincArgs = kotlincArgs,
                 jvmTarget = jvmTarget,
-                features = props.getProperty("features")?.let(KettleFeatures::parse) ?: KettleFeatures.DEFAULT,
+                features = KettleFeatureOverrides.parse(props.getProperty("features").orEmpty()),
+                libraryFeatures = KettleFeatureOverrides.parse(props.getProperty("libraryFeatures").orEmpty()),
                 consumerClasspath = tokens("consumerClasspath", CONSUMER_CLASSPATH_TOKENS),
                 invokeClasspath = tokens("invokeClasspath", INVOKE_CLASSPATH_TOKENS),
                 expectConsumerOutputBlank = expectBlank,
@@ -642,7 +655,7 @@ object PluginDeriveFixtureRunner {
                         only.name to only.readText(),
                         jvmTarget = spec.jvmTarget,
                         extraArgs = spec.kotlincArgs,
-                        features = spec.features,
+                        features = spec.resolvedFeatures(),
                     )
                 } else {
                     check(spec.kotlincArgs.isEmpty() && spec.jvmTarget == null) {
@@ -653,7 +666,7 @@ object PluginDeriveFixtureRunner {
                         Files.writeString(dest, file.readText())
                         dest
                     }
-                    KettleEmittedClasspath.fromFiles(tmp, written, spec.features)
+                    KettleEmittedClasspath.fromFiles(tmp, written, spec.resolvedFeatures())
                 }
                 Derivation(out.classesDir, out.observe())
             }
@@ -669,7 +682,7 @@ object PluginDeriveFixtureRunner {
                     classpath = [ConsumerJarOracle.kotlinStdlibJar],
                     workRoot = tmp.resolve("derive"),
                     outJar = tmp.resolve("derived.jar"),
-                    features = spec.features,
+                    features = spec.resolvedFeatures(),
                 )
                 Derivation(
                     derived.jar,

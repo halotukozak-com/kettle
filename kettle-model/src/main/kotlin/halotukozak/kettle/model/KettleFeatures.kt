@@ -23,27 +23,6 @@ public data class KettleFeatures(val curriedInline: Boolean = true) {
         public val DEFAULT: KettleFeatures = KettleFeatures()
 
         /** The inverse of [render]. Unknown names and non-boolean values fail loudly: a typo must not silently keep a default. */
-        public fun parse(rendered: String): KettleFeatures = rendered
-            .split(',')
-            .map(String::trim)
-            .filter(String::isNotEmpty)
-            .fold(DEFAULT) { features, entry ->
-                require('=' in entry) { "kettle: feature entry '$entry' must look like name=value" }
-                val name = entry.substringBefore('=')
-                val value = entry.substringAfter('=')
-                when (name) {
-                    CURRIED_INLINE -> features.copy(curriedInline = parseBoolean(name, value))
-
-                    else -> throw IllegalArgumentException(
-                        "kettle: unknown feature '$name'; known features: $CURRIED_INLINE",
-                    )
-                }
-            }
-
-        private fun parseBoolean(name: String, value: String): Boolean = when (value) {
-            "true" -> true
-            "false" -> false
-            else -> throw IllegalArgumentException("kettle: feature '$name' must be true or false, not '$value'")
-        }
+        public fun parse(rendered: String): KettleFeatures = KettleFeatureOverrides.parse(rendered).applyTo(DEFAULT)
     }
 }
