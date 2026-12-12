@@ -61,6 +61,7 @@ import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.typeOrNull
@@ -738,7 +739,13 @@ internal class IrModuleExtractor {
             val slots = arguments.mapIndexed { index, argument ->
                 val argumentType = argument.typeOrNull
                 when {
-                    argumentType != null -> callRecursive(argumentType)
+                    argumentType != null -> callRecursive(argumentType).copy(
+                        useSiteVariance = if ((argument as? IrTypeProjection)?.variance == Variance.IN_VARIANCE) {
+                            KVariance.IN
+                        } else {
+                            KVariance.INVARIANT
+                        },
+                    )
 
                     ownPackage == null -> null
 

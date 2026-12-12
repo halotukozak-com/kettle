@@ -8,12 +8,13 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 |---|---|
 | `class` / `interface` with inheritance | the same class or trait, with the same inheritance edges |
 | Generics with `in` / `out` | type parameters with `-` / `+` variance |
+| Use-site `in` projection (`Column<in S>`, Java `? super S`) | a lower-bounded wildcard, `Column[? >: S]`, so a `Column[Int]` meets a bound such as `S : T`, `T : Comparable<T>`, which scalac's `Int` fails when the argument is invariant |
 | `Array<T>` of a type parameter | `Array[T & AnyRef]` when `T` has no class bound, the way Scala reads a Java `T[]`; it links against kotlinc's `Object[]` |
 | Top-level functions and properties | plain members of the package, no wrapper class |
 | `object` and `companion object` | the Kotlin class plus one stable value that is Kotlin's own instance, so identity, `when` over sealed objects and passing the object into Kotlin work; a jar derived by an earlier version has the old `Foo$` shape and must be re-derived; [limits](unsupported-constructs.md#object-and-companion-shapes) |
 | `data class` | a `case class` with `copy`, `equals`, `hashCode`, `unapply` and a `Mirror.Product` |
 | `enum class` | a Scala 3 `enum` with `values`, `valueOf` and `ordinal` |
-| `sealed class` / `sealed interface` | a `sealed trait`, so `match` is checked for exhaustiveness and `when` over it becomes an exhaustive `match` |
+| `sealed class` / `sealed interface` | a `sealed trait`, so `match` is checked for exhaustiveness and `when` over it becomes an exhaustive `match`; this also holds when a child is declared inside another class, whether that is the sealed type itself, a sibling in the same class or an unrelated class. A hierarchy with a child Kettle does not emit stays an ordinary open type and Kettle reports why |
 | Extension functions | extension methods, called with dot syntax |
 | Method bodies | not translated: the Scala method calls kotlinc's own bytecode |
 

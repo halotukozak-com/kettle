@@ -10,6 +10,7 @@ import halotukozak.kettle.model.intermediate.KTypeAliasDecl
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
+import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
@@ -39,10 +40,30 @@ internal fun KModule.mapModule(): MappedModule {
                 file.packageName dot it
             }
         }.toSet()
-    val perFile = files.map { file -> MappedFile(file, file.toScala3()) }
+    var perFile = files.map { file -> MappedFile(file, file.toScala3()) }
+    if (hasSealedChildHostedElsewhere()) {
+        // A sealed class mapped before the unrelated class that hosts its child could not see the child yet, so
+        // the module is mapped once more now that every hosted name is known.
+        mapper.unsupported.clear()
+        perFile = files.map { file -> MappedFile(file, file.toScala3()) }
+    }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
         .map { it.copy(unit = it.unit.withReferenceArrayElements()) }
     return MappedModule(units, mapper.unsupported.toList())
+}
+
+/** Whether a top-level sealed class lists a child that another top-level class hosts and this mapper has hosted. */
+context(mapper: KotlinToScala3Mapper)
+private fun KModule.hasSealedChildHostedElsewhere(): Boolean = files.any { file ->
+    file.classes.any { decl ->
+        decl.isSealed && decl.sealedSubclasses.any { sub ->
+            !sub.isTopLevel &&
+                !sub.type.dottedName
+                    .toString()
+                    .startsWith("${decl.fullName}.") &&
+                sub.type.dottedName in mapper.hostedNestedNames
+        }
+    }
 }
 
 /**
@@ -347,6 +368,10 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
                                     "${m.name} may not resolve from Scala",
                             )
                         }
+
+                        // A curried inline twin calls its flat sibling on the facade object, which is no longer its
+                        // owner once that sibling moves to the companion; it is dropped, not re-homed.
+                        m.synthesis is Scala3CurriedInline -> Unit
 
                         else -> {
                             val moved = m.copy(
