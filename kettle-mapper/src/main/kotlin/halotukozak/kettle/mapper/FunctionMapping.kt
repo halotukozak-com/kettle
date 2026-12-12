@@ -397,8 +397,18 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     // a suspend, vararg, defaulted, reified or abstract member has no such overload.
     val hasHostOverload = !isAbstract && !isSuspend && typeParameters.none { it.isReified } &&
         valueParameters.none { it.isVararg || it.hasDefault }
+    // A bound that is a generic value class erases to its boxed class, so it only needs the boxed-position rules;
+    // a function that also returns a generic value class directly keeps the stricter ones, because its forwarder
+    // descriptor would otherwise disagree with the host's.
+    val returnsGenericValueClass = returnType.isValueClass && returnType.typeArguments.isNotEmpty()
     val mappedTypeParams = typeParameters.map { param ->
-        param.toScala3(fullName, ownerIsMethod = true, erasureBacked = forwarderBacked || hasHostOverload).nn()
+        param
+            .toScala3(
+                fullName,
+                ownerIsMethod = true,
+                erasureBacked = forwarderBacked || hasHostOverload,
+                boundIsBoxed = !returnsGenericValueClass,
+            ).nn()
     }
     return mappedTypeParams
 }
