@@ -105,9 +105,12 @@ internal class NameTableWriter {
         originalRef: Int,
         resultRef: Int,
         paramRefs: List<Int> = [],
-    ): Int = intern(Key.SignedRef(originalRef, resultRef, paramRefs), SIGNED) {
+        typeParamCount: Int = 0,
+    ): Int = intern(Key.SignedRef(originalRef, resultRef, paramRefs, typeParamCount), SIGNED) {
         it.writeNat(originalRef)
         it.writeNat(resultRef)
+        // A polymorphic method's signature opens with its type-parameter count, written as a negative Int.
+        if (typeParamCount > 0) it.writeInt(-typeParamCount)
         for (ref in paramRefs) it.writeNat(ref)
     }
 
@@ -150,6 +153,7 @@ internal class NameTableWriter {
             val original: Int,
             val result: Int,
             val params: List<Int>,
+            val typeParamCount: Int,
         ) : Key
     }
 
