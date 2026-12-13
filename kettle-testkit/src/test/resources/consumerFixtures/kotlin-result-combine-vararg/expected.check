@@ -1,0 +1,1 @@
+Ok([1, 3])|Err(boom)|Err([boom, bang])|Ok(1)
