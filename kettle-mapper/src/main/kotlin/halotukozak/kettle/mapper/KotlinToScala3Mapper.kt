@@ -163,8 +163,9 @@ public class KotlinToScala3Mapper {
         kind: String,
         fullName: NonEmptyString,
         genericValueClassBridged: Boolean = false,
+        direct: Boolean = true,
     ) {
-        when (val info = Scala3TypeMapping.unrepresentableInfo(ref, genericValueClassBridged)) {
+        when (val info = Scala3TypeMapping.unrepresentableInfo(ref, genericValueClassBridged, direct)) {
             is Scala3TypeMapping.UnrepresentableInfo -> refuseAndAbort(info.construct, kind, fullName, info.reason)
 
             else -> {

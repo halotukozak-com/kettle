@@ -99,6 +99,7 @@ internal fun KTypeParam.toScala3(
     ownerIsClass: Boolean = false,
     ownerIsMethod: Boolean = false,
     erasureBacked: Boolean = false,
+    boundIsBoxed: Boolean = false,
 ): Scala3TypeParam? = nullable {
     // Real kotlinc always erases a multi-bound type parameter with a class bound first, regardless of
     // `where`-clause declaration order -- interface bounds keep their relative declaration order after
@@ -106,7 +107,13 @@ internal fun KTypeParam.toScala3(
     // bound forward; interface-only or class-only bound lists are unaffected.
     val remainingBounds = upperBounds
         .filter { bound ->
-            mapper.refuseAndAbortIfUnrepresentable(bound, "type parameter", ownerFullName dot name)
+            mapper
+                .refuseAndAbortIfUnrepresentable(
+                    bound,
+                    "type parameter",
+                    ownerFullName dot name,
+                    direct = !boundIsBoxed,
+                )
             bound.toScala3().dottedName != NES("java.lang.Object")
         }.sortedBy { it.isInterface }
 
