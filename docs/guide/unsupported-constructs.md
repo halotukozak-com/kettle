@@ -34,7 +34,7 @@ A nested class with a backticked name that is not a Scala identifier cannot be r
 
 ## @JvmInline value class
 
-A value class keeps its own Scala type in parameters, receivers and return types, also with default arguments and in `suspend` functions.
+A value class keeps its own Scala type in parameters, receivers and return types, also with default arguments and in `suspend` functions. The exception is a `suspend` function with a `vararg` that either has no default argument or returns a value class: its value class parameters have the underlying type.
 
 A `vararg` of an unsigned type (`vararg xs: UInt`, `ULong`) derives. A top-level function takes it as a repeated `Int*` (`Long*`) parameter, and the call reaches the name-mangled Kotlin host with the array rebuilt from the arguments. A member of an ordinary class keeps the host array type, as every class-member `vararg` does, so Scala passes an `Array[Int]`. Scala sees the underlying primitive rather than `UInt`.
 
@@ -92,7 +92,6 @@ Scala cannot hold two members with one name and erased signature, so one is skip
 
 - Two operators that map to one name, such as `get(Int)` and `invoke(Int)`, both `apply(Int)`.
 - A factory function named like its class, when the companion already has that `apply`. An extension function named like its class stays a package-level function.
-- A `suspend` function taking a value class beside an overload taking its underlying type.
 
 ## Class-level applied type-parameter bound
 

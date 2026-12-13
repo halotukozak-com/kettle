@@ -2,6 +2,7 @@ package kettle.consumer.suspend
 
 import kettle.sample.Directory
 import kettle.sample.Registry
+import kettle.sample.UserId
 import kettle.sample.describe
 import kettle.sample.lengthOf
 import halotukozak.kettle.runtime.fromSuspend
@@ -15,10 +16,10 @@ object ParamConsumer {
   def run: String = {
     val dir = new Directory("d")
     List(
-      get(Future.fromSuspend(describe("u", 3))),
-      get(Future.fromSuspend(lengthOf("abc"))),
-      get(Future.fromSuspend(dir.lookup("u"))),
-      get(Future.fromSuspend(Registry.find("x")))
+      get(Future.fromSuspend(describe(UserId("u"), 3))),
+      get(Future.fromSuspend(lengthOf(UserId("abc")))),
+      get(Future.fromSuspend(dir.lookup(UserId("u")))),
+      get(Future.fromSuspend(Registry.find(UserId("x"))))
     ).mkString("|")
   }
 }

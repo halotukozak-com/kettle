@@ -305,7 +305,7 @@ class SuspendMappingTest {
     }
 
     @Test
-    fun `a suspend function taking a value class parameter maps erased and marks the mangled host`() {
+    fun `a suspend function taking a value class parameter keeps its type and marks the mangled host`() {
         val fn = KFunctionDecl(
             NES("add"),
             KTypeRef.STRING,
@@ -324,11 +324,11 @@ class SuspendMappingTest {
             .single()
         method.suspendClause.shouldNotBeNull()
         method.valueClassMangledHost.shouldBeTrue()
-        method.params.single().type shouldEqual Scala3TypeRef.DOUBLE
+        method.params.single().type shouldEqual Scala3TypeRef(PKG, NES("Meters"))
     }
 
     @Test
-    fun `a suspend extension on a value class receiver maps erased and marks the mangled host`() {
+    fun `a suspend extension on a value class receiver keeps its type and marks the mangled host`() {
         val fn = KFunctionDecl(
             NES("plusOneSuspend"),
             KTypeRef.DOUBLE,
@@ -347,7 +347,7 @@ class SuspendMappingTest {
             .single()
         method.suspendClause.shouldNotBeNull()
         method.valueClassMangledHost.shouldBeTrue()
-        method.receiverParam?.type shouldEqual Scala3TypeRef.DOUBLE
+        method.receiverParam?.type shouldEqual Scala3TypeRef(PKG, NES("Meters"))
     }
 
     @Test

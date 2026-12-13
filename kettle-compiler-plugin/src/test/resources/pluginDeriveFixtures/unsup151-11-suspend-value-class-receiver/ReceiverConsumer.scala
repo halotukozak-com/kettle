@@ -15,7 +15,7 @@ object ReceiverConsumer {
   def run: String =
     List(
       plusOne(Meters(5.0))(),
-      get(Future.fromSuspend(plusOneSuspend(5.0)())),
-      get(Future.fromSuspend(plusSuspend(5.0)(4)))
+      get(Future.fromSuspend(Meters(5.0).plusOneSuspend())),
+      get(Future.fromSuspend(Meters(5.0).plusSuspend(4)))
     ).mkString("|")
 }

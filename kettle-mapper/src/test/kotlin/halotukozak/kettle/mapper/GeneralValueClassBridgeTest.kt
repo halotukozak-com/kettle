@@ -112,20 +112,14 @@ class GeneralValueClassBridgeTest {
         }
 
     @TestFactory
-    fun `a suspend or abstract shape keeps erasing to the underlying type`() =
-        BRIDGED_FAMILIES.flatMap { (label, type) ->
-            listOf(
-                "suspend" to fn(type, isSuspend = true),
-                "abstract" to fn(type, isAbstract = true),
-            ).map { (shape, function) ->
-                DynamicTest.dynamicTest("$label $shape") {
-                    val def = map(function)
-                    def.params.first().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
-                    def.directBridgeParamIndices shouldEqual emptySet()
-                    def.directBridgeReceiver.shouldBeFalse()
-                }
-            }
+    fun `an abstract shape keeps erasing to the underlying type`() = BRIDGED_FAMILIES.map { (label, type) ->
+        DynamicTest.dynamicTest(label) {
+            val def = map(fn(type, isAbstract = true))
+            def.params.first().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
+            def.directBridgeParamIndices shouldEqual emptySet()
+            def.directBridgeReceiver.shouldBeFalse()
         }
+    }
 
     @TestFactory
     fun `a suspend function with a defaulted parameter keeps the value class at its parameter and receiver`() =
@@ -147,13 +141,18 @@ class GeneralValueClassBridgeTest {
         }
 
     @TestFactory
-    fun `a defaulted suspend function returning a value class keeps erasing to the underlying type`() =
-        BRIDGED_FAMILIES.map { (label, type) ->
-            DynamicTest.dynamicTest(label) {
-                val def = map(fn(type, isSuspend = true, hasDefault = true))
-                def.params.single().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
-                def.directBridgeParamIndices shouldEqual emptySet()
-                def.directBridgeReceiver.shouldBeFalse()
+    fun `a suspend function returning a value class keeps it at its parameter and receiver`() =
+        BRIDGED_FAMILIES.flatMap { (label, type) ->
+            listOf(false, true).map { hasDefault ->
+                DynamicTest.dynamicTest("$label default=$hasDefault") {
+                    val def = mapAll(fn(type, isSuspend = true, hasDefault = hasDefault))
+                        .single { it.synthesis == null }
+                    def.params.single().type shouldEqual type.toScala3()
+                    def.receiverParam?.type shouldEqual type.toScala3()
+                    def.directBridgeParamIndices shouldEqual setOf(0)
+                    def.directBridgeReceiver.shouldBeTrue()
+                    def.directBridgeReturn.shouldBeFalse()
+                }
             }
         }
 
