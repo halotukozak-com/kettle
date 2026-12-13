@@ -41,6 +41,8 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
 
     is ErasureOverloadRoot -> "erasure_overload"
 
+    is ReifiedMemberRoot -> "reified_member"
+
     is InterfaceStaticForwarders -> "interface_static_forwarders"
 
     is CompanionCreators -> "companion_creators"
@@ -71,6 +73,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is ValueClassMemberBridgeRoot -> KIND_VALUE_CLASS_MEMBER_BRIDGE
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
         is ErasureOverloadRoot -> KIND_ERASURE_OVERLOAD
+        is ReifiedMemberRoot -> KIND_REIFIED_MEMBER
         is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
         is CompanionCreators -> KIND_COMPANION_CREATORS
     }
@@ -121,7 +124,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         else -> null
     }
 
-    for (forwarder in facade?.forwarders.orEmpty()) {
+    val forwarders = if (spec is ReifiedMemberRoot) spec.forwarders else facade?.forwarders.orEmpty()
+    for (forwarder in forwarders) {
         this += forwarderLine("forwarder", forwarder)
     }
     // One line per suspend forwarder -- IDENTICAL 5-or-8-part (+vararg/mangled) shape to an ordinary
@@ -147,10 +151,10 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     // One line per trailing-default-suffix overload (default-value half). Descriptors
     // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
     // contains a comma either), so this splits by space exactly like `forwarder` does.
-    val defaultForwarders = if (spec is DefaultForward) {
-        spec.defaultForwarders
-    } else {
-        facade?.defaultForwarders.orEmpty()
+    val defaultForwarders = when (spec) {
+        is DefaultForward -> spec.defaultForwarders
+        is ReifiedMemberRoot -> spec.defaultForwarders
+        else -> facade?.defaultForwarders.orEmpty()
     }
     for (
     (

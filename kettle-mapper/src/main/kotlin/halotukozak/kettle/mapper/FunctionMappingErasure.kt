@@ -173,12 +173,20 @@ internal fun KFunctionDecl.erasePrimarySignature(
     )
 }
 
+/** What declares a function that is mapped, where that decides whether a reified variant can be replayed. */
+internal enum class MemberOwner { OBJECT, CLASS, OTHER }
+
+private val KFunctionDecl.hasValueClassInSignature: Boolean
+    get() = returnType.isValueClass || extensionReceiver?.type?.isValueClass == true ||
+        (valueParameters.map { it.type } + contextParameters.map { it.type }).any { it.isValueClass }
+
 /**
  * The reified type parameters that get a trailing `using` evidence parameter: non-empty exactly when the host body's
  * markers are all simple (see [KFunctionDecl.reifiedMarkersAreSimple]) and the function is a plain top-level
  * function, a `@JvmStatic` member, or a non-suspend member of an object or companion (final by construction, so the
  * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
- * extend. A member of an ordinary class stays refused: it may be overridden. A context parameter is a leading
+ * extend. A member of an ordinary class is replayed on the class itself, as an added method (Kotlin allows `inline` only on
+ * final members); it stays refused when a value class occurs in its signature. A context parameter is a leading
  * parameter of the host descriptor and stays a leading `using` clause ahead of the evidence. Everything that would
  * change the host descriptor (vararg, suspend, value classes) stays refused. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
  * The evidence is a `ClassTag`, except for the parameters [reifiedKTypeVariantParams] names.
@@ -186,9 +194,10 @@ internal fun KFunctionDecl.erasePrimarySignature(
 internal fun KFunctionDecl.reifiedClassVariantParams(
     jvmOwnerIsStatic: Boolean,
     ownerIsValueClass: Boolean,
-    ownerIsObject: Boolean = false,
+    memberOwner: MemberOwner = MemberOwner.OTHER,
 ): List<NonEmptyString> {
-    val hostIsReachable = jvmOwnerIsStatic || (ownerIsObject && !isSuspend)
+    val hostIsReachable = jvmOwnerIsStatic || (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
+        (memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature)
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract &&
         valueParameters.none { it.isVararg }

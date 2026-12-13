@@ -69,7 +69,13 @@ internal fun KClassDecl.mapClassDef(
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
             .flatMap {
-                it.toScala3(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass, seqForwarded = false)
+                it.toScala3(
+                    fullName,
+                    jvmOwnerIsStatic = false,
+                    ownerIsValueClass = isValueClass,
+                    seqForwarded = false,
+                    memberOwner = if (isTrait || nested) MemberOwner.OTHER else MemberOwner.CLASS,
+                )
             }.toList()
             .resolveOperatorAliasCollisions(fullName)
             .resolveValueClassOverloadCollisions(fullName)

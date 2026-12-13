@@ -15,6 +15,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.OperatorAlias
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridge
+import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
@@ -169,6 +170,39 @@ internal fun buildDefaultForwarder(
             valueClassReturn = underlyingReturn != null,
         )
     }
+}
+
+/** The spec replaying the `reified` members of [classDef] on its own class, or null when it declares none. */
+internal fun reifiedMemberSpec(
+    classDef: Scala3ClassDef,
+    root: JvmInternalName,
+    simpleName: NonEmptyString,
+): RuntimeBackingSpec.ReifiedMemberRoot? = nullable {
+    val reified = classDef.methods.filter { it.reifiedClassParams.isNotEmpty() }
+    assume(reified.isNotEmpty())
+    RuntimeBackingSpec.ReifiedMemberRoot(
+        rootInternalName = root,
+        moduleInternalName = null,
+        simpleName = simpleName,
+        forwarders = reified.filter { it.synthesis == null }.mapNotNull { buildReifiedMember(it, root) },
+        defaultForwarders = reified.mapNotNull {
+            buildDefaultForwarder(it, host = root, receiverSource = DefaultReceiverSource.ALOAD_THIS)
+        },
+    )
+}
+
+private fun buildReifiedMember(def: Scala3DefDef, root: JvmInternalName): RuntimeBackingSpec.Forwarder? = nullable {
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    RuntimeBackingSpec.Forwarder(
+        name = scalaJvmName(def.name),
+        descriptor = descriptors.facade,
+        hostDescriptor = descriptors.host,
+        hostInternalName = root,
+        hostIsStatic = false,
+        hostName = def.jvmMethodName ?: def.name,
+        reifiedClassParams = def.reifiedClassParams,
+        reifiedKTypeParams = def.reifiedKTypeParams,
+    )
 }
 
 /** The Kotlin method name an operator alias forwards to, or null for every other def. */

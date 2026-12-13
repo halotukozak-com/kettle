@@ -113,6 +113,7 @@ public object RuntimeBackingPass {
                 is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> applyValueClassMemberBridgeRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ValueClassErasureBridge -> applyValueClassErasureBridge(spec, rootClassFile)
                 is RuntimeBackingSpec.ErasureOverloadRoot -> applyErasureOverloadRoot(spec, rootClassFile)
+                is RuntimeBackingSpec.ReifiedMemberRoot -> applyReifiedMemberRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ModuleFacade -> applyModuleFacade(spec)
                 is RuntimeBackingSpec.InterfaceStaticForwarders -> interfaceStaticForwarders += spec
                 is RuntimeBackingSpec.CompanionCreators -> companionCreators += spec
@@ -452,6 +453,22 @@ public object RuntimeBackingPass {
                 is BackingResult.Skipped -> {
                     skippedReasons += result.reason
                 }
+            }
+        }
+
+        private fun applyReifiedMemberRoot(spec: RuntimeBackingSpec.ReifiedMemberRoot, rootClassFile: Path) {
+            val result = ReifiedMemberRuntimeBacking.apply(
+                spec,
+                store.read(rootClassFile),
+                { host -> hostClassBytes(host) },
+                externalClassBytes,
+            )
+            store.write(rootClassFile, result.rootBytes)
+            backedFiles.add(rootClassFile)
+            skippedReasons += result.skipped
+            refusedReifiedHosts += result.refused
+            for ((name, bytes) in result.extraClasses) {
+                backedFiles.add(writeModuleClass(name, bytes))
             }
         }
 
