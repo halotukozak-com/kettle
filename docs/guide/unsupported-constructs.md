@@ -18,7 +18,7 @@ The author-side plugin reports it as a compiler warning. The label names the kin
 Kotlin inlines a `reified` function at each call site, which Scala cannot trigger. Kettle derives another method where it can:
 
 - A type parameter the body never uses gives an ordinary generic function.
-- A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A trailing `vararg` is a repeated parameter before the evidence clause, and one in the middle of the list is an array, as for any other function.
+- A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A trailing `vararg` is a repeated parameter before the evidence clause, and one in the middle of the list is an array, as for any other function. An array of a generic class, such as mockk's `vararg moreInterfaces: KClass<*>`, has a raw element type that Scala cannot spell; pass an array whose type is inferred from the parameter, for example one built by `java.lang.reflect.Array.newInstance` and cast to a generic result type.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
 
 Refused:
