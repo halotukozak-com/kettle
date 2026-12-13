@@ -108,7 +108,7 @@ scala-cli has no hook that runs after dependency resolution and before compilati
 
 ### Features (Gradle)
 
-Both Gradle plugins read one `kettle { }` block. It switches optional parts of the derived Scala surface; every feature is on until you turn it off, so a build without the block derives exactly what it did before.
+Both Gradle plugins read one `kettle { }` block. It switches optional parts of the derived Scala surface; every feature is off until you turn it on.
 
 ```kotlin
 // build.gradle.kts
@@ -125,9 +125,9 @@ kettle {
 
 | Feature | Default | What it controls |
 |---|---|---|
-| `curriedInline` | `true` | Whether a Kotlin function with a trailing lambda also gets the `inline` second-parameter-list overload, so `h.body("c") { b => ... }` compiles next to `h.body("c", b => ...)`. See [Trailing lambda](unsupported-constructs.md#trailing-lambda). |
+| `curriedInline` | `false` | Whether a Kotlin function with a trailing lambda also gets the `inline` second-parameter-list overload, so `h.body("c") { b => ... }` compiles next to `h.body("c", b => ...)`. See [Trailing lambda](unsupported-constructs.md#trailing-lambda). |
 
-Each curried overload is one more declaration in the derived surface, about 560 of them for kotlinx-html; [Trailing lambda](unsupported-constructs.md#trailing-lambda) says what they cost. Turn the feature off when your Scala code calls such functions only in the flat form: the flat call is unaffected, and a curried call then fails to compile with scalac's "missing argument" error.
+Each curried overload is one more declaration in the derived surface, about 560 of them for kotlinx-html; [Trailing lambda](unsupported-constructs.md#trailing-lambda) says what they cost. Turn the feature on when you want to write builders in the second-parameter-list form. It is off by default because a twin next to the flat method breaks one flat call: an explicitly typed lambda passed by name after an omitted default, such as `f(7, block = (i: Int) => i)`. With the feature on, leave the lambda's parameter type out (`block = i => i`) or pass it positionally.
 
 **Precedence.** For a dependency, the `library(...)` setting wins over the global `features { }` setting, which wins over the default. A feature a block does not mention is left to the level below it, so `library(...) { features { } }` with nothing set changes nothing. Both directions work: a library can switch a feature off while the global value is on, and on while the global value is off.
 

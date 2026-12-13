@@ -60,9 +60,9 @@ class KettleFeatureSettingsTest {
     }
 
     @Test
-    fun `an explicit true is kept in the overrides even though it is the default`() {
-        on.render() shouldEqual "curriedInline=true"
-        KettleFeatureOverrides.parse("curriedInline=true") shouldEqual on
+    fun `an explicit false is kept in the overrides even though it is the default`() {
+        off.render() shouldEqual "curriedInline=false"
+        KettleFeatureOverrides.parse("curriedInline=false") shouldEqual off
         KettleFeatureOverrides.parse("") shouldEqual KettleFeatureOverrides()
     }
 
