@@ -200,15 +200,6 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             ""
         }
         val underlyingSuffix = underlyingFieldName?.let { " ${SidecarSuffixTag.UNDERLYING.token} $it" }.orEmpty()
-        val reifiedSuffix = if (reifiedClassParams.isNotEmpty()) {
-            " ${SidecarSuffixTag.REIFIED.token} ${reifiedClassParams.joinToString(",")}"
-        } else {
-            ""
-        } + if (reifiedKTypeParams.isNotEmpty()) {
-            " ${SidecarSuffixTag.REIFIED_KTYPE.token} ${reifiedKTypeParams.joinToString(",")}"
-        } else {
-            ""
-        }
         val valueClassSuffix = if (valueClassArgIndices.isNotEmpty()) {
             " ${SidecarSuffixTag.VALUE_CLASS_ARGS.token} ${valueClassArgIndices.sorted().joinToString(",")}"
         } else {
@@ -217,7 +208,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix +
-            underlyingSuffix + reifiedSuffix + boxedReturnSuffix(boxedReturn) + valueClassSuffix
+            underlyingSuffix + reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
+            boxedReturnSuffix(boxedReturn) + valueClassSuffix
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -281,6 +273,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         companionFieldName,
         varargElementInternalName,
         returnNullable,
+        reifiedClassParams,
+        reifiedKTypeParams,
     ) in directBoxBridges
     ) {
         val receiverText = receiverToken(receiverSource)
@@ -299,6 +293,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         this += "directboxbridge ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "${hostName.escapeSidecarName()} $hostDescriptor ${if (returnBridged) 1 else 0} " +
             "$paramIndicesText $receiverText" + companionSuffix +
+            reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
             (varargElementInternalName?.let { " vararg $it" } ?: "") +
             (if (returnNullable) " nullreturn" else "")
     }
@@ -368,4 +363,10 @@ private fun receiverToken(receiverSource: DefaultReceiverSource): NonEmptyString
     DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
     DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
+}
+
+private fun reifiedSuffix(classParams: List<NonEmptyString>, kTypeParams: List<NonEmptyString>): String {
+    fun suffix(tag: SidecarSuffixTag, names: List<NonEmptyString>) =
+        if (names.isEmpty()) "" else " ${tag.token} ${names.joinToString(",")}"
+    return suffix(SidecarSuffixTag.REIFIED, classParams) + suffix(SidecarSuffixTag.REIFIED_KTYPE, kTypeParams)
 }

@@ -187,7 +187,11 @@ internal object DefaultForwarderRuntimeBacking {
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
                 val ownReceiver = Type.getArgumentTypes(forwarder.descriptor)[0]
                 visitVarInsn(ownReceiver.getOpcode(Opcode.ILOAD), 1)
-                if (0 in forwarder.valueClassArgIndices) emitUnboxValueClass(ownReceiver, defaultArgTypes[0])
+                if (0 in forwarder.valueClassArgIndices) {
+                    emitUnboxValueClass(ownReceiver, defaultArgTypes[0])
+                } else if (ownReceiver.isBoxedResultOver(defaultArgTypes[0])) {
+                    with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+                }
             }
         }
 
@@ -216,12 +220,7 @@ internal object DefaultForwarderRuntimeBacking {
                 val hostType = defaultArgTypes[receiverCount + i]
                 val ownIndex = ownOffset + suppliedIndex
                 val ownType = ownArgTypes[ownIndex]
-                visitVarInsn(ownType.getOpcode(Opcode.ILOAD), slot)
-                if (ownIndex in forwarder.valueClassArgIndices) {
-                    emitUnboxValueClass(ownType, hostType)
-                } else if (ownType.isBoxedResultOver(hostType)) {
-                    with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
-                }
+                emitSuppliedArg(slot, ownType, hostType, unboxValueClass = ownIndex in forwarder.valueClassArgIndices)
                 suppliedIndex++
                 slot += ownType.size
             }
@@ -273,6 +272,27 @@ internal object DefaultForwarderRuntimeBacking {
             } else {
                 visitInsn(hostReturn.getOpcode(Opcode.IRETURN))
             }
+        }
+    }
+
+    /** Loads the supplied argument at [slot] in the shape the `$default` host declares. */
+    private fun MethodVisitor.emitSuppliedArg(
+        slot: Int,
+        own: Type,
+        host: Type,
+        unboxValueClass: Boolean
+    ) {
+        with(ModuleFacadeRuntimeBacking) {
+            if (isSeqOverArray(own, host)) {
+                emitSeqToArray(slot, host)
+                return
+            }
+        }
+        visitVarInsn(own.getOpcode(Opcode.ILOAD), slot)
+        if (unboxValueClass) {
+            emitUnboxValueClass(own, host)
+        } else if (own.isBoxedResultOver(host)) {
+            with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
         }
     }
 

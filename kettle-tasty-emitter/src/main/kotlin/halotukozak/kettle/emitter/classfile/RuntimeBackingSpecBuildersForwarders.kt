@@ -76,7 +76,9 @@ internal fun buildDefaultForwarder(
         def.directBridgeUnderlying[key]?.let { JvmDescriptors.descriptorOf(it, typeParamBounds).toString() }
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
-            listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType) +
+            listOfNotNull(def.receiverParam?.type) +
+                def.params.map { if (it.isVararg) Scala3TypeRef.SCALA_IMMUTABLE_SEQ else it.type } +
+                listOfNotNull(continuationType) +
                 def.reifiedTagParams.map { it.type },
             returnType,
             facadeBounds,
@@ -89,13 +91,15 @@ internal fun buildDefaultForwarder(
             }
 
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                unboxedReceiverDescriptor ?: JvmDescriptors.descriptorOf(
-                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                    @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
-                        "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
-                    }.type,
-                    typeParamBounds,
-                )
+                // A bridged receiver with no underlying type is kotlin.Result, which `$default` takes as Object.
+                unboxedReceiverDescriptor ?: objectDescriptor.takeIf { def.directBridgeReceiver }
+                    ?: JvmDescriptors.descriptorOf(
+                        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                        @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
+                            "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
+                        }.type,
+                        typeParamBounds,
+                    )
             }
 
             else -> {
@@ -511,7 +515,8 @@ internal fun buildDirectBoxBridge(
         // A suspend def returns `T | CoroutineSuspended`, which erases to Object, and so does its real host.
         val returnType = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
         val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
-        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, returnType, facadeBounds)
+        val descriptor = varargDescriptors?.facade
+            ?: JvmDescriptors.methodDescriptor(all + def.reifiedTagParams.map { it.type }, returnType, facadeBounds)
         val receiverOffset = def.contextParams.size
         // kotlinc erases a bounded type parameter to its bound, also as a vararg element (`R...` is `Bound[]`).
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -552,6 +557,8 @@ internal fun buildDirectBoxBridge(
             companionFieldName = companionFieldName,
             varargElementInternalName = varargDescriptors?.varargElementInternalName,
             returnNullable = def.directBridgeReturnNullable,
+            reifiedClassParams = def.reifiedClassParams,
+            reifiedKTypeParams = def.reifiedKTypeParams,
         )
     }
 }

@@ -198,7 +198,11 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 val returnNullable = allTokens.last() == NES("nullreturn")
                 val tokens = if (returnNullable) allTokens.dropLast(1) else allTokens
                 val hasVararg = tokens.size >= 2 && tokens[tokens.size - 2] == NES("vararg")
-                val parts = if (hasVararg) tokens.dropLast(2) else tokens
+                val withoutVararg = if (hasVararg) tokens.dropLast(2) else tokens
+                val kTypes = trailingNames(withoutVararg, SidecarSuffixTag.REIFIED_KTYPE)
+                val withoutKTypes = if (kTypes.isEmpty()) withoutVararg else withoutVararg.dropLast(2)
+                val reified = trailingNames(withoutKTypes, SidecarSuffixTag.REIFIED)
+                val parts = if (reified.isEmpty()) withoutKTypes else withoutKTypes.dropLast(2)
                 val varargElement = if (hasVararg) tokens.last().toInternalName() else null
                 require(parts.size == 8 || parts.size == 11) { "malformed directboxbridge line '$line'" }
                 val receiverSource = when (parts[7]) {
@@ -233,6 +237,8 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                     companionFieldName = companionField,
                     varargElementInternalName = varargElement,
                     returnNullable = returnNullable,
+                    reifiedClassParams = reified,
+                    reifiedKTypeParams = kTypes,
                 )
             }
 
@@ -484,3 +490,11 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
         else -> throw IllegalArgumentException("unknown kind '$kind'")
     }
 }
+
+/** The comma-joined names of a trailing [tag] pair of [tokens], empty when they do not end in one. */
+private fun trailingNames(tokens: List<NonEmptyString>, tag: SidecarSuffixTag): List<NonEmptyString> =
+    if (tokens.size >= 2 && tokens[tokens.size - 2] == tag.token) {
+        tokens.last().split(",").map { it.toNonEmpty() }
+    } else {
+        []
+    }
