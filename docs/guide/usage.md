@@ -127,7 +127,7 @@ kettle {
 |---|---|---|
 | `curriedInline` | `true` | Whether a Kotlin function with a trailing lambda also gets the `inline` second-parameter-list overload, so `h.body("c") { b => ... }` compiles next to `h.body("c", b => ...)`. See [Trailing lambda](unsupported-constructs.md#trailing-lambda). |
 
-Each curried overload is one more declaration in the derived surface. For kotlinx-html that is about 600 declarations, roughly 30% more TASTy and 3% more consumer compile time. Turn the feature off when your Scala code calls such functions only in the flat form: the flat call is unaffected, and a curried call then fails to compile with scalac's "missing argument" error.
+Each curried overload is one more declaration in the derived surface, about 560 of them for kotlinx-html; [Trailing lambda](unsupported-constructs.md#trailing-lambda) says what they cost. Turn the feature off when your Scala code calls such functions only in the flat form: the flat call is unaffected, and a curried call then fails to compile with scalac's "missing argument" error.
 
 **Precedence.** For a dependency, the `library(...)` setting wins over the global `features { }` setting, which wins over the default. A feature a block does not mention is left to the level below it, so `library(...) { features { } }` with nothing set changes nothing. Both directions work: a library can switch a feature off while the global value is on, and on while the global value is off.
 

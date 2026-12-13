@@ -97,8 +97,8 @@ public abstract class KettleFeaturesSpec
     constructor() {
         /**
          * Whether a Kotlin function with a trailing lambda also gets the `inline` second-parameter-list twin, so
-         * `body("c") { b => ... }` compiles next to `body("c", b => ...)`. Each twin is one more declaration: about 600 for
-         * kotlinx-html, which is roughly 30% more TASTy and 3% more consumer compile time. Switch it off when the Scala
+         * `body("c") { b => ... }` compiles next to `body("c", b => ...)`. Each twin is one more declaration: about 560 for
+         * kotlinx-html. Switch it off when the Scala
          * code calls such functions only in the flat form. On unless set.
          */
         public abstract val curriedInline: Property<Boolean>

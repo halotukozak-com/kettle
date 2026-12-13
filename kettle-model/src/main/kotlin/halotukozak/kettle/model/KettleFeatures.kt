@@ -9,7 +9,7 @@ package halotukozak.kettle.model
  *
  * @property curriedInline whether a Kotlin trailing-lambda function also gets the `inline` second-clause twin
  * (`body("c") { b => ... }`). The twin leaves no JVM method but adds one declaration per qualifying overload, which
- * is about 600 for kotlinx-html: roughly 30% more TASTy and 3% more consumer compile time.
+ * is about 560 for kotlinx-html.
  */
 public data class KettleFeatures(val curriedInline: Boolean = true) {
     /** `name=value` entries joined by commas, or an empty string when nothing differs from the defaults. */

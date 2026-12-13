@@ -160,7 +160,10 @@ class PluginDeriveFixtureSpec(
     /** Why the fixture is gated by `skipKotlinLines` / `minScalaVersion` / `maxScalaVersion`; required with any of them. */
     val skipReason: String? = null,
 ) {
-    /** The features this fixture derives with: the one library's own entries over the global ones on the jar path, the global ones alone on the compiler-plugin path. */
+    /**
+     * The features this fixture derives with: on the jar path the one library's own entries over the global ones, on
+     * the compiler-plugin path the global ones alone.
+     */
     fun resolvedFeatures(): KettleFeatures = KettleFeatureSettings(features, mapOf(FIXTURE_LIBRARY to libraryFeatures))
         .resolve(FIXTURE_LIBRARY.takeIf { mode == PluginDeriveMode.DERIVED_JAR })
 
@@ -173,7 +176,8 @@ class PluginDeriveFixtureSpec(
         private val KNOWN_KEYS = [
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
-            "kotlincArgs", "jvmTarget", "features", "libraryFeatures", "consumerClasspath", "invokeClasspath", "expectFiles",
+            "kotlincArgs", "jvmTarget", "features", "libraryFeatures", "consumerClasspath", "invokeClasspath",
+            "expectFiles",
             "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "derivedStdlibFirst", "scalaLibrary",
             "skipKotlinLines",
             "minScalaVersion", "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
