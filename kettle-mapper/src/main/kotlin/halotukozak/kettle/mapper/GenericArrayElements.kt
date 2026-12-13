@@ -101,23 +101,14 @@ private fun Scala3TypeParam.isUnboundedGiven(unbounded: Set<NonEmptyString>): Bo
 }
 
 private fun Scala3TypeRef.withReferenceArrayElements(unbounded: Set<NonEmptyString>): Scala3TypeRef = when {
-    this is Scala3TypeRef.UpperBoundedWildcard -> Scala3TypeRef.UpperBoundedWildcard(
-        upperBound.withReferenceArrayElements(unbounded),
-    )
-
+    this is Scala3TypeRef.BoundedWildcard -> copy(upperBound = upperBound.withReferenceArrayElements(unbounded))
     !isApplied -> this
-
     isScalaArray -> withTypeArguments([typeArguments.single().asReferenceArrayElement(unbounded)])
-
     else -> withTypeArguments(typeArguments.map { it.withReferenceArrayElements(unbounded) })
 }
 
 private fun Scala3TypeRef.asReferenceArrayElement(unbounded: Set<NonEmptyString>): Scala3TypeRef = when {
     this is Scala3TypeRef.TypeParam && simpleName in unbounded -> copy(andAnyRef = true)
-
-    this is Scala3TypeRef.UpperBoundedWildcard -> Scala3TypeRef.UpperBoundedWildcard(
-        upperBound.asReferenceArrayElement(unbounded),
-    )
-
+    this is Scala3TypeRef.BoundedWildcard -> copy(upperBound = upperBound.asReferenceArrayElement(unbounded))
     else -> withReferenceArrayElements(unbounded)
 }

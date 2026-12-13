@@ -6,6 +6,7 @@ import halotukozak.kettle.mapper.Scala3TypeMapping.BUILTINS
 import halotukozak.kettle.mapper.Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES
 import halotukozak.kettle.mapper.Scala3TypeMapping.PRIMITIVE_ARRAY_ELEMENTS
 import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NES
@@ -391,7 +392,16 @@ internal object Scala3TypeMapping {
                 aliasModule = $$"$${abbrev.facadeBaseName}$package",
             )
         }
-        val mappedArguments = ref.typeArguments.map { callRecursive(it) }
+        // A use-site `in` projection (`Column<in S>`, Java `? super S`) is `? >: S`; left invariant, a call with an `Int`
+        // column cannot meet `S <: T`, `T <: Comparable<T>`, since scalac's `Int` is not a `Comparable`.
+        val mappedArguments = ref.typeArguments.map { argument ->
+            val mapped = callRecursive(argument)
+            if (argument.useSiteVariance == KVariance.IN) {
+                Scala3TypeRef.BoundedWildcard(upperBound = Scala3TypeRef.ANY, lowerBound = mapped)
+            } else {
+                mapped
+            }
+        }
         // A nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct java.lang.* class --
         // checked BEFORE the ordinary BUILTINS lookup so the ordinary (non-nullable) path below is
         // completely unchanged. The SAME table is reused for a non-nullable RETURN position that overrides

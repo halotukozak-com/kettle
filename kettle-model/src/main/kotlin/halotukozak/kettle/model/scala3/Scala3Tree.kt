@@ -47,7 +47,12 @@ private val dottedNameFunction: DeepRecursiveFunction<Scala3TypeRef, NonEmptyStr
 
         is Scala3TypeRef.TypeParam -> ref.simpleName
 
-        is Scala3TypeRef.UpperBoundedWildcard -> NES("? <: ") + callRecursive(ref.upperBound)
+        is Scala3TypeRef.BoundedWildcard ->
+            if (ref.lowerBound == Scala3TypeRef.NOTHING) {
+                NES("? <: ") + callRecursive(ref.upperBound)
+            } else {
+                NES("? >: ") + callRecursive(ref.lowerBound)
+            }
 
         is Scala3TypeRef.ModuleSingleton -> callRecursive(ref.objectRef) + NES(".type")
     }
@@ -59,9 +64,8 @@ private val withObjectsAsHostClassesFunction: DeepRecursiveFunction<Scala3TypeRe
         when {
             ref is Scala3TypeRef.ModuleSingleton -> if (ref.isScalaModule) ref else ref.objectRef
 
-            ref is Scala3TypeRef.UpperBoundedWildcard ->
-                Scala3TypeRef
-                    .UpperBoundedWildcard(callRecursive(ref.upperBound))
+            ref is Scala3TypeRef.BoundedWildcard ->
+                Scala3TypeRef.BoundedWildcard(callRecursive(ref.upperBound), callRecursive(ref.lowerBound))
 
             ref.typeArguments.isEmpty() -> ref
 
@@ -98,7 +102,7 @@ public enum class Scala3Variance { INVARIANT, COVARIANT, CONTRAVARIANT }
  * - [Nested] marks an owner-qualified nested reference such as `scala.deriving.Mirror.Product` — a member
  *   type of another type rather than a top-level, package-rooted type.
  * - [Alias] marks a use-site reference to a top-level type alias; see its own KDoc.
- * - [UpperBoundedWildcard] is a wildcard type argument (`? <: AnyRef`), only valid as a type argument.
+ * - [BoundedWildcard] is a wildcard type argument (`? <: AnyRef`, `? >: T`), only valid as a type argument.
  *
  * The companion's `operator fun invoke` is a validating factory over the old flat shape: most call sites
  * across the codebase still construct through it rather than naming a variant directly.
@@ -199,9 +203,10 @@ public sealed class Scala3TypeRef {
         override val owner: Scala3TypeRef? get() = null
     }
 
-    /** A wildcard type argument `? <: upperBound`. It pickles as a `TYPEBOUNDStpt` in argument position, and erases
-     *  to its upper bound. */
-    public data class UpperBoundedWildcard(val upperBound: Scala3TypeRef) : Scala3TypeRef() {
+    /** A wildcard type argument `? >: lowerBound <: upperBound`; a bare upper bound leaves [lowerBound] as `Nothing`.
+     *  It pickles as a `TYPEBOUNDStpt` in argument position, and erases to its upper bound. */
+    public data class BoundedWildcard(val upperBound: Scala3TypeRef, val lowerBound: Scala3TypeRef = NOTHING,) :
+        Scala3TypeRef() {
         override val simpleName: NonEmptyString get() = NES("?")
         override val typeArguments: List<Scala3TypeRef> get() = []
         override val packageName: NonEmptyString? get() = null
@@ -257,7 +262,7 @@ public sealed class Scala3TypeRef {
         is Alias -> copy(typeArguments = typeArguments)
         is EmptyPackageTopLevel -> copy(typeArguments = typeArguments)
         is EmptyPackageAlias -> copy(typeArguments = typeArguments)
-        is UpperBoundedWildcard -> this
+        is BoundedWildcard -> this
         is ModuleSingleton -> this
     }
 
@@ -340,7 +345,7 @@ public sealed class Scala3TypeRef {
         public val ANY_REF: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyRef"))
 
         /** `scala.Array`'s element for a Kotlin `Array<*>`: it erases to `Object[]`, which bare `Array[?]` does not. */
-        public val ANY_REF_WILDCARD: Scala3TypeRef = UpperBoundedWildcard(ANY_REF)
+        public val ANY_REF_WILDCARD: Scala3TypeRef = BoundedWildcard(ANY_REF)
         public val ANY: Scala3TypeRef = TopLevel(scalaPkg, NES("Any"))
         public val UNIT: Scala3TypeRef = TopLevel(scalaPkg, NES("Unit"))
         public val OBJECT: Scala3TypeRef = TopLevel(javaLangPkg, NES("Object"))

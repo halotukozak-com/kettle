@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.pickle
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumCase
 import halotukozak.kettle.model.scala3.Scala3Param
@@ -32,8 +33,11 @@ internal class Scala3MemberPickler(
      * type argument in TYPEAPPLY position), this constructor takes a single `java.lang.String` value
      * argument -- no `TYPEAPPLY`, a `STRINGconst` directly inside `APPLY`.
      */
-    private fun targetNameAnnotation(targetName: String): ByteArray {
-        val tpe = Scala3TypeRef.TopLevel(NES("scala.annotation"), NES("targetName"))
+    private fun targetNameAnnotation(targetName: String): ByteArray = stringAnnotation(NES("targetName"), targetName)
+
+    /** `@scala.annotation.<simpleName>("<text>")`, an annotation whose only constructor argument is a string. */
+    private fun stringAnnotation(simpleName: NonEmptyString, text: String): ByteArray {
+        val tpe = Scala3TypeRef.TopLevel(NES("scala.annotation"), simpleName)
         val typeTree = types.typeRef(tpe, owner = null)
         val ctorRef = names.signedRef(
             names.utf8(Scala3TreePickler.CONSTRUCTOR_NAME),
@@ -47,7 +51,7 @@ internal class Scala3MemberPickler(
         val ctorSelect = lengthFramed(TastyFormat.SELECTin(), selectIn)
         val arg = buffer {
             writeByte(TastyFormat.STRINGconst())
-            writeNat(names.utf8(targetName))
+            writeNat(names.utf8(text))
         }
         return lengthFramed(TastyFormat.ANNOTATION(), typeTree + lengthFramed(TastyFormat.APPLY(), ctorSelect + arg))
     }
@@ -90,6 +94,7 @@ internal class Scala3MemberPickler(
         def: Scala3DefDef,
         owner: Scala3ClassDef?,
         targetName: String? = null,
+        enclosingThisType: ByteArray? = null,
     ): Picked {
         // Labels are keyed by a STRING unique to this one defDef() call, not by the bare type-parameter
         // name: two independent generic methods sharing the SAME owner (e.g. two sibling members of one
@@ -101,9 +106,21 @@ internal class Scala3MemberPickler(
         val scopeId = patchScopes.next()
         val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
 
-        val clauses = pickleParamClauses(def, owner, methodTypeParamLabels)
+        val curried = def.synthesis as? Scala3CurriedInline
+        val curriedBody = curried?.let {
+            pickleCurriedInline(
+                def,
+                it,
+                owner,
+                enclosingThisType ?: error("a curried inline def needs its enclosing object's type"),
+                scopeId,
+                methodTypeParamLabels,
+            )
+        }
 
-        val rhs = pickleDefDefRhsPlaceholder(def.isAbstract)
+        val clauses = curriedBody?.clauses ?: pickleParamClauses(def, owner, methodTypeParamLabels)
+
+        val rhs = curriedBody?.rhs ?: pickleDefDefRhsPlaceholder(def.isAbstract)
 
         val flags = pickleDefDefFlags(def)
 
@@ -114,7 +131,18 @@ internal class Scala3MemberPickler(
 
         // Built LAST, immediately before content is assembled -- this DEFDEF's own name/params/tpt must
         // intern first, matching real scalac's own flags-then-annotations order (mirroring pickleClass).
-        val annotations = plain(targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0))
+        val annotations = plain(
+            (
+                if (curried !=
+                    null
+                ) {
+                    stringAnnotation(NES("compileTimeOnly"), CURRIED_COMPILE_TIME_ONLY_MESSAGE)
+                } else {
+                    ByteArray(0)
+                }
+            ) +
+                (targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0)),
+        )
 
         val content = concatPicked(
             listOf(plain(buffer { writeNat(names.utf8(def.name.toString())) })) + typeParams + clauses + listOf(
@@ -348,6 +376,7 @@ internal class Scala3MemberPickler(
     private fun pickleDefDefFlags(def: Scala3DefDef): Picked = plain(
         buffer {
             if (def.isAbstract) writeByte(TastyFormat.ABSTRACT())
+            if (def.synthesis is Scala3CurriedInline) writeByte(TastyFormat.INLINE())
             if (def.isExtension) writeByte(TastyFormat.EXTENSION())
             def.privateWithin?.let { qualifier ->
                 writeByte(TastyFormat.PRIVATEqualified())
@@ -356,6 +385,108 @@ internal class Scala3MemberPickler(
             }
         },
     )
+
+    /** The parameter clauses and call body of a [Scala3CurriedInline] def. */
+    private class CurriedInlinePicked(val clauses: List<Picked>, val rhs: Picked)
+
+    /**
+     * `def name(<leading>)(inline <trailing>): R = name(<leading>, <trailing>)`, or, for an extension,
+     * `extension (r: R) inline def name(<leading>)(inline <trailing>): T = r.name(<leading>, <trailing>)`: the receiver
+     * clause, then the leading clause, then the second clause, each split by SPLITCLAUSE, the last parameter flagged
+     * INLINE, and a body that calls the flat sibling by its SIGNED name on `this` of the enclosing object (an extension's
+     * flat sibling takes the receiver in a clause of its own, so the call applies it first). Parameters are referenced by
+     * the address of their own PARAM node, the shape scalac pickles for the same source (`TERMREFdirect`), so every PARAM
+     * carries a label that the call's patches resolve against.
+     */
+    private fun pickleCurriedInline(
+        def: Scala3DefDef,
+        curried: Scala3CurriedInline,
+        owner: Scala3ClassDef?,
+        enclosingThisType: ByteArray,
+        scopeId: Int,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): CurriedInlinePicked {
+        val receiver = def.receiverParam
+        val all = listOfNotNull(receiver) + def.params + curried.trailing
+        val labels = all.indices.map { "curried$scopeId:$it" }
+
+        fun param(index: Int, isInline: Boolean): Picked {
+            val inner = concatPicked(
+                [
+                    plain(buffer { writeNat(names.utf8(all[index].name.toString())) }),
+                    types.selfAwareTpt(all[index].type, owner, typeParamLabels),
+                    plain(if (isInline) buffer { writeByte(TastyFormat.INLINE()) } else ByteArray(0)),
+                ],
+            )
+            val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
+            return framed.copy(labels = framed.labels + (labels[index] to 0))
+        }
+
+        fun split(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
+
+        val receiverCount = if (receiver != null) 1 else 0
+        val receiverClause = if (receiver != null) listOf(param(0, isInline = false), split()) else emptyList()
+        val leading = def.params.indices.map { param(receiverCount + it, isInline = false) }
+        val clauses = receiverClause + leading + split() + param(all.lastIndex, isInline = true)
+
+        val signedName = names.signedRef(
+            names.utf8(def.name.toString()),
+            names.qualified(def.erasedName(def.returnType)),
+            all.map { names.qualified(def.erasedName(it.type)) },
+            def.typeParams.size,
+        )
+        val select = plain(
+            buffer {
+                writeByte(TastyFormat.SELECT())
+                writeNat(signedName)
+                writeByte(TastyFormat.THIS())
+            } +
+                enclosingThisType,
+        )
+        // A generic flat method is applied to its own type parameters, as scalac pickles an inferred call.
+        val callee = if (def.typeParams.isEmpty()) {
+            select
+        } else {
+            val typeArguments = def.typeParams.map { typeParamRef(typeParamLabels.getValue(it.name)) }
+            lengthFramedPicked(TastyFormat.TYPEAPPLY(), concatPicked([select] + typeArguments))
+        }
+
+        fun argument(label: String) = Picked(
+            buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
+            patches = [Patch(1, label)],
+        )
+
+        val receiverApplied = if (receiver != null) {
+            lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, argument(labels.first())]))
+        } else {
+            callee
+        }
+        val call = lengthFramedPicked(
+            TastyFormat.APPLY(),
+            concatPicked([receiverApplied] + labels.drop(receiverCount).map(::argument)),
+        )
+        val typed = lengthFramedPicked(
+            TastyFormat.TYPED(),
+            concatPicked([call, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
+        )
+        return CurriedInlinePicked(clauses, typed)
+    }
+
+    private fun typeParamRef(label: String): Picked = Picked(
+        buffer { writeByte(TastyFormat.TYPEREFdirect()) } + addrPlaceholder(),
+        patches = [Patch(1, label)],
+    )
+
+    /**
+     * The dotted name of the class [ref] erases to in a signed name: a type parameter erases to its erasure bound
+     * (`Object` when unbounded), anything else to its own class.
+     */
+    private fun Scala3DefDef.erasedName(ref: Scala3TypeRef): NonEmptyString {
+        val typeParam =
+            typeParams.firstOrNull { ref.isTypeParamRef && it.name == ref.simpleName } ?: return ref.dottedName
+        val bound = typeParam.scalaErasure ?: typeParam.upperBound
+        return if (bound == Scala3TypeRef.ANY) Scala3TypeRef.OBJECT.dottedName else erasedName(bound)
+    }
 
     private fun pickleMethodTypeParams(
         typeParams: List<Scala3TypeParam>,
@@ -460,3 +591,5 @@ internal class Scala3MemberPickler(
 
     // ---- objects and modules --------------------------------------------------------------------
 }
+
+private const val CURRIED_COMPILE_TIME_ONLY_MESSAGE: String = "inline only: the call is expanded where it is written"

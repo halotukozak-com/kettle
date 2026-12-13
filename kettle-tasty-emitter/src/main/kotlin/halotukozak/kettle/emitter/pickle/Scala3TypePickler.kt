@@ -309,6 +309,9 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
     internal fun tpt(ref: Scala3TypeRef, owner: Scala3ClassDef?): ByteArray =
         if (ref.isTypeParamRef) identTpt(ref, owner) else typeRef(ref, owner)
 
+    /** The type `THIS` stands for inside [owner]: its own class, which must not be generic. */
+    internal fun thisType(owner: Scala3ClassDef): ByteArray = typeRef(owner.selfRef(), owner = null)
+
     internal fun identTpt(ref: Scala3TypeRef, owner: Scala3ClassDef?): ByteArray = buffer {
         writeByte(TastyFormat.IDENTtpt())
         writeNat(names.utf8(ref.simpleName.toString()))
@@ -390,12 +393,12 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                     ByteRope(if (semantic) termRef else buffer { writeByte(TastyFormat.SINGLETONtpt()) } + termRef)
                 }
 
-                // A wildcard type argument is a bounds node in place of a type: `TYPEBOUNDStpt(Nothing, <upper>)` in
+                // A wildcard type argument is a bounds node in place of a type: `TYPEBOUNDStpt(<lower>, <upper>)` in
                 // tree position and `TYPEBOUNDS` where the semantic reader resolves the argument.
-                is Scala3TypeRef.UpperBoundedWildcard -> {
+                is Scala3TypeRef.BoundedWildcard -> {
                     ByteRope(
                         [
-                            callRecursive(Scala3TypeRef.NOTHING, owner, semantic),
+                            callRecursive(ref.lowerBound, owner, semantic),
                             callRecursive(ref.upperBound, owner, semantic),
                         ],
                     ).framedAs(if (semantic) TastyFormat.TYPEBOUNDS() else TastyFormat.TYPEBOUNDStpt())
@@ -528,7 +531,7 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
             error("a type-parameter ref '${ref.simpleName}' has no package or owner qualifier")
         }
 
-        is Scala3TypeRef.UpperBoundedWildcard -> {
+        is Scala3TypeRef.BoundedWildcard -> {
             error("a wildcard type argument has no package or owner qualifier")
         }
 
@@ -637,6 +640,18 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                         param
                     }
                 }
+            }
+            if (ref is Scala3TypeRef.BoundedWildcard) {
+                // A wildcard bound can name a method type parameter (`Column[? >: S]`), so both bounds recurse here.
+                return@DeepRecursiveFunction lengthFramedPicked(
+                    if (mode.semantic) TastyFormat.TYPEBOUNDS() else TastyFormat.TYPEBOUNDStpt(),
+                    concatPicked(
+                        [
+                            callRecursive(selfAwareTypeRefFunction, ref.lowerBound, owner, mode),
+                            callRecursive(selfAwareTypeRefFunction, ref.upperBound, owner, mode),
+                        ],
+                    ),
+                )
             }
             if (ref.isApplied) {
                 return@DeepRecursiveFunction callRecursive(selfAwareAppliedFunction, ref, owner, mode)

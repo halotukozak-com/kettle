@@ -7,6 +7,7 @@ import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.model.scala3.Scala3Annotation
 import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumCase
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
@@ -122,7 +123,16 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
 
     /** The class's methods, then each value (with its setter right after a mutable one), in `TEMPLATE` order. */
     private fun pickleClassMembers(cls: Scala3ClassDef): List<Picked> =
-        cls.methods.map { memberPickler.defDef(it, cls, it.targetName?.toString()) } + cls.values.flatMap { value ->
+        // A curried inline overload calls the flat method on `this`, whose type this pickler does not spell for a
+        // generic class, so such a class gets no curried overloads.
+        cls.methods.filterNot { it.synthesis is Scala3CurriedInline && cls.typeParams.isNotEmpty() }.map {
+            memberPickler.defDef(
+                it,
+                cls,
+                it.targetName?.toString(),
+                enclosingThisType = types.thisType(cls).takeIf { _ -> it.synthesis is Scala3CurriedInline },
+            )
+        } + cls.values.flatMap { value ->
             // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling.
             listOfNotNull(
                 plain(memberPickler.valDef(value, cls)),
@@ -462,6 +472,9 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
                             targetName =
                                 defDef.targetName?.toString()
                                     ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(defDef)],
+                            enclosingThisType = moduleClassTypeRef(obj, owner).takeIf {
+                                defDef.synthesis is Scala3CurriedInline
+                            },
                         ),
                     )
                 }

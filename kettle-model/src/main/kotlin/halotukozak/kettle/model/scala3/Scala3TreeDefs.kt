@@ -95,6 +95,16 @@ public class Scala3DefaultForward(
 ) : Scala3DefDefSynthesis
 
 /**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED curried `inline` overload of an ordinary method whose last
+ * parameter is a function (a Kotlin trailing lambda): `body("c") { b => ... }` next to the flat
+ * `body("c", b => ...)`. The [Scala3DefDef.params] are the leading clause, [trailing] is the second clause's single
+ * `inline` parameter, and the body is a plain call of the flat method with the same arguments. The def is
+ * `inline`, so scalac expands it at the call site and no JVM method, forwarder or runtime backing exists for it;
+ * the flat method it calls is the real host method.
+ */
+public class Scala3CurriedInline(public val trailing: Scala3Param) : Scala3DefDefSynthesis
+
+/**
  * Marks a [Scala3DefDef] as a SYNTHESIZED operator-alias forwarder: [realMethodName] is the ORIGINAL
  * Kotlin method name to forward to — this `Scala3DefDef`'s own `name`/`params`/`returnType`/
  * `receiverParam`/`jvmOwner*` are otherwise IDENTICAL to the real method's (same descriptor), so

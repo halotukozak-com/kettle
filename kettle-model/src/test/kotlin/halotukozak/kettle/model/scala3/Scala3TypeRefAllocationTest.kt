@@ -37,7 +37,7 @@ class Scala3TypeRefAllocationTest {
         val nested = Scala3TypeRef.Nested(Scala3TypeRef.Nested(outer, NES("Mid")), NES("In"))
         val param = Scala3TypeRef.TypeParam(NES("T"))
         val empty = Scala3TypeRef.EmptyPackageTopLevel(NES("Local"), typeArguments = [param])
-        val wildcard = Scala3TypeRef.UpperBoundedWildcard(Scala3TypeRef.INT)
+        val wildcard = Scala3TypeRef.BoundedWildcard(Scala3TypeRef.INT)
         return [
             leaf,
             nested,
@@ -71,7 +71,7 @@ class Scala3TypeRefAllocationTest {
                 Scala3TypeRef(
                     NES("p"),
                     NES("W"),
-                    typeArguments = [chain, leaf, Scala3TypeRef.UpperBoundedWildcard(chain)],
+                    typeArguments = [chain, leaf, Scala3TypeRef.BoundedWildcard(chain)],
                 )
             wrapped.toString() shouldEqual naive(wrapped)
         }

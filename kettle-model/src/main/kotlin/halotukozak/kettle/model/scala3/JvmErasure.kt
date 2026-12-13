@@ -83,7 +83,7 @@ public object JvmErasure {
 
                 is Scala3TypeRef.TypeParam -> JvmInternalName(ref.simpleName.toString())
 
-                is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound)
+                is Scala3TypeRef.BoundedWildcard -> callRecursive(ref.upperBound)
 
                 is Scala3TypeRef.ModuleSingleton -> {
                     val name = callRecursive(ref.objectRef)
@@ -136,7 +136,7 @@ public object JvmErasure {
 
             is Scala3TypeRef.Nested -> Descriptor("L${internalNameOfFunction.callRecursive(ref)};")
 
-            is Scala3TypeRef.UpperBoundedWildcard -> callRecursive(ref.upperBound, typeParamBounds, hostAliases)
+            is Scala3TypeRef.BoundedWildcard -> callRecursive(ref.upperBound, typeParamBounds, hostAliases)
 
             // The module class of the object: what scalac erases `X.type` to. The host code kotlinc compiled
             // names the object's own class instead; see [Scala3TypeRef.withObjectsAsHostClasses].

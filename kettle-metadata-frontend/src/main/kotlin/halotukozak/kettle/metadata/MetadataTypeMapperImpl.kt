@@ -306,7 +306,15 @@ internal class MetadataTypeMapperImpl(
             val slots = type.arguments.mapIndexed { index, projection ->
                 val argument = projection.type
                 when {
-                    argument != null -> callRecursive(toKotlinFunction, argument, bundle)
+                    argument != null -> callRecursive(toKotlinFunction, argument, bundle).copy(
+                        useSiteVariance = if (projection.variance ==
+                            KmVariance.IN
+                        ) {
+                            KVariance.IN
+                        } else {
+                            KVariance.INVARIANT
+                        },
+                    )
 
                     packageName == null -> null
 

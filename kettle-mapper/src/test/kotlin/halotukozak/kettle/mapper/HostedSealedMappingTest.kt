@@ -275,4 +275,46 @@ class HostedSealedMappingTest {
             valueDef.annotations shouldHaveSize 2
         }
     }
+
+    @Test
+    fun `a top-level sealed class whose child is nested in an unrelated class is sealed whatever the class order`() {
+        val circle = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Circle"),
+            shape = KPlainClass(),
+            superClass = KTypeRef(PKG, NES("Shape")),
+        )
+        val holder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            nested = [circle],
+        )
+        val shape = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Shape"),
+            shape = KPlainClass(
+                isSealed = true,
+                sealedSubclasses = [KSealedSubclass(KTypeRef(PKG, NES("Holder.Circle")), isTopLevel = false)],
+            ),
+            isAbstract = true,
+        )
+        for (classes in listOf(arrayOf(shape, holder), arrayOf(holder, shape))) {
+            val result = fileWith(PKG, *classes).mapped()
+            result.diagnostics.shouldBeEmpty()
+            val shapeDef = result.units
+                .mapNotNull { it.unit.classDef }
+                .single { it.simpleName == NES("Shape") }
+            shapeDef.isSealed.shouldBeTrue()
+            shapeDef.annotations shouldHaveSize 1
+            val childRef = shapeDef.annotations
+                .single()
+                .argument
+                .shouldBeInstanceOf<TypeArg>()
+                .type
+            childRef.simpleName shouldEqual NES("Circle")
+            childRef.owner.shouldNotBeNull().simpleName shouldEqual NES("Holder")
+        }
+    }
 }
