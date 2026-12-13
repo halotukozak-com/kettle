@@ -559,6 +559,7 @@ internal fun buildDirectBoxBridge(
             returnNullable = def.directBridgeReturnNullable,
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
+            boxedReturn = def.boxedReturn(),
         )
     }
 }

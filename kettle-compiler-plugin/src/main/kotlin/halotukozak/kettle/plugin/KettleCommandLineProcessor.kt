@@ -27,7 +27,7 @@ internal class KettleCommandLineProcessor : CommandLineProcessor {
         CliOption(
             optionName = FEATURES_OPTION,
             valueDescription = "<name=value,...>",
-            description = "Optional features to switch, for example curriedInline=false; all are on by default",
+            description = "Optional features to switch, for example curriedInline=true; all are off by default",
             required = false,
         ),
     ]

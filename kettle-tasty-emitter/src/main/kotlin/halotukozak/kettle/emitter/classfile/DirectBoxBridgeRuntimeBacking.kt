@@ -336,8 +336,16 @@ internal object DirectBoxBridgeRuntimeBacking {
         for (op in ops) {
             op()
         }
+        emitReturnBoxed(bridge)
+    }
+
+    /** Boxes the host result on the stack where [bridge] needs it, then returns it. */
+    private fun MethodVisitor.emitReturnBoxed(bridge: RuntimeBackingSpec.DirectBoxBridge) {
+        val boxedReturn = bridge.boxedReturn
         if (bridge.returnBridged) {
             emitBoxReturn(bridge)
+        } else if (boxedReturn != null) {
+            with(SuspendRuntimeBacking) { emitBoxedValueClassReturn(boxedReturn) }
         }
         visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
@@ -430,10 +438,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             targetIsInterfaceMethod,
         )
 
-        if (bridge.returnBridged) {
-            emitBoxReturn(bridge)
-        }
-        visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
+        emitReturnBoxed(bridge)
     }
 
     /**

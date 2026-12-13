@@ -1,6 +1,7 @@
 package halotukozak.kettle.plugin.matrix
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.compilePlainFixtureJar
 import halotukozak.kettle.testkit.ConsumerJarOracle
@@ -25,7 +26,13 @@ import java.util.concurrent.TimeUnit
  * `interactionMatrix/known-failures.txt`; a new or a vanished entry fails.
  */
 class FeatureInteractionMatrixTest {
-    private class Failure(val outcome: String, val detail: String)
+    private class Failure(val outcome: String, val detail: String) {
+        /** A compiler error is identified by its code: Scala versions word the same error differently. */
+        fun matches(actual: Failure): Boolean = outcome == actual.outcome &&
+            if (outcome == "scalac") errorCode == actual.errorCode else detail in actual.detail
+
+        private val errorCode: String get() = detail.substringBefore(']')
+    }
 
     private class Derived(val classpath: List<Path>, val diagnostics: List<String>)
 
@@ -59,7 +66,7 @@ class FeatureInteractionMatrixTest {
         lines(failures).forEach(::println)
         val expected = knownFailures()
         val unexpected = failures.filter { [key, failure] ->
-            expected[key]?.let { it.outcome == failure.outcome && it.detail in failure.detail } != true
+            expected[key]?.matches(failure) != true
         }
         withClue("new or changed failures") {
             lines(unexpected).shouldBeEmpty()
@@ -107,6 +114,7 @@ class FeatureInteractionMatrixTest {
             classpath = listOf(ConsumerJarOracle.kotlinStdlibJar),
             workRoot = tmp.resolve("derive"),
             outJar = tmp.resolve("derived.jar"),
+            features = FEATURES,
         )
         return Derived(listOf(derived.jar), derived.mapperUnsupported.map { it.render() } + derived.skipped)
     }
@@ -114,7 +122,7 @@ class FeatureInteractionMatrixTest {
     private fun derivePlugin(tmp: Path, sources: List<Pair<String, String>>): Derived {
         val dir = Files.createDirectories(tmp.resolve("plugin"))
         val files = sources.map { [name, text] -> Files.writeString(dir.resolve(name), text) }
-        val out = KettleEmittedClasspath.fromFiles(dir, files)
+        val out = KettleEmittedClasspath.fromFiles(dir, files, FEATURES)
         return Derived(listOf(out.classesDir), out.kettleWarnings + out.attribution.runtimeBacking.skipped)
     }
 
@@ -215,6 +223,9 @@ class FeatureInteractionMatrixTest {
         .toMap()
 
     private companion object {
+        /** Every optional feature on, so that the matrix crosses them with the rest. */
+        private val FEATURES = KettleFeatures(curriedInline = true)
+
         const val STRENGTH = 3
         const val DETAIL = 160
         val MODES = listOf("jar", "plugin")

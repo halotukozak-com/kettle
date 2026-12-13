@@ -9,9 +9,10 @@ package halotukozak.kettle.model
  *
  * @property curriedInline whether a Kotlin trailing-lambda function also gets the `inline` second-clause twin
  * (`body("c") { b => ... }`). The twin leaves no JVM method but adds one declaration per qualifying overload, which
- * is about 560 for kotlinx-html.
+ * is about 560 for kotlinx-html. It is off by default: next to a twin, a call that passes an explicitly typed
+ * lambda by name after an omitted default no longer compiles.
  */
-public data class KettleFeatures(val curriedInline: Boolean = true) {
+public data class KettleFeatures(val curriedInline: Boolean = false) {
     /** `name=value` entries joined by commas, or an empty string when nothing differs from the defaults. */
     public fun render(): String = listOfNotNull(
         CURRIED_INLINE.takeIf { curriedInline != DEFAULT.curriedInline }?.let { "$it=$curriedInline" },

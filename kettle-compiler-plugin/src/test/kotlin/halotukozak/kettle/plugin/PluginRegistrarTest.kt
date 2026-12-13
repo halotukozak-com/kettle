@@ -58,10 +58,10 @@ class PluginRegistrarTest {
         val processor = KettleCommandLineProcessor()
         processor.processOption(
             processor.pluginOptions.first { it.optionName == KettleCommandLineProcessor.FEATURES_OPTION },
-            "curriedInline=false",
+            "curriedInline=true",
             configuration,
         )
-        configuration[KettleConfigurationKeys.FEATURES] shouldEqual "curriedInline=false"
+        configuration[KettleConfigurationKeys.FEATURES] shouldEqual "curriedInline=true"
     }
 
     @Test

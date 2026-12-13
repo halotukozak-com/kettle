@@ -1,4 +1,5 @@
 # Calls of FeatureInteractionMatrixTest that do not behave like Kotlin today: mode|case/form|outcome|detail prefix.
+# A `scalac` entry matches by its error code alone; the message after it is there for the reader.
 # The mode `*` stands for both `jar` and `plugin`. A case name is kind, type, modifier, then D(default),
 # V(vararg), L(lambda), C(context parameter). Delete a line when its call starts to work.
 #
@@ -41,8 +42,6 @@
 *|extensionValueClassReified_D/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionValueClassReified_D/OMITTED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionValueClassReified_D/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionValueClassSuspend_/NAMED|scalac|[E008] Not Found value extensionValueClassSuspend_ is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: matrix.exten
-*|extensionValueClassSuspend_/POSITIONAL|scalac|[E008] Not Found value extensionValueClassSuspend_ is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: matrix.exten
 *|memberBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberBoundedGenericReified_DVLC/OMITTED|refused|.memberBoundedGenericReified_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted para
 *|memberGenericValueClassNone_DLC/OMITTED|refused|.memberGenericValueClassNone_DLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted param
@@ -72,9 +71,6 @@
 *|memberValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberValueClassReified_C/NAMED|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|memberValueClassReified_C/POSITIONAL|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
-*|memberValueClassSuspend_DL/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|memberValueClassSuspend_DL/OMITTED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|memberValueClassSuspend_DL/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectBoundedGenericProjection_DVLC/NARROW|refused|.objectBoundedGenericProjection_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted p
 *|objectBoundedGenericProjection_DVLC/OMITTED|refused|.objectBoundedGenericProjection_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted p
 *|objectGenericValueClassProjection_DVL/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
@@ -108,5 +104,3 @@
 *|topValueClassNone_DL/CURRIED|scalac|[E007] Type Mismatch Found:    (5 : Int) Required: kotlin.jvm.functions.Function1[Int, Int]
 *|topValueClassProjection_DC/NARROW|refused|.topValueClassProjection_DC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
 *|topValueClassProjection_DC/OMITTED|refused|.topValueClassProjection_DC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
-*|topValueClassSuspend_/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|topValueClassSuspend_/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int

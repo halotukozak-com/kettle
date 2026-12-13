@@ -8,7 +8,7 @@ import scala.concurrent.duration.DurationInt
 
 object ParamReturnConsumer {
   def run: String = {
-    val r = Await.result(Future.fromSuspend(addMeter(2.5)), 10.seconds)
+    val r = Await.result(Future.fromSuspend(addMeter(Meters(2.5))), 10.seconds)
     val o = Await.result(Future.fromSuspend(otherValueClassFixtureFunction()), 10.seconds)
     s"${r.value}|$o"
   }

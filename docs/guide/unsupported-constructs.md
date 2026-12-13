@@ -34,7 +34,7 @@ A nested class with a backticked name that is not a Scala identifier cannot be r
 
 ## @JvmInline value class
 
-A value class keeps its own Scala type in parameters, receivers and return types, also with default arguments and in `suspend` functions.
+A value class keeps its own Scala type in parameters, receivers and return types, also with default arguments and in `suspend` functions. The exception is a `suspend` function with a `vararg` that either has no default argument or returns a value class: its value class parameters have the underlying type.
 
 A `vararg` of an unsigned type (`vararg xs: UInt`, `ULong`) derives. A top-level function takes it as a repeated `Int*` (`Long*`) parameter, and the call reaches the name-mangled Kotlin host with the array rebuilt from the arguments. A member of an ordinary class keeps the host array type, as every class-member `vararg` does, so Scala passes an `Array[Int]`. Scala sees the underlying primitive rather than `UInt`.
 
@@ -86,7 +86,7 @@ Secondary constructors without defaults are not derived.
 
 ## Trailing lambda
 
-A function whose last parameter is a lambda, such as `fun Html.body(classes: String, block: Body.() -> Unit)`, can be called with the lambda in a second parameter list: `h.body("c") { b => ... }` next to the flat `h.body("c", b => ...)`. The second form is an `inline` overload that expands to the flat call at the call site, so it adds no class or method to the derived jar. It is derived for top-level functions, extension functions on a top-level owner and `object` members, also for each overload that omits defaulted parameters (`div(classes = "x") { ... }`), and for a generic function or an extension on a generic receiver (`fun <T : Tag> T.div(...)`), where the type parameters and their bounds are kept, so a receiver outside the bound is still rejected. It needs at least one parameter before the lambda and nothing else special: no context parameter, `vararg`, `suspend` or reified parameter, and not abstract. A member of a generic class gets no curried form. The cost is one extra declaration per qualifying overload: for kotlinx-html about 560 of them, of which about 150 are on a generic receiver; those add about 32 KB (+8%) of TASTy to the derived jar, and a consumer compile of a kotlinx-html file takes about 4% longer. The Gradle plugins can leave the overloads out, for every dependency or for chosen libraries: set `curriedInline = false` in `kettle { features { } }` or in a `library(...)` block, see [Features](usage.md#features-gradle).
+A function whose last parameter is a lambda, such as `fun Html.body(classes: String, block: Body.() -> Unit)`, can, with the [`curriedInline` feature](usage.md#features-gradle) switched on, be called with the lambda in a second parameter list: `h.body("c") { b => ... }` next to the flat `h.body("c", b => ...)`. The second form is an `inline` overload that expands to the flat call at the call site, so it adds no class or method to the derived jar. It is derived for top-level functions, extension functions on a top-level owner and `object` members, also for each overload that omits defaulted parameters (`div(classes = "x") { ... }`), and for a generic function or an extension on a generic receiver (`fun <T : Tag> T.div(...)`), where the type parameters and their bounds are kept, so a receiver outside the bound is still rejected. It needs at least one parameter before the lambda and nothing else special: no context parameter, `vararg`, `suspend` or reified parameter, and not abstract. A member of a generic class gets no curried form. The cost is one extra declaration per qualifying overload: for kotlinx-html about 560 of them, of which about 150 are on a generic receiver; those add about 32 KB (+8%) of TASTy to the derived jar, and a consumer compile of a kotlinx-html file takes about 4% longer. The overloads are off by default; set `curriedInline = true` in `kettle { features { } }` or in a `library(...)` block, see [Features](usage.md#features-gradle).
 
 ## Member name collision with a synthesized member
 
@@ -94,7 +94,6 @@ Scala cannot hold two members with one name and erased signature, so one is skip
 
 - Two operators that map to one name, such as `get(Int)` and `invoke(Int)`, both `apply(Int)`.
 - A factory function named like its class, when the companion already has that `apply`. An extension function named like its class stays a package-level function.
-- A `suspend` function taking a value class beside an overload taking its underlying type.
 
 ## Class-level applied type-parameter bound
 
