@@ -34,8 +34,8 @@ class KettleLibraryFeaturesFunctionalTest {
         withClue("global off, library on") {
             derivedDslTasty(work.resolve("b"), dslJar, kettleBlock = LIBRARY_ON_GLOBAL_OFF) shouldContain CURRIED
         }
-        withClue("nothing configured keeps the twin") {
-            derivedDslTasty(work.resolve("c"), dslJar, kettleBlock = "") shouldContain CURRIED
+        withClue("nothing configured leaves the twin out") {
+            derivedDslTasty(work.resolve("c"), dslJar, kettleBlock = "") shouldNotContain CURRIED
         }
     }
 
@@ -47,10 +47,10 @@ class KettleLibraryFeaturesFunctionalTest {
         val (tasty, output) = derive(
             work.resolve("a"),
             dslJar,
-            kettleBlock = "kettle { library(\"org.nowhere:missing\") { features { curriedInline = false } } }",
+            kettleBlock = "kettle { library(\"org.nowhere:missing\") { features { curriedInline = true } } }",
         )
         output shouldContain "kettle { library(\"org.nowhere:missing\") } matches no dependency"
-        tasty shouldContain CURRIED
+        tasty shouldNotContain CURRIED
     }
 
     private fun derivedDslTasty(

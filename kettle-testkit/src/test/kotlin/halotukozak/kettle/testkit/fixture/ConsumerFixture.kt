@@ -1,6 +1,7 @@
 package halotukozak.kettle.testkit.fixture
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.testkit.ConsumerJarOracle
 import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.FixtureDescription
@@ -101,6 +102,8 @@ class ConsumerFixtureSpec(
     val knownGapReason: String?,
     /** From this Scala line on, [expect] and the check file change; null when one outcome holds everywhere. */
     val expectFromScala: ScalaExpectation?,
+    /** The features every stage of the fixture derives with; a feature nobody sets stays off. */
+    val features: KettleFeatures,
 ) {
     /** The expectation that holds on [scalaVersion]. */
     fun expectFor(scalaVersion: String): Expect =
@@ -119,7 +122,8 @@ class ConsumerFixtureSpec(
          *  `-Werror`), `extraJarProperties` (comma-separated system property names), `includeKotlinStdlib`
          *  (`true`/`false`, defaults false), `secondaryLibraries` (chained multi-stage derive, see its
          *  own property KDoc), `expectFromScala` (`<major.minor>:<expect>`, the outcome from that Scala line
-         *  on, with its own check in `$FROM_SCALA_CHECK_FILE`). Also required: `description` (free text, one
+         *  on, with its own check in `$FROM_SCALA_CHECK_FILE`), `features` (`name=value` entries joined by
+         *  commas). Also required: `description` (free text, one
          *  line). */
         fun parse(setupFile: Path): ConsumerFixtureSpec {
             val setup = SetupProperties(setupFile)
@@ -161,6 +165,7 @@ class ConsumerFixtureSpec(
                 description = FixtureDescription.parse(props, setupFile),
                 knownGapReason = FixtureKnownGap.parse(props, setupFile),
                 expectFromScala = ScalaExpectation.parse(props, setupFile),
+                features = KettleFeatures.parse(props.getProperty("features").orEmpty()),
             )
         }
     }
@@ -282,6 +287,7 @@ object ConsumerFixtureRunner {
             classpath = siblings,
             workRoot = tmp.resolve(if (isChained) "stage0-work" else "work"),
             outJar = tmp.resolve(if (isChained) "stage0-derived.jar" else "derived.jar"),
+            features = spec.features,
         )
         log("[${dir.name}] derived jar: ${derived.jar}")
         log("[${dir.name}] skipped (${derived.skipped.size}): ${derived.skipped}")
@@ -317,6 +323,7 @@ object ConsumerFixtureRunner {
                 classpath = stageSiblings,
                 workRoot = tmp.resolve("stage$stageNum-work"),
                 outJar = tmp.resolve(if (isLast) "derived.jar" else "stage$stageNum-derived.jar"),
+                features = spec.features,
             )
             log("[${dir.name}] stage$stageNum ($secondaryLibrary) derived jar: ${next.jar}")
             log("[${dir.name}] stage$stageNum skipped (${next.skipped.size}): ${next.skipped}")

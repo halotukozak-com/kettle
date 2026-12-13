@@ -37,14 +37,14 @@ class KettleExtensionTest {
     }
 
     @Test
-    fun `switching curriedInline off renders the compiler option value and the consumer flag value`() {
+    fun `switching curriedInline on renders the compiler option value and the consumer flag value`() {
         val project = ProjectBuilder.builder().build()
         project.pluginManager.apply(KettleGradlePlugin::class.java)
         val extension = project.extensions.getByType(KettleExtension::class.java)
-        extension.features { it.curriedInline.set(false) }
-        extension.renderedProjectFeatures().get() shouldEqual "curriedInline=false"
+        extension.features { it.curriedInline.set(true) }
+        extension.renderedProjectFeatures().get() shouldEqual "curriedInline=true"
         KettleFeatures.parse(extension.renderedProjectFeatures().get()) shouldEqual
-            KettleFeatures(curriedInline = false)
+            KettleFeatures(curriedInline = true)
     }
 
     @Test
@@ -57,7 +57,7 @@ class KettleExtensionTest {
 
         extension.settings().resolve("org.example:lib") shouldEqual KettleFeatures(curriedInline = false)
         extension.settings().resolve("org.example:other") shouldEqual KettleFeatures(curriedInline = true)
-        extension.renderedProjectFeatures().get() shouldEqual ""
+        extension.renderedProjectFeatures().get() shouldEqual "curriedInline=true"
         extension.renderedGlobalOverrides().get() shouldEqual "curriedInline=true"
         extension.renderedLibraryOverrides().get() shouldEqual mapOf("org.example:lib" to "curriedInline=false")
     }

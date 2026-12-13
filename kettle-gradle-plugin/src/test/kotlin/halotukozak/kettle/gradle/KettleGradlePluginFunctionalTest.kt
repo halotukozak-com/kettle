@@ -189,7 +189,7 @@ class KettleGradlePluginFunctionalTest {
                 "package com.example\n\nfun labelled(label: String, block: (String) -> String): String = block(label)\n",
             )
         }
-        withoutTwin.resolve("build.gradle.kts").appendText("\nkettle { features { curriedInline = false } }\n")
+        withTwin.resolve("build.gradle.kts").appendText("\nkettle { features { curriedInline = true } }\n")
 
         runner(withTwin).build()
         runner(withoutTwin).build()
@@ -201,8 +201,8 @@ class KettleGradlePluginFunctionalTest {
                     .resolve(KettleSampleProject.PACKAGE_DIR)
                     .resolve($$"Labels$package.tasty"),
             ).toString(StandardCharsets.ISO_8859_1)
-        withClue("the default build must keep the curried twin") { tasty(withTwin) shouldContain $$"labelled$curried" }
-        withClue("curriedInline = false must leave the twin out") {
+        withClue("curriedInline = true must add the twin") { tasty(withTwin) shouldContain $$"labelled$curried" }
+        withClue("the default build must leave the twin out") {
             tasty(withoutTwin) shouldNotContain $$"labelled$curried"
         }
     }

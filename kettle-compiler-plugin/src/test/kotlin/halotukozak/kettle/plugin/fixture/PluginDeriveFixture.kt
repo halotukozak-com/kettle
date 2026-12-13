@@ -130,7 +130,7 @@ class PluginDeriveFixtureSpec(
     val kotlincArgs: List<String> = [],
     /** `-jvm-target` for the fixture's own compilation (IR-plugin mode, one `.kt` file only). */
     val jvmTarget: String? = null,
-    /** The global `kettle { features { } }` entries the fixture derives with; a feature nobody sets stays on. */
+    /** The global `kettle { features { } }` entries the fixture derives with; a feature nobody sets stays off. */
     val features: KettleFeatureOverrides = KettleFeatureOverrides(),
     /** The entries of a `kettle { library("...") { features { } } }` block for the fixture's one library. Only the
      *  derived-jar path has libraries: the compiler-plugin path derives the project's own code from the global entries. */

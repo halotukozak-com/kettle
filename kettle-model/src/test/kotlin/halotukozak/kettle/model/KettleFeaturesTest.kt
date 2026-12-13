@@ -7,22 +7,22 @@ import org.junit.jupiter.api.Test
 
 class KettleFeaturesTest {
     @Test
-    fun `every feature is on by default and the default renders to nothing`() {
-        KettleFeatures().curriedInline shouldEqual true
+    fun `every feature is off by default and the default renders to nothing`() {
+        KettleFeatures().curriedInline shouldEqual false
         KettleFeatures().render() shouldEqual ""
         KettleFeatures.parse("") shouldEqual KettleFeatures()
     }
 
     @Test
-    fun `a switched-off feature survives a render and parse round trip`() {
-        val off = KettleFeatures(curriedInline = false)
-        off.render() shouldEqual "curriedInline=false"
-        KettleFeatures.parse(off.render()) shouldEqual off
+    fun `a switched-on feature survives a render and parse round trip`() {
+        val on = KettleFeatures(curriedInline = true)
+        on.render() shouldEqual "curriedInline=true"
+        KettleFeatures.parse(on.render()) shouldEqual on
     }
 
     @Test
-    fun `a feature switched on explicitly parses as the default`() {
-        KettleFeatures.parse("curriedInline=true") shouldEqual KettleFeatures()
+    fun `a feature switched off explicitly parses as the default`() {
+        KettleFeatures.parse("curriedInline=false") shouldEqual KettleFeatures()
     }
 
     @Test

@@ -23,7 +23,7 @@ private val BLOCK = KTypeRef(NES("kotlin"), NES("Function1"), typeArguments = [K
 class CurriedInlineMappingTest {
     private fun methods(fn: KFunctionDecl): List<Scala3DefDef> =
         KModule([KFileDecl(PKG, NES("Dsl.kt"), topLevelFunctions = [fn])])
-            .mapped()
+            .mapped(KettleFeatures(curriedInline = true))
             .units
             .single()
             .unit.objectDef
@@ -52,14 +52,14 @@ class CurriedInlineMappingTest {
     }
 
     @Test
-    fun `switching the curriedInline feature off leaves only the flat method`() {
+    fun `without the curriedInline feature only the flat method is mapped`() {
         val fn = KFunctionDecl(
             NES("body"),
             KTypeRef.UNIT,
             valueParameters = [KValueParam(NES("classes"), KTypeRef.STRING), KValueParam(NES("block"), BLOCK)],
         )
         val methods = KModule([KFileDecl(PKG, NES("Dsl.kt"), topLevelFunctions = [fn])])
-            .mapped(KettleFeatures(curriedInline = false))
+            .mapped()
             .units
             .single()
             .unit.objectDef
@@ -193,7 +193,7 @@ class CurriedInlineMappingTest {
             ],
         )
         KModule([KFileDecl(PKG, NES("Holder.kt"), classes = [holder])])
-            .mapped()
+            .mapped(KettleFeatures(curriedInline = true))
             .units
             .single()
             .unit.classDef
