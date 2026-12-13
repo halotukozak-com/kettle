@@ -77,7 +77,7 @@ class SuspendValueClassReturnMappingTest {
     }
 
     @Test
-    fun `a suspend function taking and returning a value class erases the parameter and boxes the result`() {
+    fun `a suspend function taking and returning a value class keeps both boxed`() {
         val fn = KFunctionDecl(
             NES("addMeter"),
             METERS_REF,
@@ -93,7 +93,7 @@ class SuspendValueClassReturnMappingTest {
             .shouldNotBeNull()
             .methods
             .single()
-        method.params.single().type shouldEqual Scala3TypeRef.DOUBLE
+        method.params.single().type shouldEqual BOXED_METERS
         method.returnType shouldEqual BOXED_METERS
         method.valueClassMangledHost shouldEqual true
     }

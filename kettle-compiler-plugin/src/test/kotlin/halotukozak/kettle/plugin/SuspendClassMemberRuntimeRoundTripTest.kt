@@ -469,19 +469,26 @@ class SuspendClassMemberRuntimeRoundTripTest {
     }
 
     /**
-     * A suspend member taking a value class is no longer refused: its runtime-backing entry resolves kotlinc's
+     * A suspend member taking a value class gets a typed `lengthPlusOneSuspend` that unboxes into kotlinc's
      * mangled `lengthPlusOneSuspend-<hash>` host method, next to the non-suspend twin's `lengthPlusOne-<hash>`.
      * The consumer round trip is the `unsup151-11-suspend-value-class-param*` fixture folders.
      */
     @Test
-    fun `value-class class member -- a suspend member taking a value class resolves its mangled host method`(
+    fun `value-class class member -- a suspend member taking a value class gets a typed method over its mangled host`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp, VALUE_CLASS_MEMBER_FIXTURE_SOURCE)
-        out.attribution.runtimeBacking.verified
-            .filter { it.startsWith("kettle/sample/Track.lengthPlusOneSuspend-") } shouldHaveSize 1
+        out.attribution.runtimeBacking.skipped
+            .filter { "lengthPlusOneSuspend" in it }
+            .shouldBeEmpty()
 
         val trackShape = compiledClasses(out.classesDir)["kettle/sample/Track"]
+        // The typed method a Scala caller reaches sits next to the mangled Kotlin host it unboxes into.
+        trackShape
+            ?.methods
+            ?.keys
+            ?.filter { it.startsWith("lengthPlusOneSuspend") }
+            .orEmpty() shouldHaveSize 2
         val lengthPlusOneEntry = trackShape?.methods?.keys?.singleOrNull { it.startsWith("lengthPlusOne-") }
         withClue(
             "expected kotlinc's real host class to carry a mangled lengthPlusOne-<hash> method; methods " +

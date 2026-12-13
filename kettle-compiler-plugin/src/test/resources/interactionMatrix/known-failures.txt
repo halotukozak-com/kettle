@@ -41,8 +41,6 @@
 *|extensionValueClassReified_D/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionValueClassReified_D/OMITTED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionValueClassReified_D/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionValueClassSuspend_/NAMED|scalac|[E008] Not Found value extensionValueClassSuspend_ is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: matrix.exten
-*|extensionValueClassSuspend_/POSITIONAL|scalac|[E008] Not Found value extensionValueClassSuspend_ is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: matrix.exten
 *|memberBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberBoundedGenericReified_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberBoundedGenericReified_DVLC in class Host_memberBoundedGenericReified_DVLC: (x: String, d: Int, rest
 *|memberGenericValueClassNone_DLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberGenericValueClassNone_DLC in class Host_memberGenericValueClassNone_DLC: (x: matrix.Box[Int], d: In
@@ -72,9 +70,6 @@
 *|memberValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberValueClassReified_C/NAMED|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|memberValueClassReified_C/POSITIONAL|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
-*|memberValueClassSuspend_DL/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|memberValueClassSuspend_DL/OMITTED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|memberValueClassSuspend_DL/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectBoundedGenericProjection_DVLC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|objectBoundedGenericProjection_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method objectBoundedGenericProjection_DVLC in class Host_objectBoundedGenericProjection_DVLC: (x: String, d: Int
 *|objectGenericValueClassProjection_DVL/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
@@ -108,5 +103,3 @@
 *|topValueClassNone_DL/CURRIED|scalac|[E007] Type Mismatch Found:    (5 : Int) Required: kotlin.jvm.functions.Function1[Int, Int]
 *|topValueClassProjection_DC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|topValueClassProjection_DC/OMITTED|scalac|[E171] Type missing argument for parameter d of method topValueClassProjection_DC in package matrix: (x: matrix.Id, d: Int, sink: java.util.List[? >: Int], src:
-*|topValueClassSuspend_/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|topValueClassSuspend_/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int

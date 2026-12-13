@@ -47,8 +47,8 @@ private data class OverloadPair(
     val returnType: KTypeRef = KTypeRef.UNIT,
     val isAbstract: Boolean = false,
 ) {
-    /** Whether a Duration parameter of this shape keeps its own Scala type (no suspend, not abstract). */
-    val bridgeable: Boolean get() = !suspend && !isAbstract
+    /** Whether a Duration parameter of this shape keeps its own Scala type (any pair here that is not abstract). */
+    val bridgeable: Boolean get() = !isAbstract
 
     fun decl(time: KTypeRef): KFunctionDecl {
         val types = leading + time + trailing

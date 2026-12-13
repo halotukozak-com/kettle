@@ -477,6 +477,8 @@ public sealed interface RuntimeBackingSpec {
         val reifiedClassParams: List<NonEmptyString> = [],
         /** The subset of [reifiedClassParams] whose evidence is a `KType` instead of a `ClassTag`. */
         val reifiedKTypeParams: List<NonEmptyString> = [],
+        /** The box step of a `suspend` host returning a value class over a reference type; see [Forwarder.boxedReturn]. */
+        val boxedReturn: BoxedReturn? = null,
     ) {
         init {
             require(returnBridged || paramBridgedIndices.isNotEmpty() || name != hostName) {
