@@ -458,6 +458,13 @@ public sealed interface RuntimeBackingSpec {
         val varargElementInternalName: JvmInternalName? = null,
         /** True when the bridged return is nullable: a null host result stays null and only a non-null one is boxed. */
         val returnNullable: Boolean = false,
+        /**
+         * The reified type parameters of a bridged `inline` function: [descriptor] ends in one evidence parameter
+         * each, and the host body is first rewritten into a variant taking them, which the bridge then calls.
+         */
+        val reifiedClassParams: List<NonEmptyString> = [],
+        /** The subset of [reifiedClassParams] whose evidence is a `KType` instead of a `ClassTag`. */
+        val reifiedKTypeParams: List<NonEmptyString> = [],
     ) {
         init {
             require(returnBridged || paramBridgedIndices.isNotEmpty() || name != hostName) {

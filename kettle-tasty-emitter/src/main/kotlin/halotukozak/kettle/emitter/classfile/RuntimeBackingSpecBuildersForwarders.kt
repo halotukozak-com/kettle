@@ -473,7 +473,9 @@ internal fun buildDirectBoxBridge(
             ?.takeIf { it.varargElementInternalName != null }
         // A suspend def returns `T | CoroutineSuspended`, which erases to Object, and so does its real host.
         val returnType = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
-        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, returnType)
+        val descriptor =
+            varargDescriptors?.facade
+                ?: JvmDescriptors.methodDescriptor(all + def.reifiedTagParams.map { it.type }, returnType)
         val receiverOffset = def.contextParams.size
         val hostParamDescriptors = all.mapIndexed { index, type ->
             if (index in bridged) {
@@ -512,6 +514,8 @@ internal fun buildDirectBoxBridge(
             companionFieldName = companionFieldName,
             varargElementInternalName = varargDescriptors?.varargElementInternalName,
             returnNullable = def.directBridgeReturnNullable,
+            reifiedClassParams = def.reifiedClassParams,
+            reifiedKTypeParams = def.reifiedKTypeParams,
         )
     }
 }

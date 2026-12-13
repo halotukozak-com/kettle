@@ -113,7 +113,9 @@ internal fun KFunctionDecl.erasePrimarySignature(
     // unrelated suspend/default-argument refusals below) to pick the correct host-name lookup.
     // A suspend member returning a value class is mangled even though its parameters are not: only a
     // top-level (static facade) suspend function keeps the plain name.
-    val nullableValueClassReceiver = extensionReceiver?.type?.isBoxedGenericValueClass == true
+    val nullableValueClassReceiver = extensionReceiver?.type?.let {
+        it.isBoxedGenericValueClass || (it.isValueClass && it.isNullable)
+    } == true
     // A non-static member returning a nullable generic value class is mangled too; the static facade keeps the plain name.
     val nullableValueClassReturn = returnType.isBoxedGenericValueClass && !jvmOwnerIsStatic
     val defaultedBridgedReturn = returnType.isBridgedGenericValueClass && !jvmOwnerIsStatic &&

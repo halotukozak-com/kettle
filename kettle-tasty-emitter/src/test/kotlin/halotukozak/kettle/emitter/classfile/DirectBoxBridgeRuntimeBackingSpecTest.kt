@@ -669,4 +669,36 @@ class DirectBoxBridgeRuntimeBackingSpecTest {
         report.skipped shouldEqual expected.value.skipped
         Files.readAllBytes(classFile).toList() shouldEqual expected.value.rootBytes.toList()
     }
+
+    @Test
+    fun `the sidecar keeps the reified parameters of a bridge`() {
+        val bridge = RuntimeBackingSpec.DirectBoxBridge(
+            name = NES("both"),
+            descriptor = Descriptor("(ILscala/reflect/ClassTag;Lscala/reflect/ClassTag;)I"),
+            hostInternalName = hostInternalName,
+            hostName = NES("both-abc"),
+            hostDescriptor = Descriptor("(I)I"),
+            returnBridged = true,
+            paramBridgedIndices = [0],
+            receiverSource = DefaultReceiverSource.NONE,
+            reifiedClassParams = [NES("A"), NES("B")],
+            reifiedKTypeParams = [NES("B")],
+        )
+        val spec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = hostInternalName,
+            moduleInternalName = JvmInternalName("kettle/sample/BridgeKt$"),
+            simpleName = NES("BridgeKt"),
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = [],
+                defaultForwarders = [],
+                directBoxBridges = [bridge],
+            ),
+        )
+
+        RuntimeBackingSpec
+            .parse(RuntimeBackingSpec.render(spec))
+            .shouldBeInstanceOf<RuntimeBackingSpec.ModuleFacade>()
+            .facade
+            .directBoxBridges shouldEqual [bridge]
+    }
 }

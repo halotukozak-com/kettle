@@ -3,8 +3,7 @@
 # V(vararg), L(lambda), C(context parameter). Delete a line when its call starts to work.
 #
 # runtime  VerifyError            suspend function with a trailing vararg
-# runtime  NoSuchMethodError      reified with a value class; an omitted default before a trailing vararg;
-#                                 (plugin) extension on a nullable value class
+# runtime  NoSuchMethodError      an omitted default before a trailing vararg
 # scalac   E007 matrix.Id/Int     value class parameter of a suspend function has the underlying type
 # scalac   E171 parameter d       defaults of a function with a context parameter cannot be omitted
 # scalac   E007 Int => Int        lambda named or omitted-default call, ambiguous against the curried overloads
@@ -35,7 +34,12 @@
 *|extensionNullableProjection_DV/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|extensionNullableReified_LC/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableReified_LC/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
+*|extensionNullableValueClassNone_DV/EMPTY_VARARG|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
 *|extensionNullableValueClassNone_DV/OMITTED|runtime|NoSuchMethodError: 'matrix.Id matrix.Case_extensionNullableValueClassNone_DV$package$.extensionNullableValueClassNone_DV(matrix.Id, int, scala.collection.immuta
+*|extensionNullableValueClassNone_DV/POSITIONAL|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
+*|extensionNullableValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
+*|extensionNullableValueClassReified_/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
+*|extensionNullableValueClassReified_/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionValueClassProjection_VLC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|extensionValueClassReified_D/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionValueClassReified_D/OMITTED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
@@ -84,8 +88,6 @@
 *|objectBoundedGenericProjection_DVLC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|objectBoundedGenericProjection_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method objectBoundedGenericProjection_DVLC in class Host_objectBoundedGenericProjection_DVLC: (x: String, d: Int
 *|objectGenericValueClassProjection_DVL/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|objectGenericValueClassReified_C/NAMED|runtime|NoSuchMethodError: 'matrix.Box matrix.Host_objectGenericValueClassReified_C.objectGenericValueClassReified_C(matrix.Ctx, matrix.Box, scala.reflect.ClassTag)'
-*|objectGenericValueClassReified_C/POSITIONAL|runtime|NoSuchMethodError: 'matrix.Box matrix.Host_objectGenericValueClassReified_C.objectGenericValueClassReified_C(matrix.Ctx, matrix.Box, scala.reflect.ClassTag)'
 *|objectGenericValueClassSuspend_/NAMED|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectGenericValueClassSuspend_/POSITIONAL|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectIntProjection_DL/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
@@ -101,8 +103,6 @@
 *|objectNullableValueClassReified_VL/NAMED|refused|.objectNullableValueClassReified_VL: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; t
 *|objectNullableValueClassReified_VL/POSITIONAL|refused|.objectNullableValueClassReified_VL: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; t
 *|objectValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|objectValueClassReified_/NAMED|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_objectValueClassReified_.objectValueClassReified_(matrix.Id, scala.reflect.ClassTag)'
-*|objectValueClassReified_/POSITIONAL|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_objectValueClassReified_.objectValueClassReified_(matrix.Id, scala.reflect.ClassTag)'
 *|objectValueClassSuspend_DVLC/EMPTY_VARARG|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/OMITTED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
@@ -112,8 +112,6 @@
 *|topBoundedGenericNone_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topBoundedGenericNone_DV in package matrix with types [T <: Comparable[T]](x: T, rest
 *|topBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|topGenericValueClassProjection_VLC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|topGenericValueClassReified_D/NAMED|runtime|NoSuchMethodError: 'matrix.Box matrix.Case_topGenericValueClassReified_D$package$.topGenericValueClassReified_D(matrix.Box, int, scala.reflect.ClassTag)'
-*|topGenericValueClassReified_D/POSITIONAL|runtime|NoSuchMethodError: 'matrix.Box matrix.Case_topGenericValueClassReified_D$package$.topGenericValueClassReified_D(matrix.Box, int, scala.reflect.ClassTag)'
 *|topGenericValueClassSuspend_/NAMED|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
 *|topGenericValueClassSuspend_/POSITIONAL|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
 *|topIntProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
@@ -137,18 +135,3 @@
 *|topValueClassReified_VL/POSITIONAL|refused|.topValueClassReified_VL: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled
 *|topValueClassSuspend_/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|topValueClassSuspend_/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-jar|extensionNullableValueClassNone_DV/EMPTY_VARARG|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
-jar|extensionNullableValueClassNone_DV/POSITIONAL|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
-jar|extensionNullableValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-jar|extensionNullableValueClassReified_/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-jar|extensionNullableValueClassReified_/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-plugin|extensionNullableValueClassNone_DV/EMPTY_VARARG|refused|$package$.extensionNullableValueClassNone_DV expected matrix/Case_extensionNullableValueClassNone_DVKt.extensionNullableValueClassNone_DV(Lmatrix/Id;II[I)Lmatri
-plugin|extensionNullableValueClassNone_DV/NAMED|runtime|NoSuchMethodError: 'matrix.Id matrix.Case_extensionNullableValueClassNone_DV$package$.extensionNullableValueClassNone_DV(matrix.Id, int, int, scala.collection.i
-plugin|extensionNullableValueClassNone_DV/POSITIONAL|refused|$package$.extensionNullableValueClassNone_DV expected matrix/Case_extensionNullableValueClassNone_DVKt.extensionNullableValueClassNone_DV(Lmatrix/Id;II[I)Lmatri
-plugin|extensionNullableValueClassProjection_/NAMED|runtime|NoSuchMethodError: 'matrix.Id matrix.Case_extensionNullableValueClassProjection_$package$.extensionNullableValueClassProjection_(matrix.Id, int, java.util.List
-plugin|extensionNullableValueClassProjection_/NARROW|refused|$package$.extensionNullableValueClassProjection_ expected matrix/Case_extensionNullableValueClassProjection_Kt.extensionNullableValueClassProjection_(Lmatrix/Id
-plugin|extensionNullableValueClassProjection_/POSITIONAL|runtime|NoSuchMethodError: 'matrix.Id matrix.Case_extensionNullableValueClassProjection_$package$.extensionNullableValueClassProjection_(matrix.Id, int, java.util.List
-plugin|extensionNullableValueClassReified_/NAMED|refused|$package$.extensionNullableValueClassReified_ expected matrix/Case_extensionNullableValueClassReified_Kt.extensionNullableValueClassReified_(Lmatrix/Id;I)Lmatri
-plugin|extensionNullableValueClassReified_/POSITIONAL|refused|$package$.extensionNullableValueClassReified_ expected matrix/Case_extensionNullableValueClassReified_Kt.extensionNullableValueClassReified_(Lmatrix/Id;I)Lmatri
-plugin|extensionNullableValueClassSuspend_LC/NAMED|runtime|NoSuchMethodError: 'java.lang.Object matrix.Case_extensionNullableValueClassSuspend_LC$package$.extensionNullableValueClassSuspend_LC(matrix.Ctx, matrix.Id, int
-plugin|extensionNullableValueClassSuspend_LC/POSITIONAL|runtime|NoSuchMethodError: 'java.lang.Object matrix.Case_extensionNullableValueClassSuspend_LC$package$.extensionNullableValueClassSuspend_LC(matrix.Ctx, matrix.Id, int
