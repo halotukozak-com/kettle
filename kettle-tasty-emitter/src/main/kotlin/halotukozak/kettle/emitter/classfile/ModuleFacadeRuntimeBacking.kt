@@ -67,7 +67,7 @@ internal object ModuleFacadeRuntimeBacking {
      * signature promised a `KType` for, else `null`. The two are computed from the same bytecode by different code,
      * so a mismatch is a bug that must not reach a consumer as a wrongly-typed forwarder.
      */
-    private fun kTypeMismatch(
+    internal fun kTypeMismatch(
         result: ReifiedClassVariantRewriter.Result.Ok,
         promised: List<NonEmptyString>,
         name: NonEmptyString,

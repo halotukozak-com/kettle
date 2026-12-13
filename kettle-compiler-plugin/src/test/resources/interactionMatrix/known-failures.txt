@@ -2,6 +2,9 @@
 # The mode `*` stands for both `jar` and `plugin`. A case name is kind, type, modifier, then D(default),
 # V(vararg), L(lambda), C(context parameter). Delete a line when its call starts to work.
 #
+# runtime  VerifyError            suspend function with a trailing vararg
+# runtime  NoSuchMethodError      reified with a value class; an omitted default before a trailing vararg;
+#                                 (plugin) extension on a nullable value class
 # scalac   E007 matrix.Id/Int     value class parameter of a suspend function has the underlying type
 # scalac   E171 parameter d       defaults of a function with a context parameter cannot be omitted
 # scalac   E007 Int => Int        lambda named or omitted-default call, ambiguous against the curried overloads
@@ -10,7 +13,7 @@
 # scalac   E172                   explicit type argument on a reified extension
 # scalac   E007 Array[Int]        vararg of a class member is an array
 # scalac   E007 ArrayList         `out` projection is emitted invariant
-# refused  reified / Box          reified member of a class, reified with default and vararg, generic value class
+# refused  reified / Box          reified class member with a value class, reified with default and vararg, generic value class
 *|extensionBoundedGenericNone_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
 *|extensionBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|extensionBoundedGenericReified_/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
@@ -41,10 +44,7 @@
 *|extensionValueClassSuspend_/NAMED|scalac|[E008] Not Found value extensionValueClassSuspend_ is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: matrix.exten
 *|extensionValueClassSuspend_/POSITIONAL|scalac|[E008] Not Found value extensionValueClassSuspend_ is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: matrix.exten
 *|memberBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|memberBoundedGenericReified_DVLC/EMPTY_VARARG|refused|.memberBoundedGenericReified_DVLC: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
-*|memberBoundedGenericReified_DVLC/NAMED|refused|.memberBoundedGenericReified_DVLC: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
-*|memberBoundedGenericReified_DVLC/OMITTED|refused|.memberBoundedGenericReified_DVLC: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
-*|memberBoundedGenericReified_DVLC/POSITIONAL|refused|.memberBoundedGenericReified_DVLC: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
+*|memberBoundedGenericReified_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberBoundedGenericReified_DVLC in class Host_memberBoundedGenericReified_DVLC: (x: String, d: Int, rest
 *|memberGenericValueClassNone_DLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberGenericValueClassNone_DLC in class Host_memberGenericValueClassNone_DLC: (x: matrix.Box[Int], d: In
 *|memberGenericValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberGenericValueClassReified_/NAMED|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
@@ -54,11 +54,7 @@
 *|memberGenericValueClassSuspend_V/POSITIONAL|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberIntNone_DC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberIntNone_DC in class Host_memberIntNone_DC: (x: Int, d: Int): Int
 *|memberIntProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|memberIntReified_/NAMED|refused|.memberIntReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallb
-*|memberIntReified_/POSITIONAL|refused|.memberIntReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallb
 *|memberNullableProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|memberNullableReified_/NAMED|refused|.memberNullableReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled
-*|memberNullableReified_/POSITIONAL|refused|.memberNullableReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled
 *|memberNullableSuspend_DVC/EMPTY_VARARG|scalac|[E171] Type missing argument for parameter rest of method memberNullableSuspend_DVC in class Host_memberNullableSuspend_DVC: (x: String, d: Int, rest: Array[Int
 *|memberNullableSuspend_DVC/NAMED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
 *|memberNullableSuspend_DVC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberNullableSuspend_DVC in class Host_memberNullableSuspend_DVC: (x: String, d: Int, rest: Array[Int])

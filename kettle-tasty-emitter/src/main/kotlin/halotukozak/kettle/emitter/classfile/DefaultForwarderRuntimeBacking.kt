@@ -27,6 +27,7 @@ import halotukozak.kettle.util.reason
 internal object DefaultForwarderRuntimeBacking {
     private val REIFIED_RECEIVER_SOURCES = setOf(
         DefaultReceiverSource.NONE,
+        DefaultReceiverSource.ALOAD_THIS,
         DefaultReceiverSource.LOAD_LEADING_PARAM,
         DefaultReceiverSource.GETSTATIC_INSTANCE,
         DefaultReceiverSource.GETSTATIC_COMPANION_FIELD,

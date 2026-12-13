@@ -13,6 +13,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ErasureOverloadRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ReifiedMemberRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
@@ -111,7 +112,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // [ctorDefaultForwardSpec] below already builds its correct `INVOKESPECIAL` forwarder.
     val defaultForwardSpec = classDef
         ?.methods
-        ?.filter { it.name != CONSTRUCTOR_NAME }
+        ?.filter { it.name != CONSTRUCTOR_NAME && it.reifiedClassParams.isEmpty() }
         ?.mapNotNull { def ->
             buildDefaultForwarder(
                 def,
@@ -453,6 +454,8 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
             )
         }
 
+    val reifiedMemberSpec = classDef?.let { reifiedMemberSpec(it, rootInternalName, unit.rootName) }
+
     val interfaceStaticForwardersSpec = classDef?.takeIf { it.isTrait }?.let {
         InterfaceStaticForwarders(
             rootInternalName = rootInternalName,
@@ -473,6 +476,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         companionFacadeSpec,
         valueClassConstructionSpec,
         erasureOverloadSpec,
+        reifiedMemberSpec,
         interfaceStaticForwardersSpec,
     ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
 }

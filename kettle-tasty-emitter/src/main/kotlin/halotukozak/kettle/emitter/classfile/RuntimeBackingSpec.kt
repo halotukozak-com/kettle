@@ -243,6 +243,18 @@ public sealed interface RuntimeBackingSpec {
         val erasureOverloads: List<ErasureOverload> = [],
     ) : RuntimeBackingSpec
 
+    /**
+     * A class's own `reified` members, replayed on the class itself (root-direct): each [forwarders] entry adds the
+     * evidence-taking variant of a member, and each [defaultForwarders] entry its reduced-arity overload.
+     */
+    public data class ReifiedMemberRoot(
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
+        override val simpleName: NonEmptyString,
+        val forwarders: List<Forwarder> = [],
+        val defaultForwarders: List<DefaultForwarder> = [],
+    ) : RuntimeBackingSpec
+
     /** What [facadeForwarders] produces: ordinary forwarders, plus any trailing-default-suffix
      *  overload forwarders, plus any operator-alias forwarders, for the same members. Carried by
      *  [CaseClass.facade] (nullable there) and [ModuleFacade.facade] (never null there). */

@@ -65,16 +65,7 @@ internal fun KClassDecl.mapClassDef(
 
         // A root class's own methods get no module-class forwarder -- CASE_CLASS runtime backing
         // already owns the root class itself; jvmOwnerIsStatic is irrelevant here.
-        val methods = functions
-            .asSequence()
-            .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap {
-                it.toScala3(fullName, jvmOwnerIsStatic = false, ownerIsValueClass = isValueClass, seqForwarded = false)
-            }.toList()
-            .resolveOperatorAliasCollisions(fullName)
-            .resolveValueClassOverloadCollisions(fullName)
-            .resolveDefaultOverloadCollisions(fullName)
-            .toMutableList()
+        val methods = mapMemberFunctions(fullName, nested).toMutableList()
 
         val values = properties
             .asSequence()
@@ -456,3 +447,21 @@ private fun List<Scala3ValDef>.aliasGettersClashingWith(methods: List<Scala3DefD
         }
     }
 }
+
+/** The public member functions of this class, with their synthesized overloads and aliases. */
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boolean): List<Scala3DefDef> = functions
+    .asSequence()
+    .filter { it.visibility == KVisibility.PUBLIC }
+    .flatMap {
+        it.toScala3(
+            fullName,
+            jvmOwnerIsStatic = false,
+            ownerIsValueClass = isValueClass,
+            seqForwarded = false,
+            memberOwner = if (kind == KDeclKind.INTERFACE || nested) MemberOwner.OTHER else MemberOwner.CLASS,
+        )
+    }.toList()
+    .resolveOperatorAliasCollisions(fullName)
+    .resolveValueClassOverloadCollisions(fullName)
+    .resolveDefaultOverloadCollisions(fullName)

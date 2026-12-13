@@ -6,7 +6,6 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
@@ -25,9 +24,8 @@ import java.util.concurrent.TimeUnit
  * koin-core's registration DSL (`single<T>{}`/`factory<T>{}`) has no non-reified public twin, so a
  * plain-kotlinc glue fixture (`kettle.koinglue.KoinGlue`) builds the one real
  * [org.koin.core.module.Module] under test via that real, reified DSL -- never derived, never Kettle.
- * Five of koin-core's reified-generics-only call sites (`Scope.get`/`.getOrNull`/`.inject` [no-KClass overloads],
- * `Module.single`, `Module.factory`) are attempted and pinned by exact declaration name against Kettle's
- * `REIFIED_TYPE_PARAMETER` boundary. `KoinComponent.get`/`.inject` carry default parameters and are derived.
+ * The reified members `Scope.get`/`.getOrNull`/`.inject` and `Module.single`/`.factory` take a `ClassTag` and are
+ * derived; `KoinComponent.get`/`.inject` carry default parameters and are derived too.
  *
  * `org.koin.java.KoinJavaComponent` -- the template's originally-locked smoke-test entry point -- is a real
  * Kotlin `object` whose `get`/`getOrNull`/`inject`/`injectOrNull`/`getKoin` members are compiled
@@ -86,7 +84,7 @@ class KoinCoreRealLibraryConsumerProofTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `the real jar derives, its non-reified startup surface is unskipped, and all five remaining reified registrations and retrievals are refused by exact name`(
+    fun `the real jar derives, its non-reified startup surface is unskipped, and the reified registrations and retrievals are not refused`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -121,38 +119,17 @@ class KoinCoreRealLibraryConsumerProofTest {
                 diag.subject.toString() in setOf("org/koin/core/context/GlobalContext", "org/koin/core/KoinApplication")
             }.shouldBeEmpty()
 
-        // Koin.get(KClass,...) and Scope.get(KClass,...) (the real, working, non-reified overloads Task 3
-        // also calls) are DELIBERATELY NOT asserted absent from mapperUnsupported here: the report's own
-        // declaration-name format ("$ownerFullName.$name", no parameter list) cannot distinguish these
-        // overloads from their reified no-KClass siblings sharing the IDENTICAL owner.member name
-        // ("org.koin.core.Koin.get" / "org.koin.core.scope.Scope.get") -- both the reified sibling's own
-        // mapperUnsupported entry (asserted present below, as one of the five) and the real working
-        // KClass-taking overload are real, measured facts, but this report format alone cannot tell them
-        // apart by string matching. Task 3's own real -Werror compile + JVM execution of the exact
-        // KClass-taking spelling is the authoritative confirmation instead, per this plan's own stated
-        // methodology -- asserting "absent from mapperUnsupported" here would be a false precision.
-
-        // The five already-known, expected reified refusals this plan's own objective names precisely --
-        // measured once via an exploratory run against this exact report, cited verbatim here.
-        val expectedReifiedRefusals = [
+        val reifiedMembers = [
             "org.koin.core.scope.Scope.get",
             "org.koin.core.scope.Scope.getOrNull",
             "org.koin.core.scope.Scope.inject",
             "org.koin.core.module.Module.single",
             "org.koin.core.module.Module.factory",
-        ]
-        val confirmedRefusals = expectedReifiedRefusals.filter { name ->
-            d.mapperUnsupported.any {
-                it.declarationName == NES(name) &&
-                    it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER
-            }
-        }
-        println("KOIN-CORE-REIFIED-REFUSALS-CONFIRMED: ${confirmedRefusals.size} of 5")
-        withClue(
-            "expected all five reified refusals confirmed by exact name; got: $confirmedRefusals (wanted: $expectedReifiedRefusals)",
-        ) {
-            confirmedRefusals shouldHaveSize 5
-        }
+        ].map { NES(it) }
+        d.mapperUnsupported
+            .filter {
+                it.declarationName in reifiedMembers && it.construct == UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+            }.shouldBeEmpty()
 
         // KoinJavaComponent's own members compile static-only (javap -p: zero instance-dispatchable forms),
         // which Kettle's object-member runtime backing now correctly recognizes and backs with an
