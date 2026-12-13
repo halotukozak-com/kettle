@@ -186,7 +186,8 @@ private val KFunctionDecl.hasValueClassInSignature: Boolean
  * function, a `@JvmStatic` member, or a non-suspend member of an object or companion (final by construction, so the
  * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
  * extend. A member of an ordinary class is replayed on the class itself, as an added method (Kotlin allows `inline` only on
- * final members); it stays refused when a value class occurs in its signature. A context parameter is a leading
+ * final members); it stays refused when a value class occurs in its signature, or when it needs a `KTypeOf`: that overload would put
+ * `kettle-runtime-reflect` on the classpath of every caller of the name. A context parameter is a leading
  * parameter of the host descriptor and stays a leading `using` clause ahead of the evidence. Everything that would
  * change the host descriptor (vararg, suspend, value classes) stays refused. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
  * The evidence is a `ClassTag`, except for the parameters [reifiedKTypeVariantParams] names.
@@ -197,7 +198,10 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
     memberOwner: MemberOwner = MemberOwner.OTHER,
 ): List<NonEmptyString> {
     val hostIsReachable = jvmOwnerIsStatic || (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
-        (memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature)
+        (
+            memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature &&
+                reifiedKTypeParameterNames.isEmpty()
+        )
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract &&
         valueParameters.none { it.isVararg }

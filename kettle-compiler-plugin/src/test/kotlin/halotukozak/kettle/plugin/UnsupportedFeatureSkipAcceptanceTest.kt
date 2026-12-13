@@ -37,7 +37,7 @@ class UnsupportedFeatureSkipAcceptanceTest {
                     }
 
                     class Unsupported {
-                        inline fun <reified T> nameOf(value: T): String = T::class.simpleName ?: "?"
+                        suspend inline fun <reified T> nameOf(value: T): String = T::class.simpleName ?: "?"
                     }
                 """.trimIndent(),
         )

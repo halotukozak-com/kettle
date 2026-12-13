@@ -323,6 +323,13 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
+    fun `a reified member of a class that asks for typeOf is still refused`() {
+        val result = mapMember(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]), KPlainClass())
+
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    @Test
     fun `a simple-marker reified member of an object maps with its evidence parameter and is not refused`() {
         val result = mapMember(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]), KObject())
 
