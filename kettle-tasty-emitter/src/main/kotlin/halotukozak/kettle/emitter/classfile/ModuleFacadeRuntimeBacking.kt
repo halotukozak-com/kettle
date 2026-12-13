@@ -210,6 +210,20 @@ internal object ModuleFacadeRuntimeBacking {
         emitSeqToArray(seqSlot, elementInternalName)
     }
 
+    /**
+     * The op that turns the trailing repeated `Seq` parameter of a facade method into the array the replayed host
+     * body reads from that same local; empty when [forwarder] has no trailing repeated parameter. The `Seq` is the
+     * last host parameter, so its local is the host's parameter slot count (local 0 is the facade's own `this`).
+     */
+    private fun seqToArrayPrologue(forwarder: RuntimeBackingSpec.Forwarder): List<(MethodVisitor) -> Unit> {
+        val element = forwarder.varargElementInternalName ?: return []
+        val seqSlot = Type.getMethodType(forwarder.hostDescriptor).argumentTypes.sumOf { it.size }
+        return listOf { visitor ->
+            visitor.emitSeqToArray(seqSlot, element)
+            visitor.visitVarInsn(Opcode.ASTORE, seqSlot)
+        }
+    }
+
     /** Loads the `Seq` at [seqSlot] and leaves the host-shaped array copy of it on the stack. */
     internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, elementInternalName: JvmInternalName) {
         visitVarInsn(Opcode.ALOAD, seqSlot) // seq
@@ -451,7 +465,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)
                                     ?.let { skipReified(hostInternalName, hostName, it) }
                                 extraClasses.putAll(result.extraClasses)
-                                result.ops
+                                seqToArrayPrologue(forwarder) + result.ops
                             }
 
                             is ReifiedClassVariantRewriter.Result.Skip ->
@@ -623,7 +637,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     val mismatch = kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)
                                     if (mismatch == null) {
                                         extraClasses.putAll(result.extraClasses)
-                                        result.ops
+                                        seqToArrayPrologue(forwarder) + result.ops
                                     } else {
                                         refuseReified(forwarder.hostInternalName, forwarder.hostName, mismatch)
                                         null
