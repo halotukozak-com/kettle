@@ -139,8 +139,8 @@ class ConstructorDefaultMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.ctorOverloads()
         overloads.map { it.params.map { p -> p.name.toString() } } shouldEqual
-            [["a", "c", "d", "e"], ["a", "b", "c", "e"], ["a", "c", "e"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [2, 8, 10]
+            [["a", "b", "c", "e"], ["a", "c", "d", "e"], ["a", "c", "e"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [8, 2, 10]
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "c", "e"] }
         (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["b", "d"]
     }

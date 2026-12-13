@@ -173,14 +173,14 @@ class DefaultArgumentMappingTest {
         result.diagnostics.shouldBeEmpty()
         val overloads = result.methods().filter { it.name == NES("two") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
-            [["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"], ["a", "d"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 2, 4, 6]
+            [["a", "b", "c", "d"], ["a", "b", "d"], ["a", "c", "d"], ["a", "d"]]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 4, 2, 6]
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "d"] }
         (dropBoth.synthesis as? Scala3DefaultForward)?.droppedParams?.map { it.name.toString() } shouldEqual ["b", "c"]
     }
 
     @Test
-    fun `three non-trailing defaults produce every non-empty subset in size-then-mask order`() {
+    fun `three non-trailing defaults produce every non-empty subset, fewest drops and latest drops first`() {
         // Six genuinely different JVM types across a, b, c, d, e, f, g -- a same-typed fixture would
         // collide between already-shipped singletons instead of proving the new subset enumeration.
         val result = mapHolder(
@@ -204,15 +204,15 @@ class DefaultArgumentMappingTest {
         overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
             [
                 ["a", "b", "c", "d", "e", "f", "g"],
-                ["a", "c", "d", "e", "f", "g"],
-                ["a", "b", "c", "e", "f", "g"],
                 ["a", "b", "c", "d", "e", "g"],
-                ["a", "c", "e", "f", "g"],
-                ["a", "c", "d", "e", "g"],
+                ["a", "b", "c", "e", "f", "g"],
+                ["a", "c", "d", "e", "f", "g"],
                 ["a", "b", "c", "e", "g"],
+                ["a", "c", "d", "e", "g"],
+                ["a", "c", "e", "f", "g"],
                 ["a", "c", "e", "g"],
             ]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 2, 8, 32, 10, 34, 40, 42]
+        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [null, 32, 8, 2, 40, 34, 10, 42]
         overloads.filter { it.synthesis is Scala3DefaultForward }.forAll { overload ->
             val keptNames = overload.params.map { it.name.toString() }.toSet()
             val expectedDropped = allNames.filterNot { it in keptNames }
@@ -311,7 +311,7 @@ class DefaultArgumentMappingTest {
 
         val overloads = result.methods().filter { it.name == NES("pick") }
         overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
-            [["x", "y"], ["a", "b", "c", "d"], ["a", "c", "d"], ["a", "b", "d"]]
+            [["x", "y"], ["a", "b", "c", "d"], ["a", "b", "d"], ["a", "c", "d"]]
         overloads.filter { it.params.map { p -> p.name.toString() } == ["a", "d"] }.shouldBeEmpty()
     }
 

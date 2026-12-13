@@ -397,44 +397,46 @@ private fun Scala3TypeRef.renamed(names: Map<NonEmptyString, NonEmptyString>): S
  * The dropped-index SETS for every default-argument overload beyond the full-arity def itself, shared
  * by the function/method and primary-constructor enumeration sites. [nonTrailingDefaulted] is every
  * defaulted parameter's index outside the trailing run, in ascending order; [suffixes] is the empty
- * set plus every trailing-suffix drop already built by the (unchanged) trailing-run loop.
+ * set plus every trailing-suffix drop already built by the trailing-run loop.
  *
- * Returns the size-1 subsets of [nonTrailingDefaulted] first (ascending index, T empty) -- these ARE
- * today's single-drop siblings -- followed by every other `S union T` (S a non-empty subset of
- * [nonTrailingDefaulted], T drawn from [suffixes]), sorted by dropped-count ascending then mask
- * ascending, so first-seen-wins collision resolution never displaces an already-shipped sibling for a
- * new one. Over [KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES] candidates, returns exactly the size-1 subsets alone
- * (today's set), silently -- no new overload, no new diagnostic, for a pathological signature.
+ * Returns every `S union T` (S a non-empty subset of [nonTrailingDefaulted], T drawn from [suffixes]),
+ * fewest dropped parameters first. Collision resolution is first-seen-wins, so among sets of one size the
+ * order decides which overload survives: the one that keeps the earlier parameter comes first, which is the
+ * binding Kotlin gives a positional call (`f(9) { }` sets the first defaulted parameter). Over
+ * [KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES] candidates, returns the size-1 subsets alone,
+ * silently -- no further overload, no new diagnostic, for a pathological signature.
  */
 internal fun defaultOverloadDroppedIndexSets(
     nonTrailingDefaulted: List<Int>,
     suffixes: List<Set<Int>>,
 ): List<Set<Int>> {
     val d = nonTrailingDefaulted.size
+    val singles = nonTrailingDefaulted.asReversed().map { setOf(it) }
     return when {
-        d == 0 -> {
-            []
-        }
+        d == 0 -> []
 
-        ((1L shl d) - 1) * suffixes.size > KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES -> {
-            nonTrailingDefaulted.map { [it] }
-        }
+        ((1L shl d) - 1) * suffixes.size > KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES -> singles
 
-        else -> {
-            val followers = (1 until (1 shl d))
+        else ->
+            (1 until (1 shl d))
                 .flatMap { bits ->
                     val subset = (0 until d)
                         .filter { bits and (1 shl it) != 0 }
                         .map { nonTrailingDefaulted[it] }
                         .toSet()
-                    suffixes
-                        .filterNot { suffix -> subset.size == 1 && suffix.isEmpty() }
-                        .map { suffix -> subset + suffix }
-                }.sortedWith(compareBy({ it.size }, { dropped -> dropped.sumOf { 1 shl it } }))
-
-            nonTrailingDefaulted.map { setOf(it) } + followers
-        }
+                    suffixes.map { suffix -> subset + suffix }
+                }.sortedWith(KEEPING_EARLIER_PARAMETERS_FIRST)
     }
+}
+
+/** Fewer dropped parameters first; among equals, the set whose earliest differing drop is the later one. */
+private val KEEPING_EARLIER_PARAMETERS_FIRST: Comparator<Set<Int>> = Comparator { left, right ->
+    if (left.size != right.size) return@Comparator left.size - right.size
+    left
+        .sorted()
+        .zip(right.sorted())
+        .firstOrNull { (a, b) -> a != b }
+        ?.let { (a, b) -> b - a } ?: 0
 }
 
 /**
