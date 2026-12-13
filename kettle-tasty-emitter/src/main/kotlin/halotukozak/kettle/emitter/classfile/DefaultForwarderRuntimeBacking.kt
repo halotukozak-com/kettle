@@ -186,7 +186,11 @@ internal object DefaultForwarderRuntimeBacking {
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
                 val ownReceiver = Type.getArgumentTypes(forwarder.descriptor)[0]
                 visitVarInsn(ownReceiver.getOpcode(Opcode.ILOAD), 1)
-                if (0 in forwarder.valueClassArgIndices) emitUnboxValueClass(ownReceiver, defaultArgTypes[0])
+                if (0 in forwarder.valueClassArgIndices) {
+                    emitUnboxValueClass(ownReceiver, defaultArgTypes[0])
+                } else if (ownReceiver.isBoxedResultOver(defaultArgTypes[0])) {
+                    with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+                }
             }
         }
 

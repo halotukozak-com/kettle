@@ -32,7 +32,9 @@ internal object ClassTagVariantScan {
                             signature: String?,
                             exceptions: Array<out String>?,
                         ): MethodVisitor? {
-                            if (Type.getArgumentTypes(descriptor).lastOrNull()?.descriptor == CLASS_TAG) {
+                            // A `$`-prefixed method is the rewritten host body a bridged variant calls, not public surface.
+                            val public = !name.startsWith('$')
+                            if (public && Type.getArgumentTypes(descriptor).lastOrNull()?.descriptor == CLASS_TAG) {
                                 found += "${reader.className.substringAfterLast('/')}.$name:$descriptor"
                             }
                             return null

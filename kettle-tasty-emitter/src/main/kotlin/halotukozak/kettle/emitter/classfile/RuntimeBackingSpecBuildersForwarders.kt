@@ -90,13 +90,15 @@ internal fun buildDefaultForwarder(
             }
 
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                unboxedReceiverDescriptor ?: JvmDescriptors.descriptorOf(
-                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                    @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
-                        "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
-                    }.type,
-                    typeParamBounds,
-                )
+                // A bridged receiver with no underlying type is kotlin.Result, which `$default` takes as Object.
+                unboxedReceiverDescriptor ?: objectDescriptor.takeIf { def.directBridgeReceiver }
+                    ?: JvmDescriptors.descriptorOf(
+                        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                        @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
+                            "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
+                        }.type,
+                        typeParamBounds,
+                    )
             }
 
             else -> {

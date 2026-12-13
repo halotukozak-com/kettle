@@ -284,7 +284,9 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             ].forAll { name ->
                 variants.filter { it.endsWith(".$name") }.shouldHaveSize(1)
             }
-            variants shouldHaveSize 51
+            // The full overload and the one dropping the defaulted block.
+            variants.filter { it.endsWith(".shouldBeFailure") }.shouldHaveSize(2)
+            variants shouldHaveSize 53
         }
     }
 
