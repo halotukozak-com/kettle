@@ -41,6 +41,8 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
 
     is ErasureOverloadRoot -> "erasure_overload"
 
+    is ReifiedMemberRoot -> "reified_member"
+
     is InterfaceStaticForwarders -> "interface_static_forwarders"
 
     is CompanionCreators -> "companion_creators"
@@ -71,6 +73,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is ValueClassMemberBridgeRoot -> KIND_VALUE_CLASS_MEMBER_BRIDGE
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
         is ErasureOverloadRoot -> KIND_ERASURE_OVERLOAD
+        is ReifiedMemberRoot -> KIND_REIFIED_MEMBER
         is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
         is CompanionCreators -> KIND_COMPANION_CREATORS
     }
@@ -121,7 +124,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         else -> null
     }
 
-    for (forwarder in facade?.forwarders.orEmpty()) {
+    val forwarders = if (spec is ReifiedMemberRoot) spec.forwarders else facade?.forwarders.orEmpty()
+    for (forwarder in forwarders) {
         this += forwarderLine("forwarder", forwarder)
     }
     // One line per suspend forwarder -- IDENTICAL 5-or-8-part (+vararg/mangled) shape to an ordinary
@@ -147,10 +151,10 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     // One line per trailing-default-suffix overload (default-value half). Descriptors
     // never contain a space, and droppedParamDescriptors is comma-joined (a JVM descriptor never
     // contains a comma either), so this splits by space exactly like `forwarder` does.
-    val defaultForwarders = if (spec is DefaultForward) {
-        spec.defaultForwarders
-    } else {
-        facade?.defaultForwarders.orEmpty()
+    val defaultForwarders = when (spec) {
+        is DefaultForward -> spec.defaultForwarders
+        is ReifiedMemberRoot -> spec.defaultForwarders
+        else -> facade?.defaultForwarders.orEmpty()
     }
     for (
     (
@@ -196,15 +200,6 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             ""
         }
         val underlyingSuffix = underlyingFieldName?.let { " ${SidecarSuffixTag.UNDERLYING.token} $it" }.orEmpty()
-        val reifiedSuffix = if (reifiedClassParams.isNotEmpty()) {
-            " ${SidecarSuffixTag.REIFIED.token} ${reifiedClassParams.joinToString(",")}"
-        } else {
-            ""
-        } + if (reifiedKTypeParams.isNotEmpty()) {
-            " ${SidecarSuffixTag.REIFIED_KTYPE.token} ${reifiedKTypeParams.joinToString(",")}"
-        } else {
-            ""
-        }
         val valueClassSuffix = if (valueClassArgIndices.isNotEmpty()) {
             " ${SidecarSuffixTag.VALUE_CLASS_ARGS.token} ${valueClassArgIndices.sorted().joinToString(",")}"
         } else {
@@ -213,7 +208,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix +
-            underlyingSuffix + reifiedSuffix + boxedReturnSuffix(boxedReturn) + valueClassSuffix
+            underlyingSuffix + reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
+            boxedReturnSuffix(boxedReturn) + valueClassSuffix
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an
@@ -277,6 +273,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         companionFieldName,
         varargElementInternalName,
         returnNullable,
+        reifiedClassParams,
+        reifiedKTypeParams,
     ) in directBoxBridges
     ) {
         val receiverText = receiverToken(receiverSource)
@@ -295,6 +293,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         this += "directboxbridge ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "${hostName.escapeSidecarName()} $hostDescriptor ${if (returnBridged) 1 else 0} " +
             "$paramIndicesText $receiverText" + companionSuffix +
+            reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
             (varargElementInternalName?.let { " vararg $it" } ?: "") +
             (if (returnNullable) " nullreturn" else "")
     }
@@ -364,4 +363,10 @@ private fun receiverToken(receiverSource: DefaultReceiverSource): NonEmptyString
     DefaultReceiverSource.GETSTATIC_INSTANCE -> RECEIVER_GETSTATIC_INSTANCE
     DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> RECEIVER_GETSTATIC_COMPANION_FIELD
     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
+}
+
+private fun reifiedSuffix(classParams: List<NonEmptyString>, kTypeParams: List<NonEmptyString>): String {
+    fun suffix(tag: SidecarSuffixTag, names: List<NonEmptyString>) =
+        if (names.isEmpty()) "" else " ${tag.token} ${names.joinToString(",")}"
+    return suffix(SidecarSuffixTag.REIFIED, classParams) + suffix(SidecarSuffixTag.REIFIED_KTYPE, kTypeParams)
 }

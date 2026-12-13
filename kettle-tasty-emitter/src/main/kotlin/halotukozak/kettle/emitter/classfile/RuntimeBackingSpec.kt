@@ -243,6 +243,18 @@ public sealed interface RuntimeBackingSpec {
         val erasureOverloads: List<ErasureOverload> = [],
     ) : RuntimeBackingSpec
 
+    /**
+     * A class's own `reified` members, replayed on the class itself (root-direct): each [forwarders] entry adds the
+     * evidence-taking variant of a member, and each [defaultForwarders] entry its reduced-arity overload.
+     */
+    public data class ReifiedMemberRoot(
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
+        override val simpleName: NonEmptyString,
+        val forwarders: List<Forwarder> = [],
+        val defaultForwarders: List<DefaultForwarder> = [],
+    ) : RuntimeBackingSpec
+
     /** What [facadeForwarders] produces: ordinary forwarders, plus any trailing-default-suffix
      *  overload forwarders, plus any operator-alias forwarders, for the same members. Carried by
      *  [CaseClass.facade] (nullable there) and [ModuleFacade.facade] (never null there). */
@@ -458,6 +470,13 @@ public sealed interface RuntimeBackingSpec {
         val varargElementInternalName: JvmInternalName? = null,
         /** True when the bridged return is nullable: a null host result stays null and only a non-null one is boxed. */
         val returnNullable: Boolean = false,
+        /**
+         * The reified type parameters of a bridged `inline` function: [descriptor] ends in one evidence parameter
+         * each, and the host body is first rewritten into a variant taking them, which the bridge then calls.
+         */
+        val reifiedClassParams: List<NonEmptyString> = [],
+        /** The subset of [reifiedClassParams] whose evidence is a `KType` instead of a `ClassTag`. */
+        val reifiedKTypeParams: List<NonEmptyString> = [],
     ) {
         init {
             require(returnBridged || paramBridgedIndices.isNotEmpty() || name != hostName) {

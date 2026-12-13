@@ -250,7 +250,7 @@ class KettleTastyPipelineTest {
                 package a.b
 
                 class G {
-                  inline fun <reified T> id(x: T): String = T::class.simpleName ?: "?"
+                  suspend inline fun <reified T> id(x: T): String = T::class.simpleName ?: "?"
                 }
                 """.trimIndent(),
         )

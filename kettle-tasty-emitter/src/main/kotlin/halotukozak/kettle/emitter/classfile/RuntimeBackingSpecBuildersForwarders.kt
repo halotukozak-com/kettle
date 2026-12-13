@@ -16,6 +16,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolutio
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.OperatorAlias
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridge
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
+import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
@@ -75,7 +76,9 @@ internal fun buildDefaultForwarder(
         def.directBridgeUnderlying[key]?.let { JvmDescriptors.descriptorOf(it, typeParamBounds).toString() }
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
-            listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType) +
+            listOfNotNull(def.receiverParam?.type) +
+                def.params.map { if (it.isVararg) Scala3TypeRef.SCALA_IMMUTABLE_SEQ else it.type } +
+                listOfNotNull(continuationType) +
                 def.reifiedTagParams.map { it.type },
             returnType,
             facadeBounds,
@@ -88,13 +91,15 @@ internal fun buildDefaultForwarder(
             }
 
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                unboxedReceiverDescriptor ?: JvmDescriptors.descriptorOf(
-                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                    @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
-                        "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
-                    }.type,
-                    typeParamBounds,
-                )
+                // A bridged receiver with no underlying type is kotlin.Result, which `$default` takes as Object.
+                unboxedReceiverDescriptor ?: objectDescriptor.takeIf { def.directBridgeReceiver }
+                    ?: JvmDescriptors.descriptorOf(
+                        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                        @Suppress("ForbiddenMethodCall") requireNotNull(def.receiverParam) {
+                            "${def.name}: LOAD_LEADING_PARAM needs a receiverParam"
+                        }.type,
+                        typeParamBounds,
+                    )
             }
 
             else -> {
@@ -169,6 +174,42 @@ internal fun buildDefaultForwarder(
             valueClassReturn = underlyingReturn != null,
         )
     }
+}
+
+/** The spec replaying the `reified` members of [classDef] on its own class, or null when it declares none. */
+internal fun reifiedMemberSpec(
+    classDef: Scala3ClassDef,
+    root: JvmInternalName,
+    simpleName: NonEmptyString,
+): RuntimeBackingSpec.ReifiedMemberRoot? = nullable {
+    // A class type parameter in a member's signature erases to its bound, which the descriptors are computed from.
+    val reified = classDef.methods
+        .filter { it.reifiedClassParams.isNotEmpty() }
+        .map { it.copy(typeParams = classDef.typeParams + it.typeParams) }
+    assume(reified.isNotEmpty())
+    RuntimeBackingSpec.ReifiedMemberRoot(
+        rootInternalName = root,
+        moduleInternalName = null,
+        simpleName = simpleName,
+        forwarders = reified.filter { it.synthesis == null }.mapNotNull { buildReifiedMember(it, root) },
+        defaultForwarders = reified.mapNotNull {
+            buildDefaultForwarder(it, host = root, receiverSource = DefaultReceiverSource.ALOAD_THIS)
+        },
+    )
+}
+
+private fun buildReifiedMember(def: Scala3DefDef, root: JvmInternalName): RuntimeBackingSpec.Forwarder? = nullable {
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    RuntimeBackingSpec.Forwarder(
+        name = scalaJvmName(def.name),
+        descriptor = descriptors.facade,
+        hostDescriptor = descriptors.host,
+        hostInternalName = root,
+        hostIsStatic = false,
+        hostName = def.jvmMethodName ?: def.name,
+        reifiedClassParams = def.reifiedClassParams,
+        reifiedKTypeParams = def.reifiedKTypeParams,
+    )
 }
 
 /** The Kotlin method name an operator alias forwards to, or null for every other def. */
@@ -474,7 +515,8 @@ internal fun buildDirectBoxBridge(
         // A suspend def returns `T | CoroutineSuspended`, which erases to Object, and so does its real host.
         val returnType = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
         val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
-        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, returnType, facadeBounds)
+        val descriptor = varargDescriptors?.facade
+            ?: JvmDescriptors.methodDescriptor(all + def.reifiedTagParams.map { it.type }, returnType, facadeBounds)
         val receiverOffset = def.contextParams.size
         // kotlinc erases a bounded type parameter to its bound, also as a vararg element (`R...` is `Bound[]`).
         val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
@@ -515,6 +557,8 @@ internal fun buildDirectBoxBridge(
             companionFieldName = companionFieldName,
             varargElementInternalName = varargDescriptors?.varargElementInternalName,
             returnNullable = def.directBridgeReturnNullable,
+            reifiedClassParams = def.reifiedClassParams,
+            reifiedKTypeParams = def.reifiedKTypeParams,
         )
     }
 }

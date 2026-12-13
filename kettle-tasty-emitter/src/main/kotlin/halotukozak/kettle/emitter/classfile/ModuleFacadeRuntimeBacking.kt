@@ -67,7 +67,7 @@ internal object ModuleFacadeRuntimeBacking {
      * signature promised a `KType` for, else `null`. The two are computed from the same bytecode by different code,
      * so a mismatch is a bug that must not reach a consumer as a wrongly-typed forwarder.
      */
-    private fun kTypeMismatch(
+    internal fun kTypeMismatch(
         result: ReifiedClassVariantRewriter.Result.Ok,
         promised: List<NonEmptyString>,
         name: NonEmptyString,
@@ -76,32 +76,101 @@ internal object ModuleFacadeRuntimeBacking {
             "${result.kTypeParameters}; skipped"
     }
 
+    /** The host body of a reified [bridge] rewritten to take one evidence parameter per reified type parameter. */
+    private fun rewriteReifiedBridgeHost(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        hostBytes: ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
+    ): ReifiedClassVariantRewriter.Result = if (hostBytes == null) {
+        ReifiedClassVariantRewriter.Result
+            .Skip("kettle: ${bridge.name}: no bytes for ${bridge.hostInternalName}; skipped")
+    } else {
+        // The bridge descriptor ends in the evidence parameters, which the real host does not declare yet.
+        ReifiedClassVariantRewriter.rewrite(
+            hostBytes,
+            bridge.hostName,
+            bridge.hostDescriptor,
+            bridge.reifiedClassParams,
+            hostClassBytes,
+            externalClassBytes,
+            bridge.reifiedKTypeParams.toSet(),
+            instanceLoader(
+                bridge.receiverSource,
+                bridge.hostInternalName,
+                bridge.companionOuterInternalName,
+                bridge.companionFieldName,
+            ),
+        )
+    }
+
+    /**
+     * Writes the rewritten host body as a synthetic method of the facade and returns [bridge] retargeted at it, so the
+     * ordinary bridge unboxes the value class arguments, passes the evidence on and boxes the result.
+     */
+    private fun ClassFileEditor.Emitter.reifiedVariant(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        moduleInternalName: JvmInternalName,
+        ops: List<(MethodVisitor) -> Unit>,
+    ): RuntimeBackingSpec.DirectBoxBridge {
+        val host = Type.getMethodType(bridge.hostDescriptor)
+        val evidence = Type.getArgumentTypes(bridge.descriptor).takeLast(bridge.reifiedClassParams.size)
+        val variantDescriptor = Type.getMethodDescriptor(host.returnType, host.argumentTypes.toList() + evidence)
+        val variantName = NES("$" + "${bridge.hostName}$" + "reified")
+        method(variantName, variantDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
+            for (op in ops) op(this)
+            emitReturn(host.returnType)
+        }
+        return bridge.copy(
+            hostInternalName = moduleInternalName,
+            hostName = variantName,
+            hostDescriptor = variantDescriptor,
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+            reifiedClassParams = [],
+            reifiedKTypeParams = [],
+        )
+    }
+
     /**
      * How a rewritten instance host reaches the object whose method it replays: through the companion's static field
      * on its outer class, or through the object's `INSTANCE`. `null` for a static host, which has none.
      */
-    private fun hostInstanceLoader(forwarder: RuntimeBackingSpec.Forwarder): ((MethodVisitor) -> Unit)? =
-        ifOrNull(!forwarder.hostIsStatic) {
-            { visitor ->
-                val outer = forwarder.companionOuterInternalName
-                val field = forwarder.companionFieldName
-                if (outer != null && field != null) {
-                    visitor.visitFieldInsn(
-                        Opcode.GETSTATIC,
-                        outer,
-                        field,
-                        Descriptor("L${forwarder.hostInternalName};"),
-                    )
-                } else {
-                    visitor.visitFieldInsn(
-                        Opcode.GETSTATIC,
-                        forwarder.hostInternalName,
-                        JvmNames.INSTANCE,
-                        Descriptor("L${forwarder.hostInternalName};"),
-                    )
-                }
+    private fun hostInstanceLoader(forwarder: RuntimeBackingSpec.Forwarder): ((MethodVisitor) -> Unit)? {
+        val source = when {
+            forwarder.hostIsStatic -> DefaultReceiverSource.NONE
+
+            forwarder.companionOuterInternalName != null && forwarder.companionFieldName != null ->
+                DefaultReceiverSource.GETSTATIC_COMPANION_FIELD
+
+            else -> DefaultReceiverSource.GETSTATIC_INSTANCE
+        }
+        return instanceLoader(
+            source,
+            forwarder.hostInternalName,
+            forwarder.companionOuterInternalName,
+            forwarder.companionFieldName,
+        )
+    }
+
+    private fun instanceLoader(
+        source: DefaultReceiverSource,
+        host: JvmInternalName,
+        companionOuter: JvmInternalName?,
+        companionField: NonEmptyString?,
+    ): ((MethodVisitor) -> Unit)? = ifOrNull(source != DefaultReceiverSource.NONE) {
+        { visitor ->
+            if (source == DefaultReceiverSource.GETSTATIC_COMPANION_FIELD) {
+                visitor.visitFieldInsn(
+                    Opcode.GETSTATIC,
+                    checkNotNull(companionOuter) { "no companion owner for $host" },
+                    checkNotNull(companionField) { "no companion field for $host" },
+                    Descriptor("L$host;"),
+                )
+            } else {
+                visitor.visitFieldInsn(Opcode.GETSTATIC, host, JvmNames.INSTANCE, Descriptor("L$host;"))
             }
         }
+    }
 
     private fun MethodVisitor.loadArgs(args: List<Type>, firstSlot: Int) = args.fold(firstSlot) { slot, arg ->
         visitVarInsn(arg.getOpcode(Opcode.ILOAD), slot)
@@ -181,13 +250,31 @@ internal object ModuleFacadeRuntimeBacking {
     ) {
         var slot = firstSlot
         for ([index, type] in types.withIndex()) {
-            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-            if (index in bridgedIndices) {
-                emitUnboxImpl()
+            val host = hostArgs?.get(index)
+            if (host != null && isSeqOverArray(type, host)) {
+                emitSeqToArray(slot, host)
+            } else {
+                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+                if (index in bridgedIndices) {
+                    emitUnboxImpl()
+                }
+                host?.let { castNothingArg(type, it) }
             }
-            hostArgs?.let { castNothingArg(type, it[index]) }
             slot += type.size
         }
+    }
+
+    /** True when the facade takes a repeated parameter, a `Seq`, where the host declares the vararg array. */
+    internal fun isSeqOverArray(facade: Type, host: Type): Boolean =
+        host.descriptor.toString().startsWith("[") && facade.descriptor == Descriptor("L$SCALA_SEQ_INTERNAL_NAME;")
+
+    /** [emitSeqToArray] for the host array type [host]. */
+    internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, host: Type) {
+        val array = host.descriptor.toString()
+        emitSeqToArray(
+            seqSlot,
+            JvmInternalName(if (array.startsWith("[L")) array.removePrefix("[L").removeSuffix(";") else array),
+        )
     }
 
     private val SCALA_SEQ_INTERNAL_NAME = JvmInternalName("scala/collection/immutable/Seq")
@@ -797,6 +884,26 @@ internal object ModuleFacadeRuntimeBacking {
                     ) {
                         is BackingResult.Backed -> resolved.value
                         is BackingResult.Skipped -> skip(resolved.reason)
+                    }
+                    if (bridge.reifiedClassParams.isNotEmpty()) {
+                        return@nullable when (
+                            val variant = rewriteReifiedBridgeHost(
+                                bridge,
+                                hostBytesForBridge,
+                                hostClassBytes,
+                                externalClassBytes,
+                            )
+                        ) {
+                            is ReifiedClassVariantRewriter.Result.Skip ->
+                                skipReified(bridge.hostInternalName, bridge.hostName, variant.reason)
+
+                            is ReifiedClassVariantRewriter.Result.Ok -> {
+                                kTypeMismatch(variant, bridge.reifiedKTypeParams, bridge.name)
+                                    ?.let { skipReified(bridge.hostInternalName, bridge.hostName, it) }
+                                extraClasses.putAll(variant.extraClasses)
+                                reifiedVariant(bridge, moduleInternalName, variant.ops) to null
+                            }
+                        }
                     }
                     val bridgeTransplantOps = when {
                         DirectBoxBridgeRuntimeBacking.isPublicTarget(

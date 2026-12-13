@@ -201,7 +201,12 @@ private class ReifiedUseScan(
         val callee = expression.symbol.owner
         when {
             callee.kotlinFqName == TYPE_OF -> expression.firstTypeArgument?.let { addTypeOf(it.reifiedMentions()) }
+
+            // The `!!` intrinsic declares a reified type parameter but compiles to a plain null check.
+            callee.kotlinFqName == CHECK_NOT_NULL -> Unit
+
             callee.hasReifiedTypeParameter && clonedScope is IrClass -> markReifiedCallee(true)
+
             callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
         }
         markUnreachable(callee)
@@ -371,6 +376,7 @@ private class ReifiedUseScan(
 
     private companion object {
         val TYPE_OF = FqName("kotlin.reflect.typeOf")
+        val CHECK_NOT_NULL = FqName("kotlin.internal.ir.CHECK_NOT_NULL")
         val SIMPLE_OPERATORS = setOf(
             IrTypeOperator.INSTANCEOF,
             IrTypeOperator.NOT_INSTANCEOF,
