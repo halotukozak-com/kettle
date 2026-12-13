@@ -44,7 +44,7 @@ class DefaultOverloadSubsetCapTest {
 
         sets shouldHaveSize 63
         sets.toSet() shouldHaveSize 63
-        sets.take(6) shouldEqual indices.map { setOf(it) }
+        sets.take(6) shouldEqual indices.reversed().map { setOf(it) }
         sets.drop(6).all { it.size >= 2 } shouldEqual true
     }
 
@@ -54,7 +54,7 @@ class DefaultOverloadSubsetCapTest {
         val indices = listOf(0, 1, 2, 3, 4, 5, 6)
         val sets = defaultOverloadDroppedIndexSets(indices, suffixes(1))
 
-        sets shouldEqual indices.map { setOf(it) }
+        sets shouldEqual indices.reversed().map { setOf(it) }
     }
 
     @Test
@@ -63,7 +63,22 @@ class DefaultOverloadSubsetCapTest {
         val indices = listOf(0, 1, 2)
 
         defaultOverloadDroppedIndexSets(indices, suffixes(9)).size shouldEqual 63
-        defaultOverloadDroppedIndexSets(indices, suffixes(10)) shouldEqual indices.map { setOf(it) }
+        defaultOverloadDroppedIndexSets(indices, suffixes(10)) shouldEqual indices.reversed().map { setOf(it) }
+    }
+
+    @Test
+    fun `among equally large sets the one keeping the earlier parameter comes first`() {
+        val sets = defaultOverloadDroppedIndexSets(listOf(0, 1, 2), suffixes(1))
+
+        sets shouldEqual listOf(
+            setOf(2),
+            setOf(1),
+            setOf(0),
+            setOf(1, 2),
+            setOf(0, 2),
+            setOf(0, 1),
+            setOf(0, 1, 2),
+        )
     }
 
     @Test

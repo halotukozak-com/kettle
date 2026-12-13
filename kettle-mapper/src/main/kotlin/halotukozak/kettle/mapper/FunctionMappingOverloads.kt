@@ -71,11 +71,11 @@ internal fun KFunctionDecl.synthesizeDefaultOverloads(
     // unless the pre-filter drops them (nonTrailingDefaulted's own range already excludes
     // it): on a same-typed signature it would collide on erasure with a trailing-suffix
     // sibling above (e.g. `sum3(a, b = 10, c = 100)`: drop-b-only would erase to the same
-    // `(II)I` the drop-c suffix sibling already owns). The baseline siblings (the
-    // trailing suffixes above, then each single non-trailing index) are generated first,
-    // so a collision in resolveDefaultOverloadCollisions below only ever refuses a NEW
-    // candidate, never displaces one of them. Over KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES
-    // candidates, only the single-index siblings are generated, silently, with no diagnostic.
+    // `(II)I` the drop-c suffix sibling already owns). The trailing suffixes are generated
+    // first and the other sets keep earlier parameters first, so a collision in
+    // resolveDefaultOverloadCollisions below keeps the overload a positional Kotlin call
+    // means. Over KotlinToScala3Mapper.MAX_DEFAULT_SUBSET_CANDIDATES candidates, only the
+    // single-index siblings are generated, silently, with no diagnostic.
     val trailingRunStart = params.size - trailingDefaultRun
     val nonTrailingDefaulted = (0 until trailingRunStart).filter { valueParameters[it].hasDefault }
     val suffixes = [emptySet<Int>()] +
