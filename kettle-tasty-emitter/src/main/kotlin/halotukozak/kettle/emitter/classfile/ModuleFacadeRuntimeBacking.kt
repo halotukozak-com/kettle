@@ -250,13 +250,31 @@ internal object ModuleFacadeRuntimeBacking {
     ) {
         var slot = firstSlot
         for ([index, type] in types.withIndex()) {
-            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-            if (index in bridgedIndices) {
-                emitUnboxImpl()
+            val host = hostArgs?.get(index)
+            if (host != null && isSeqOverArray(type, host)) {
+                emitSeqToArray(slot, host)
+            } else {
+                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+                if (index in bridgedIndices) {
+                    emitUnboxImpl()
+                }
+                host?.let { castNothingArg(type, it) }
             }
-            hostArgs?.let { castNothingArg(type, it[index]) }
             slot += type.size
         }
+    }
+
+    /** True when the facade takes a repeated parameter, a `Seq`, where the host declares the vararg array. */
+    internal fun isSeqOverArray(facade: Type, host: Type): Boolean =
+        host.descriptor.toString().startsWith("[") && facade.descriptor == Descriptor("L$SCALA_SEQ_INTERNAL_NAME;")
+
+    /** [emitSeqToArray] for the host array type [host]. */
+    internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, host: Type) {
+        val array = host.descriptor.toString()
+        emitSeqToArray(
+            seqSlot,
+            JvmInternalName(if (array.startsWith("[L")) array.removePrefix("[L").removeSuffix(";") else array),
+        )
     }
 
     private val SCALA_SEQ_INTERNAL_NAME = JvmInternalName("scala/collection/immutable/Seq")
@@ -277,6 +295,20 @@ internal object ModuleFacadeRuntimeBacking {
     ) {
         val seqSlot = loadArgs(facadeParams.dropLast(1), firstSlot)
         emitSeqToArray(seqSlot, elementInternalName)
+    }
+
+    /**
+     * The op that turns the trailing repeated `Seq` parameter of a facade method into the array the replayed host
+     * body reads from that same local; empty when [forwarder] has no trailing repeated parameter. The `Seq` is the
+     * last host parameter, so its local is the host's parameter slot count (local 0 is the facade's own `this`).
+     */
+    private fun seqToArrayPrologue(forwarder: RuntimeBackingSpec.Forwarder): List<(MethodVisitor) -> Unit> {
+        val element = forwarder.varargElementInternalName ?: return []
+        val seqSlot = Type.getMethodType(forwarder.hostDescriptor).argumentTypes.sumOf { it.size }
+        return listOf { visitor ->
+            visitor.emitSeqToArray(seqSlot, element)
+            visitor.visitVarInsn(Opcode.ASTORE, seqSlot)
+        }
     }
 
     /** Loads the `Seq` at [seqSlot] and leaves the host-shaped array copy of it on the stack. */
@@ -520,7 +552,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)
                                     ?.let { skipReified(hostInternalName, hostName, it) }
                                 extraClasses.putAll(result.extraClasses)
-                                result.ops
+                                seqToArrayPrologue(forwarder) + result.ops
                             }
 
                             is ReifiedClassVariantRewriter.Result.Skip ->
@@ -692,7 +724,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     val mismatch = kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)
                                     if (mismatch == null) {
                                         extraClasses.putAll(result.extraClasses)
-                                        result.ops
+                                        seqToArrayPrologue(forwarder) + result.ops
                                     } else {
                                         refuseReified(forwarder.hostInternalName, forwarder.hostName, mismatch)
                                         null

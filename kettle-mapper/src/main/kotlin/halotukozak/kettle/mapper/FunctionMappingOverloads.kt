@@ -186,6 +186,17 @@ internal fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHos
         jvmMethodName?.let { realJvmName -> primary.copy(name = realJvmName) }
     }
 
+/** [overloads] followed by their curried twins, unless the build switched the `curriedInline` feature off. */
+context(mapper: KotlinToScala3Mapper)
+internal fun KFunctionDecl.withCurriedTwins(
+    overloads: List<Scala3DefDef>,
+    jvmOwnerIsStatic: Boolean
+): List<Scala3DefDef> = if (mapper.features.curriedInline) {
+    overloads + overloads.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
+} else {
+    overloads
+}
+
 /**
  * The curried `inline` twin of [flat] for a Kotlin trailing lambda: `body("c") { b => ... }` next to the flat
  * `body("c", b => ...)`. [flat] is the primary method or one of its omitted-default overloads, so each reachable

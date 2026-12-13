@@ -11,6 +11,7 @@ import halotukozak.kettle.mapper.mapped
 import halotukozak.kettle.metadata.ClasspathIndex
 import halotukozak.kettle.metadata.MetadataDiagnostic
 import halotukozak.kettle.metadata.MetadataModuleExtractor
+import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.UnsupportedFeature
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
@@ -81,12 +82,14 @@ public object DerivedJarAssembler {
         classpath: List<Path> = [],
         workRoot: Path,
         outJar: Path,
+        features: KettleFeatures = KettleFeatures.DEFAULT,
     ): DerivedJar = assemble(
         plainJar,
         classpath,
         workRoot,
         outJar,
         specsFor = { RuntimeBackingSpec.allFor(it) },
+        features = features,
     )
 
     /**
@@ -101,6 +104,7 @@ public object DerivedJarAssembler {
         specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
         emissionWorkers: Int = DEFAULT_EMISSION_WORKERS,
         beforeEmission: (Scala3SourceUnit) -> Unit = {},
+        features: KettleFeatures = KettleFeatures.DEFAULT,
     ): DerivedJar {
         val extracted = MetadataModuleExtractor.extractFrom(plainJar, classpath)
         val classpathIndex = ClasspathIndex.of(classpath)
@@ -115,6 +119,7 @@ public object DerivedJarAssembler {
             specsFor,
             emissionWorkers,
             beforeEmission,
+            features,
         )
 
         val derived = assembleFrom(extracted.module, workRoot)
@@ -139,6 +144,7 @@ public object DerivedJarAssembler {
         specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
         emissionWorkers: Int,
         beforeEmission: (Scala3SourceUnit) -> Unit,
+        features: KettleFeatures,
     ): DerivedJar {
         val work = Files.createDirectories(workRoot.resolve("derived-work"))
 
@@ -148,7 +154,7 @@ public object DerivedJarAssembler {
         // degrades gracefully past a non-fatal refusal and keeps mapping everything else, so a production
         // caller over a real, arbitrary published jar must surface -- not abort on -- whatever it could
         // not represent.
-        val mapped = module.mapped()
+        val mapped = module.mapped(features)
 
         // One try per unit, never around the whole loop: a single unit whose emission throws becomes a
         // located skip, not an aborted whole-jar derivation, since a real published jar will legitimately

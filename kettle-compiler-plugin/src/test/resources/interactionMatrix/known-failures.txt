@@ -2,8 +2,6 @@
 # The mode `*` stands for both `jar` and `plugin`. A case name is kind, type, modifier, then D(default),
 # V(vararg), L(lambda), C(context parameter). Delete a line when its call starts to work.
 #
-# runtime  VerifyError            suspend function with a trailing vararg
-# runtime  NoSuchMethodError      an omitted default before a trailing vararg
 # scalac   E007 matrix.Id/Int     value class parameter of a suspend function has the underlying type
 # scalac   E171 parameter d       defaults of a function with a context parameter cannot be omitted
 # scalac   E007 Int => Int        lambda named or omitted-default call, ambiguous against the curried overloads
@@ -17,9 +15,6 @@
 *|extensionBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|extensionBoundedGenericReified_/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionBoundedGenericReified_/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionBoundedGenericSuspend_VC/EMPTY_VARARG|runtime|VerifyError: Bad type on operand stack
-*|extensionBoundedGenericSuspend_VC/NAMED|runtime|VerifyError: Bad type on operand stack
-*|extensionBoundedGenericSuspend_VC/POSITIONAL|runtime|VerifyError: Bad type on operand stack
 *|extensionGenericValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|extensionGenericValueClassReified_VL/EMPTY_VARARG|refused|.extensionGenericValueClassReified_VL: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger;
 *|extensionGenericValueClassReified_VL/NAMED|refused|.extensionGenericValueClassReified_VL: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger;
@@ -108,7 +103,6 @@
 *|objectValueClassSuspend_DVLC/OMITTED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|topBoundedGenericNone_DV/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topBoundedGenericNone_DV in package matrix with types [T <: Comparable[T]](x: T, rest
-*|topBoundedGenericNone_DV/OMITTED|runtime|NoSuchMethodError: 'java.lang.Comparable matrix.Case_topBoundedGenericNone_DV$package$.topBoundedGenericNone_DV(java.lang.Comparable, scala.collection.immutable
 *|topBoundedGenericNone_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topBoundedGenericNone_DV in package matrix with types [T <: Comparable[T]](x: T, rest
 *|topBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|topGenericValueClassProjection_VLC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
@@ -124,8 +118,6 @@
 *|topNullableValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|topNullableValueClassReified_DC/OMITTED|scalac|[E171] Type missing argument for parameter d of method topNullableValueClassReified_DC in package matrix: (x: matrix.Id, d: Int) (using evidence$1: scala.reflec
 *|topNullableValueClassSuspend_DV/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
-*|topNullableValueClassSuspend_DV/NAMED|runtime|VerifyError: Bad type on operand stack
-*|topNullableValueClassSuspend_DV/OMITTED|runtime|VerifyError: Bad type on operand stack
 *|topNullableValueClassSuspend_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
 *|topValueClassNone_DL/CURRIED|scalac|[E007] Type Mismatch Found:    (5 : Int) Required: kotlin.jvm.functions.Function1[Int, Int]
 *|topValueClassProjection_DC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]

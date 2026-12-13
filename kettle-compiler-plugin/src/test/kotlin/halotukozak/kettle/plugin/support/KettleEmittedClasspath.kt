@@ -1,6 +1,7 @@
 package halotukozak.kettle.plugin.support
 
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
+import halotukozak.kettle.model.KettleFeatures
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThan
 import java.nio.file.Files
@@ -46,6 +47,7 @@ object KettleEmittedClasspath {
         vararg sources: Pair<String, String>,
         jvmTarget: String? = null,
         extraArgs: List<String> = [],
+        features: KettleFeatures = KettleFeatures.DEFAULT,
     ): KettleEmittedOutput {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
         val result = KettleCompilation.compile(
@@ -54,17 +56,23 @@ object KettleEmittedClasspath {
             outputDir = classesDir.toFile(),
             jvmTarget = jvmTarget,
             extraArgs = extraArgs,
+            features = features,
         )
         return finish(classesDir, result)
     }
 
     /** [from], but over real `.kt` files on disk. See [KettleCompilation.compileFiles]. */
-    fun fromFiles(tmp: Path, files: List<Path>): KettleEmittedOutput {
+    fun fromFiles(
+        tmp: Path,
+        files: List<Path>,
+        features: KettleFeatures = KettleFeatures.DEFAULT,
+    ): KettleEmittedOutput {
         val classesDir = Files.createDirectories(tmp.resolve("classes"))
         val result = KettleCompilation.compileFiles(
             files,
             workingDir = tmp.toFile(),
             outputDir = classesDir.toFile(),
+            features = features,
         )
         return finish(classesDir, result)
     }
