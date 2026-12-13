@@ -5,6 +5,7 @@ import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KPlainClass
+import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
@@ -89,6 +90,33 @@ class CurriedInlineMappingTest {
             .name
             .toString() shouldEqual "receiver"
         twin.params.map { it.name.toString() } shouldEqual ["name"]
+    }
+
+    @Test
+    fun `an extension on a bounded type parameter gets a twin that keeps the type parameters and the receiver`() {
+        val tag = KTypeRef(NES("kettle.sample"), NES("Tag"))
+        val twin = curried(
+            KFunctionDecl(
+                NES("wrap"),
+                KTypeRef.STRING,
+                typeParameters = [KTypeParam(NES("T"), upperBounds = [tag])],
+                extensionReceiver = KValueParam(NES("receiver"), KTypeRef.typeParameter(NES("T"))),
+                valueParameters = [
+                    KValueParam(NES("classes"), KTypeRef.STRING),
+                    KValueParam(NES("block"), BLOCK),
+                ],
+            ),
+        ).single()
+
+        twin.typeParams.map { it.name.toString() } shouldEqual ["T"]
+        twin.typeParams
+            .single()
+            .upperBound.simpleName
+            .toString() shouldEqual "Tag"
+        twin.receiverParam
+            .shouldNotBeNull()
+            .type.isTypeParamRef shouldEqual true
+        twin.params.map { it.name.toString() } shouldEqual ["classes"]
     }
 
     @Test
