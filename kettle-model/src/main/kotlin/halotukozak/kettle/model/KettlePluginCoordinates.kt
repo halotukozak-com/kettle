@@ -26,4 +26,10 @@ public object KettlePluginCoordinates {
      * its cause — so this constant is shared rather than duplicated on both sides.
      */
     public const val OUTPUT_DIR_OPTION: String = "outputDir"
+
+    /**
+     * Name of the compiler-plugin option carrying [KettleFeatures.render]'s output. Shared for the same reason as
+     * [OUTPUT_DIR_OPTION]: kotlinc ignores a mismatched option name without a diagnostic.
+     */
+    public const val FEATURES_OPTION: String = "features"
 }

@@ -1,6 +1,7 @@
 package halotukozak.kettle.gradle.consumer
 
 import halotukozak.kettle.consumer.support.KotlinJarClassifier
+import halotukozak.kettle.model.KettleFeatureSettings
 import org.gradle.api.artifacts.transform.CacheableTransform
 import org.gradle.api.artifacts.transform.InputArtifact
 import org.gradle.api.artifacts.transform.InputArtifactDependencies
@@ -10,6 +11,7 @@ import org.gradle.api.artifacts.transform.TransformParameters
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.FileCollection
 import org.gradle.api.file.FileSystemLocation
+import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Classpath
@@ -18,6 +20,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.process.ExecOperations
+import java.io.File
 import javax.inject.Inject
 
 /**
@@ -42,6 +45,18 @@ internal abstract class KettleDerivedJarTransform : TransformAction<KettleDerive
 
         @get:Input
         public val scalaVersion: Property<String>
+
+        /** The global `kettle { features { } }` entries, in [halotukozak.kettle.model.KettleFeatureOverrides.render] form. */
+        @get:Input
+        public val globalFeatures: Property<String>
+
+        /** Each `library(...)` block's own entries, by `group:artifact`. */
+        @get:Input
+        public val libraryFeatures: MapProperty<String, String>
+
+        /** The `group:artifact` of each jar that has a `library(...)` block, by jar file name. */
+        @get:Input
+        public val libraryCoordinates: MapProperty<String, String>
 
         @get:Classpath
         public val toolClasspath: ConfigurableFileCollection
@@ -100,10 +115,22 @@ internal abstract class KettleDerivedJarTransform : TransformAction<KettleDerive
                 execOperations.javaexec {
                     it.classpath(parameters.toolClasspath)
                     it.mainClass.set(CONSUMER_MAIN_CLASS)
-                    it.args = listOf(input.absolutePath, outJar.absolutePath) + classpathRoots
+                    it.args = featuresFlag(input) + listOf(input.absolutePath, outJar.absolutePath) + classpathRoots
                 } // throws ExecException on non-zero exit -- do not set isIgnoreExitValue}
             }
         }
+    }
+
+    /** The `--features` argument for [jar]: its library's own setting over the global one, nothing when all defaults. */
+    private fun featuresFlag(jar: File): List<String> {
+        val features = KettleFeatureSettings
+            .parse(parameters.globalFeatures.get(), parameters.libraryFeatures.get())
+            .resolve(parameters.libraryCoordinates.get()[jar.name])
+        return features
+            .render()
+            .takeIf(String::isNotEmpty)
+            ?.let { listOf("--features=$it") }
+            .orEmpty()
     }
 
     companion {

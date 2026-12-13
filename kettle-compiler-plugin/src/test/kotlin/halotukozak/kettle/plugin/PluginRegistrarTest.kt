@@ -4,6 +4,7 @@ import com.tschuchort.compiletesting.KotlinCompilation
 import halotukozak.kettle.model.KettlePluginCoordinates
 import halotukozak.kettle.plugin.support.KettleCompilation
 import halotukozak.kettle.plugin.support.shouldCompile
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
@@ -11,6 +12,7 @@ import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.equals.shouldNotEqual
 import org.jetbrains.kotlin.compiler.plugin.CommandLineProcessor
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
+import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.junit.jupiter.api.Test
 import java.util.ServiceLoader
 
@@ -43,10 +45,35 @@ class PluginRegistrarTest {
     }
 
     @Test
-    fun `command line processor takes exactly one option, outputDir`() {
+    fun `command line processor takes the outputDir and features options`() {
         val options = KettleCommandLineProcessor().pluginOptions
-        options shouldHaveSize 1
-        options.single().optionName shouldEqual KettleCommandLineProcessor.OUTPUT_DIR_OPTION
+        options shouldHaveSize 2
+        options.map { it.optionName } shouldEqual
+            [KettleCommandLineProcessor.OUTPUT_DIR_OPTION, KettleCommandLineProcessor.FEATURES_OPTION]
+    }
+
+    @Test
+    fun `the features option lands in the compiler configuration in its rendered form`() {
+        val configuration = CompilerConfiguration()
+        val processor = KettleCommandLineProcessor()
+        processor.processOption(
+            processor.pluginOptions.first { it.optionName == KettleCommandLineProcessor.FEATURES_OPTION },
+            "curriedInline=false",
+            configuration,
+        )
+        configuration[KettleConfigurationKeys.FEATURES] shouldEqual "curriedInline=false"
+    }
+
+    @Test
+    fun `an unknown feature in the features option is refused when the option is read`() {
+        val processor = KettleCommandLineProcessor()
+        shouldThrow<IllegalArgumentException> {
+            processor.processOption(
+                processor.pluginOptions.first { it.optionName == KettleCommandLineProcessor.FEATURES_OPTION },
+                "curriedInlne=false",
+                CompilerConfiguration(),
+            )
+        }
     }
 
     @Test

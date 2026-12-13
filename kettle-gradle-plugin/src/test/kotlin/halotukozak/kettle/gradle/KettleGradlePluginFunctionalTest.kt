@@ -10,6 +10,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.paths.shouldExist
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.GradleRunner
 import org.junit.jupiter.api.Test
@@ -175,6 +176,35 @@ class KettleGradlePluginFunctionalTest {
         entries shouldContain "com/example/Widget.tasty"
         entries shouldContain "com/example/Solo.class"
         entries shouldContain $$"com/example/Solo$object$package.class"
+    }
+
+    @Test
+    fun `the curriedInline feature decides whether the tasty names a curried twin`(
+        @TempDir withTwin: Path,
+        @TempDir withoutTwin: Path,
+    ) {
+        for (dir in listOf(withTwin, withoutTwin)) {
+            KettleSampleProject.write(dir)
+            dir.resolve("src/main/kotlin").resolve(KettleSampleProject.PACKAGE_DIR).resolve("Labels.kt").writeText(
+                "package com.example\n\nfun labelled(label: String, block: (String) -> String): String = block(label)\n",
+            )
+        }
+        withoutTwin.resolve("build.gradle.kts").appendText("\nkettle { features { curriedInline = false } }\n")
+
+        runner(withTwin).build()
+        runner(withoutTwin).build()
+
+        fun tasty(dir: Path): String = Files
+            .readAllBytes(
+                dir
+                    .resolve(KettleSampleProject.CLASSES_DIR)
+                    .resolve(KettleSampleProject.PACKAGE_DIR)
+                    .resolve($$"Labels$package.tasty"),
+            ).toString(StandardCharsets.ISO_8859_1)
+        withClue("the default build must keep the curried twin") { tasty(withTwin) shouldContain $$"labelled$curried" }
+        withClue("curriedInline = false must leave the twin out") {
+            tasty(withoutTwin) shouldNotContain $$"labelled$curried"
+        }
     }
 
     private fun runner(projectDir: Path): GradleRunner =
