@@ -13,6 +13,7 @@ class KettlePluginCoordinatesTest {
         KettlePluginCoordinates.EMITTER_ARTIFACT_ID shouldEqual "kettle-tasty-emitter"
         KettlePluginCoordinates.GRADLE_PLUGIN_ID shouldEqual "com.halotukozak.kettle"
         KettlePluginCoordinates.OUTPUT_DIR_OPTION shouldEqual "outputDir"
+        KettlePluginCoordinates.FEATURES_OPTION shouldEqual "features"
     }
 
     @Test

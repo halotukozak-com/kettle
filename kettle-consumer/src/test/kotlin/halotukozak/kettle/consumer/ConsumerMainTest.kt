@@ -57,6 +57,33 @@ class ConsumerMainTest {
     }
 
     @Test
+    fun `a features flag naming an unknown feature fails before any jar is read`() {
+        val ex = shouldThrow<IllegalArgumentException> {
+            ConsumerMain.main(arrayOf("--features=curriedInlne=false", "in.jar", "out.jar"))
+        }
+        ex.message.orEmpty() shouldContain "unknown feature 'curriedInlne'"
+    }
+
+    @Test
+    fun `a features flag ahead of the jar paths is accepted and a derived jar is still written`(
+        @TempDir tmp: Path,
+    ) {
+        val outJar = tmp.resolve("derived.jar")
+        ConsumerMain.main(
+            arrayOf("--features=curriedInline=false", dataEnumSealedFixtureJar.toString(), outJar.toString()),
+        )
+        outJar.shouldExist()
+    }
+
+    @Test
+    fun `a features flag alone is not enough arguments`() {
+        val ex = shouldThrow<IllegalArgumentException> {
+            ConsumerMain.main(arrayOf("--features=curriedInline=false", "in.jar"))
+        }
+        ex.message.orEmpty() shouldContain "usage: ConsumerMain"
+    }
+
+    @Test
     fun `the printed report line names patched, created, backed and skipped counts`(
         @TempDir tmp: Path,
     ) {

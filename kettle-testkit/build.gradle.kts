@@ -1106,6 +1106,8 @@ val kotestPropertyProbe = resolvableProbe("kotestPropertyProbe")
 val ktormCoreProbe = resolvableProbe("ktormCoreProbe")
 val wireRuntimeProbe = resolvableProbe("wireRuntimeProbe")
 val kotlinInjectRuntimeProbe = resolvableProbe("kotlinInjectRuntimeProbe")
+val multiplatformSettingsProbe = resolvableProbe("multiplatformSettingsProbe")
+val kermitProbe = resolvableProbe("kermitProbe")
 
 dependencies {
     implementation(project(":kettle-model"))
@@ -1296,6 +1298,10 @@ dependencies {
     "wireRuntimeProbe"(kotlin("stdlib"))
     "kotlinInjectRuntimeProbe"("me.tatarka.inject:kotlin-inject-runtime-jvm:0.9.0")
     "kotlinInjectRuntimeProbe"(kotlin("stdlib"))
+    "multiplatformSettingsProbe"("com.russhwolf:multiplatform-settings-jvm:1.3.0")
+    "multiplatformSettingsProbe"(kotlin("stdlib"))
+    "kermitProbe"("co.touchlab:kermit-jvm:2.2.1")
+    "kermitProbe"(kotlin("stdlib"))
     arrowCensusModules.forEach { (artifact, packaging) ->
         val coordinate =
             if (packaging == "kmp") "io.arrow-kt:$artifact-jvm:$kettleArrowRelease" else "io.arrow-kt:$artifact:$kettleArrowRelease"
@@ -1420,6 +1426,8 @@ tasks.test {
     inputs.files(ktormCoreProbe).withPropertyName("ktormCoreProbeFiles")
     inputs.files(wireRuntimeProbe).withPropertyName("wireRuntimeProbeFiles")
     inputs.files(kotlinInjectRuntimeProbe).withPropertyName("kotlinInjectRuntimeProbeFiles")
+    inputs.files(multiplatformSettingsProbe).withPropertyName("multiplatformSettingsProbeFiles")
+    inputs.files(kermitProbe).withPropertyName("kermitProbeFiles")
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
@@ -1511,6 +1519,8 @@ tasks.test {
     val ktormCoreProbeFiles = files(ktormCoreProbe)
     val wireRuntimeProbeFiles = files(wireRuntimeProbe)
     val kotlinInjectRuntimeProbeFiles = files(kotlinInjectRuntimeProbe)
+    val multiplatformSettingsProbeFiles = files(multiplatformSettingsProbe)
+    val kermitProbeFiles = files(kermitProbe)
     val evidenceRoot = layout.buildDirectory.get()
     val corruptEvidencePath =
         evidenceRoot.dir("evidence/30-corrupted-classfile-root-cause-fix").asFile.absolutePath
@@ -1662,6 +1672,8 @@ tasks.test {
                 "-Dkettle.ktormCoreJvm.files=${ktormCoreProbeFiles.asPath}",
                 "-Dkettle.wireRuntimeJvm.files=${wireRuntimeProbeFiles.asPath}",
                 "-Dkettle.kotlinInjectRuntimeJvm.files=${kotlinInjectRuntimeProbeFiles.asPath}",
+                "-Dkettle.multiplatformSettingsJvm.files=${multiplatformSettingsProbeFiles.asPath}",
+                "-Dkettle.kermitJvm.files=${kermitProbeFiles.asPath}",
                 "-Dkettle.ktorGlueFixture.jar=" +
                     ktorGlueFixtureJarFile.get().asFile.absolutePath,
             )

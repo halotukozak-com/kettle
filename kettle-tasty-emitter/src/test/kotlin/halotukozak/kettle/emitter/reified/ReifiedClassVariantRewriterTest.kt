@@ -617,13 +617,34 @@ class ReifiedClassVariantRewriterTest {
     }
 
     @Test
-    fun `a host holding no reified marker is refused instead of replayed`() {
+    fun `a host that never uses its type parameter reifiedly is replayed unchanged`() {
         val unmarked: Triple<String, String, MethodVisitor.() -> Unit> =
             Triple("unmarked", "(Ljava/lang/Object;)Z") {
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitInsn(Opcode.IRETURN)
             }
-        val result = rewrite(hostWith(unmarked), "unmarked", "(Ljava/lang/Object;)Z", "T")
+
+        rewrite(hostWith(unmarked), "unmarked", "(Ljava/lang/Object;)Z", "T").shouldBeInstanceOf<Ok>()
+    }
+
+    @Test
+    fun `a host holding no marker that calls a marker-holding method of its own class is refused`() {
+        val delegating: Triple<String, String, MethodVisitor.() -> Unit> =
+            Triple("delegating", "(Ljava/lang/Object;)Z") {
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKESTATIC, rkt, NES("isA"), Descriptor("(Ljava/lang/Object;)Z"), false)
+                visitInsn(Opcode.IRETURN)
+            }
+        val hostBytes = hostWith(isA, delegating)
+
+        val result = rewrite(
+            hostBytes,
+            "delegating",
+            "(Ljava/lang/Object;)Z",
+            "T",
+            hostClassBytes = { name -> hostBytes.takeIf { name == rkt } },
+        )
+
         result.shouldBeInstanceOf<Skip>()
         result.reason shouldContain "marker"
     }

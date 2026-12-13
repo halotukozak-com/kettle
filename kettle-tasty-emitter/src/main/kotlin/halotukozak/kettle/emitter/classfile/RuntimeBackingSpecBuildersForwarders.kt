@@ -510,8 +510,11 @@ internal fun buildDirectBoxBridge(
             ?.takeIf { it.varargElementInternalName != null }
         // A suspend def returns `T | CoroutineSuspended`, which erases to Object, and so does its real host.
         val returnType = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
-        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, returnType)
+        val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
+        val descriptor = varargDescriptors?.facade ?: JvmDescriptors.methodDescriptor(all, returnType, facadeBounds)
         val receiverOffset = def.contextParams.size
+        // kotlinc erases a bounded type parameter to its bound, also as a vararg element (`R...` is `Bound[]`).
+        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
         val hostParamDescriptors = all.mapIndexed { index, type ->
             if (index in bridged) {
                 val key = when {
@@ -521,14 +524,14 @@ internal fun buildDirectBoxBridge(
                 }
                 def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
             } else {
-                JvmDescriptors.descriptorOf(type)
+                JvmDescriptors.descriptorOf(type, typeParamBounds)
             }
         }
         val hostReturnDescriptor = if (def.directBridgeReturn) {
             def.directBridgeUnderlying[Scala3DefDef.BRIDGE_RETURN]?.let(JvmDescriptors::descriptorOf)
                 ?: "Ljava/lang/Object;"
         } else {
-            JvmDescriptors.descriptorOf(returnType)
+            JvmDescriptors.descriptorOf(returnType, typeParamBounds)
         }
         val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
         DirectBoxBridge(

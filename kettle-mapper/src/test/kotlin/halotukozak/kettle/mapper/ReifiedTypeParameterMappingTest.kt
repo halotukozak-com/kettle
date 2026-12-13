@@ -87,12 +87,23 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
-    fun `a reified function with a vararg parameter is still refused`() {
+    fun `a reified function with a vararg parameter maps with the repeated parameter first and the evidence last`() {
         val vararg = isA(simple = true).copy(
             valueParameters = [KValueParam(NES("xs"), KTypeRef.ANY, varargElementType = KTypeRef.ANY)],
         )
 
-        mapTop(vararg).unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+        val result = mapTop(vararg)
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+        method.params.map { it.name to it.isVararg } shouldEqual [NES("xs") to true]
+        method.reifiedTagParams.map { it.name } shouldEqual [NES("evidence\$1")]
+        method.reifiedClassParams shouldEqual [NES("T")]
     }
 
     @Test
@@ -287,13 +298,23 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
-    fun `a typeOf host with a vararg parameter is still refused`() {
+    fun `a typeOf host with a vararg parameter takes KTypeOf evidence after the repeated parameter`() {
         val fn = isA(simple = true).copy(
             valueParameters = [KValueParam(NES("xs"), KTypeRef.ANY, varargElementType = KTypeRef.ANY)],
             reifiedKTypeParameterNames = [NES("T")],
         )
 
-        mapTop(fn).unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+        val result = mapTop(fn)
+
+        result.unsupported.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+        method.params.map { it.isVararg } shouldEqual [true]
+        method.reifiedKTypeParams shouldEqual [NES("T")]
     }
 
     private fun mapMember(fn: KFunctionDecl, shape: halotukozak.kettle.model.intermediate.KClassShape) = KModule(

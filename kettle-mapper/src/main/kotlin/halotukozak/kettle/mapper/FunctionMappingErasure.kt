@@ -189,7 +189,9 @@ private val KFunctionDecl.hasValueClassInSignature: Boolean
  * final members); it stays refused when a value class occurs in its signature, or when it needs a `KTypeOf`: that overload would put
  * `kettle-runtime-reflect` on the classpath of every caller of the name. A context parameter is a leading
  * parameter of the host descriptor and stays a leading `using` clause ahead of the evidence. Everything that would
- * change the host descriptor (vararg, suspend, value classes) stays refused. A defaulted parameter is accepted: its `$default` sibling is rewritten the same way.
+ * change the host descriptor (suspend, value classes) stays refused. A trailing `vararg` is accepted: the facade takes
+ * a `Seq` there and the variant copies it into the array the host body reads. A defaulted parameter is accepted: its
+ * `$default` sibling is rewritten the same way.
  * The evidence is a `ClassTag`, except for the parameters [reifiedKTypeVariantParams] names.
  */
 internal fun KFunctionDecl.reifiedClassVariantParams(
@@ -203,8 +205,7 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
                 reifiedKTypeParameterNames.isEmpty()
         )
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
-        !ownerIsValueClass && !isAbstract &&
-        valueParameters.none { it.isVararg }
+        !ownerIsValueClass && !isAbstract
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
 }
 

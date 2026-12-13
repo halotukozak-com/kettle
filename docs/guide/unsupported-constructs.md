@@ -18,14 +18,13 @@ The author-side plugin reports it as a compiler warning. The label names the kin
 Kotlin inlines a `reified` function at each call site, which Scala cannot trigger. Kettle derives another method where it can:
 
 - A type parameter the body never uses gives an ordinary generic function.
-- A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, multi-file facades and `try`/`catch`.
+- A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A trailing `vararg` is a repeated parameter before the evidence clause, and one in the middle of the list is an array, as for any other function. An array of a generic class, such as mockk's `vararg moreInterfaces: KClass<*>`, has a raw element type that Scala cannot spell; pass an array whose type is inferred from the parameter, for example one built by `java.lang.reflect.Array.newInstance` and cast to a generic result type.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
 
 Refused:
 
 - A member of a class that asks for `typeOf` (kotlinx-serialization `Json.encodeToString`) or has a value class in its signature, or a member of a nested class or a value class. Members of an `object` or companion, and other members of a top-level class (Koin's `Module.single`), derive.
-- A `vararg` parameter.
-- An object expression whose superclass is generic in the type parameter, such as Jackson's `TypeReference<T>`.
+- An object expression whose superclass is generic in the type parameter, such as Jackson's `TypeReference<T>`. The type is read back from the class's own generic superclass, so a copy cannot carry a runtime type; Kodein's `bindSingleton`, `bindEagerSingleton`, `bindSingletonOf` and `instance` fall here, because each builds a `TypeReference<T>` object.
 - A `suspend` function that uses the result of a suspend call, or calls one inside `try`.
 - With the author-side plugin, delegation to a reified function of another module, and a lambda passed to a `crossinline` parameter of another function.
 
@@ -85,7 +84,7 @@ Secondary constructors without defaults are not derived.
 
 ## Trailing lambda
 
-A function whose last parameter is a lambda, such as `fun Html.body(classes: String, block: Body.() -> Unit)`, can be called with the lambda in a second parameter list: `h.body("c") { b => ... }` next to the flat `h.body("c", b => ...)`. The second form is an `inline` overload that expands to the flat call at the call site, so it adds no class or method to the derived jar. It is derived for top-level functions, extension functions on a top-level owner and `object` members, also for each overload that omits defaulted parameters (`div(classes = "x") { ... }`), and for a generic function or an extension on a generic receiver (`fun <T : Tag> T.div(...)`), where the type parameters and their bounds are kept, so a receiver outside the bound is still rejected. It needs at least one parameter before the lambda and nothing else special: no context parameter, `vararg`, `suspend` or reified parameter, and not abstract. A member of a generic class gets no curried form. The cost is one extra declaration per qualifying overload: for kotlinx-html about 560 of them, of which about 150 are on a generic receiver; those add about 32 KB (+8%) of TASTy to the derived jar, and a consumer compile of a kotlinx-html file takes about 4% longer.
+A function whose last parameter is a lambda, such as `fun Html.body(classes: String, block: Body.() -> Unit)`, can be called with the lambda in a second parameter list: `h.body("c") { b => ... }` next to the flat `h.body("c", b => ...)`. The second form is an `inline` overload that expands to the flat call at the call site, so it adds no class or method to the derived jar. It is derived for top-level functions, extension functions on a top-level owner and `object` members, also for each overload that omits defaulted parameters (`div(classes = "x") { ... }`), and for a generic function or an extension on a generic receiver (`fun <T : Tag> T.div(...)`), where the type parameters and their bounds are kept, so a receiver outside the bound is still rejected. It needs at least one parameter before the lambda and nothing else special: no context parameter, `vararg`, `suspend` or reified parameter, and not abstract. A member of a generic class gets no curried form. The cost is one extra declaration per qualifying overload: for kotlinx-html about 560 of them, of which about 150 are on a generic receiver; those add about 32 KB (+8%) of TASTy to the derived jar, and a consumer compile of a kotlinx-html file takes about 4% longer. The Gradle plugins can leave the overloads out, for every dependency or for chosen libraries: set `curriedInline = false` in `kettle { features { } }` or in a `library(...)` block, see [Features](usage.md#features-gradle).
 
 ## Member name collision with a synthesized member
 

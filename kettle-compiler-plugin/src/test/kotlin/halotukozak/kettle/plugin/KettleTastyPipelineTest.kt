@@ -37,10 +37,10 @@ class KettleTastyPipelineTest {
     // --- Configuration-resolution unit tests: no compiler invocation needed ---
 
     @Test
-    fun `OUTPUT_DIR is a string key and the command line processor exposes exactly one option named outputDir`() {
+    fun `OUTPUT_DIR is a string key and the command line processor exposes the outputDir and features options`() {
         val options = KettleCommandLineProcessor().pluginOptions
-        options shouldHaveSize 1
-        options.single().optionName shouldEqual KettleCommandLineProcessor.OUTPUT_DIR_OPTION
+        options shouldHaveSize 2
+        options.map { it.optionName } shouldEqual ["outputDir", "features"]
         KettleCommandLineProcessor.OUTPUT_DIR_OPTION shouldEqual "outputDir"
     }
 
@@ -48,7 +48,11 @@ class KettleTastyPipelineTest {
     fun `processOption stores the outputDir value and throws on any other option`() {
         val processor = KettleCommandLineProcessor()
         val configuration = CompilerConfiguration()
-        processor.processOption(processor.pluginOptions.single(), "/some/path", configuration)
+        processor.processOption(
+            processor.pluginOptions.first { it.optionName == KettleCommandLineProcessor.OUTPUT_DIR_OPTION },
+            "/some/path",
+            configuration,
+        )
         configuration[KettleConfigurationKeys.OUTPUT_DIR] shouldEqual "/some/path"
 
         val unknown = object : AbstractCliOption {
