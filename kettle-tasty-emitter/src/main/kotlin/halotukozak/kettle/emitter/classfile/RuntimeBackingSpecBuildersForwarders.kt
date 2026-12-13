@@ -75,7 +75,9 @@ internal fun buildDefaultForwarder(
         def.directBridgeUnderlying[key]?.let { JvmDescriptors.descriptorOf(it, typeParamBounds).toString() }
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
-            listOfNotNull(def.receiverParam?.type) + def.params.map { it.type } + listOfNotNull(continuationType) +
+            listOfNotNull(def.receiverParam?.type) +
+                def.params.map { if (it.isVararg) Scala3TypeRef.SCALA_IMMUTABLE_SEQ else it.type } +
+                listOfNotNull(continuationType) +
                 def.reifiedTagParams.map { it.type },
             returnType,
             facadeBounds,

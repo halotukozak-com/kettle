@@ -181,13 +181,31 @@ internal object ModuleFacadeRuntimeBacking {
     ) {
         var slot = firstSlot
         for ([index, type] in types.withIndex()) {
-            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-            if (index in bridgedIndices) {
-                emitUnboxImpl()
+            val host = hostArgs?.get(index)
+            if (host != null && isSeqOverArray(type, host)) {
+                emitSeqToArray(slot, host)
+            } else {
+                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+                if (index in bridgedIndices) {
+                    emitUnboxImpl()
+                }
+                host?.let { castNothingArg(type, it) }
             }
-            hostArgs?.let { castNothingArg(type, it[index]) }
             slot += type.size
         }
+    }
+
+    /** True when the facade takes a repeated parameter, a `Seq`, where the host declares the vararg array. */
+    internal fun isSeqOverArray(facade: Type, host: Type): Boolean =
+        host.descriptor.toString().startsWith("[") && facade.descriptor == Descriptor("L$SCALA_SEQ_INTERNAL_NAME;")
+
+    /** [emitSeqToArray] for the host array type [host]. */
+    internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, host: Type) {
+        val array = host.descriptor.toString()
+        emitSeqToArray(
+            seqSlot,
+            JvmInternalName(if (array.startsWith("[L")) array.removePrefix("[L").removeSuffix(";") else array),
+        )
     }
 
     private val SCALA_SEQ_INTERNAL_NAME = JvmInternalName("scala/collection/immutable/Seq")
