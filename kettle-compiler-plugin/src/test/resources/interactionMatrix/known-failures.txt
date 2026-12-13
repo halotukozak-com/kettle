@@ -1,4 +1,5 @@
 # Calls of FeatureInteractionMatrixTest that do not behave like Kotlin today: mode|case/form|outcome|detail prefix.
+# A `scalac` entry matches by its error code alone; the message after it is there for the reader.
 # The mode `*` stands for both `jar` and `plugin`. A case name is kind, type, modifier, then D(default),
 # V(vararg), L(lambda), C(context parameter). Delete a line when its call starts to work.
 #

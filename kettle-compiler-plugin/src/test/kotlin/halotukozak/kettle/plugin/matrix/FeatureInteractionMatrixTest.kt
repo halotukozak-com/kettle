@@ -25,7 +25,13 @@ import java.util.concurrent.TimeUnit
  * `interactionMatrix/known-failures.txt`; a new or a vanished entry fails.
  */
 class FeatureInteractionMatrixTest {
-    private class Failure(val outcome: String, val detail: String)
+    private class Failure(val outcome: String, val detail: String) {
+        /** A compiler error is identified by its code: Scala versions word the same error differently. */
+        fun matches(actual: Failure): Boolean = outcome == actual.outcome &&
+            if (outcome == "scalac") errorCode == actual.errorCode else detail in actual.detail
+
+        private val errorCode: String get() = detail.substringBefore(']')
+    }
 
     private class Derived(val classpath: List<Path>, val diagnostics: List<String>)
 
@@ -59,7 +65,7 @@ class FeatureInteractionMatrixTest {
         lines(failures).forEach(::println)
         val expected = knownFailures()
         val unexpected = failures.filter { [key, failure] ->
-            expected[key]?.let { it.outcome == failure.outcome && it.detail in failure.detail } != true
+            expected[key]?.matches(failure) != true
         }
         withClue("new or changed failures") {
             lines(unexpected).shouldBeEmpty()
