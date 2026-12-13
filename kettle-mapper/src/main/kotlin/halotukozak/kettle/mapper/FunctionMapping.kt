@@ -318,6 +318,7 @@ private fun KFunctionDecl.mapErased(
         // The aliases of a ClassTag variant would forward to a host descriptor without the ClassTag
         // parameters, so only its default overloads are synthesized.
         if (signature.contextParams.isNotEmpty()) {
+            refuseContextualDefaults(fullName)
             return [primary]
         }
         val aliases = if (reifiedClassParams.isEmpty()) {
@@ -362,6 +363,22 @@ private fun KFunctionDecl.mapErased(
         withCurriedTwins(resolved, jvmOwnerIsStatic)
     }
 }.orEmpty()
+
+/**
+ * Reports that a function with a context parameter keeps only its full-arity form. Scala 3 cannot choose between
+ * overloads that begin with a `using` clause, so no overload can omit a defaulted parameter.
+ */
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+private fun KFunctionDecl.refuseContextualDefaults(fullName: NonEmptyString) {
+    if (valueParameters.none { it.hasDefault }) return
+    mapper.refuse(
+        UnsupportedConstruct.DEFAULT_ARGUMENT,
+        "function",
+        fullName,
+        "it has a context parameter, and Scala cannot choose between overloads that begin with a `using` " +
+            "clause, so its defaulted parameters must be supplied explicitly",
+    )
+}
 
 /** Refuses the function shapes Kettle cannot represent at all, and returns its mapped type parameters. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
