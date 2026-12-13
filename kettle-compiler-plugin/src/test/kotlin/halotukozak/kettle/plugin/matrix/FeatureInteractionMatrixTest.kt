@@ -4,6 +4,7 @@ import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.compilePlainFixtureJar
 import halotukozak.kettle.testkit.ConsumerJarOracle
+import halotukozak.kettle.testkit.ScalaCompileResult
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -19,7 +20,7 @@ import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 
 /**
- * Derives a pairwise covering set of Kotlin declarations that cross several features, runs the same calls from
+ * Derives a three-way covering set of Kotlin declarations that cross several features, runs the same calls from
  * Kotlin and from Scala and compares the results. Every call that does not behave like Kotlin must be listed in
  * `interactionMatrix/known-failures.txt`; a new or a vanished entry fails.
  */
@@ -30,7 +31,9 @@ class FeatureInteractionMatrixTest {
 
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `every covered feature pair behaves in Scala as in Kotlin or is a listed failure`(@TempDir tmp: Path) {
+    fun `every covered feature triple behaves in Scala as in Kotlin or is a listed failure`(
+        @TempDir tmp: Path
+    ) {
         Assumptions.assumeTrue(
             System.getProperty("kettle.kotlinLine") == null,
             "the known failures are measured on the default Kotlin line",
@@ -45,35 +48,46 @@ class FeatureInteractionMatrixTest {
         kotlin.shouldNotBeEmpty()
 
         val failures = sortedMapOf<String, Failure>()
-        for ([mode, derived] in listOf("jar" to deriveJar(tmp, plainJar), "plugin" to derivePlugin(tmp, sources))) {
+        for ([mode, derived] in listOf(MODES[0] to deriveJar(tmp, plainJar), MODES[1] to derivePlugin(tmp, sources))) {
             runScala(tmp.resolve("scala-$mode"), cases, derived, kotlin).forEach { [call, failure] ->
                 failures["$mode|$call"] = failure
             }
         }
 
-        val actual = failures.map { [key, failure] -> "$key|${failure.outcome}|${failure.detail}" }
-        println("interaction matrix: ${cases.size} cases, ${kotlin.size} calls per mode, ${actual.size} failures")
-        actual.forEach(::println)
+        println("interaction matrix: ${cases.size} cases, ${kotlin.size} calls per mode, ${failures.size} failures")
+        // Printed in the format of known-failures.txt, so that a changed list can be copied from the output.
+        lines(failures).forEach(::println)
         val expected = knownFailures()
         val unexpected = failures.filter { [key, failure] ->
             expected[key]?.let { it.outcome == failure.outcome && it.detail in failure.detail } != true
         }
         withClue("new or changed failures") {
-            unexpected.map { [key, failure] -> "$key|${failure.outcome}|${failure.detail}" }.shouldBeEmpty()
+            lines(unexpected).shouldBeEmpty()
         }
         withClue("listed failures that no longer happen; delete their lines") {
             (expected.keys - failures.keys).toList().shouldBeEmpty()
         }
     }
 
+    /** One line per failure; a failure that is the same in both modes is written once with the mode `*`. */
+    private fun lines(failures: Map<String, Failure>): List<String> = failures.entries
+        .groupBy { [key, failure] -> "${key.substringAfter('|')}|${failure.outcome}|${failure.detail}" }
+        .flatMap { [rest, entries] ->
+            val modes = entries.map { it.key.substringBefore('|') }
+            (if (modes.size == MODES.size) listOf("*") else modes).map { "$it|$rest" }
+        }.sorted()
+
     private fun knownFailures(): Map<String, Failure> {
         val text = checkNotNull(javaClass.getResource("/interactionMatrix/known-failures.txt")) {
             "known-failures.txt is missing"
         }.readText()
-        return text.lines().filter { it.isNotBlank() && !it.startsWith("#") }.associate { line ->
-            val [mode, call, outcome, detail] = line.split('|', limit = 4)
-            "$mode|$call" to Failure(outcome, detail)
-        }
+        return text
+            .lines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .flatMap { line ->
+                val [mode, call, outcome, detail] = line.split('|', limit = 4)
+                (if (mode == "*") MODES else listOf(mode)).map { "$it|$call" to Failure(outcome, detail) }
+            }.toMap()
     }
 
     private fun kotlinResults(plainJar: Path): Map<String, String> {
@@ -112,7 +126,10 @@ class FeatureInteractionMatrixTest {
         kotlin: Map<String, String>,
     ): Map<String, Failure> {
         val runtime = Path.of(
-            Class.forName("halotukozak.kettle.runtime.FutureContinuation").protectionDomain.codeSource.location.toURI(),
+            Class
+                .forName("halotukozak.kettle.runtime.FutureContinuation")
+                .protectionDomain.codeSource.location
+                .toURI(),
         )
         // The suspend bridge of kettle-runtime reads `EmptyCoroutineContext` from the derived stdlib.
         val derivedStdlib = checkNotNull(System.getProperty("kettle.runtime.derivedStdlibJar"))
@@ -127,13 +144,12 @@ class FeatureInteractionMatrixTest {
             .toMutableMap()
         val rejected = mutableMapOf<String, String>()
         var round = 0
-        var out: Path
+        var compiled: ScalaCompileResult
         while (true) {
-            out = work.resolve("out${round++}")
-            val compiled = ScalaOracle.compile(pending.mapKeys { "${it.key}.scala" }, out, classpath)
+            compiled =
+                ScalaOracle.compile(pending.mapKeys { "${it.key}.scala" }, work.resolve("out${round++}"), classpath)
             if (compiled.success) break
             val errors = errorsByProbe(compiled.output)
-            println(compiled.output)
             check(errors.isNotEmpty()) { "scalac failed without naming a probe:\n${compiled.output}" }
             errors.forEach { [probe, message] ->
                 rejected[probe] = message
@@ -148,13 +164,21 @@ class FeatureInteractionMatrixTest {
             if (message != null) {
                 val refusal = derived.diagnostics.firstOrNull { case.name in it }
                 failures[call] = if (refusal != null) {
-                    Failure("refused", refusal.substringAfter(case.name).replace('|', '/').take(DETAIL))
+                    Failure(
+                        "refused",
+                        refusal
+                            .substringAfter(case.name)
+                            .replace('|', '/')
+                            .take(DETAIL)
+                            .firstLine(),
+                    )
                 } else {
                     Failure("scalac", message)
                 }
                 continue
             }
-            val result = runCatching { ScalaOracle.invokeObjectMethod(listOf(out) + classpath, probe, "run") }
+            val result =
+                runCatching { ScalaOracle.invokeObjectMethod(listOf(compiled.outDir) + classpath, probe, "run") }
             result.fold(
                 onSuccess = { value ->
                     val expected = kotlin.getValue(call)
@@ -162,12 +186,16 @@ class FeatureInteractionMatrixTest {
                 },
                 onFailure = { thrown ->
                     val cause = generateSequence(thrown) { it.cause }.last()
-                    failures[call] = Failure("runtime", "${cause.javaClass.simpleName}: ${cause.message}".take(DETAIL))
+                    failures[call] =
+                        Failure("runtime", "${cause.javaClass.simpleName}: ${cause.message}".take(DETAIL).firstLine())
                 },
             )
         }
         return failures
     }
+
+    /** A known-failures entry is one line; a trailing separator left by truncation is dropped. */
+    private fun String.firstLine(): String = lineSequence().first().trimEnd(',', ' ')
 
     private fun errorsByProbe(output: String): Map<String, String> = output
         .split(Regex("(?m)^(?=-- )"))
@@ -181,14 +209,16 @@ class FeatureInteractionMatrixTest {
                 .filter { it.isNotEmpty() && !it.startsWith("longer explanation") && !it.startsWith("----") }
                 .joinToString(" ")
                 .replace('|', '/')
-            header.groupValues[2] to "${header.groupValues[1].trim()} $message".trim().take(DETAIL)
-        }
-        .distinctBy { it.first }
+                .replace(ERROR_COUNT, "")
+            header.groupValues[2] to "${header.groupValues[1].trim()} $message".trim().take(DETAIL).firstLine()
+        }.distinctBy { it.first }
         .toMap()
 
     private companion object {
-        const val STRENGTH = 2
+        const val STRENGTH = 3
         const val DETAIL = 160
+        val MODES = listOf("jar", "plugin")
+        val ERROR_COUNT = Regex(" \\d+ errors? found$")
         val ERROR_HEADER = Regex("^-- (.*?)Error: \\S*?(Probe_[A-Za-z0-9_]+)\\.scala:\\d+")
     }
 }

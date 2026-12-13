@@ -32,7 +32,10 @@ data class InteractionCase(
     /** Stable identifier, also the Kotlin name of the generated function. */
     val name: String = listOf(
         kind.name.lowercase(),
-        type.name.lowercase().split('_').joinToString("") { it.replaceFirstChar(Char::uppercase) },
+        type.name
+            .lowercase()
+            .split('_')
+            .joinToString("") { it.replaceFirstChar(Char::uppercase) },
         modifier.name.lowercase().replaceFirstChar(Char::uppercase),
     ).joinToString("") { it.replaceFirstChar(Char::uppercase) }.replaceFirstChar(Char::lowercase) +
         "_" + flag(default, "D") + flag(vararg, "V") + flag(lambda, "L") + flag(context, "C")

@@ -1,10 +1,13 @@
 package halotukozak.kettle.plugin.matrix
 
-/** How a call spells its arguments. */
-/** [NARROW] passes a `MutableList<Int>` where the parameter is `MutableList<out Number>`. */
+// How a call spells its arguments; NARROW passes a MutableList<Int> where the parameter is MutableList<out Number>.
 enum class CallForm { POSITIONAL, NAMED, OMITTED, EMPTY_VARARG, CURRIED, NARROW }
 
-private class Argument(val name: String, val kotlin: String, val scala: String)
+private class Argument(
+    val name: String,
+    val kotlin: String,
+    val scala: String
+)
 
 /** Kotlin declarations, the Kotlin reference driver and one Scala probe per case and call form. */
 object InteractionSources {
@@ -35,11 +38,16 @@ object InteractionSources {
     fun forms(case: InteractionCase): List<CallForm> = CallForm.entries.filter { form ->
         when (form) {
             CallForm.POSITIONAL, CallForm.NAMED -> true
+
             CallForm.OMITTED -> case.default
+
             CallForm.EMPTY_VARARG -> case.vararg
+
             CallForm.NARROW -> case.modifier == Modifier.PROJECTION
-            CallForm.CURRIED -> case.lambda && !case.context && !case.vararg && case.kind != CallableKind.MEMBER &&
-                case.modifier != Modifier.SUSPEND && case.modifier != Modifier.REIFIED
+
+            CallForm.CURRIED ->
+                case.lambda && !case.context && !case.vararg && case.kind != CallableKind.MEMBER &&
+                    case.modifier != Modifier.SUSPEND && case.modifier != Modifier.REIFIED
         }
     }
 
@@ -164,12 +172,14 @@ object InteractionSources {
         for (argument in arguments) {
             when {
                 argument.name == "d" && form == CallForm.OMITTED -> Unit
+
                 argument.name == "rest" && !needsName -> {
                     rendered.add(argument.kotlin.removePrefix("intArrayOf(").removeSuffix(")"))
                     needsName = true
                 }
 
                 needsName -> rendered.add("${argument.name} = ${argument.kotlin}")
+
                 else -> rendered.add(argument.kotlin)
             }
             if (argument.name == "x" || argument.name == "p") needsName = needsName || skipsDefault(case, form)
