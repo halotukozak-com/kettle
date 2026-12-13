@@ -15,8 +15,8 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.OperatorAlias
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridge
-import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
+import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
@@ -178,7 +178,10 @@ internal fun reifiedMemberSpec(
     root: JvmInternalName,
     simpleName: NonEmptyString,
 ): RuntimeBackingSpec.ReifiedMemberRoot? = nullable {
-    val reified = classDef.methods.filter { it.reifiedClassParams.isNotEmpty() }
+    // A class type parameter in a member's signature erases to its bound, which the descriptors are computed from.
+    val reified = classDef.methods
+        .filter { it.reifiedClassParams.isNotEmpty() }
+        .map { it.copy(typeParams = classDef.typeParams + it.typeParams) }
     assume(reified.isNotEmpty())
     RuntimeBackingSpec.ReifiedMemberRoot(
         rootInternalName = root,

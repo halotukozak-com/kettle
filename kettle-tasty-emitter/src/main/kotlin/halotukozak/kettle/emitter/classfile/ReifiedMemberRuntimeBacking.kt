@@ -55,7 +55,10 @@ internal object ReifiedMemberRuntimeBacking {
         private fun member(forwarder: RuntimeBackingSpec.Forwarder) {
             val host = NES("${forwarder.hostName}${forwarder.hostDescriptor}")
             if (ClassMemberTable.read(rootBytes).methods[host] != false) {
-                refuse(forwarder.hostName, "kettle: ${spec.rootInternalName} declares no instance method $host; skipped")
+                refuse(
+                    forwarder.hostName,
+                    "kettle: ${spec.rootInternalName} declares no instance method $host; skipped",
+                )
                 return
             }
             val ops = rewrite(

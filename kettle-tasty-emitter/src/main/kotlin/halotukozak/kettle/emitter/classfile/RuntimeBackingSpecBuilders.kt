@@ -11,9 +11,9 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ErasureOverloadRoot
-import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ReifiedMemberRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ReifiedMemberRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit

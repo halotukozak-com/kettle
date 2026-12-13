@@ -23,7 +23,7 @@ Kotlin inlines a `reified` function at each call site, which Scala cannot trigge
 
 Refused:
 
-- A member of a class. Members of an `object` or companion derive.
+- A member of a class that has a value class in its signature, or a member of a nested class or a value class. Members of an `object` or companion, and other members of a top-level class (Koin's `Module.single`), derive.
 - A `vararg` parameter.
 - An object expression whose superclass is generic in the type parameter, such as Jackson's `TypeReference<T>`.
 - A `suspend` function that uses the result of a suspend call, or calls one inside `try`.

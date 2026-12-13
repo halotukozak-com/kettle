@@ -17,3 +17,14 @@ class Registry(private val prefix: String) {
         return this
     }
 }
+
+class Holder<E : CharSequence>(private val item: E) {
+    @PublishedApi
+    internal fun current(): E = item
+
+    inline fun <reified R> itemIs(other: E): String = "${current() is R},${other is R},${current()}$other"
+}
+
+data class Tagged(val tag: String) {
+    inline fun <reified T> describe(count: Int): String = "$tag:${T::class.simpleName}:$count"
+}
