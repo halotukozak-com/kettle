@@ -460,6 +460,14 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             genericCtorBridge = genericCtorBridge,
         )
 
+        KIND_REIFIED_MEMBER -> ReifiedMemberRoot(
+            rootInternalName = requiredRoot,
+            moduleInternalName = moduleInternalName,
+            simpleName = requiredSimple,
+            forwarders = forwarders,
+            defaultForwarders = defaultForwarders,
+        )
+
         KIND_ERASURE_OVERLOAD -> ErasureOverloadRoot(
             rootInternalName = requiredRoot,
             moduleInternalName = moduleInternalName,

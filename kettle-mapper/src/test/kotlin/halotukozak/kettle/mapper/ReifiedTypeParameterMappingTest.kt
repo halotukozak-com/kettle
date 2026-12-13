@@ -322,6 +322,35 @@ class ReifiedTypeParameterMappingTest {
     ).mapped()
 
     @Test
+    fun `a reified member of a top-level class maps with a ClassTag`() {
+        val result = mapMember(isA(simple = true), KPlainClass())
+
+        result.unsupported.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+            .reifiedClassParams shouldEqual [NES("T")]
+    }
+
+    @Test
+    fun `a reified member of a class with a value class in its signature is still refused`() {
+        val valueClass = KTypeRef(PKG, NES("Id")).copy(isValueClass = true)
+        val result = mapMember(isA(simple = true).copy(returnType = valueClass), KPlainClass())
+
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    @Test
+    fun `a reified member of a class that asks for typeOf is still refused`() {
+        val result = mapMember(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]), KPlainClass())
+
+        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    @Test
     fun `a simple-marker reified member of an object maps with its evidence parameter and is not refused`() {
         val result = mapMember(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]), KObject())
 
@@ -338,13 +367,6 @@ class ReifiedTypeParameterMappingTest {
     @Test
     fun `a suspend reified member of an object is still refused`() {
         val result = mapMember(isA(simple = true, isSuspend = true), KObject())
-
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
-    }
-
-    @Test
-    fun `a simple-marker reified member of an ordinary class is still refused`() {
-        val result = mapMember(isA(simple = true), KPlainClass())
 
         result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
     }

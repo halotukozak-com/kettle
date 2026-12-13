@@ -23,7 +23,7 @@ Kotlin inlines a `reified` function at each call site, which Scala cannot trigge
 
 Refused:
 
-- A member of a class. Members of an `object` or companion derive.
+- A member of a class that asks for `typeOf` (kotlinx-serialization `Json.encodeToString`) or has a value class in its signature, or a member of a nested class or a value class. Members of an `object` or companion, and other members of a top-level class (Koin's `Module.single`), derive.
 - An object expression whose superclass is generic in the type parameter, such as Jackson's `TypeReference<T>`. The type is read back from the class's own generic superclass, so a copy cannot carry a runtime type; Kodein's `bindSingleton`, `bindEagerSingleton`, `bindSingletonOf` and `instance` fall here, because each builds a `TypeReference<T>` object.
 - A `suspend` function that uses the result of a suspend call, or calls one inside `try`.
 - With the author-side plugin, delegation to a reified function of another module, and a lambda passed to a `crossinline` parameter of another function.
