@@ -111,9 +111,8 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
             "arrow/fx/coroutines/ExitCase.tasty",
             "arrow/fx/coroutines/CountDownLatch.tasty",
         )
-        // fixedRate's Duration overload keeps its own type next to the Long one. autoCloseable is derived in its full form
-        // only: it has a context parameter, so its default cannot be omitted, and that is the one thing reported.
-        refused shouldEqual ["Resource.autoCloseable"]
+        // fixedRate's Duration overload keeps its own type next to the Long one.
+        refused.shouldBeEmpty()
         val drivenSubjects =
             setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
         d.frontEndDiagnostics.filter { it.subject.toString() in drivenSubjects }.shouldBeEmpty()
@@ -299,6 +298,56 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
         )
         println("ARROWFX-LATCH: $value")
         value shouldEqual "2|1|0"
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.MINUTES)
+    fun `the contextual autoCloseable is called without its defaulted dispatcher and closes the resource`(
+        @TempDir tmp: Path
+    ) {
+        val d = derive(tmp)
+        val derived = DerivedJarResult(derivedJar = d.jar, skipped = d.skipped, extraRuntimeJars = consumerRuntime)
+        val sources = mapOf(
+            "AutoCloseableConsumer.scala" to """
+                package kettle.consumer.arrowfx
+
+                import arrow.fx.coroutines.{resourceScope, ResourceScope}
+                import arrow.fx.coroutines.resource.context.autoCloseable
+                import halotukozak.kettle.runtime.{fromSuspend, suspend}
+                import kotlin.coroutines.Continuation
+                import scala.concurrent.Future
+
+                object AutoCloseableConsumer {
+                  def run(): String = {
+                    var closed = false
+                    val handle: AutoCloseable = () => closed = true
+                    val body = suspend[ResourceScope, String] { scope =>
+                      given ResourceScope = scope
+                      // The acquisition returns at once, so this continuation is never resumed.
+                      given Continuation[AutoCloseable] =
+                        summon[Continuation[String]].asInstanceOf[Continuation[AutoCloseable]]
+                      autoCloseable[AutoCloseable]((_: Continuation[AutoCloseable]) => handle)
+                      "used"
+                    }
+                    val result = Future.fromSuspend[String] {
+                      resourceScope[String](body)
+                    }
+                    val value = scala.concurrent.Await.result(result, scala.concurrent.duration.DurationInt(5).seconds)
+                    s"${'$'}value|${'$'}closed"
+                  }
+                }
+            """.trimIndent(),
+        )
+        val value = ConsumerJarOracle.assertRoundTripsAgainst(
+            sources = sources,
+            outDir = tmp.resolve("arrowfx-autocloseable-out"),
+            derived = derived,
+            objectFqn = "kettle.consumer.arrowfx.AutoCloseableConsumer",
+            methodName = "run",
+            expected = "used|true",
+        )
+        println("ARROWFX-AUTOCLOSEABLE: $value")
+        value shouldEqual "used|true"
     }
 
     /**
