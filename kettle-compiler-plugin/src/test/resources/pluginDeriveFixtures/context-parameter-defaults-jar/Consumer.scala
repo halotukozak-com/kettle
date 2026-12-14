@@ -59,6 +59,8 @@ object ContextDefaultsConsumer {
       Variadic.pick("b", true, false, true),
       Variadic.pick(3, 4),
       Variadic.pick(true),
+      new Multi().size("ab"),
+      new Multi().size("abc", 3),
       Point.origin(),
       Statics.stat(),
       Statics(),

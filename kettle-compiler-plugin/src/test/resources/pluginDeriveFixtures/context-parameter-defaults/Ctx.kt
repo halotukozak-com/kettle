@@ -170,3 +170,8 @@ enum class Shade {
         fun tint(d: Int = 1): Int = base.value + d
     }
 }
+
+class Multi {
+    context(base: Base)
+    fun <T> size(value: T, d: Int = 1): Int where T : java.io.Serializable, T : CharSequence = base.value + value.length + d
+}
