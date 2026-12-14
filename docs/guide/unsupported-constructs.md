@@ -140,6 +140,7 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 | Data class `copy` | Not every combination of omitted fields is offered |
 | Default package | Only Scala code in the empty package can name the classes |
 | A Kotlin `Array<T>` | Takes a reference array: pass `Array[Integer](1, 2)`, not `Array(1, 2)` |
+| An extension declared for both `Collection<T>` and `Iterable<T>` with one name, beside an overload that takes a collection (`plus(element)` and `plus(elements)` on a list) | scalac 3.9 reports `Ambiguous overload` on `list.plus(x)`, although the `Collection` receiver is the more specific one. Type the receiver as `Iterable[T]` to pick that overload: `(list: java.lang.Iterable[String]).plus(x)` |
 | A top-level function named like a sibling package (`resource` in `arrow-fx-coroutines`) | The dotted path names the package. Call it through the file facade: ``arrow.fx.coroutines.`Resource$package`.resource(...)`` |
 | A function type with more than 22 parameters, the continuation included (`partially22Effect` in `arrow-core`) | Typed `kotlin.jvm.functions.FunctionN[R]`, without the parameter types, so a Scala lambda cannot be passed |
 
