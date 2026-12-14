@@ -273,7 +273,7 @@ class ContextParameterMappingTest {
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
 
-        result.diagnostics.shouldBeEmpty()
+        result.diagnostics.single() shouldContain "defaulted parameters must be supplied explicitly"
         val methods = result.units
             .single()
             .unit.objectDef

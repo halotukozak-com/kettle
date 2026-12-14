@@ -43,25 +43,25 @@
 *|extensionValueClassReified_D/OMITTED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionValueClassReified_D/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|memberBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|memberBoundedGenericReified_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberBoundedGenericReified_DVLC in class Host_memberBoundedGenericReified_DVLC: (x: String, d: Int, rest
-*|memberGenericValueClassNone_DLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberGenericValueClassNone_DLC in class Host_memberGenericValueClassNone_DLC: (x: matrix.Box[Int], d: In
+*|memberBoundedGenericReified_DVLC/OMITTED|refused|.memberBoundedGenericReified_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted para
+*|memberGenericValueClassNone_DLC/OMITTED|refused|.memberGenericValueClassNone_DLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted param
 *|memberGenericValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberGenericValueClassReified_/NAMED|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberGenericValueClassReified_/POSITIONAL|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberGenericValueClassSuspend_V/EMPTY_VARARG|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberGenericValueClassSuspend_V/NAMED|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberGenericValueClassSuspend_V/POSITIONAL|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
-*|memberIntNone_DC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberIntNone_DC in class Host_memberIntNone_DC: (x: Int, d: Int): Int
+*|memberIntNone_DC/OMITTED|refused|.memberIntNone_DC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters must be s
 *|memberIntProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberNullableProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|memberNullableSuspend_DVC/EMPTY_VARARG|scalac|[E171] Type missing argument for parameter rest of method memberNullableSuspend_DVC in class Host_memberNullableSuspend_DVC: (x: String, d: Int, rest: Array[Int
-*|memberNullableSuspend_DVC/NAMED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
-*|memberNullableSuspend_DVC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberNullableSuspend_DVC in class Host_memberNullableSuspend_DVC: (x: String, d: Int, rest: Array[Int])
-*|memberNullableSuspend_DVC/POSITIONAL|scalac|[E007] Type Mismatch Found:    (1 : Int) Required: Array[Int]
+*|memberNullableSuspend_DVC/EMPTY_VARARG|refused|.memberNullableSuspend_DVC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
+*|memberNullableSuspend_DVC/NAMED|refused|.memberNullableSuspend_DVC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
+*|memberNullableSuspend_DVC/OMITTED|refused|.memberNullableSuspend_DVC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
+*|memberNullableSuspend_DVC/POSITIONAL|refused|.memberNullableSuspend_DVC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
 *|memberNullableValueClassProjection_DVLC/EMPTY_VARARG|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
 *|memberNullableValueClassProjection_DVLC/NAMED|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
-*|memberNullableValueClassProjection_DVLC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|memberNullableValueClassProjection_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method memberNullableValueClassProjection_DVLC in class Host_memberNullableValueClassProjection_DVLC: (x: matrix
+*|memberNullableValueClassProjection_DVLC/NARROW|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its default
+*|memberNullableValueClassProjection_DVLC/OMITTED|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its default
 *|memberNullableValueClassProjection_DVLC/POSITIONAL|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
 *|memberNullableValueClassReified_/NAMED|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberNullableValueClassReified_/POSITIONAL|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
@@ -71,22 +71,22 @@
 *|memberValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberValueClassReified_C/NAMED|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|memberValueClassReified_C/POSITIONAL|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
-*|objectBoundedGenericProjection_DVLC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|objectBoundedGenericProjection_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method objectBoundedGenericProjection_DVLC in class Host_objectBoundedGenericProjection_DVLC: (x: String, d: Int
+*|objectBoundedGenericProjection_DVLC/NARROW|refused|.objectBoundedGenericProjection_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted p
+*|objectBoundedGenericProjection_DVLC/OMITTED|refused|.objectBoundedGenericProjection_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted p
 *|objectGenericValueClassProjection_DVL/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|objectGenericValueClassSuspend_/NAMED|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectGenericValueClassSuspend_/POSITIONAL|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectIntProjection_DL/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|objectIntProjection_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
-*|objectNullableNone_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method objectNullableNone_DVLC in class Host_objectNullableNone_DVLC: (x: String, d: Int, rest: Array[Int], bloc
+*|objectNullableNone_DVLC/OMITTED|refused|.objectNullableNone_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters mu
 *|objectNullableProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|objectNullableValueClassProjection_DC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|objectNullableValueClassProjection_DC/OMITTED|scalac|[E171] Type missing argument for parameter d of method objectNullableValueClassProjection_DC in class Host_objectNullableValueClassProjection_DC: (x: matrix.Id
+*|objectNullableValueClassProjection_DC/NARROW|refused|.objectNullableValueClassProjection_DC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted
+*|objectNullableValueClassProjection_DC/OMITTED|refused|.objectNullableValueClassProjection_DC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted
 *|objectValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|objectValueClassSuspend_DVLC/EMPTY_VARARG|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|objectValueClassSuspend_DVLC/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|objectValueClassSuspend_DVLC/OMITTED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|objectValueClassSuspend_DVLC/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
+*|objectValueClassSuspend_DVLC/EMPTY_VARARG|refused|.objectValueClassSuspend_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted paramete
+*|objectValueClassSuspend_DVLC/NAMED|refused|.objectValueClassSuspend_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted paramete
+*|objectValueClassSuspend_DVLC/OMITTED|refused|.objectValueClassSuspend_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted paramete
+*|objectValueClassSuspend_DVLC/POSITIONAL|refused|.objectValueClassSuspend_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted paramete
 *|topBoundedGenericNone_DV/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topBoundedGenericNone_DV in package matrix with types [T <: Comparable[T]](x: T, rest
 *|topBoundedGenericNone_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topBoundedGenericNone_DV in package matrix with types [T <: Comparable[T]](x: T, rest
 *|topBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
@@ -94,13 +94,13 @@
 *|topGenericValueClassSuspend_/NAMED|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
 *|topGenericValueClassSuspend_/POSITIONAL|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
 *|topIntProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|topIntSuspend_DVLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method topIntSuspend_DVLC in package matrix: (x: Int, d: Int, rest: Array[Int], block: kotlin.jvm.functions.Func
-*|topNullableProjection_DLC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|topNullableProjection_DLC/OMITTED|scalac|[E171] Type missing argument for parameter d of method topNullableProjection_DLC in package matrix: (x: String, d: Int, sink: java.util.List[? >: Int], src: jav
+*|topIntSuspend_DVLC/OMITTED|refused|.topIntSuspend_DVLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters must be
+*|topNullableProjection_DLC/NARROW|refused|.topNullableProjection_DLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
+*|topNullableProjection_DLC/OMITTED|refused|.topNullableProjection_DLC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
 *|topNullableValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|topNullableValueClassReified_DC/OMITTED|scalac|[E171] Type missing argument for parameter d of method topNullableValueClassReified_DC in package matrix: (x: matrix.Id, d: Int) (using evidence$1: scala.reflec
+*|topNullableValueClassReified_DC/OMITTED|refused|.topNullableValueClassReified_DC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted param
 *|topNullableValueClassSuspend_DV/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
 *|topNullableValueClassSuspend_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
 *|topValueClassNone_DL/CURRIED|scalac|[E007] Type Mismatch Found:    (5 : Int) Required: kotlin.jvm.functions.Function1[Int, Int]
-*|topValueClassProjection_DC/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|topValueClassProjection_DC/OMITTED|scalac|[E171] Type missing argument for parameter d of method topValueClassProjection_DC in package matrix: (x: matrix.Id, d: Int, sink: java.util.List[? >: Int], src:
+*|topValueClassProjection_DC/NARROW|refused|.topValueClassProjection_DC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters
+*|topValueClassProjection_DC/OMITTED|refused|.topValueClassProjection_DC: it has a context parameter, and Scala cannot choose between overloads that begin with a `using` clause, so its defaulted parameters

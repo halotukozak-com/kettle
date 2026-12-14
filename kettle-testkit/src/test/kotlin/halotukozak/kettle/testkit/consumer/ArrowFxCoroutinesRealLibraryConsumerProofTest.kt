@@ -111,8 +111,9 @@ class ArrowFxCoroutinesRealLibraryConsumerProofTest {
             "arrow/fx/coroutines/ExitCase.tasty",
             "arrow/fx/coroutines/CountDownLatch.tasty",
         )
-        // Nothing is refused: fixedRate's Duration overload keeps its own type next to the Long one.
-        refused.shouldBeEmpty()
+        // fixedRate's Duration overload keeps its own type next to the Long one. autoCloseable is derived in its full form
+        // only: it has a context parameter, so its default cannot be omitted, and that is the one thing reported.
+        refused shouldEqual ["Resource.autoCloseable"]
         val drivenSubjects =
             setOf("ExitCase", "arrow/fx/coroutines/ExitCase", "CountDownLatch", "arrow/fx/coroutines/CountDownLatch")
         d.frontEndDiagnostics.filter { it.subject.toString() in drivenSubjects }.shouldBeEmpty()

@@ -80,6 +80,8 @@ Defaults work for functions, methods and constructors. When omitting a parameter
 - Omitting a parameter would produce the signature of a declared overload whose Scala parameter types differ and that has no `@JvmName` to tell the two apart. The caller passes the parameter.
 - An extension function declared as a class member.
 
+A function with a context parameter keeps only its full form: every parameter must be supplied, and the front end reports it. Scala 3 cannot choose between overloads that begin with a `using` clause, so no overload can omit a defaulted parameter.
+
 Secondary constructors without defaults are not derived.
 
 ## Trailing lambda

@@ -494,7 +494,7 @@ class DefaultArgumentMappingTest {
             KInterface(),
             holderName = "CtxSvc",
         )
-        result.diagnostics.shouldBeEmpty()
+        result.diagnostics.single() shouldContain "defaulted parameters must be supplied explicitly"
         result.methods().count { it.name == NES("ctxDefault") } shouldEqual 1
     }
 
