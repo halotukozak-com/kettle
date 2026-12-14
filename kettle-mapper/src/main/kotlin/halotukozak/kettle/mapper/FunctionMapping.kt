@@ -318,13 +318,8 @@ private fun KFunctionDecl.mapErased(
         if (signature.contextParams.isNotEmpty()) {
             val reason =
                 usingClauseStaysLeadingReason(jvmOwnerIsStatic, ownerIsValueClass, memberOwner, primary, bridges)
-            // `withUniformContextLayout` takes the flag back unless a same-named overload needs it.
-            if (valueParameters.none { it.hasDefault }) return [primary.copy(usingLast = reason == null)]
-            if (reason != null) {
-                refuseContextualDefaults(fullName, reason)
-                return [primary]
-            }
-            primary = primary.copy(usingLast = true)
+            primary = primary.copy(usingLast = reason == null)
+            if (keepsOnlyPrimary(fullName, reason)) return [primary]
         }
         val aliases = if (reifiedClassParams.isEmpty()) {
             listOfNotNull(
@@ -381,14 +376,25 @@ private fun KFunctionDecl.usingClauseStaysLeadingReason(
 ): String? = when {
     !isFinal || isAbstract -> "it is open or abstract"
 
-    !jvmOwnerIsStatic && ownerIsValueClass -> "it is a value class member"
+    !jvmOwnerIsStatic -> instanceMemberLeadingReason(ownerIsValueClass, memberOwner)
 
-    !jvmOwnerIsStatic && memberOwner == MemberOwner.ENUM -> "it is a member of an enum class or of its companion"
+    else -> null
+} ?: signatureLeadingReason(memberOwner, primary, bridges)
 
-    !jvmOwnerIsStatic && memberOwner == MemberOwner.OTHER -> "it is a member of an interface or of a nested class"
+private fun KFunctionDecl.instanceMemberLeadingReason(ownerIsValueClass: Boolean, memberOwner: MemberOwner): String? =
+    when {
+        ownerIsValueClass -> "it is a value class member"
+        memberOwner == MemberOwner.ENUM -> "it is a member of an enum class or of its companion"
+        memberOwner == MemberOwner.OTHER -> "it is a member of an interface or of a nested class"
+        extensionReceiver != null -> "it is a member extension"
+        else -> null
+    }
 
-    !jvmOwnerIsStatic && extensionReceiver != null -> "it is a member extension"
-
+private fun KFunctionDecl.signatureLeadingReason(
+    memberOwner: MemberOwner,
+    primary: Scala3DefDef,
+    bridges: DirectResultBridges,
+): String? = when {
     // No method of the Kotlin name and clause order is added to the class for these.
     memberOwner == MemberOwner.CLASS && (primary.valueClassMangledHost || primary.valueClassMemberBridge) ->
         "its signature holds a value class"
@@ -399,6 +405,18 @@ private fun KFunctionDecl.usingClauseStaysLeadingReason(
         "it has more than $MASK_BITS context and value parameters"
 
     else -> null
+}
+
+/**
+ * True when a contextual function gets no overloads. Without defaults there are none to make, and its `using`
+ * clause goes last where it can until `withUniformContextLayout` takes that back for a name no overload shares.
+ */
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+private fun KFunctionDecl.keepsOnlyPrimary(fullName: NonEmptyString, leadingReason: String?): Boolean {
+    if (valueParameters.none { it.hasDefault }) return true
+    if (leadingReason == null) return false
+    refuseContextualDefaults(fullName, leadingReason)
+    return true
 }
 
 /**
