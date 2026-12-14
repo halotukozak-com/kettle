@@ -307,13 +307,7 @@ internal class MetadataTypeMapperImpl(
                 val argument = projection.type
                 when {
                     argument != null -> callRecursive(toKotlinFunction, argument, bundle).copy(
-                        useSiteVariance = if (projection.variance ==
-                            KmVariance.IN
-                        ) {
-                            KVariance.IN
-                        } else {
-                            KVariance.INVARIANT
-                        },
+                        useSiteVariance = projection.variance?.toKotlin() ?: KVariance.INVARIANT,
                     )
 
                     packageName == null -> null
