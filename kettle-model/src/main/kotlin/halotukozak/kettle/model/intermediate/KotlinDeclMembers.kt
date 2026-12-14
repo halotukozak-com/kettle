@@ -65,6 +65,8 @@ public data class KFunctionDecl(
     val contextParameters: List<KValueParam> = [],
     val hasParameterClause: Boolean = true,
     val isAbstract: Boolean = false,
+    /** False for an `open`, `abstract` or overriding-open member, whose method a subclass may replace. */
+    val isFinal: Boolean = true,
     val visibility: KVisibility = KVisibility.PUBLIC,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     /**

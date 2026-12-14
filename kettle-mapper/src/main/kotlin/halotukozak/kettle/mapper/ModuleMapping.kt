@@ -48,6 +48,7 @@ internal fun KModule.mapModule(): MappedModule {
         perFile = files.map { file -> MappedFile(file, file.toScala3()) }
     }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
+        .withUniformContextLayout()
         .map { it.copy(unit = it.unit.withReferenceArrayElements()) }
     return MappedModule(units, mapper.unsupported.toList())
 }
@@ -77,7 +78,7 @@ private fun KModule.hasSealedChildHostedElsewhere(): Boolean = files.any { file 
  * moves the same way; its getter erases to `name()`, which a zero-argument overload would share, so the
  * property is aliased to its real getter name instead (a getter-less property skips that overload).
  */
-private fun Scala3SourceUnit.asFacadeUnit(): Scala3ObjectUnit? = (this as? Scala3ObjectUnit)?.takeIf { unit ->
+internal fun Scala3SourceUnit.asFacadeUnit(): Scala3ObjectUnit? = (this as? Scala3ObjectUnit)?.takeIf { unit ->
     val facade = unit.objectDef
     // The other synthetic package object holds a Kotlin object's instance, not a file's top-level members.
     facade.isSynthetic && facade.simpleName.endsWith($$"$package") &&

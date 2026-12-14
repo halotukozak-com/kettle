@@ -58,6 +58,7 @@ public object RuntimeBackingPass {
                     Files.deleteIfExists(sidecar)
                 }
             }
+            application.applyUsingLastAdapters()
             application.applyCompanionCreators()
             application.applyInterfaceStaticForwarders()
         } finally {
@@ -86,6 +87,8 @@ public object RuntimeBackingPass {
         private val refusedReifiedHosts = mutableListOf<RefusedReifiedHost>()
         private val interfaceStaticForwarders = mutableListOf<RuntimeBackingSpec.InterfaceStaticForwarders>()
         private val companionCreators = mutableListOf<RuntimeBackingSpec.CompanionCreators>()
+        private val usingLastAdapters =
+            mutableMapOf<JvmInternalName, MutableList<RuntimeBackingSpec.UsingLastAdapter>>()
 
         fun report() = Report(backedFiles, skippedReasons, verifiedMembers, refusedReifiedHosts)
 
@@ -115,9 +118,33 @@ public object RuntimeBackingPass {
                 is RuntimeBackingSpec.ErasureOverloadRoot -> applyErasureOverloadRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ReifiedMemberRoot -> applyReifiedMemberRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ModuleFacade -> applyModuleFacade(spec)
+                is RuntimeBackingSpec.UsingLastRoot -> queueUsingLastAdapters(spec.rootInternalName, spec.adapters)
                 is RuntimeBackingSpec.InterfaceStaticForwarders -> interfaceStaticForwarders += spec
                 is RuntimeBackingSpec.CompanionCreators -> companionCreators += spec
             }
+        }
+
+        /** After every spec that adds methods to a class, so each adapter finds the method it calls. */
+        fun applyUsingLastAdapters() {
+            for ((module, adapters) in usingLastAdapters) {
+                val moduleClassFile = rootDir.resolve("$module.class")
+                when (val result = UsingLastRuntimeBacking.apply(module, adapters, store.read(moduleClassFile))) {
+                    is BackingResult.Backed -> {
+                        store.write(moduleClassFile, result.value.rootBytes)
+                        backedFiles.add(moduleClassFile)
+                        skippedReasons += result.value.skipped
+                    }
+
+                    is BackingResult.Skipped -> skippedReasons += result.reason
+                }
+            }
+        }
+
+        private fun queueUsingLastAdapters(
+            module: JvmInternalName,
+            adapters: List<RuntimeBackingSpec.UsingLastAdapter>,
+        ) {
+            if (adapters.isNotEmpty()) usingLastAdapters.getOrPut(module) { mutableListOf() } += adapters
         }
 
         /** After every spec that adds constructors to an owner, so each creator is checked against the final set. */
@@ -191,6 +218,7 @@ public object RuntimeBackingPass {
                             "${spec.rootInternalName}: a CaseClass spec always has a module"
                         }
                     val moduleClassFile = writeModuleClass(module, result.value.moduleBytes)
+                    queueUsingLastAdapters(module, spec.facade?.usingLastAdapters.orEmpty())
                     backedFiles.add(rootClassFile)
                     backedFiles.add(moduleClassFile)
                     skippedReasons += result.value.skippedForwarders
@@ -486,6 +514,7 @@ public object RuntimeBackingPass {
                             "${spec.rootInternalName}: a ModuleFacade spec always has a module"
                         }
                     backedFiles.add(writeModuleClass(module, result.value.moduleBytes))
+                    queueUsingLastAdapters(module, spec.facade.usingLastAdapters)
                     skippedReasons += result.value.skippedMembers
                     refusedReifiedHosts += result.value.refusedReifiedHosts
                     for ((name, bytes) in result.value.extraClasses) {

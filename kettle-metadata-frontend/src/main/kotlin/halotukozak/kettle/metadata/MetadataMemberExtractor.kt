@@ -130,6 +130,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                     contextParameters = fn.contextParameters.map { it.toKotlin() },
                     hasParameterClause = true,
                     isAbstract = fn.modality == Modality.ABSTRACT,
+                    isFinal = fn.modality == Modality.FINAL,
                     visibility = fn.visibility.toKotlin(),
                     location = location,
                     jvmOwnerInternalName = ownerInternalName,

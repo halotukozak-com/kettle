@@ -176,7 +176,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
 }
 
 /** What declares a function that is mapped, where that decides whether a reified variant can be replayed. */
-internal enum class MemberOwner { OBJECT, CLASS, OTHER }
+internal enum class MemberOwner { OBJECT, CLASS, ENUM, OTHER }
 
 private val KFunctionDecl.hasValueClassInSignature: Boolean
     get() = returnType.isValueClass || extensionReceiver?.type?.isValueClass == true ||

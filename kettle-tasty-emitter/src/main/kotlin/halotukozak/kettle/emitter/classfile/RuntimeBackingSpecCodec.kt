@@ -39,13 +39,18 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
     is ValueClass, is DirectBoxBridgeRoot, is ValueClassMemberBridgeRoot, is ValueClassErasureBridge ->
         valueClassKindTag(spec)
 
-    is ErasureOverloadRoot -> "erasure_overload"
-
-    is ReifiedMemberRoot -> "reified_member"
+    is ErasureOverloadRoot, is UsingLastRoot, is ReifiedMemberRoot -> rootKindTag(spec)
 
     is InterfaceStaticForwarders -> "interface_static_forwarders"
 
     is CompanionCreators -> "companion_creators"
+}
+
+private companion fun RuntimeBackingSpec.rootKindTag(spec: RuntimeBackingSpec): String = when (spec) {
+    is ErasureOverloadRoot -> "erasure_overload"
+    is UsingLastRoot -> "using_last"
+    is ReifiedMemberRoot -> "reified_member"
+    else -> error("Not a root sidecar variant: $spec")
 }
 
 private companion fun RuntimeBackingSpec.valueClassKindTag(spec: RuntimeBackingSpec): String = when (spec) {
@@ -74,6 +79,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
         is ErasureOverloadRoot -> KIND_ERASURE_OVERLOAD
         is ReifiedMemberRoot -> KIND_REIFIED_MEMBER
+        is UsingLastRoot -> KIND_USING_LAST
         is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
         is CompanionCreators -> KIND_COMPANION_CREATORS
     }
@@ -176,6 +182,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         reifiedKTypeParams,
         valueClassArgIndices,
         valueClassReturn,
+        contextCount,
     ) in defaultForwarders
     ) {
         val receiverText = receiverToken(receiverSource)
@@ -209,7 +216,13 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix +
             underlyingSuffix + reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
-            boxedReturnSuffix(boxedReturn) + valueClassSuffix
+            boxedReturnSuffix(boxedReturn) + valueClassSuffix +
+            if (contextCount == 0) "" else " ${SidecarSuffixTag.CONTEXT.token} $contextCount"
+    }
+    val usingLast = if (spec is UsingLastRoot) spec.adapters else facade?.usingLastAdapters.orEmpty()
+    for ((name, targetName, targetDescriptor, contextCount, valueCount) in usingLast) {
+        this += "usinglast ${name.escapeSidecarName()} ${targetName.escapeSidecarName()} $targetDescriptor " +
+            "$contextCount $valueCount"
     }
     // One line per synthesized partial-`copy` overload, carrying the
     // supplied ctor-parameter indices comma-joined. The literal `-` is the empty-list sentinel: an

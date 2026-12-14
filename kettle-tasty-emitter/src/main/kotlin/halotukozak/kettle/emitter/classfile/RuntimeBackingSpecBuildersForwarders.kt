@@ -74,9 +74,11 @@ internal fun buildDefaultForwarder(
     // kotlin.Result; keys are the original parameter indices, BRIDGE_RECEIVER or BRIDGE_RETURN.
     fun underlyingDescriptor(key: Int): String? =
         def.directBridgeUnderlying[key]?.let { JvmDescriptors.descriptorOf(it, typeParamBounds).toString() }
+    val contextTypes = def.contextParams.map { it.type }
+    val contextCount = contextTypes.size
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
-            listOfNotNull(def.receiverParam?.type) +
+            contextTypes + listOfNotNull(def.receiverParam?.type) +
                 def.params.map { if (it.isVararg) Scala3TypeRef.SCALA_IMMUTABLE_SEQ else it.type } +
                 listOfNotNull(continuationType) +
                 def.reifiedTagParams.map { it.type },
@@ -114,9 +116,10 @@ internal fun buildDefaultForwarder(
         }
         var suppliedIdx = 0
         var droppedIdx = 0
-        val ownOffset = if (receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) 1 else 0
+        val leadingReceiver = receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM
+        val ownOffset = contextCount + if (leadingReceiver) 1 else 0
         val valueClassArgIndices = mutableSetOf<Int>()
-        if (unboxedReceiverDescriptor != null) valueClassArgIndices += 0
+        if (unboxedReceiverDescriptor != null) valueClassArgIndices += contextCount
         val droppedHostDescriptors = mutableListOf<Descriptor>()
         val fullParamDescriptors = (0 until totalCount).joinToString("") { i ->
             if (forward.mask and (1 shl i) != 0) {
@@ -140,7 +143,15 @@ internal fun buildDefaultForwarder(
         val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
         val bridgedReturn = continuationType == null && def.directBridgeReturn
         val underlyingReturn = underlyingDescriptor(Scala3DefDef.BRIDGE_RETURN)?.takeIf { bridgedReturn }
-        val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors$continuationDescriptor" +
+        val contextDescriptors = contextTypes.joinToString("") {
+            JvmDescriptors.descriptorOf(it, typeParamBounds).toString()
+        }
+        val leadingDescriptors = if (leadingReceiver) {
+            "$contextDescriptors$receiverDescriptor"
+        } else {
+            "$receiverDescriptor$contextDescriptors"
+        }
+        val defaultMethodDescriptor = "($leadingDescriptors$fullParamDescriptors$continuationDescriptor" +
             "ILjava/lang/Object;)" +
             (
                 if (bridgedReturn) {
@@ -172,8 +183,39 @@ internal fun buildDefaultForwarder(
             reifiedKTypeParams = def.reifiedKTypeParams,
             valueClassArgIndices = valueClassArgIndices,
             valueClassReturn = underlyingReturn != null,
+            contextCount = contextCount,
         )
     }
+}
+
+/** The adapters of [classDef]'s own [Scala3DefDef.usingLast] members, or null when it declares none. */
+internal fun usingLastSpec(
+    classDef: Scala3ClassDef,
+    root: JvmInternalName,
+    simpleName: NonEmptyString,
+): RuntimeBackingSpec.UsingLastRoot? = nullable {
+    // A class type parameter in a member's signature erases to its bound, which the descriptors are computed from.
+    val adapters = usingLastAdapters(
+        classDef.methods.map { it.copy(typeParams = classDef.typeParams + it.typeParams) },
+        linkedName = { it.targetName?.toString() ?: it.name.toString() },
+        facadeName = { def ->
+            // Every backing that adds a method to the class names it after the def; a plain member is the host.
+            val added = def.synthesis is Scala3DefaultForward || def.hasDirectBridge ||
+                def.reifiedClassParams.isNotEmpty()
+            if (added) {
+                def.targetName?.toString() ?: def.name.toString()
+            } else {
+                def.jvmMethodName?.toString() ?: def.name.toString()
+            }
+        },
+    )
+    assume(adapters.isNotEmpty())
+    RuntimeBackingSpec.UsingLastRoot(
+        rootInternalName = root,
+        moduleInternalName = null,
+        simpleName = simpleName,
+        adapters = adapters,
+    )
 }
 
 /** The spec replaying the `reified` members of [classDef] on its own class, or null when it declares none. */

@@ -303,7 +303,8 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             else -> DefaultReceiverSource.GETSTATIC_INSTANCE
         }
         buildDefaultForwarder(
-            def,
+            // The reduced overloads of colliding varargs are linked under their renamed names too.
+            def.copy(targetName = NES(def.forwarderName(varargTargetNames))),
             host = host,
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,
@@ -322,7 +323,8 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
     // SAME function already targets correctly, proven end-to-end by rung-3 evidence).
     // Same receiver-shape decision as defaultForwarders above.
     val operatorAliases = objectDef.methods.mapNullable { def ->
-        assume(def.synthesis is Scala3OperatorAlias && def.receiverParam == null)
+        // A usingLast alias is reached through its adapter, which calls the aliased method itself.
+        assume(def.synthesis is Scala3OperatorAlias && def.receiverParam == null && !def.usingLast)
         val host = (def.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val receiverSource = when {
             def.jvmOwnerIsStatic -> DefaultReceiverSource.NONE
@@ -438,6 +440,17 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         varargCollisionDiagnostics = collisionsResolved.varargCollisionDiagnostics,
         suspendForwarders = suspendForwarders,
         directBoxBridges = directBoxBridges + getterBridges + setterBridges,
+        usingLastAdapters = usingLastAdapters(
+            objectDef.methods,
+            linkedName = { it.forwarderName(varargTargetNames) },
+            facadeName = { def ->
+                if (def.hasDirectBridge && def.synthesis !is Scala3DefaultForward) {
+                    def.name.toString()
+                } else {
+                    def.forwarderName(varargTargetNames)
+                }
+            },
+        ),
     )
 }
 

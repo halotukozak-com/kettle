@@ -215,6 +215,11 @@ public data class Scala3DefDef(
      * JVM descriptor and support identical caller syntax.
      */
     val contextParams: List<Scala3Param> = [],
+    /**
+     * True when [contextParams] join the trailing `using` clause, after [params], so Scala can choose between
+     * overloads that omit defaults. The compiled method keeps kotlinc's order, so the emitter adds an adapter.
+     */
+    val usingLast: Boolean = false,
     val params: List<Scala3Param> = [],
     val hasParamClause: Boolean = true,
     /** JVM internal name of the real Kotlin class this method forwards to at runtime, or `null` when unknown. */
@@ -404,6 +409,9 @@ public data class Scala3DefDef(
         }
         require(!directBridgeReceiver || receiverParam != null) {
             "$name: directBridgeReceiver needs a receiverParam"
+        }
+        require(!usingLast || contextParams.isNotEmpty()) {
+            "$name: usingLast needs contextParams"
         }
         require(contextParams.isEmpty() || hasParamClause || receiverParam != null) {
             "$name declares a using clause but hasParamClause=false and no receiver; a Kotlin-derived contextual " +

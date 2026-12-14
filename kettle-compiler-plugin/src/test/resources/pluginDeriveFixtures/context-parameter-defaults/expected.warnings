@@ -1,15 +1,8 @@
-plusDefault
-context parameter
-defaulted parameters must be supplied explicitly
+Open.opened
+it is open or abstract
 
-join
-defaulted parameters must be supplied explicitly
+Partly.pick
+another overload
 
-tagged
-defaulted parameters must be supplied explicitly
-
-Host.member
-defaulted parameters must be supplied explicitly
-
-Registry.lookup
-defaulted parameters must be supplied explicitly
+sample.Companion.tint
+it is a member of an enum class or of its companion

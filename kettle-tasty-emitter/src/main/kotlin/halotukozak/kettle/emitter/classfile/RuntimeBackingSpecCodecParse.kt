@@ -32,6 +32,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
     val ctorDefaultApplies = mutableListOf<CtorDefaultForwarder>()
     val fieldForwarders = mutableListOf<FieldForwarder>()
     val directBoxBridges = mutableListOf<DirectBoxBridge>()
+    val usingLastAdapters = mutableListOf<UsingLastAdapter>()
     val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
     val valueClassErasureForwarders = mutableListOf<ValueClassErasureForwarder>()
     val erasureOverloads = mutableListOf<ErasureOverload>()
@@ -150,6 +151,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                         ?.mapTo(mutableSetOf()) { it.toInt() }
                         .orEmpty(),
                     valueClassReturn = SidecarSuffixTag.VALUE_CLASS_RETURN in suffixes,
+                    contextCount = suffixes[SidecarSuffixTag.CONTEXT]?.single()?.toString()?.toInt() ?: 0,
                 )
             }
 
@@ -299,6 +301,18 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 genericCtorBridge = GenericCtorBridge(parts[0].toDescriptor(), parts[1].toDescriptor())
             }
 
+            line.startsWith("usinglast ") -> {
+                val parts = line.removePrefix("usinglast ").split(" ")
+                require(parts.size == 5) { "malformed usinglast line '$line'" }
+                usingLastAdapters += UsingLastAdapter(
+                    name = NES(parts[0]).unescapeSidecarName(),
+                    targetName = NES(parts[1]).unescapeSidecarName(),
+                    targetDescriptor = parts[2].toDescriptor(),
+                    contextCount = parts[3].toInt(),
+                    valueCount = parts[4].toInt(),
+                )
+            }
+
             line.startsWith("fieldforwarder ") -> {
                 val parts = line.removePrefix("fieldforwarder ").split(" ")
                 require(parts.size == 4 || (parts.size == 5 && parts[4] == "setter")) {
@@ -367,6 +381,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 varargCollisionDiagnostics = varargCollisionDiagnostics,
                 suspendForwarders = suspendForwarders,
                 directBoxBridges = directBoxBridges,
+                usingLastAdapters = usingLastAdapters,
             ).takeUnless { it.isEmpty() },
             copyOverloads = copyOverloads,
             ctorDefaultApplies = ctorDefaultApplies,
@@ -392,6 +407,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 varargCollisionDiagnostics = varargCollisionDiagnostics,
                 suspendForwarders = suspendForwarders,
                 directBoxBridges = directBoxBridges,
+                usingLastAdapters = usingLastAdapters,
             ),
             interfaceInternalNames = interfaceInternalNames,
         )
@@ -482,6 +498,13 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             erasureOverloads = erasureOverloads,
+        )
+
+        KIND_USING_LAST -> UsingLastRoot(
+            rootInternalName = requiredRoot,
+            moduleInternalName = moduleInternalName,
+            simpleName = requiredSimple,
+            adapters = usingLastAdapters,
         )
 
         KIND_INTERFACE_STATIC_FORWARDERS -> InterfaceStaticForwarders(

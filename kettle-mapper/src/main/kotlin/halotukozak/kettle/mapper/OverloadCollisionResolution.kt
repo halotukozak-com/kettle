@@ -171,7 +171,7 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
         .filter { it.synthesis !is Scala3DefaultForward }
         .groupByTo(mutableMapOf<NonEmptyString, MutableList<Scala3DefDef>>()) { it.jvmOverloadKey }
     val retargeted = mutableListOf<Scala3DefDef>()
-    return buildList {
+    val kotlinOrder = buildList {
         for (def in candidates) {
             when {
                 def.synthesis !is Scala3DefaultForward -> this += def
@@ -203,6 +203,22 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
                 }
             }
         }
+    }
+    return kotlinOrder.withoutScalaOrderCollisions(ownerFullName)
+}
+
+/**
+ * [Scala3DefDef.usingLast] defs declare their parameters in another order than the compiled method, so two that
+ * differ there can still be one signature in Scala. A synthesized overload gives way to a declared one; two declared
+ * ones are left to `withUniformContextLayout`.
+ */
+context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+private fun List<Scala3DefDef>.withoutScalaOrderCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
+    val seen = filter { it.usingLast && it.synthesis == null }.mapTo(mutableSetOf()) { it.scalaOrderKey }
+    return filter { def ->
+        val free = !def.usingLast || def.synthesis == null || seen.add(def.scalaOrderKey)
+        if (!free) mapper.refuseDefaultCollision(ownerFullName, def, def.scalaOrderKey)
+        free
     }
 }
 

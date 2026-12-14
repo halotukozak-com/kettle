@@ -82,7 +82,7 @@ square.invoke(7) // 49
 
 | Kotlin | In Scala |
 |---|---|
-| `context(name: Type)` | a `using` clause |
+| `context(name: Type)` | a `using` clause, the last one when the function has [defaults](unsupported-constructs.md#default-argument) |
 | Context parameter and extension receiver together | the same, in one signature |
 | `data class` `Mirror.Product` | Scala 3's own typer synthesizes it from the case class |
 | Sealed-hierarchy `Mirror.Sum` | flat and nested hierarchies |

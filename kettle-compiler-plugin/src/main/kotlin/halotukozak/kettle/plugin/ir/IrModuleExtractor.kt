@@ -481,6 +481,7 @@ internal class IrModuleExtractor {
             contextParameters = contextParams.map { it.toKotlin() },
             hasParameterClause = true,
             isAbstract = function.modality == Modality.ABSTRACT,
+            isFinal = function.modality == Modality.FINAL,
             visibility = function.visibility.toKVisibility(),
             location = function.locationIn(file),
             isOperator = function.isOperator,
