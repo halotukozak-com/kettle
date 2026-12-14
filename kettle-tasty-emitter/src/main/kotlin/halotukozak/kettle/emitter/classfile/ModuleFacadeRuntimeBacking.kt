@@ -403,6 +403,8 @@ internal object ModuleFacadeRuntimeBacking {
         val forwarder: RuntimeBackingSpec.Forwarder,
         val effectiveHostName: NonEmptyString,
         val transplantOps: List<(MethodVisitor) -> Unit>?,
+        /** The facade's own copy of a private static host, called instead of it. */
+        val copy: PrivateStaticCopyRuntimeBacking.Result.Ok? = null,
     )
 
     /**
@@ -535,6 +537,7 @@ internal object ModuleFacadeRuntimeBacking {
                     // facade is always IllegalAccessError. A static private target has no safe transplant
                     // receiver story here (its own slot 0 may be a real, read parameter, not an unused `this`)
                     // -- skipped outright; an instance one is attempted via instruction transplant.
+                    var copy: PrivateStaticCopyRuntimeBacking.Result.Ok? = null
                     val transplantOps: List<(MethodVisitor) -> Unit>? = when {
                         forwarder.reifiedClassParams.isNotEmpty() -> when (
                             val result = ReifiedClassVariantRewriter.rewrite(
@@ -561,9 +564,22 @@ internal object ModuleFacadeRuntimeBacking {
 
                         actualAccess.isPublic -> null
 
-                        actualAccess.isStatic -> skip(
-                            "kettle: $moduleInternalName.$name forwards to non-public static $hostInternalName.$effectiveHostName$hostDescriptor; skipped (no safe way to call a private static target)",
-                        )
+                        actualAccess.isStatic -> when (
+                            val result = PrivateStaticCopyRuntimeBacking.copy(
+                                moduleInternalName,
+                                hostInternalName,
+                                effectiveHostName,
+                                hostDescriptor,
+                                hostClassBytes,
+                            )
+                        ) {
+                            is PrivateStaticCopyRuntimeBacking.Result.Ok -> {
+                                copy = result
+                                null
+                            }
+
+                            is PrivateStaticCopyRuntimeBacking.Result.Skip -> skip(result.reason)
+                        }
 
                         else -> when (
                             val result = InlineBodyTransplantRuntimeBacking.capture(
@@ -578,11 +594,16 @@ internal object ModuleFacadeRuntimeBacking {
                         }
                     }
 
-                    ResolvedForwarder(forwarder, effectiveHostName, transplantOps)
+                    ResolvedForwarder(forwarder, effectiveHostName, transplantOps, copy)
                 }
             }
 
-            for ((forwarder, effectiveHostName, transplantOps) in resolvedForwarders) {
+            for (copied in resolvedForwarders.flatMap { it.copy?.methods.orEmpty() }) {
+                val access = AccessFlag.PRIVATE or AccessFlag.STATIC or AccessFlag.SYNTHETIC
+                method(copied.name, copied.descriptor, access) { copied.replay(this) }
+            }
+
+            for ((forwarder, effectiveHostName, transplantOps, copy) in resolvedForwarders) {
                 val [
                     name,
                     descriptor,
@@ -625,8 +646,8 @@ internal object ModuleFacadeRuntimeBacking {
                             }
                             visitMethodInsn(
                                 Opcode.INVOKESTATIC,
-                                hostInternalName,
-                                effectiveHostName,
+                                if (copy == null) hostInternalName else moduleInternalName,
+                                copy?.entryName ?: effectiveHostName,
                                 hostDescriptor,
                                 false,
                             )
@@ -874,6 +895,7 @@ internal object ModuleFacadeRuntimeBacking {
             // compiled to a `private` JVM method) -- `verify` below only confirms EXISTENCE and
             // staticness, never public-ness, so a bridge whose real target is private needs the exact
             // same transplant-or-skip treatment the ordinary forwarders loop above already applies.
+            val bridgeCopies = mutableListOf<PrivateStaticCopyRuntimeBacking.CopiedMethod>()
             val resolvedBridges = spec.facade.directBoxBridges.mapNotNull { declared ->
                 nullable {
                     val hostBytesForBridge = hostClassBytes(declared.hostInternalName)
@@ -905,6 +927,27 @@ internal object ModuleFacadeRuntimeBacking {
                             }
                         }
                     }
+                    // A private static host is called through the facade's own copy of it.
+                    if (bridge.receiverSource == DefaultReceiverSource.NONE &&
+                        !DirectBoxBridgeRuntimeBacking.isPublicTarget(bridge, hostBytesForBridge.nn(), inheritedHosts)
+                    ) {
+                        return@nullable when (
+                            val result = PrivateStaticCopyRuntimeBacking.copy(
+                                moduleInternalName,
+                                bridge.hostInternalName,
+                                bridge.hostName,
+                                bridge.hostDescriptor,
+                                hostClassBytes,
+                            )
+                        ) {
+                            is PrivateStaticCopyRuntimeBacking.Result.Ok -> {
+                                bridgeCopies += result.methods
+                                bridge.copy(hostInternalName = moduleInternalName, hostName = result.entryName) to null
+                            }
+
+                            is PrivateStaticCopyRuntimeBacking.Result.Skip -> skip(result.reason)
+                        }
+                    }
                     val bridgeTransplantOps = when {
                         DirectBoxBridgeRuntimeBacking.isPublicTarget(
                             bridge,
@@ -914,13 +957,6 @@ internal object ModuleFacadeRuntimeBacking {
                             },
                             inheritedHosts,
                         ) -> null
-
-                        bridge.receiverSource == DefaultReceiverSource.NONE -> skip(
-                            "kettle: $moduleInternalName.${bridge.name} forwards to " +
-                                "non-public static " +
-                                "${bridge.hostInternalName}.${bridge.hostName}${bridge.hostDescriptor}; " +
-                                "skipped (no safe way to call a private static target)",
-                        )
 
                         else -> when (
                             val result = InlineBodyTransplantRuntimeBacking.capture(
@@ -936,6 +972,11 @@ internal object ModuleFacadeRuntimeBacking {
                     }
                     bridge to bridgeTransplantOps
                 }
+            }
+
+            for (copied in bridgeCopies) {
+                val access = AccessFlag.PRIVATE or AccessFlag.STATIC or AccessFlag.SYNTHETIC
+                method(copied.name, copied.descriptor, access) { copied.replay(this) }
             }
 
             for ([bridge, bridgeTransplantOps] in resolvedBridges) {
