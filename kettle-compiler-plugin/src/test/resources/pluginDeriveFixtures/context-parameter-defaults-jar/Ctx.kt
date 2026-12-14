@@ -93,3 +93,63 @@ class Maker {
         fun make(x: Int, d: Int = 3): Int = base.value + x + d
     }
 }
+
+context(base: Base)
+fun duo(x: Int, d: Int = 2): Int = base.value + x + d
+
+context(base: Base)
+fun duo(label: String): String = label + base.value
+
+class Members {
+    context(prefix: String)
+    fun label(name: String, mark: String = "?"): String = "$prefix:$name$mark"
+
+    context(base: Base)
+    suspend fun later(x: Int, d: Int = 10): Int = base.value + x + d
+
+    @JvmName("memberRenamed")
+    context(base: Base)
+    fun renamed(a: Int, b: Int = 4): Int = base.value + a + b
+
+    context(base: Base)
+    operator fun invoke(x: Int, d: Int = 10): Int = base.value + x + d
+
+    context(base: Base)
+    inline fun <reified T> named(x: Int, d: Int = 2): String = T::class.simpleName + ":" + (base.value + x + d)
+}
+
+data class Money(val cents: Int) {
+    context(base: Base)
+    fun bump(extra: Int = 1): Int = base.value + cents + extra
+}
+
+class Holder<T>(val item: T) {
+    context(base: Base)
+    fun held(extra: T, separator: String = "/"): String = "$item$separator$extra:${base.value}"
+}
+
+class Bounded<T : Number>(val item: T) {
+    context(base: Base)
+    fun add(x: T, d: Int = 1): Int = base.value + item.toInt() + x.toInt() + d
+}
+
+class Duo {
+    context(base: Base)
+    fun pick(x: Int, d: Int = 2): Int = base.value + x + d
+
+    context(base: Base)
+    fun pick(label: String): String = label + base.value
+}
+
+open class Open {
+    context(base: Base)
+    open fun opened(d: Int = 1): Int = base.value + d
+}
+
+open class Partly {
+    context(base: Base)
+    fun pick(x: Int, d: Int = 2): Int = base.value + x + d
+
+    context(base: Base)
+    open fun pick(label: String): String = label + base.value
+}
