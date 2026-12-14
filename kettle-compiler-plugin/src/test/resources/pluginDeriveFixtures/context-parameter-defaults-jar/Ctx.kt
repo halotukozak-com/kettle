@@ -47,6 +47,31 @@ fun sum(a: Int, b: Int = 4): Int = base.value + a + b
 context(base: Base)
 suspend fun fetch(x: Int, d: Int = 10): Int = base.value + x + d
 
+context(base: Base)
+inline fun <reified T> named(x: Int, d: Int = 2): String = T::class.simpleName + ":" + (base.value + x + d)
+
+data class Point(val x: Int) {
+    companion object {
+        context(base: Base)
+        fun origin(d: Int = 1): Int = base.value + d
+    }
+}
+
+object Statics {
+    @JvmStatic
+    context(base: Base)
+    fun stat(x: Int = 4): Int = base.value + x
+
+    @JvmStatic
+    context(base: Base)
+    operator fun invoke(d: Int = 6): Int = base.value + d
+
+    object Inner {
+        context(base: Base)
+        fun deep(x: Int = 1): Int = base.value + x
+    }
+}
+
 class Host {
     context(base: Base)
     fun member(d: Int = 10): Int = base.value + d

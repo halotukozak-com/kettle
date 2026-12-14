@@ -94,6 +94,103 @@ class DefaultArgumentMappingTest {
         .shouldNotBeNull()
         .methods
 
+    private fun contextual(
+        name: String,
+        context: List<KTypeRef>,
+        params: List<KValueParam>,
+    ) = KFunctionDecl(
+        NES(name),
+        KTypeRef.INT,
+        valueParameters = params,
+        contextParameters = context.mapIndexed { index, type -> KValueParam(NES("ctx$index"), type) },
+    )
+
+    @Test
+    fun `a final contextual top-level function takes its using clause last on every overload`() {
+        val result = mapFileTopLevel(
+            contextual("f", [MARKER_REF], [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)]),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val overloads = result.facadeMethods()
+        overloads.map { it.params.size } shouldEqual [1, 0]
+        overloads.forAll { it.usingLast.shouldBeTrue() }
+    }
+
+    @Test
+    fun `a contextual function without defaults keeps its leading using clause`() {
+        val result = mapFileTopLevel(contextual("f", [MARKER_REF], [KValueParam(NES("x"), KTypeRef.INT)]))
+        result
+            .facadeMethods()
+            .single()
+            .usingLast
+            .shouldBeFalse()
+    }
+
+    @Test
+    fun `a contextual member of a class keeps the leading clause and reports why`() {
+        val result = mapHolder(
+            contextual("f", [MARKER_REF], [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)]),
+        )
+        result.diagnostics.single() shouldContain "it is a class or interface member"
+        result
+            .methods()
+            .single()
+            .usingLast
+            .shouldBeFalse()
+    }
+
+    @Test
+    fun `a non-final contextual function keeps the leading clause and reports why`() {
+        val result = mapFileTopLevel(
+            contextual("f", [MARKER_REF], [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)])
+                .copy(isFinal = false),
+        )
+        result.diagnostics.single() shouldContain "it is open or abstract"
+        result
+            .facadeMethods()
+            .single()
+            .usingLast
+            .shouldBeFalse()
+    }
+
+    @Test
+    fun `a contextual function whose mask does not fit one int keeps the leading clause`() {
+        val params = (1..32).map { KValueParam(NES("p$it"), KTypeRef.INT, hasDefault = it == 32) }
+        val result = mapFileTopLevel(contextual("f", [MARKER_REF], params))
+        result.diagnostics.single() shouldContain "more than 32"
+        result
+            .facadeMethods()
+            .single()
+            .usingLast
+            .shouldBeFalse()
+    }
+
+    @Test
+    fun `using-last overloads that collide in Scala clause order drop the later one`() {
+        val result = mapFileTopLevelFunctions(
+            [
+                contextual(
+                    "f",
+                    [KTypeRef.INT],
+                    [
+                        KValueParam(NES("x"), KTypeRef.STRING),
+                        KValueParam(NES("y"), MARKER_REF, hasDefault = true),
+                    ],
+                ),
+                contextual(
+                    "f",
+                    [KTypeRef.STRING, KTypeRef.INT],
+                    [KValueParam(NES("z"), MARKER_REF, hasDefault = true)],
+                ),
+            ],
+        )
+        result.diagnostics shouldHaveSize 1
+        result
+            .facadeMethods()
+            .filter { it.params.isEmpty() || it.params.map { p -> p.name } == [NES("x")] }
+            .shouldHaveSize(1)
+    }
+
     @Test
     fun `a trailing default run still produces exactly today's overload set`() {
         // fun sum3(a: Int, b: Int = 10, c: Int = 100) -- regression tripwire at the mapper level.

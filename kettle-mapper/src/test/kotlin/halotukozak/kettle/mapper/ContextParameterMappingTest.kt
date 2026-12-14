@@ -261,7 +261,7 @@ class ContextParameterMappingTest {
     }
 
     @Test
-    fun `a context parameter suppresses default overloads, the operator alias and the JvmName alias together`() {
+    fun `a leading using clause suppresses default overloads, the operator alias and the JvmName alias together`() {
         val fn = KFunctionDecl(
             NES("plus"),
             KTypeRef.INT,
@@ -269,6 +269,7 @@ class ContextParameterMappingTest {
             contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
             isOperator = true,
             jvmMethodName = NES("add"),
+            isFinal = false,
         )
         val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
         val result = KModule([file]).mapped()
@@ -281,6 +282,29 @@ class ContextParameterMappingTest {
             .methods
         methods.map { it.name.toString() } shouldEqual listOf("plus")
         methods.single().params shouldHaveSize 1
+    }
+
+    @Test
+    fun `a trailing using clause gives a final contextual operator its overloads and aliases`() {
+        val fn = KFunctionDecl(
+            NES("plus"),
+            KTypeRef.INT,
+            valueParameters = [KValueParam(NES("other"), KTypeRef.INT, hasDefault = true)],
+            contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
+            isOperator = true,
+            jvmMethodName = NES("add"),
+        )
+        val file = KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])
+        val result = KModule([file]).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+        methods.map { it.name.toString() }.toSet() shouldEqual setOf("plus", "+", "add")
+        methods.map { it.usingLast }.toSet() shouldEqual setOf(true)
     }
 
     @Test

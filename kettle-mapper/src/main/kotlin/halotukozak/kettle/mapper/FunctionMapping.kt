@@ -214,9 +214,8 @@ internal fun KFunctionDecl.genericValueClassBridgeable(ownerIsValueClass: Boolea
  * An extension receiver becomes parameter clause 1 ([Scala3DefDef.receiverParam]), deliberately with NO
  * grouping of same-receiver functions -- Scala 3 itself desugars `extension` clauses into independent
  * DEFDEFs before pickling, so two same-named extension functions on different receivers are intentionally
- * BOTH emitted as sibling members (collapsing them would silently drop one). An extension receiver or
- * context parameter also suppresses the synthesized default overloads: that `$default` leading-parameter
- * shape was never measured, so Kettle degrades to full-arity-only rather than guess. An abstract member
+ * BOTH emitted as sibling members (collapsing them would silently drop one). A context parameter keeps the
+ * default overloads only where the `using` clause can go last ([Scala3DefDef.usingLast]). An abstract member
  * gets the same overloads as a concrete one, each pickled as a concrete method.
  *
  * Returns `emptyList()` on refusal; a synthesized overload colliding on erasure with an existing one is
@@ -298,7 +297,7 @@ private fun KFunctionDecl.mapErased(
 
         val bridges = computeDirectResultBridges(ownerIsValueClass)
 
-        val primary = buildPrimaryDefDef(
+        var primary = buildPrimaryDefDef(
             fullName,
             jvmOwnerIsStatic,
             ownerIsValueClass,
@@ -309,8 +308,7 @@ private fun KFunctionDecl.mapErased(
             reifiedKTypeVariantParams(reifiedClassParams),
         )
 
-        // Default-value overloads: no context parameter, and EITHER no extension receiver OR a
-        // JVM-static owner. An ABSTRACT member is now INCLUDED here too -- each synthesized
+        // Default-value overloads: EITHER no extension receiver OR a JVM-static owner. An ABSTRACT member is now INCLUDED here too -- each synthesized
         // overload is pickled concrete (`isAbstract = false` below), backed by kotlinc's own
         // shared `$default` static bridge; only `primary` (the unchanged full-arity def) stays
         // deferred. `params`/`fn.valueParameters` are the same length and order (the loop above
@@ -318,8 +316,13 @@ private fun KFunctionDecl.mapErased(
         // The aliases of a ClassTag variant would forward to a host descriptor without the ClassTag
         // parameters, so only its default overloads are synthesized.
         if (signature.contextParams.isNotEmpty()) {
-            refuseContextualDefaults(fullName)
-            return [primary]
+            if (valueParameters.none { it.hasDefault }) return [primary]
+            val reason = usingClauseStaysLeadingReason(jvmOwnerIsStatic, memberOwner, bridges)
+            if (reason != null) {
+                refuseContextualDefaults(fullName, reason)
+                return [primary]
+            }
+            primary = primary.copy(usingLast = true)
         }
         val aliases = if (reifiedClassParams.isEmpty()) {
             listOfNotNull(
@@ -364,19 +367,40 @@ private fun KFunctionDecl.mapErased(
     }
 }.orEmpty()
 
+private const val MASK_BITS = Int.SIZE_BITS
+
+/** Why the overloads of this contextual function cannot take the `using` clause last, or null when they can. */
+private fun KFunctionDecl.usingClauseStaysLeadingReason(
+    jvmOwnerIsStatic: Boolean,
+    memberOwner: MemberOwner,
+    bridges: DirectResultBridges,
+): String? = when {
+    !isFinal || isAbstract -> "it is open or abstract"
+
+    !jvmOwnerIsStatic && memberOwner != MemberOwner.OBJECT -> "it is a class or interface member"
+
+    !jvmOwnerIsStatic && extensionReceiver != null -> "it is an extension member of an object"
+
+    bridges.directBridgeContextIndices.isNotEmpty() -> "a context parameter is a generic value class"
+
+    contextParameters.size + valueParameters.size > MASK_BITS ->
+        "it has more than $MASK_BITS context and value parameters"
+
+    else -> null
+}
+
 /**
  * Reports that a function with a context parameter keeps only its full-arity form. Scala 3 cannot choose between
  * overloads that begin with a `using` clause, so no overload can omit a defaulted parameter.
  */
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
-private fun KFunctionDecl.refuseContextualDefaults(fullName: NonEmptyString) {
-    if (valueParameters.none { it.hasDefault }) return
+private fun refuseContextualDefaults(fullName: NonEmptyString, reason: String) {
     mapper.refuse(
         UnsupportedConstruct.DEFAULT_ARGUMENT,
         "function",
         fullName,
-        "it has a context parameter, and Scala cannot choose between overloads that begin with a `using` " +
-            "clause, so its defaulted parameters must be supplied explicitly",
+        "it has a context parameter and $reason, so its overloads would begin with a `using` clause, which " +
+            "Scala cannot choose between, and its defaulted parameters must be supplied explicitly",
     )
 }
 

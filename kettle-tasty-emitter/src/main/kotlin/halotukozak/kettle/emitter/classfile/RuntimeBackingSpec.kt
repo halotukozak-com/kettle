@@ -266,6 +266,7 @@ public sealed interface RuntimeBackingSpec {
         val varargCollisionDiagnostics: List<String> = [],
         val suspendForwarders: List<Forwarder> = [],
         val directBoxBridges: List<DirectBoxBridge> = [],
+        val usingLastAdapters: List<UsingLastAdapter> = [],
     ) {
         /** True when every forwarder-group list is empty -- the sidecar text prints zero lines for such a
          *  value either way, so [CaseClass.facade] collapses it to null rather than an empty instance. */
@@ -275,8 +276,22 @@ public sealed interface RuntimeBackingSpec {
             fieldForwarders.isEmpty() &&
             varargCollisionDiagnostics.isEmpty() &&
             suspendForwarders.isEmpty() &&
-            directBoxBridges.isEmpty()
+            directBoxBridges.isEmpty() &&
+            usingLastAdapters.isEmpty()
     }
+
+    /**
+     * The method behind a [halotukozak.kettle.model.scala3.Scala3DefDef.usingLast] def: [name] takes the
+     * [valueCount] receiver and value arguments first and the [contextCount] context arguments after them, and calls
+     * [targetName], which takes the context arguments first. Both sit on the same module class.
+     */
+    public data class UsingLastAdapter(
+        val name: NonEmptyString,
+        val targetName: NonEmptyString,
+        val targetDescriptor: Descriptor,
+        val contextCount: Int,
+        val valueCount: Int,
+    )
 
     /**
      * One overload added next to a host member whose Scala-side erasure differs from kotlinc's: the same [name]
@@ -392,6 +407,11 @@ public sealed interface RuntimeBackingSpec {
         val valueClassArgIndices: Set<Int> = [],
         /** The `$default` host returns the underlying type of [descriptor]'s value-class return, boxed by `box-impl`. */
         val valueClassReturn: Boolean = false,
+        /**
+         * The number of context parameters leading [descriptor]. The `$default` host takes them after its instance
+         * receiver and ahead of the extension receiver, and its mask counts them ahead of the value parameters.
+         */
+        val contextCount: Int = 0,
     )
 
     /**

@@ -148,6 +148,20 @@ internal object DefaultForwarderRuntimeBacking {
         }
         if (reified) visitVarInsn(Opcode.ALOAD, 0)
 
+        val ownArgTypes = Type.getArgumentTypes(forwarder.descriptor)
+        val contextCount = forwarder.contextCount
+        val leadingReceiver = forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM
+        val contextEnd = 1 + ownArgTypes.take(contextCount).sumOf { it.size }
+
+        // An extension receiver follows the context parameters in the host, an instance receiver precedes them.
+        fun loadContext() {
+            var contextSlot = 1
+            for (type in ownArgTypes.take(contextCount)) {
+                visitVarInsn(type.getOpcode(Opcode.ILOAD), contextSlot)
+                contextSlot += type.size
+            }
+        }
+
         when (forwarder.receiverSource) {
             DefaultReceiverSource.NONE -> {}
 
@@ -185,21 +199,25 @@ internal object DefaultForwarderRuntimeBacking {
             // parameter lands on an instance method whose slot 0 is `this`) IS the receiver -- never
             // `this`/`GETSTATIC`, the only shapes every other case above reads from.
             DefaultReceiverSource.LOAD_LEADING_PARAM -> {
-                val ownReceiver = Type.getArgumentTypes(forwarder.descriptor)[0]
-                visitVarInsn(ownReceiver.getOpcode(Opcode.ILOAD), 1)
-                if (0 in forwarder.valueClassArgIndices) {
-                    emitUnboxValueClass(ownReceiver, defaultArgTypes[0])
-                } else if (ownReceiver.isBoxedResultOver(defaultArgTypes[0])) {
+                loadContext()
+                val ownReceiver = ownArgTypes[contextCount]
+                val hostReceiver = defaultArgTypes[contextCount]
+                visitVarInsn(ownReceiver.getOpcode(Opcode.ILOAD), contextEnd)
+                if (contextCount in forwarder.valueClassArgIndices) {
+                    emitUnboxValueClass(ownReceiver, hostReceiver)
+                } else if (ownReceiver.isBoxedResultOver(hostReceiver)) {
                     with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
                 }
             }
         }
 
+        if (!leadingReceiver) loadContext()
+
         val receiverCount = if (forwarder.receiverSource == DefaultReceiverSource.NONE) 0 else 1
         // `$default`'s trailing two arguments are always (int mask, java.lang.Object marker); a suspend
         // function's Continuation sits between the real parameters and that pair.
         val continuationCount = if (forwarder.isSuspend) 1 else 0
-        val originalParamCount = defaultArgTypes.size - receiverCount - continuationCount - 2
+        val originalParamCount = defaultArgTypes.size - receiverCount - contextCount - continuationCount - 2
         require(
             originalParamCount >= 0 &&
                 Integer.bitCount(forwarder.mask) == forwarder.droppedParamDescriptors.size,
@@ -207,9 +225,8 @@ internal object DefaultForwarderRuntimeBacking {
             "${forwarder.name}: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
                 "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
         }
-        val ownArgTypes = Type.getArgumentTypes(forwarder.descriptor)
-        val ownOffset = if (forwarder.receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) 1 else 0
-        var slot = 1 + (if (ownOffset == 1) ownArgTypes[0].size else 0)
+        val ownOffset = contextCount + if (leadingReceiver) 1 else 0
+        var slot = 1 + ownArgTypes.take(ownOffset).sumOf { it.size }
         var droppedIndex = 0
         var suppliedIndex = 0
         repeat(originalParamCount) { i ->
@@ -217,7 +234,7 @@ internal object DefaultForwarderRuntimeBacking {
                 pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
                 droppedIndex++
             } else {
-                val hostType = defaultArgTypes[receiverCount + i]
+                val hostType = defaultArgTypes[receiverCount + contextCount + i]
                 val ownIndex = ownOffset + suppliedIndex
                 val ownType = ownArgTypes[ownIndex]
                 emitSuppliedArg(slot, ownType, hostType, unboxValueClass = ownIndex in forwarder.valueClassArgIndices)
@@ -232,7 +249,7 @@ internal object DefaultForwarderRuntimeBacking {
             visitVarInsn(Opcode.ALOAD, slot)
             slot += 1
         }
-        visitLdcInsn(forwarder.mask)
+        visitLdcInsn(forwarder.mask shl contextCount)
         visitInsn(Opcode.ACONST_NULL)
         if (reifiedBridgeOwner != null) {
             visitMethodInsn(

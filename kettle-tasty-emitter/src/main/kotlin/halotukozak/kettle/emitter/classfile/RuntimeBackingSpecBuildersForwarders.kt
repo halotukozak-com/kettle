@@ -74,9 +74,11 @@ internal fun buildDefaultForwarder(
     // kotlin.Result; keys are the original parameter indices, BRIDGE_RECEIVER or BRIDGE_RETURN.
     fun underlyingDescriptor(key: Int): String? =
         def.directBridgeUnderlying[key]?.let { JvmDescriptors.descriptorOf(it, typeParamBounds).toString() }
+    val contextTypes = def.contextParams.map { it.type }
+    val contextCount = contextTypes.size
     catchToNull {
         val descriptor = JvmDescriptors.methodDescriptor(
-            listOfNotNull(def.receiverParam?.type) +
+            contextTypes + listOfNotNull(def.receiverParam?.type) +
                 def.params.map { if (it.isVararg) Scala3TypeRef.SCALA_IMMUTABLE_SEQ else it.type } +
                 listOfNotNull(continuationType) +
                 def.reifiedTagParams.map { it.type },
@@ -114,9 +116,10 @@ internal fun buildDefaultForwarder(
         }
         var suppliedIdx = 0
         var droppedIdx = 0
-        val ownOffset = if (receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM) 1 else 0
+        val leadingReceiver = receiverSource == DefaultReceiverSource.LOAD_LEADING_PARAM
+        val ownOffset = contextCount + if (leadingReceiver) 1 else 0
         val valueClassArgIndices = mutableSetOf<Int>()
-        if (unboxedReceiverDescriptor != null) valueClassArgIndices += 0
+        if (unboxedReceiverDescriptor != null) valueClassArgIndices += contextCount
         val droppedHostDescriptors = mutableListOf<Descriptor>()
         val fullParamDescriptors = (0 until totalCount).joinToString("") { i ->
             if (forward.mask and (1 shl i) != 0) {
@@ -140,7 +143,15 @@ internal fun buildDefaultForwarder(
         val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
         val bridgedReturn = continuationType == null && def.directBridgeReturn
         val underlyingReturn = underlyingDescriptor(Scala3DefDef.BRIDGE_RETURN)?.takeIf { bridgedReturn }
-        val defaultMethodDescriptor = "($receiverDescriptor$fullParamDescriptors$continuationDescriptor" +
+        val contextDescriptors = contextTypes.joinToString("") {
+            JvmDescriptors.descriptorOf(it, typeParamBounds).toString()
+        }
+        val leadingDescriptors = if (leadingReceiver) {
+            "$contextDescriptors$receiverDescriptor"
+        } else {
+            "$receiverDescriptor$contextDescriptors"
+        }
+        val defaultMethodDescriptor = "($leadingDescriptors$fullParamDescriptors$continuationDescriptor" +
             "ILjava/lang/Object;)" +
             (
                 if (bridgedReturn) {
@@ -172,6 +183,7 @@ internal fun buildDefaultForwarder(
             reifiedKTypeParams = def.reifiedKTypeParams,
             valueClassArgIndices = valueClassArgIndices,
             valueClassReturn = underlyingReturn != null,
+            contextCount = contextCount,
         )
     }
 }

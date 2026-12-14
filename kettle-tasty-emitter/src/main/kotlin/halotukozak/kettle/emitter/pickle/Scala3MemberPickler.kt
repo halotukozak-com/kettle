@@ -2,6 +2,7 @@ package halotukozak.kettle.emitter.pickle
 
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
+import halotukozak.kettle.emitter.classfile.usingLastJvmName
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -129,6 +130,8 @@ internal class Scala3MemberPickler(
         // final offset with no separate offset bookkeeping here.
         val typeParams = pickleMethodTypeParams(def.typeParams, owner, methodTypeParamLabels)
 
+        val jvmName = if (def.usingLast) usingLastJvmName(targetName ?: def.name.toString()) else targetName
+
         // Built LAST, immediately before content is assembled -- this DEFDEF's own name/params/tpt must
         // intern first, matching real scalac's own flags-then-annotations order (mirroring pickleClass).
         val annotations = plain(
@@ -141,7 +144,7 @@ internal class Scala3MemberPickler(
                     ByteArray(0)
                 }
             ) +
-                (targetName?.let { targetNameAnnotation(it) } ?: ByteArray(0)),
+                (jvmName?.let { targetNameAnnotation(it) } ?: ByteArray(0)),
         )
 
         val content = concatPicked(
@@ -180,12 +183,13 @@ internal class Scala3MemberPickler(
         // names, then the receiver name, then own parameter names, then the trailing suspend parameter).
         // Reordering these `val`s changes intern order, so the clause-building logic lives in helper
         // functions while every call site stays here, in this sequence.
-        val contextClause = pickleUsingParams(def.contextParams, owner, methodTypeParamLabels)
+        val leadingContext = if (def.usingLast) emptyList() else def.contextParams
+        val contextClause = pickleUsingParams(leadingContext, owner, methodTypeParamLabels)
 
         // SPLITCLAUSE separates the using clause from a following NON-EMPTY clause only -- EMPTYCLAUSE is
         // self-delimiting and needs no separator, the same rule the receiver clause already follows.
         val contextSplitClause = pickleSplitClauseIfBothNonEmpty(
-            leftNonEmpty = def.contextParams.isNotEmpty(),
+            leftNonEmpty = leadingContext.isNotEmpty(),
             rightNonEmpty = def.receiverParam != null || def.params.isNotEmpty(),
         )
 
@@ -205,14 +209,16 @@ internal class Scala3MemberPickler(
         // contextSplitClause's own "only between two non-empty clauses" rule, measured separately for this
         // TRAILING position as [..own PARAMs.., SPLITCLAUSE, PARAM]
         // (proof: tastyDumpFixtures/scala-trailing-using-clause-splitclause-placement).
+        val trailingContext = if (def.usingLast) def.contextParams else emptyList()
+        val trailingUsing = trailingContext + listOfNotNull(def.suspendClause?.param) + def.reifiedTagParams
         val trailingUsingClause = pickleUsingParams(
-            listOfNotNull(def.suspendClause?.param) + def.reifiedTagParams,
+            trailingUsing,
             owner,
             methodTypeParamLabels,
         )
 
         val trailingSplitClause = pickleSplitClauseIfBothNonEmpty(
-            leftNonEmpty = def.suspendClause != null || def.reifiedClassParams.isNotEmpty(),
+            leftNonEmpty = trailingUsing.isNotEmpty(),
             rightNonEmpty = def.params.isNotEmpty(),
         )
 

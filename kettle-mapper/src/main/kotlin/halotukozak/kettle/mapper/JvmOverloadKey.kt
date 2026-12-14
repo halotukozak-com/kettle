@@ -27,6 +27,14 @@ private val Scala3DefDef.erasedParameters: String
             reifiedTagParams
     ).joinToString("", "(", ")") { it.type.descriptor() }
 
+/** [jvmOverloadKey] of a [Scala3DefDef.usingLast] def in the clause order Scala declares, under its JVM name. */
+internal val Scala3DefDef.scalaOrderKey: NonEmptyString
+    get() = (targetName ?: name) +
+        (
+            listOfNotNull(receiverParam) + params + contextParams + listOfNotNull(suspendClause?.param) +
+                reifiedTagParams
+        ).joinToString("", "(", ")") { it.type.descriptor() }
+
 /** [jvmOverloadKey] under the real compiled JVM name, which differs from [Scala3DefDef.name] when the declaration carries a JVM-name override. */
 internal val Scala3DefDef.realJvmOverloadKey: NonEmptyString
     get() = (jvmMethodName ?: name) + erasedParameters

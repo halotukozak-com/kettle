@@ -128,6 +128,7 @@ internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) 
     REIFIED_KTYPE(NES("ktype"), arity = 1),
     VALUE_CLASS_ARGS(NES("vcargs"), arity = 1),
     VALUE_CLASS_RETURN(NES("vcreturn"), arity = 0),
+    CONTEXT(NES("context"), arity = 1),
     ;
 
     companion {
