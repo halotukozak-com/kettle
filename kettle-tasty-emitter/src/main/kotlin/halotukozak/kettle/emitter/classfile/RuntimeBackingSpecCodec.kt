@@ -39,15 +39,18 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
     is ValueClass, is DirectBoxBridgeRoot, is ValueClassMemberBridgeRoot, is ValueClassErasureBridge ->
         valueClassKindTag(spec)
 
-    is ErasureOverloadRoot -> "erasure_overload"
-
-    is UsingLastRoot -> "using_last"
-
-    is ReifiedMemberRoot -> "reified_member"
+    is ErasureOverloadRoot, is UsingLastRoot, is ReifiedMemberRoot -> rootKindTag(spec)
 
     is InterfaceStaticForwarders -> "interface_static_forwarders"
 
     is CompanionCreators -> "companion_creators"
+}
+
+private companion fun RuntimeBackingSpec.rootKindTag(spec: RuntimeBackingSpec): String = when (spec) {
+    is ErasureOverloadRoot -> "erasure_overload"
+    is UsingLastRoot -> "using_last"
+    is ReifiedMemberRoot -> "reified_member"
+    else -> error("Not a root sidecar variant: $spec")
 }
 
 private companion fun RuntimeBackingSpec.valueClassKindTag(spec: RuntimeBackingSpec): String = when (spec) {

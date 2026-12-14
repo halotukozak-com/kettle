@@ -336,22 +336,7 @@ private fun KFunctionDecl.mapErased(
             jvmOwnerIsStatic,
             bridges.directBridgeParamIndices,
         )
-        // A reduced-arity overload of an operator is reachable under the operator's Scala name too
-        // (`Request(Method.GET, "/x")` for an `operator fun invoke` with a defaulted `version`); it still
-        // forwards to the real method's own `$default` bridge, so it keeps the Kotlin name as its host name.
-        val operatorAlias = aliases.firstOrNull { it.synthesis is Scala3OperatorAlias }
-        val aliasedDefaultOverloads = if (operatorAlias == null || primary.valueClassMangledHost) {
-            []
-        } else {
-            defaultOverloads.map {
-                it.copy(
-                    name = operatorAlias.name,
-                    jvmMethodName = it.jvmMethodName ?: name,
-                    hasParamClause = operatorAlias.hasParamClause,
-                )
-            }
-        }
-        val forwarders = defaultOverloads + aliases + aliasedDefaultOverloads
+        val forwarders = defaultOverloads + aliases + underOperatorName(defaultOverloads, aliases, primary)
 
         // Refuse any synthesized overload whose JVM-erased signature collides with an earlier
         // entry of the same name (e.g. `fun clash(a, b = 1, c, d = 2)` -- drop-d and drop-b both erase to
@@ -364,6 +349,27 @@ private fun KFunctionDecl.mapErased(
     }
 }.orEmpty()
 
+/**
+ * A reduced-arity overload of an operator is reachable under the operator's Scala name too
+ * (`Request(Method.GET, "/x")` for an `operator fun invoke` with a defaulted `version`); it still forwards to
+ * the real method's own `$default` bridge, so it keeps the Kotlin name as its host name.
+ */
+private fun KFunctionDecl.underOperatorName(
+    defaultOverloads: List<Scala3DefDef>,
+    aliases: List<Scala3DefDef>,
+    primary: Scala3DefDef,
+): List<Scala3DefDef> {
+    val operatorAlias = aliases.firstOrNull { it.synthesis is Scala3OperatorAlias }
+    if (operatorAlias == null || primary.valueClassMangledHost) return []
+    return defaultOverloads.map {
+        it.copy(
+            name = operatorAlias.name,
+            jvmMethodName = it.jvmMethodName ?: name,
+            hasParamClause = operatorAlias.hasParamClause,
+        )
+    }
+}
+
 private const val MASK_BITS = Int.SIZE_BITS
 
 /** Why the overloads of this contextual function cannot take the `using` clause last, or null when they can. */
@@ -375,9 +381,7 @@ private fun KFunctionDecl.usingClauseStaysLeadingReason(
     bridges: DirectResultBridges,
 ): String? = when {
     !isFinal || isAbstract -> "it is open or abstract"
-
     !jvmOwnerIsStatic -> instanceMemberLeadingReason(ownerIsValueClass, memberOwner)
-
     else -> null
 } ?: signatureLeadingReason(memberOwner, primary, bridges)
 
