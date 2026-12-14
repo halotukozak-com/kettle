@@ -1,15 +1,2 @@
-plusDefault
-context parameter
-defaulted parameters must be supplied explicitly
-
-join
-defaulted parameters must be supplied explicitly
-
-tagged
-defaulted parameters must be supplied explicitly
-
 Host.member
-defaulted parameters must be supplied explicitly
-
-Registry.lookup
 defaulted parameters must be supplied explicitly
