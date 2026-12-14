@@ -153,3 +153,11 @@ open class Partly {
     context(base: Base)
     open fun pick(label: String): String = label + base.value
 }
+
+object Variadic {
+    context(base: Base)
+    fun pick(tag: String = "t", vararg xs: Int): String = "$tag:${xs.sum()}:${base.value}"
+
+    context(base: Base)
+    fun pick(tag: String = "t", vararg xs: Boolean): String = "$tag:${xs.count { it }}:${base.value}"
+}

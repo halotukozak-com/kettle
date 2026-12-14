@@ -122,23 +122,28 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
     }
 
     /** The class's methods, then each value (with its setter right after a mutable one), in `TEMPLATE` order. */
-    private fun pickleClassMembers(cls: Scala3ClassDef): List<Picked> =
+    private fun pickleClassMembers(cls: Scala3ClassDef): List<Picked> {
+        // A Kotlin object's methods get the forwarders of a module class, which rename colliding vararg overloads.
+        val varargTargetNames =
+            if (cls.isKotlinObject) VarargOverloadDisambiguation.targetNames(cls.methods) else emptyMap()
         // A curried inline overload calls the flat method on `this`, whose type this pickler does not spell for a
         // generic class, so such a class gets no curried overloads.
-        cls.methods.filterNot { it.synthesis is Scala3CurriedInline && cls.typeParams.isNotEmpty() }.map {
+        val methods = cls.methods.filterNot { it.synthesis is Scala3CurriedInline && cls.typeParams.isNotEmpty() }.map {
             memberPickler.defDef(
                 it,
                 cls,
-                it.targetName?.toString(),
+                it.targetName?.toString() ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(it)],
                 enclosingThisType = types.thisType(cls).takeIf { _ -> it.synthesis is Scala3CurriedInline },
             )
-        } + cls.values.flatMap { value ->
+        }
+        return methods + cls.values.flatMap { value ->
             // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling.
             listOfNotNull(
                 plain(memberPickler.valDef(value, cls)),
                 ifOrNull(value.isMutable) { plain(memberPickler.mutableSetterDefDef(value, cls)) },
             )
         }
+    }
 
     private fun classFlags(cls: Scala3ClassDef): ByteArray = buffer {
         // One order satisfies every combination real scalac emits:

@@ -303,7 +303,8 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             else -> DefaultReceiverSource.GETSTATIC_INSTANCE
         }
         buildDefaultForwarder(
-            def,
+            // The reduced overloads of colliding varargs are linked under their renamed names too.
+            def.copy(targetName = NES(def.forwarderName(varargTargetNames))),
             host = host,
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,
@@ -443,10 +444,10 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             objectDef.methods,
             linkedName = { it.forwarderName(varargTargetNames) },
             facadeName = { def ->
-                when {
-                    def.synthesis is Scala3DefaultForward -> def.targetName?.toString() ?: def.name.toString()
-                    def.hasDirectBridge -> def.name.toString()
-                    else -> def.forwarderName(varargTargetNames)
+                if (def.hasDirectBridge && def.synthesis !is Scala3DefaultForward) {
+                    def.name.toString()
+                } else {
+                    def.forwarderName(varargTargetNames)
                 }
             },
         ),
