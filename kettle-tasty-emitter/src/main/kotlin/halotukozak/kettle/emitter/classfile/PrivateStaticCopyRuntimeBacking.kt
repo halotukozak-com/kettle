@@ -35,7 +35,11 @@ internal object PrivateStaticCopyRuntimeBacking {
         val replay: (MethodVisitor) -> Unit,
     )
 
-    private data class Target(val owner: JvmInternalName, val name: NonEmptyString, val descriptor: Descriptor) {
+    private data class Target(
+        val owner: JvmInternalName,
+        val name: NonEmptyString,
+        val descriptor: Descriptor
+    ) {
         val copyName: NonEmptyString
             get() = NES($$"kettle$copy$$${owner.toString().substringAfterLast('/')}$$$name")
 
@@ -122,14 +126,11 @@ internal object PrivateStaticCopyRuntimeBacking {
         return visited
     }
 
-    private fun isPlatform(owner: JvmInternalName): Boolean =
-        owner.startsWith("java/") || owner.startsWith("javax/")
+    private fun isPlatform(owner: JvmInternalName): Boolean = owner.startsWith("java/") || owner.startsWith("javax/")
 
     /** Finds what [body] reaches that the facade cannot, and the private statics to copy along. */
-    private class Scan(
-        private val access: ClassAccess,
-        private val hostClassBytes: (JvmInternalName) -> ByteArray?,
-    ) : MethodVisitor(APIVersion.ASM9) {
+    private class Scan(private val access: ClassAccess, private val hostClassBytes: (JvmInternalName) -> ByteArray?,) :
+        MethodVisitor(APIVersion.ASM9) {
         val privateStatics = mutableListOf<Target>()
         var rejected: String? = null
             private set
@@ -222,7 +223,11 @@ internal object PrivateStaticCopyRuntimeBacking {
 
         override fun visitAnnotation(descriptor: Descriptor, visible: Boolean) = null
 
-        override fun visitParameterAnnotation(parameter: Int, descriptor: Descriptor, visible: Boolean) = null
+        override fun visitParameterAnnotation(
+            parameter: Int,
+            descriptor: Descriptor,
+            visible: Boolean
+        ) = null
     }
 
     /**
@@ -260,7 +265,11 @@ internal object PrivateStaticCopyRuntimeBacking {
 
         override fun visitAnnotation(descriptor: Descriptor, visible: Boolean) = null
 
-        override fun visitParameterAnnotation(parameter: Int, descriptor: Descriptor, visible: Boolean) = null
+        override fun visitParameterAnnotation(
+            parameter: Int,
+            descriptor: Descriptor,
+            visible: Boolean
+        ) = null
 
         override fun visitAnnotableParameterCount(parameterCount: Int, visible: Boolean) = Unit
 
