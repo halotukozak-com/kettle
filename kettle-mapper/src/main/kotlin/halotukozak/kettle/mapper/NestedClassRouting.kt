@@ -149,11 +149,15 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
     }
 }.orEmpty()
 
+/** Scala can call an `internal` constructor as it can a public one. */
+private val KVisibility?.isVisibleToScala: Boolean
+    get() = this == KVisibility.PUBLIC || this == KVisibility.INTERNAL
+
 /** Whether Scala can construct this class, which then needs `apply` members on its companion for `Owner(...)`. */
 private val KClassDecl.isConstructible: Boolean
     get() = kind == KDeclKind.CLASS && !isAbstract &&
         (
-            primaryConstructorVisibility == KVisibility.PUBLIC ||
+            primaryConstructorVisibility.isVisibleToScala ||
                 secondaryConstructors.any { it.visibility == KVisibility.PUBLIC }
         )
 
@@ -617,7 +621,7 @@ private fun KClassDecl.withCompanionRepresentation(
 
 /**
  * The companion as its own instance, or null when this class keeps a companion module: it hosts nested declarations,
- * is a data, value or sealed class, has no public primary constructor although it can be constructed, or shares its
+ * is a data, value or sealed class, has no primary constructor Scala can call although it can be constructed, or shares its
  * name with a top-level function or property.
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
@@ -630,7 +634,7 @@ private fun KClassDecl.mapCompanionInstance(
     val keepsModule = isData || isValueClass || isSealed || !hostsNothing || fullName in mapper.topLevelMemberNames
     if (keepsModule) return null
     val creators = if (isConstructible) {
-        constructorApplies(classDef, primaryConstructorVisibility == KVisibility.PUBLIC) ?: return null
+        constructorApplies(classDef, primaryConstructorVisibility.isVisibleToScala) ?: return null
     } else {
         []
     }

@@ -157,10 +157,10 @@ internal class CompanionInstance(val namespace: Scala3ObjectDef, val holder: Sca
 /**
  * One `apply` per constructor of [classDef], so `Owner(...)` keeps working on a value named after the owner. The
  * constructors are the primary one and the overloads Scala sees next to it. Null when the primary constructor is not
- * public, since the owner then keeps a module whose creator application the Scala compiler derives itself.
+ * visible to Scala, since the owner then keeps a module whose creator application the Scala compiler derives itself.
  */
-internal fun constructorApplies(classDef: Scala3ClassDef, primaryIsPublic: Boolean): List<Scala3DefDef>? {
-    if (!primaryIsPublic) return null
+internal fun constructorApplies(classDef: Scala3ClassDef, primaryIsVisible: Boolean): List<Scala3DefDef>? {
+    if (!primaryIsVisible) return null
     val selfType = Scala3TypeRef.inPackage(
         classDef.packageName,
         classDef.simpleName,
