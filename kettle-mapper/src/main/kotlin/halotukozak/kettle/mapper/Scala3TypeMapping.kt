@@ -397,12 +397,17 @@ internal object Scala3TypeMapping {
         }
         // A use-site `in` projection (`Column<in S>`, Java `? super S`) is `? >: S`; left invariant, a call with an `Int`
         // column cannot meet `S <: T`, `T <: Comparable<T>`, since scalac's `Int` is not a `Comparable`.
+        // An `out` projection is `? <: S` alike. An array keeps its element type, on which its erasure depends.
+        val isArray = ref.dottedName == GENERIC_ARRAY
         val mappedArguments = ref.typeArguments.map { argument ->
             val mapped = callRecursive(argument)
-            if (argument.useSiteVariance == KVariance.IN) {
-                Scala3TypeRef.BoundedWildcard(upperBound = Scala3TypeRef.ANY, lowerBound = mapped)
-            } else {
-                mapped
+            when {
+                argument.useSiteVariance == KVariance.IN ->
+                    Scala3TypeRef.BoundedWildcard(upperBound = Scala3TypeRef.ANY, lowerBound = mapped)
+
+                argument.useSiteVariance == KVariance.OUT && !isArray -> Scala3TypeRef.BoundedWildcard(mapped)
+
+                else -> mapped
             }
         }
         // A nullable Kotlin primitive (Int?, Boolean?, ...) boxes to a real, distinct java.lang.* class --

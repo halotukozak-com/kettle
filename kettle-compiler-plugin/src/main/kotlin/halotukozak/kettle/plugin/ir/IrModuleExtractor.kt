@@ -741,11 +741,7 @@ internal class IrModuleExtractor {
                 val argumentType = argument.typeOrNull
                 when {
                     argumentType != null -> callRecursive(argumentType).copy(
-                        useSiteVariance = if ((argument as? IrTypeProjection)?.variance == Variance.IN_VARIANCE) {
-                            KVariance.IN
-                        } else {
-                            KVariance.INVARIANT
-                        },
+                        useSiteVariance = (argument as? IrTypeProjection)?.variance?.toKotlin() ?: KVariance.INVARIANT,
                     )
 
                     ownPackage == null -> null

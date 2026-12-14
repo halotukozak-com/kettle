@@ -9,6 +9,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | `class` / `interface` with inheritance | the same class or trait, with the same inheritance edges |
 | Generics with `in` / `out` | type parameters with `-` / `+` variance |
 | Use-site `in` projection (`Column<in S>`, Java `? super S`) | a lower-bounded wildcard, `Column[? >: S]`, so a `Column[Int]` meets a bound such as `S : T`, `T : Comparable<T>`, which scalac's `Int` fails when the argument is invariant |
+| Use-site `out` projection (`MutableList<out Number>`) | an upper-bounded wildcard, `java.util.List[? <: Number]`, so an `ArrayList[Integer]` is accepted. An `Array<out T>` keeps its element type |
 | `Array<T>` of a type parameter | `Array[T & AnyRef]` when `T` has no class bound, the way Scala reads a Java `T[]`; it links against kotlinc's `Object[]` |
 | Top-level functions and properties | plain members of the package, no wrapper class |
 | `object` and `companion object` | the Kotlin class plus one stable value that is Kotlin's own instance, so identity, `when` over sealed objects and passing the object into Kotlin work; a jar derived by an earlier version has the old `Foo$` shape and must be re-derived; [limits](unsupported-constructs.md#object-and-companion-shapes) |
