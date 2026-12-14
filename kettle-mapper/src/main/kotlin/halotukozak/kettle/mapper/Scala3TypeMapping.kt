@@ -474,7 +474,10 @@ internal object Scala3TypeMapping {
                 check(mappedArguments.size == 1) {
                     "kotlin.Array must carry exactly one type argument; got ${mappedArguments.size}"
                 }
-                Scala3TypeRef.array(mappedArguments.single())
+                // `Array<Int>` is `Integer[]` on the JVM while `Array[Int]` erases to `int[]`: a primitive-backed
+                // element stays boxed so the pickled signature is the one kotlinc compiled.
+                val boxedElement = NULLABLE_PRIMITIVE_BOXES[ref.typeArguments.single().dottedName]
+                Scala3TypeRef.array(boxedElement ?: mappedArguments.single())
             }
 
             else -> Scala3TypeRef.inPackage(ref.packageName, ref.simpleName, mappedArguments)

@@ -65,14 +65,23 @@ internal object DefaultForwarderRuntimeBacking {
      * package follows: never trust a computed descriptor over the real class file. Returns a human-readable
      * skip reason, or null when it is safe to emit. A missing `$default` on the given host is a defensive
      * backstop, never a crash — [apply] retries against `$DefaultImpls` before finally skipping.
+     *
+     * [inheritedHostBytes] are the host's superclasses: a multi-file facade such as `CollectionsKt` declares no
+     * method itself and inherits every static from its parts, and `invokestatic` resolves them through it.
      */
-    fun verify(forwarder: RuntimeBackingSpec.DefaultForwarder, hostClassBytes: ByteArray?): String? = reason {
+    fun verify(
+        forwarder: RuntimeBackingSpec.DefaultForwarder,
+        hostClassBytes: ByteArray?,
+        inheritedHostBytes: List<ByteArray> = [],
+    ): String? = reason {
         assume(hostClassBytes != null) {
             $$"kettle: $${forwarder.hostName}$default forwarder targets $${forwarder.hostInternalName}, " +
                 "which has no compiled class file; skipped"
         }
         val key = NES($$"$${forwarder.hostName}$default$${forwarder.defaultMethodDescriptor}")
-        when (ClassMemberTable.read(hostClassBytes).methods[key]) {
+        val declared = ClassMemberTable.read(hostClassBytes).methods[key]
+        val inherited = inheritedHostBytes.firstNotNullOfOrNull { ClassMemberTable.read(it).methods[key] }
+        when (declared ?: inherited?.takeIf { it }) {
             null -> {
                 abort {
                     "kettle: expected ${forwarder.hostInternalName}.$key, but that host declares no such " +

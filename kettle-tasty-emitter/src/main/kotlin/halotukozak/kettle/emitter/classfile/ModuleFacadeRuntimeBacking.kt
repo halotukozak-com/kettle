@@ -833,7 +833,8 @@ internal object ModuleFacadeRuntimeBacking {
             for (declared in spec.facade.defaultForwarders) {
                 val hostBytes = hostClassBytes(declared.hostInternalName)
                 val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
-                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
+                val inheritedHosts = hostBytes?.let { superclassChainBytes(it, hostClassBytes) }.orEmpty()
+                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes, inheritedHosts)
                 when {
                     reason != null -> skippedMembers += reason
 
