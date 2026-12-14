@@ -7,7 +7,7 @@
 # runtime  NoSuchMethodError      reified with a value class; an omitted default before a trailing vararg;
 #                                 (plugin) extension on a nullable value class
 # scalac   E007 matrix.Id/Int     value class parameter of a suspend function has the underlying type
-# refused  context parameter      defaults of a contextual class member cannot be omitted
+# refused  context parameter      defaults of a contextual class member with a value class cannot be omitted
 # scalac   E007 Int => Int        lambda named or omitted-default call, ambiguous against the curried overloads
 # scalac   E007 5 : Int           no curried form of the full overload for a value class with a default
 # scalac   E051                   positional call with a default before a vararg is ambiguous
@@ -43,25 +43,23 @@
 *|extensionValueClassReified_D/OMITTED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionValueClassReified_D/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|memberBoundedGenericProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|memberBoundedGenericReified_DVLC/OMITTED|refused|.memberBoundedGenericReified_DVLC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause, which S
-*|memberGenericValueClassNone_DLC/OMITTED|refused|.memberGenericValueClassNone_DLC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause, which Sc
+*|memberGenericValueClassNone_DLC/OMITTED|refused|.memberGenericValueClassNone_DLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause, which Sc
 *|memberGenericValueClassProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberGenericValueClassReified_/NAMED|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberGenericValueClassReified_/POSITIONAL|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberGenericValueClassSuspend_V/EMPTY_VARARG|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberGenericValueClassSuspend_V/NAMED|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberGenericValueClassSuspend_V/POSITIONAL|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
-*|memberIntNone_DC/OMITTED|refused|.memberIntNone_DC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause, which Scala cannot choo
 *|memberIntProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
 *|memberNullableProjection_/NARROW|scalac|[E007] Type Mismatch Found:    (l : java.util.ArrayList[Integer]) Required: java.util.List[Number]
-*|memberNullableSuspend_DVC/EMPTY_VARARG|refused|.memberNullableSuspend_DVC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause, which Scala ca
-*|memberNullableSuspend_DVC/NAMED|refused|.memberNullableSuspend_DVC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause, which Scala ca
-*|memberNullableSuspend_DVC/OMITTED|refused|.memberNullableSuspend_DVC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause, which Scala ca
-*|memberNullableSuspend_DVC/POSITIONAL|refused|.memberNullableSuspend_DVC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause, which Scala ca
+*|memberNullableSuspend_DVC/EMPTY_VARARG|scalac|[E007] Type Mismatch Found:    (5 : Int) Required: Array[Int]
+*|memberNullableSuspend_DVC/NAMED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
+*|memberNullableSuspend_DVC/OMITTED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
+*|memberNullableSuspend_DVC/POSITIONAL|scalac|[E134] Type None of the overloaded alternatives of method memberNullableSuspend_DVC in class Host_memberNullableSuspend_DVC with types (x: String, rest: Array[I
 *|memberNullableValueClassProjection_DVLC/EMPTY_VARARG|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
 *|memberNullableValueClassProjection_DVLC/NAMED|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
-*|memberNullableValueClassProjection_DVLC/NARROW|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause
-*|memberNullableValueClassProjection_DVLC/OMITTED|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter and it is a class or interface member, so its overloads would begin with a `using` clause
+*|memberNullableValueClassProjection_DVLC/NARROW|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause
+*|memberNullableValueClassProjection_DVLC/OMITTED|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause
 *|memberNullableValueClassProjection_DVLC/POSITIONAL|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
 *|memberNullableValueClassReified_/NAMED|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberNullableValueClassReified_/POSITIONAL|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
