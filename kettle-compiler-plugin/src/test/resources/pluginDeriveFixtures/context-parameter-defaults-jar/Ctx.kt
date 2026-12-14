@@ -161,3 +161,12 @@ object Variadic {
     context(base: Base)
     fun pick(tag: String = "t", vararg xs: Boolean): String = "$tag:${xs.count { it }}:${base.value}"
 }
+
+enum class Shade {
+    DARK;
+
+    companion object {
+        context(base: Base)
+        fun tint(d: Int = 1): Int = base.value + d
+    }
+}

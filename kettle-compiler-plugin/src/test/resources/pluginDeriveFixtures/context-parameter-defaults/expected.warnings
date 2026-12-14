@@ -3,3 +3,6 @@ it is open or abstract
 
 Partly.pick
 another overload
+
+sample.Companion.tint
+it is a member of an enum class or of its companion

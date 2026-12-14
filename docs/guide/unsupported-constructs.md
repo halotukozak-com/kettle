@@ -82,7 +82,17 @@ Defaults work for functions, methods and constructors. When omitting a parameter
 - Omitting a parameter would produce the signature of a declared overload whose Scala parameter types differ and that has no `@JvmName` to tell the two apart. The caller passes the parameter.
 - An extension function declared as a class member.
 
-A function with a context parameter keeps only its full form: every parameter must be supplied, and the front end reports it. Scala 3 cannot choose between overloads that begin with a `using` clause, so no overload can omit a defaulted parameter.
+A function with context parameters and defaults declares its `using` clause last, after the value parameters, so a default is omitted as usual, `f(1)`, and an explicit context goes after the value arguments, `f(1)(using c)`. Scala 3 cannot choose between overloads that mix the two clause orders, so every contextual overload of that name declares the clause last, also one without defaults. This covers top-level functions, `object` and companion functions, and final class members.
+
+Other contextual functions keep the `using` clause first, `f(using c)(x)`, and every parameter must be supplied; a defaulted one is reported:
+
+- An `open`, `abstract` or overriding function.
+- A member of an interface, a value class, a nested class, an `enum class` or its companion, and a member extension.
+- A class member whose signature holds a value class.
+- A function with a generic value class as a context parameter, or with more than 32 context and value parameters together.
+- Every overload of a name of which one falls in the cases above, or of which two would declare one signature with the clause last. A member without defaults counts as a possible override when its class has a supertype.
+
+Overloads inherited from a supertype are not checked: when a supertype declares a contextual `f` and the class adds another `f` with defaults, Scala may find no overload for a call.
 
 Secondary constructors without defaults are not derived.
 
