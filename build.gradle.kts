@@ -435,3 +435,9 @@ tasks.register("printResolvedVersions") {
         println("kettleKotlinMatrix=$kotlinLine19,$kotlinLine20,$kotlinLine21,$kotlinLine22,$kotlinLine23,$kotlinLine24,$kotlinCurrentConfigured")
     }
 }
+
+tasks.register<Exec>("installGitHooks") {
+    group = "help"
+    description = "Points git at .githooks, whose pre-commit formats the staged Kotlin files with ktlint."
+    commandLine("git", "config", "core.hooksPath", ".githooks")
+}
