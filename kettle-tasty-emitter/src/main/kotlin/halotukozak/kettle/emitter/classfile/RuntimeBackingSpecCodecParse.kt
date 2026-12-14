@@ -500,6 +500,13 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             erasureOverloads = erasureOverloads,
         )
 
+        KIND_USING_LAST -> UsingLastRoot(
+            rootInternalName = requiredRoot,
+            moduleInternalName = moduleInternalName,
+            simpleName = requiredSimple,
+            adapters = usingLastAdapters,
+        )
+
         KIND_INTERFACE_STATIC_FORWARDERS -> InterfaceStaticForwarders(
             rootInternalName = requiredRoot,
             moduleInternalName = moduleInternalName,

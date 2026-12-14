@@ -316,8 +316,10 @@ private fun KFunctionDecl.mapErased(
         // The aliases of a ClassTag variant would forward to a host descriptor without the ClassTag
         // parameters, so only its default overloads are synthesized.
         if (signature.contextParams.isNotEmpty()) {
-            if (valueParameters.none { it.hasDefault }) return [primary]
-            val reason = usingClauseStaysLeadingReason(jvmOwnerIsStatic, memberOwner, bridges)
+            val reason =
+                usingClauseStaysLeadingReason(jvmOwnerIsStatic, ownerIsValueClass, memberOwner, primary, bridges)
+            // `withUniformContextLayout` takes the flag back unless a same-named overload needs it.
+            if (valueParameters.none { it.hasDefault }) return [primary.copy(usingLast = reason == null)]
             if (reason != null) {
                 refuseContextualDefaults(fullName, reason)
                 return [primary]
@@ -372,14 +374,24 @@ private const val MASK_BITS = Int.SIZE_BITS
 /** Why the overloads of this contextual function cannot take the `using` clause last, or null when they can. */
 private fun KFunctionDecl.usingClauseStaysLeadingReason(
     jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
     memberOwner: MemberOwner,
+    primary: Scala3DefDef,
     bridges: DirectResultBridges,
 ): String? = when {
     !isFinal || isAbstract -> "it is open or abstract"
 
-    !jvmOwnerIsStatic && memberOwner != MemberOwner.OBJECT -> "it is a class or interface member"
+    !jvmOwnerIsStatic && ownerIsValueClass -> "it is a value class member"
 
-    !jvmOwnerIsStatic && extensionReceiver != null -> "it is an extension member of an object"
+    !jvmOwnerIsStatic && memberOwner == MemberOwner.ENUM -> "it is a member of an enum class or of its companion"
+
+    !jvmOwnerIsStatic && memberOwner == MemberOwner.OTHER -> "it is a member of an interface or of a nested class"
+
+    !jvmOwnerIsStatic && extensionReceiver != null -> "it is a member extension"
+
+    // No method of the Kotlin name and clause order is added to the class for these.
+    memberOwner == MemberOwner.CLASS && (primary.valueClassMangledHost || primary.valueClassMemberBridge) ->
+        "its signature holds a value class"
 
     bridges.directBridgeContextIndices.isNotEmpty() -> "a context parameter is a generic value class"
 

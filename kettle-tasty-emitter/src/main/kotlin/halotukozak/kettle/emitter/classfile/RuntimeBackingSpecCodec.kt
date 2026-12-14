@@ -41,6 +41,8 @@ internal companion fun RuntimeBackingSpec.sidecarKindTag(spec: RuntimeBackingSpe
 
     is ErasureOverloadRoot -> "erasure_overload"
 
+    is UsingLastRoot -> "using_last"
+
     is ReifiedMemberRoot -> "reified_member"
 
     is InterfaceStaticForwarders -> "interface_static_forwarders"
@@ -74,6 +76,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is ValueClassErasureBridge -> KIND_VALUE_CLASS_ERASURE_BRIDGE
         is ErasureOverloadRoot -> KIND_ERASURE_OVERLOAD
         is ReifiedMemberRoot -> KIND_REIFIED_MEMBER
+        is UsingLastRoot -> KIND_USING_LAST
         is InterfaceStaticForwarders -> KIND_INTERFACE_STATIC_FORWARDERS
         is CompanionCreators -> KIND_COMPANION_CREATORS
     }
@@ -213,7 +216,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             boxedReturnSuffix(boxedReturn) + valueClassSuffix +
             if (contextCount == 0) "" else " ${SidecarSuffixTag.CONTEXT.token} $contextCount"
     }
-    for ((name, targetName, targetDescriptor, contextCount, valueCount) in facade?.usingLastAdapters.orEmpty()) {
+    val usingLast = if (spec is UsingLastRoot) spec.adapters else facade?.usingLastAdapters.orEmpty()
+    for ((name, targetName, targetDescriptor, contextCount, valueCount) in usingLast) {
         this += "usinglast ${name.escapeSidecarName()} ${targetName.escapeSidecarName()} $targetDescriptor " +
             "$contextCount $valueCount"
     }

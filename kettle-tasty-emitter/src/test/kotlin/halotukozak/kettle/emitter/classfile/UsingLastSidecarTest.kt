@@ -41,4 +41,24 @@ class UsingLastSidecarTest {
 
         RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
+
+    @Test
+    fun `the adapters of a class survive a sidecar round trip`() {
+        val spec = RuntimeBackingSpec.UsingLastRoot(
+            rootInternalName = JvmInternalName("kettle/sample/Host"),
+            moduleInternalName = null,
+            simpleName = NES("Host"),
+            adapters = [
+                RuntimeBackingSpec.UsingLastAdapter(
+                    name = NES("member\$usingLast"),
+                    targetName = NES("member"),
+                    targetDescriptor = Descriptor("(Lkettle/sample/Base;I)I"),
+                    contextCount = 1,
+                    valueCount = 1,
+                ),
+            ],
+        )
+
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
+    }
 }

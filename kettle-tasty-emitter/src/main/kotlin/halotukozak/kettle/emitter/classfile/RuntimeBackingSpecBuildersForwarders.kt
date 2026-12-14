@@ -188,6 +188,36 @@ internal fun buildDefaultForwarder(
     }
 }
 
+/** The adapters of [classDef]'s own [Scala3DefDef.usingLast] members, or null when it declares none. */
+internal fun usingLastSpec(
+    classDef: Scala3ClassDef,
+    root: JvmInternalName,
+    simpleName: NonEmptyString,
+): RuntimeBackingSpec.UsingLastRoot? = nullable {
+    // A class type parameter in a member's signature erases to its bound, which the descriptors are computed from.
+    val adapters = usingLastAdapters(
+        classDef.methods.map { it.copy(typeParams = classDef.typeParams + it.typeParams) },
+        linkedName = { it.targetName?.toString() ?: it.name.toString() },
+        facadeName = { def ->
+            // Every backing that adds a method to the class names it after the def; a plain member is the host.
+            val added = def.synthesis is Scala3DefaultForward || def.hasDirectBridge ||
+                def.reifiedClassParams.isNotEmpty()
+            if (added) {
+                def.targetName?.toString() ?: def.name.toString()
+            } else {
+                def.jvmMethodName?.toString() ?: def.name.toString()
+            }
+        },
+    )
+    assume(adapters.isNotEmpty())
+    RuntimeBackingSpec.UsingLastRoot(
+        rootInternalName = root,
+        moduleInternalName = null,
+        simpleName = simpleName,
+        adapters = adapters,
+    )
+}
+
 /** The spec replaying the `reified` members of [classDef] on its own class, or null when it declares none. */
 internal fun reifiedMemberSpec(
     classDef: Scala3ClassDef,

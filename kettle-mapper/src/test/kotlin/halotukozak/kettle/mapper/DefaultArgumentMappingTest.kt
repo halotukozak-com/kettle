@@ -127,16 +127,42 @@ class DefaultArgumentMappingTest {
     }
 
     @Test
-    fun `a contextual member of a class keeps the leading clause and reports why`() {
+    fun `a final contextual member of a class takes its using clause last on every overload`() {
         val result = mapHolder(
             contextual("f", [MARKER_REF], [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)]),
         )
-        result.diagnostics.single() shouldContain "it is a class or interface member"
-        result
-            .methods()
-            .single()
-            .usingLast
-            .shouldBeFalse()
+        result.diagnostics.shouldBeEmpty()
+        val overloads = result.methods()
+        overloads.map { it.params.size } shouldEqual [1, 0]
+        overloads.forAll { it.usingLast.shouldBeTrue() }
+    }
+
+    @Test
+    fun `a contextual overload without defaults follows the sibling that needs the using clause last`() {
+        val result = mapFileTopLevelFunctions(
+            [
+                contextual("f", [MARKER_REF], [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)]),
+                contextual("f", [MARKER_REF], [KValueParam(NES("s"), KTypeRef.STRING)]),
+            ],
+        )
+        result.diagnostics.shouldBeEmpty()
+        val overloads = result.facadeMethods()
+        overloads shouldHaveSize 3
+        overloads.forAll { it.usingLast.shouldBeTrue() }
+    }
+
+    @Test
+    fun `a contextual sibling that must keep the clause first drops the default overloads of the name`() {
+        val result = mapFileTopLevelFunctions(
+            [
+                contextual("f", [MARKER_REF], [KValueParam(NES("x"), KTypeRef.INT, hasDefault = true)]),
+                contextual("f", [MARKER_REF], [KValueParam(NES("s"), KTypeRef.STRING)]).copy(isFinal = false),
+            ],
+        )
+        result.diagnostics.single() shouldContain "keeps its `using` clause first"
+        val overloads = result.facadeMethods()
+        overloads shouldHaveSize 2
+        overloads.forAll { it.usingLast.shouldBeFalse() }
     }
 
     @Test

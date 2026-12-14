@@ -209,13 +209,14 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
 
 /**
  * [Scala3DefDef.usingLast] defs declare their parameters in another order than the compiled method, so two that
- * differ there can still be one signature in Scala.
+ * differ there can still be one signature in Scala. A synthesized overload gives way to a declared one; two declared
+ * ones are left to `withUniformContextLayout`.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 private fun List<Scala3DefDef>.withoutScalaOrderCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
-    val seen = mutableSetOf<NonEmptyString>()
+    val seen = filter { it.usingLast && it.synthesis == null }.mapTo(mutableSetOf()) { it.scalaOrderKey }
     return filter { def ->
-        val free = !def.usingLast || seen.add(def.scalaOrderKey)
+        val free = !def.usingLast || def.synthesis == null || seen.add(def.scalaOrderKey)
         if (!free) mapper.refuseDefaultCollision(ownerFullName, def, def.scalaOrderKey)
         free
     }

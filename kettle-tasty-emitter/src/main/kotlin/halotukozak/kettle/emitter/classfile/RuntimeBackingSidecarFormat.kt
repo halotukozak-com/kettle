@@ -35,6 +35,7 @@ internal const val KIND_VALUE_CLASS_MEMBER_BRIDGE = "value_class_member_bridge"
 internal const val KIND_VALUE_CLASS_ERASURE_BRIDGE = "value_class_erasure_bridge"
 internal const val KIND_ERASURE_OVERLOAD = "erasure_overload"
 internal const val KIND_REIFIED_MEMBER = "reified_member"
+internal const val KIND_USING_LAST = "using_last"
 internal const val KIND_INTERFACE_STATIC_FORWARDERS = "interface_static_forwarders"
 internal const val KIND_COMPANION_CREATORS = "companion_creators"
 

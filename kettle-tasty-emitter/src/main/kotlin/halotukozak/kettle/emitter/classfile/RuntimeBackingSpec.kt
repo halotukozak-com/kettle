@@ -255,6 +255,14 @@ public sealed interface RuntimeBackingSpec {
         val defaultForwarders: List<DefaultForwarder> = [],
     ) : RuntimeBackingSpec
 
+    /** The [UsingLastAdapter]s of a class's own members, added to the class itself (root-direct). */
+    public data class UsingLastRoot(
+        override val rootInternalName: JvmInternalName,
+        override val moduleInternalName: JvmInternalName?,
+        override val simpleName: NonEmptyString,
+        val adapters: List<UsingLastAdapter> = [],
+    ) : RuntimeBackingSpec
+
     /** What [facadeForwarders] produces: ordinary forwarders, plus any trailing-default-suffix
      *  overload forwarders, plus any operator-alias forwarders, for the same members. Carried by
      *  [CaseClass.facade] (nullable there) and [ModuleFacade.facade] (never null there). */
@@ -283,7 +291,7 @@ public sealed interface RuntimeBackingSpec {
     /**
      * The method behind a [halotukozak.kettle.model.scala3.Scala3DefDef.usingLast] def: [name] takes the
      * [valueCount] receiver and value arguments first and the [contextCount] context arguments after them, and calls
-     * [targetName], which takes the context arguments first. Both sit on the same module class.
+     * [targetName], which takes the context arguments first. Both sit on the same class.
      */
     public data class UsingLastAdapter(
         val name: NonEmptyString,

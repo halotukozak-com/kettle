@@ -453,6 +453,7 @@ context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
 private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boolean): List<Scala3DefDef> = functions
     .asSequence()
     .filter { it.visibility == KVisibility.PUBLIC }
+    .map { it.openIfMayOverride(this) }
     .flatMap {
         it.toScala3(
             fullName,

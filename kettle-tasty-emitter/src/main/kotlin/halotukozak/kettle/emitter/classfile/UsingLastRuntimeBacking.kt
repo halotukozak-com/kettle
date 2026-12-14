@@ -20,7 +20,7 @@ internal fun usingLastJvmName(name: String): String = "$name$$" + "usingLast"
 
 /**
  * One adapter per [Scala3DefDef.usingLast] def of [methods]. [facadeName] is the name the def's Kotlin-order method
- * has on the module class, [linkedName] the one its TASTY links to before the suffix.
+ * has on the class, [linkedName] the one its TASTY links to before the suffix.
  */
 internal fun usingLastAdapters(
     methods: List<Scala3DefDef>,
@@ -50,7 +50,7 @@ internal fun usingLastAdapters(
     }
 }
 
-/** Adds the [RuntimeBackingSpec.UsingLastAdapter]s of a module class, once every method they call is on it. */
+/** Adds the [RuntimeBackingSpec.UsingLastAdapter]s of a module class or a Kotlin class, once every method they call is on it. */
 internal object UsingLastRuntimeBacking {
     fun apply(
         module: JvmInternalName,

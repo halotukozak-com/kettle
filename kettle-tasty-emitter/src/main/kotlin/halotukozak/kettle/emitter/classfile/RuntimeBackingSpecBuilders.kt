@@ -115,7 +115,8 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         ?.filter { it.name != CONSTRUCTOR_NAME && it.reifiedClassParams.isEmpty() }
         ?.mapNotNull { def ->
             buildDefaultForwarder(
-                def,
+                // A class type parameter erases to its bound in the `$default` host's descriptor.
+                def.copy(typeParams = classDef.typeParams + def.typeParams),
                 host = rootInternalName,
                 receiverSource = DefaultReceiverSource.ALOAD_THIS,
                 valueClassUnderlying = classDef.ctorParams.singleOrNull()?.takeIf {
@@ -138,6 +139,8 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // branch, patches [rootInternalName] DIRECTLY.
     val operatorAliasSpec = classDef
         ?.methods
+        // A usingLast alias is reached through its adapter, which calls the aliased method itself.
+        ?.filterNot { it.usingLast }
         ?.mapNotNull { def ->
             buildOperatorAlias(
                 def,
@@ -456,6 +459,8 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
 
     val reifiedMemberSpec = classDef?.let { reifiedMemberSpec(it, rootInternalName, unit.rootName) }
 
+    val usingLastSpec = classDef?.let { usingLastSpec(it, rootInternalName, unit.rootName) }
+
     val interfaceStaticForwardersSpec = classDef?.takeIf { it.isTrait }?.let {
         InterfaceStaticForwarders(
             rootInternalName = rootInternalName,
@@ -477,6 +482,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         valueClassConstructionSpec,
         erasureOverloadSpec,
         reifiedMemberSpec,
+        usingLastSpec,
         interfaceStaticForwardersSpec,
     ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
 }

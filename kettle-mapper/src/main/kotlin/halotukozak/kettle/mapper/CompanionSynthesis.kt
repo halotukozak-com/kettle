@@ -4,6 +4,7 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KClassDecl
+import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
@@ -119,7 +120,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
         val methods = functions
             .asSequence()
             .filter { it.visibility == KVisibility.PUBLIC }
-            .flatMap { it.toScala3(fullName, jvmOwnerIsStatic = false, seqForwarded = false) }
+            .flatMap { it.toEnumMemberDefs(fullName) }
             .toList()
             .resolveOperatorAliasCollisions(fullName)
             .resolveValueClassOverloadCollisions(fullName)
@@ -166,7 +167,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             ?.functions
             ?.asSequence()
             ?.filter { it.visibility == KVisibility.PUBLIC }
-            ?.flatMap { it.toScala3(companion.fullName, jvmOwnerIsStatic = false, seqForwarded = false) }
+            ?.flatMap { it.toEnumMemberDefs(companion.fullName) }
             ?.toList()
             ?.resolveOperatorAliasCollisions(companion.fullName)
             ?.let {
@@ -189,6 +190,10 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
         EnumDecls(classDef, objectDef)
     }
 }
+
+context(mapper: KotlinToScala3Mapper)
+private fun KFunctionDecl.toEnumMemberDefs(ownerFullName: NonEmptyString): List<Scala3DefDef> =
+    toScala3(ownerFullName, jvmOwnerIsStatic = false, seqForwarded = false, memberOwner = MemberOwner.ENUM)
 
 /**
  * Builds the companion for a data class: [CaseClassSynthesis.companionMembers] (`apply`/`unapply`) plus
