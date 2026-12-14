@@ -536,7 +536,7 @@ internal class Scala3MemberPickler(
      * (`Continuation.context`) and abstract overrides still carry the alias.
      */
     internal fun valDef(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray = lengthFramed(
-        TastyFormat.VALDEF(),
+        if (value.isMethodForExhaustivity(owner)) TastyFormat.DEFDEF() else TastyFormat.VALDEF(),
         buffer { writeNat(names.utf8(value.name.toString())) } + valueType(value, owner) + buffer {
             if (!value.isAbstract) writeByte(TastyFormat.UNITconst())
         } + buffer {
@@ -545,6 +545,15 @@ internal class Scala3MemberPickler(
             if (value.role == Scala3ValRole.OBJECT_INSTANCE) writeByte(TastyFormat.CASE())
         } + (value.targetName?.let { targetNameAnnotation(it.toString()) } ?: ByteArray(0)),
     )
+
+    /**
+     * scalac takes a class with a `val` of type Nothing for uninhabited and leaves it out of exhaustivity checks.
+     * An inherited `val x: A` counts too, for a child that fixes `A` to Nothing. Such a property is a
+     * parameterless method: the child's own one of type Nothing, and the abstract one of a type parameter in a
+     * sealed class.
+     */
+    private fun Scala3ValDef.isMethodForExhaustivity(owner: Scala3ClassDef?): Boolean = !isMutable &&
+        (type == Scala3TypeRef.NOTHING || (isAbstract && type.isTypeParamRef && owner?.isSealed == true))
 
     private fun valueType(value: Scala3ValDef, owner: Scala3ClassDef?): ByteArray {
         val type = value.type
