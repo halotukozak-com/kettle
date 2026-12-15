@@ -21,7 +21,16 @@ Kotlin inlines a `reified` function at each call site, which Scala cannot trigge
 - A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A trailing `vararg` is a repeated parameter before the evidence clause, and one in the middle of the list is an array, as for any other function. An array of a generic class, such as mockk's `vararg moreInterfaces: KClass<*>`, has a raw element type that Scala cannot spell; pass an array whose type is inferred from the parameter, for example one built by `java.lang.reflect.Array.newInstance` and cast to a generic result type.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
 
-For a generic extension function, the type arguments go on the function name, ahead of the receiver: `f[String](receiver)(args)`. `receiver.f[String](args)` does not compile, while `receiver.f(args)` does when Scala can infer them.
+For an extension function, the type parameters sit on the extension clause (`extension [R](i: Int) def f(p: Int)(using ClassTag[R])`), so the receiver-first call with explicit type arguments does not compile:
+
+| Call | Result |
+| --- | --- |
+| `7.f[String](1)` | Error: `No ClassTag available for R`. The type argument is read as applying to the method, which has none, so `R` stays unresolved. An ordinary generic extension rejects this call too. |
+| `f[String](7)(1)` or `K.f[String](7)(1)` | Compiles. Type arguments go on the function name, ahead of the receiver. |
+| `7.f(1)(using summon[ClassTag[String]])` | Compiles. Passes the evidence explicitly. |
+| `7.f(1)` | Compiles only when `R` is inferable from the other arguments or the expected type; otherwise the same `No ClassTag` error. |
+
+Checked with Scala 3.9.0.
 
 Refused:
 
