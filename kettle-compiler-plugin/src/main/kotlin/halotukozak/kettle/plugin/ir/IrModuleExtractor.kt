@@ -25,7 +25,6 @@ import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.PropertyExtraction
 import halotukozak.kettle.model.intermediate.extensionPropertyAccessors
-import halotukozak.kettle.model.intermediate.jvmActualOfExpectClass
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -92,7 +91,7 @@ import org.jetbrains.kotlin.types.Variance
  * carries BOTH a DispatchReceiver for the enclosing class's `this` AND an ExtensionReceiver for the
  * extended type (verified by [ExtensionReceiverIrProbeTest][halotukozak.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
-internal class IrModuleExtractor {
+internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) -> String? = { null }) {
     companion {
         private val COMPONENT_N = Regex("^component[0-9]+$")
         private val DATA_CLASS_OVERRIDABLE = ["equals", "hashCode", "toString"]

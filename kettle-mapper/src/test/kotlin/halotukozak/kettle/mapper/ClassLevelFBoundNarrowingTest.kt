@@ -11,6 +11,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldEndWith
@@ -152,7 +153,6 @@ class ClassLevelFBoundNarrowingTest {
         typeParam.upperBound.isApplied.shouldBeFalse()
     }
 
-    // KNOWN-GAP-UPSTREAM: Class-level multi-bound with applied bound refused (erasure differs from Scala); flips when scala/scala3#27176 is fixed upstream; https://github.com/scala/scala3/issues/27176
     @Test
     fun `Ranked with several interface bounds including an applied one is refused (erasure differs from Scala's)`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
@@ -174,6 +174,36 @@ class ClassLevelFBoundNarrowingTest {
 
         val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
         refusal.declarationName shouldEndWith ".T"
+    }
+
+    @Test
+    fun `Ranked with the interface Scala erases to listed first maps to an intersection bound`() {
+        // class Ranked<T> where T : java.io.Serializable, T : Comparable<T>
+        val comparableOfT = KTypeRef(
+            NES("kotlin"),
+            NES("Comparable"),
+            typeArguments = [KTypeRef.typeParameter(NES("T"))],
+            isInterface = true,
+        )
+        val serializable = KTypeRef(NES("java.io"), NES("Serializable"), isInterface = true)
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Ranked"),
+            shape = KPlainClass(),
+            typeParameters = [KTypeParam(NES("T"), upperBounds = [serializable, comparableOfT])],
+        )
+
+        val result = fileWith(PKG, decl).mapped()
+
+        classRefusals(result).shouldBeEmpty()
+        result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .typeParams
+            .single { it.name == NES("T") }
+            .additionalUpperBounds
+            .shouldHaveSize(1)
     }
 
     @Test

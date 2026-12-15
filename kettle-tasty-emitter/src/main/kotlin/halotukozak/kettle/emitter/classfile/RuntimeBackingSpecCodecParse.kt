@@ -393,6 +393,16 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             simpleName = requiredSimple,
             entryNames = entries,
             accessors = accessors,
+            facade = FacadeForwarders(
+                forwarders = forwarders,
+                defaultForwarders = defaultForwarders,
+                operatorAliases = operatorAliases,
+                fieldForwarders = fieldForwarders,
+                varargCollisionDiagnostics = varargCollisionDiagnostics,
+                suspendForwarders = suspendForwarders,
+                directBoxBridges = directBoxBridges,
+                usingLastAdapters = usingLastAdapters,
+            ).takeUnless { it.isEmpty() },
         )
 
         KIND_FACADE -> ModuleFacade(

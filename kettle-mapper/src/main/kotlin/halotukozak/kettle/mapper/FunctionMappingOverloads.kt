@@ -186,22 +186,33 @@ internal fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHos
         jvmMethodName?.let { realJvmName -> primary.copy(name = realJvmName) }
     }
 
-/** [overloads] followed by their curried twins, unless the build switched the `curriedInline` feature off. */
+/**
+ * [overloads] followed by their curried twins and by their `suspend` lambda twins, each only when the build switched
+ * its feature on.
+ */
 context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.withCurriedTwins(
     overloads: List<Scala3DefDef>,
     jvmOwnerIsStatic: Boolean
-): List<Scala3DefDef> = if (mapper.features.curriedInline) {
-    overloads + overloads.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
-} else {
-    overloads
+): List<Scala3DefDef> {
+    val curried = if (mapper.features.curriedInline) {
+        overloads.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
+    } else {
+        emptyList()
+    }
+    val suspending = if (mapper.features.suspendLambdaOverloads) {
+        overloads.mapNotNull { it.synthesizeSuspendLambdaInline(jvmOwnerIsStatic) }
+    } else {
+        emptyList()
+    }
+    return overloads + curried + suspending
 }
 
 /**
  * The curried `inline` twin of [flat] for a Kotlin trailing lambda: `body("c") { b => ... }` next to the flat
  * `body("c", b => ...)`. [flat] is the primary method or one of its omitted-default overloads, so each reachable
  * shorter call gets its own twin. Only a plain function qualifies: no context or reified parameter, no `suspend`,
- * no value-class bridging, no `vararg`, at least one parameter before the function one, not abstract, and an
+ * no `vararg`, at least one parameter before the function one, not abstract, and an
  * extension receiver only on a static owner. The twin keeps the Scala name and is told apart from the flat method
  * by `@targetName`.
  */
@@ -218,14 +229,19 @@ internal fun KFunctionDecl.synthesizeCurriedInline(flat: Scala3DefDef, jvmOwnerI
         synthesis = Scala3CurriedInline(trailing),
         targetName = NES(flat.name.toString() + CURRIED_TARGET_NAME_SUFFIX),
         directBridgeParamIndices = emptySet(),
+        directBridgeReturn = false,
+        directBridgeReceiver = false,
+        directBridgeContextIndices = emptySet(),
+        valueClassMangledHost = false,
+        valueClassMemberBridge = false,
     )
 }
 
 /** No context or reified parameter, no `suspend`, no value-class bridging, not abstract, and a real host method. */
 private val Scala3DefDef.isPlainForCurrying: Boolean
     get() = contextParams.isEmpty() && suspendClause == null &&
-        reifiedClassParams.isEmpty() && reifiedTagParams.isEmpty() && !isAbstract && !valueClassMangledHost &&
-        !valueClassMemberBridge && !hasDirectBridge && targetName == null && hasParamClause &&
+        reifiedClassParams.isEmpty() && reifiedTagParams.isEmpty() && !isAbstract && targetName == null &&
+        hasParamClause &&
         (synthesis == null || synthesis is Scala3DefaultForward)
 
 private const val CURRIED_TARGET_NAME_SUFFIX: String = "\$curried"

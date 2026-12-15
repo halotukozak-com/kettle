@@ -128,22 +128,28 @@ internal fun KTypeParam.toScala3(
     // A class-level applied bound is pickled with address-based references by the class-level type-parameter
     // writer, whether it is self-referencing, names a sibling type parameter, or is one of several bounds.
     //
-    // Several interface-only bounds, one of them applied, stay refused. kotlinc erases such a parameter to
-    // the first bound as declared; dotc's `erasedGlb` picks one of the interfaces by its own order, so for a
-    // Comparable-first `where T : Comparable<T>, T : Serializable` Scala's constructor and member descriptors
-    // name `Serializable` while the host class only has the `Comparable` ones: the derive compiles and a
-    // Scala caller then fails with NoSuchMethodError. Reconciling that needs overloads added to the host
-    // class; a class bound listed first erases the same way on both sides and ships.
+    // Several interface-only bounds, one of them applied, are refused unless the first declared bound is the
+    // one Scala erases to. kotlinc erases such a parameter to the first bound as declared; dotc's `erasedGlb`
+    // picks the interface with the lowest internal name whatever the declaration order (measured: `Serializable`
+    // beats `Comparable`, `CharSequence` beats `Comparable`, `Comparable` beats `Runnable`, in both orders). When
+    // they differ, as in `where T : Comparable<T>, T : Serializable`, Scala's constructor and member descriptors
+    // name `Serializable` while the host class only has the `Comparable` ones, and a Scala caller fails with
+    // NoSuchMethodError. Reconciling that would need constructor, accessor and member overloads on the host class,
+    // and a Scala override of such a member would not be reached by calls made from Kotlin. A class bound listed
+    // first, or an interface first in Scala's order (`where T : Serializable, T : Comparable<T>`), ships.
+    val scalaBound = scalaInterfaceErasure(mapped)
     if (ownerIsClass && remainingBounds.size > 1 && remainingBounds.all { it.isInterface } &&
-        mapped.any { it.isApplied }
+        mapped.any { it.isApplied } && scalaBound != mapped.first()
     ) {
+        val scalaFirst = scalaBound?.let { JvmErasure.internalNameOf(it) }
         mapper.refuseAndAbort(
             UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND,
             "type parameter",
             ownerFullName dot name,
-            "the class type parameter has several interface bounds, one of them applied; kotlinc erases it to the " +
-                "first bound while Scala erases the intersection by its own order, so the host class lacks the " +
-                "constructor and member descriptors a Scala caller links against",
+            "the class type parameter has several interface bounds, one of them applied, and the first one " +
+                "(${JvmErasure.internalNameOf(mapped.first())}) is not the one Scala erases to ($scalaFirst, " +
+                "the lowest internal name); the host class lacks the constructor and member descriptors a " +
+                "Scala caller links against. Listing $scalaFirst first derives it",
         )
     }
 
@@ -222,6 +228,10 @@ internal fun KVariance.toScala3(): Scala3Variance = when (this) {
     KVariance.OUT -> Scala3Variance.COVARIANT
 }
 
+/** The interface dotc's `erasedGlb` erases an interface-only intersection to: the one with the lowest internal name. */
+private fun scalaInterfaceErasure(mapped: List<Scala3TypeRef>): Scala3TypeRef? =
+    mapped.minByOrNull { JvmErasure.internalNameOf(it).toString() }
+
 /**
  * The bound dotc erases a multi-bound method type parameter to when it is not kotlinc's first bound, or null when both
  * agree. Several interface bounds: dotc picks the lexicographically smallest erased name, kotlinc the first. An
@@ -235,7 +245,7 @@ private fun scalaErasureOf(
 ): Scala3TypeRef? {
     val erasure = when {
         !forwarderBacked -> null
-        bounds.all { it.isInterface } -> mapped.minByOrNull { JvmErasure.internalNameOf(it).toString() }
+        bounds.all { it.isInterface } -> scalaInterfaceErasure(mapped)
         bounds.size > 1 && bounds.any { it.isTypeParameterRef } -> Scala3TypeRef.ANY
         else -> null
     }

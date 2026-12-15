@@ -37,6 +37,17 @@ class KettleExtensionTest {
     }
 
     @Test
+    fun `switching suspendLambdaOverloads on renders the compiler option value`() {
+        val project = ProjectBuilder.builder().build()
+        project.pluginManager.apply(KettleGradlePlugin::class.java)
+        val extension = project.extensions.getByType(KettleExtension::class.java)
+        extension.features { it.suspendLambdaOverloads.set(true) }
+        extension.renderedProjectFeatures().get() shouldEqual "suspendLambdaOverloads=true"
+        KettleFeatures.parse(extension.renderedProjectFeatures().get()) shouldEqual
+            KettleFeatures(suspendLambdaOverloads = true)
+    }
+
+    @Test
     fun `switching curriedInline on renders the compiler option value and the consumer flag value`() {
         val project = ProjectBuilder.builder().build()
         project.pluginManager.apply(KettleGradlePlugin::class.java)

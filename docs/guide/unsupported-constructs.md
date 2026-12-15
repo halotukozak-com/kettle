@@ -21,7 +21,16 @@ Kotlin inlines a `reified` function at each call site, which Scala cannot trigge
 - A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A trailing `vararg` is a repeated parameter before the evidence clause, and one in the middle of the list is an array, as for any other function. An array of a generic class, such as mockk's `vararg moreInterfaces: KClass<*>`, has a raw element type that Scala cannot spell; pass an array whose type is inferred from the parameter, for example one built by `java.lang.reflect.Array.newInstance` and cast to a generic result type.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
 
-For a generic extension function, the type arguments go on the function name, ahead of the receiver: `f[String](receiver)(args)`. `receiver.f[String](args)` does not compile, while `receiver.f(args)` does when Scala can infer them.
+For an extension function, the type parameters sit on the extension clause (`extension [R](i: Int) def f(p: Int)(using ClassTag[R])`), so the receiver-first call with explicit type arguments does not compile:
+
+| Call | Result |
+| --- | --- |
+| `7.f[String](1)` | Error: `No ClassTag available for R`. The type argument is read as applying to the method, which has none, so `R` stays unresolved. An ordinary generic extension rejects this call too. |
+| `f[String](7)(1)` or `K.f[String](7)(1)` | Compiles. Type arguments go on the function name, ahead of the receiver. |
+| `7.f(1)(using summon[ClassTag[String]])` | Compiles. Passes the evidence explicitly. |
+| `7.f(1)` | Compiles only when `R` is inferable from the other arguments or the expected type; otherwise the same `No ClassTag` error. |
+
+Checked with Scala 3.9.0.
 
 Refused:
 
@@ -38,7 +47,9 @@ A nested class with a backticked name that is not a Scala identifier cannot be r
 
 A value class keeps its own Scala type in parameters, receivers and return types, also with default arguments and in `suspend` functions. The exception is a `suspend` function with a `vararg` that either has no default argument or returns a value class: its value class parameters have the underlying type.
 
-A `vararg` of an unsigned type (`vararg xs: UInt`, `ULong`) derives. A top-level function takes it as a repeated `Int*` (`Long*`) parameter, and the call reaches the name-mangled Kotlin host with the array rebuilt from the arguments. A member of an ordinary class keeps the host array type, as every class-member `vararg` does, so Scala passes an `Array[Int]`. Scala sees the underlying primitive rather than `UInt`.
+A `vararg` of an unsigned type (`vararg xs: UInt`, `ULong`) derives. A top-level function takes it as a repeated `Int*` (`Long*`) parameter, and the call reaches the name-mangled Kotlin host with the array rebuilt from the arguments. A member of an ordinary class takes the host array, so Scala passes an `Array[Int]`, beside the repeated twin described next. Scala sees the underlying primitive rather than `UInt`.
+
+A `vararg` of a class member is the host array in Scala (`f(x, Array(1, 2))`). A final, concrete member of a top-level class additionally has a twin that takes it as a repeated parameter, so `f(x, 1, 2)`, `f(x)` and `f(x, xs*)` compile, with a context parameter, a value class or `suspend` too. A member with a defaulted parameter, an open or abstract member, a member of an interface, a nested class or a value class, and a `vararg` of a generic element keep only the array form.
 
 A generic value class as a type argument of a supertype derives. Kotlin itself rejects a value class as a direct supertype.
 
@@ -70,16 +81,16 @@ Limits of how a Kotlin `object`, a companion and a class constructor are derived
 
 - A member with the same name as a nested class or object of the same `object` (`fun Name(...)` next to `data class Name`): the member is the one `Registry.Name(...)` selects. The nested type stays usable as `new Registry.Name(...)` and in type positions, but its companion or object value, and so a `case Registry.Name(v)` pattern, is not reachable.
 - A `typealias` nested in an `object` is not exposed; members that mention it are typed with the aliased type.
-- A companion of an `enum class`: its members compile but fail at run time with `NoSuchMethodError`, and the bare enum name is not the companion instance.
+- A companion of an `enum class`: its declared members are callable as `Op.parse(...)`, but the bare enum name is not the companion instance.
 - A companion that declares `@JvmStatic`, `const` or `@JvmField` members, or a class that hosts nested declarations, data, value and sealed classes: the bare owner name is a Scala companion module, not Kotlin's own companion instance.
 - A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor derives only when it has a defaulted parameter, as in the secondary-constructor rule below.
 
 ## Default argument
 
-Defaults work for functions, methods and constructors. When omitting a parameter would produce the JVM signature of an overload the Kotlin source declares, the call goes to that declared overload, as in Kotlin, and nothing is reported. When two overloads with defaults both reach the same shorter call, the one that omits fewer defaulted parameters is used, as in Kotlin. A `@JvmName`-renamed overload whose omitted-default form erases like another overload is kept under its real JVM name. Three cases give no shorter overload:
+Defaults work for functions, methods and constructors. When omitting a parameter would produce the JVM signature of an overload the Kotlin source declares, the call goes to that declared overload, as in Kotlin, and nothing is reported. When two overloads with defaults both reach the same shorter call, the one that omits fewer defaulted parameters is used, as in Kotlin. An omitted-default form that erases like another overload but has different Scala parameter types, for example `Box<Int>` and `Box<String>`, is kept next to it under a distinct JVM name: a `@JvmName`-renamed overload keeps its real name and any other gets `<name>$omit$<mask>`, so a Scala call picks between the two by argument types. Three cases give no shorter overload:
 
 - Omitting two different parameter sets of one function leaves the same Scala parameter types, as with two defaulted `Int` parameters that Kotlin tells apart only by argument name. The overload that keeps the earlier parameter is derived, so a positional call binds as in Kotlin: for `fun tag(first: Int = 1, second: Int = 2, block: () -> String)`, `tag(9, block)` sets `first`. The other set is reported, and the caller passes the parameter: Scala cannot declare both overloads without making the positional call ambiguous.
-- Omitting a parameter would produce the signature of a declared overload whose Scala parameter types differ and that has no `@JvmName` to tell the two apart. The caller passes the parameter.
+- Omitting a parameter of a constructor would produce the signature of another constructor whose Scala parameter types differ. A constructor cannot be renamed, so the caller passes the parameter.
 - An extension function declared as a class member.
 
 A function with context parameters and defaults declares its `using` clause last, after the value parameters, so a default is omitted as usual, `f(1)`, and an explicit context goes after the value arguments, `f(1)(using c)`. Scala 3 cannot choose between overloads that mix the two clause orders, so every contextual overload of that name declares the clause last, also one without defaults. This covers top-level functions, `object` and companion functions, and final class members.
@@ -100,6 +111,22 @@ Secondary constructors without defaults are not derived.
 
 A function whose last parameter is a lambda, such as `fun Html.body(classes: String, block: Body.() -> Unit)`, can, with the [`curriedInline` feature](usage.md#features-gradle) switched on, be called with the lambda in a second parameter list: `h.body("c") { b => ... }` next to the flat `h.body("c", b => ...)`. The second form is an `inline` overload that expands to the flat call at the call site, so it adds no class or method to the derived jar. It is derived for top-level functions, extension functions on a top-level owner and `object` members, also for each overload that omits defaulted parameters (`div(classes = "x") { ... }`), and for a generic function or an extension on a generic receiver (`fun <T : Tag> T.div(...)`), where the type parameters and their bounds are kept, so a receiver outside the bound is still rejected. It needs at least one parameter before the lambda and nothing else special: no context parameter, `vararg`, `suspend` or reified parameter, and not abstract. A member of a generic class gets no curried form. The cost is one extra declaration per qualifying overload: for kotlinx-html about 560 of them, of which about 150 are on a generic receiver; those add about 32 KB (+8%) of TASTy to the derived jar, and a consumer compile of a kotlinx-html file takes about 4% longer. The overloads are off by default; set `curriedInline = true` in `kettle { features { } }` or in a `library(...)` block, see [Features](usage.md#features-gradle).
 
+One flat call stops compiling once the curried overload exists: an explicitly typed lambda passed by name after an omitted default, such as `f(7, block = (i: Int) => i)` for `fun f(x: Int, d: Int = 10, block: (Int) -> Int)`. Scala types a named argument before it picks among the overloads, so the lambda never sees the expected `Function1` and fails with `Found: Int => Int, Required: kotlin.jvm.functions.Function1`. Plain scalac 3.9 gives the same error for a Kotlin-shaped `Function1` parameter with a curried overload next to it. These calls compile: the lambda without a parameter type (`f(7, block = i => i)`), the block positionally (`f(7, (i: Int) => i)`), the second parameter list (`f(7)((i: Int) => i)`), and every call with `curriedInline` off.
+
+## Suspend lambda parameters
+
+A Kotlin parameter of type `suspend (A) -> R` compiles to `Function2[A, Continuation[R], Object]`, so a Scala caller has to wrap the lambda: `flow.onEach(suspend[Int, Unit](...))`, and `flow.map(_ * 2)` fails with "Wrong number of parameters, expected: 2". With the [`suspendLambdaOverloads` feature](usage.md#features-gradle) switched on, the function also gets an `inline` overload that takes `A => Suspend[R]` and wraps the lambda with kettle-runtime's `suspend`, `suspend2` or `suspend3`:
+
+With a Kotlin `fun applyTwice(x: Int, block: suspend (Int) -> Int)` and a derived `suspend fun plusOne(x: Int)`, both `applyTwice(3, _ * 2)` and `applyTwice(1, x => plusOne(x))` compile: the lambda body may call another suspend function.
+
+The overload is derived for top-level functions, extension functions on a top-level owner, `object` members and members of non-generic classes (tested with a final-by-default Kotlin class), also for each overload that omits defaulted parameters. It leaves no JVM method, so it adds one declaration per qualifying overload and no bytecode. Scala picks between the literal form and the new one by the lambda's parameter count, so `suspend[Int, Int](_ * 3)` keeps working. These shapes get no overload:
+
+- A result type of `Unit`: Scala's `()` is not the `kotlin.Unit` a Kotlin lambda returns, so the lambda would have to end in `kotlin.Unit.INSTANCE`.
+- A function that is itself `suspend`, or has a context parameter, a `vararg` or a reified parameter, or is abstract.
+- The members of a generic class.
+
+It is off by default; set `suspendLambdaOverloads = true` in `kettle { features { } }` or in a `library(...)` block.
+
 ## Member name collision with a synthesized member
 
 Scala cannot hold two members with one name and erased signature, so one is skipped:
@@ -109,7 +136,7 @@ Scala cannot hold two members with one name and erased signature, so one is skip
 
 ## Class-level applied type-parameter bound
 
-A class type parameter with several interface bounds, one of them generic (`class Ranked<T> where T : Comparable<T>, T : Serializable`). kotlinc compiles the class against the first bound and scalac may pick the other, so the call would fail at run time.
+A class type parameter with several interface bounds, one of them generic, whose first bound is not the one Scala erases to (`class Ranked<T> where T : Comparable<T>, T : Serializable`). kotlinc compiles the class against the first bound declared. scalac erases the intersection to the interface with the lowest internal name, here `java/io/Serializable`, whatever the order, so a Scala call links against a constructor and members the class does not have and fails with `NoSuchMethodError`. Declare that interface first (`where T : Serializable, T : Comparable<T>`) or list a class bound first, and the class derives.
 
 ## F-bounded method type parameter
 

@@ -9,6 +9,8 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumCase
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
+import halotukozak.kettle.model.scala3.Scala3SuspendAdapter
+import halotukozak.kettle.model.scala3.Scala3SuspendLambdaInline
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
@@ -108,15 +110,11 @@ internal class Scala3MemberPickler(
         val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
 
         val curried = def.synthesis as? Scala3CurriedInline
+        val suspending = def.synthesis as? Scala3SuspendLambdaInline
         val curriedBody = curried?.let {
-            pickleCurriedInline(
-                def,
-                it,
-                owner,
-                enclosingThisType ?: error("a curried inline def needs its enclosing object's type"),
-                scopeId,
-                methodTypeParamLabels,
-            )
+            pickleCurriedInline(def, it, owner, inlineThisType(enclosingThisType), scopeId, methodTypeParamLabels)
+        } ?: suspending?.let {
+            pickleSuspendLambdaInline(def, it, owner, inlineThisType(enclosingThisType), scopeId, methodTypeParamLabels)
         }
 
         val clauses = curriedBody?.clauses ?: pickleParamClauses(def, owner, methodTypeParamLabels)
@@ -136,7 +134,7 @@ internal class Scala3MemberPickler(
         // intern first, matching real scalac's own flags-then-annotations order (mirroring pickleClass).
         val annotations = plain(
             (
-                if (curried !=
+                if (curriedBody !=
                     null
                 ) {
                     stringAnnotation(NES("compileTimeOnly"), CURRIED_COMPILE_TIME_ONLY_MESSAGE)
@@ -382,7 +380,7 @@ internal class Scala3MemberPickler(
     private fun pickleDefDefFlags(def: Scala3DefDef): Picked = plain(
         buffer {
             if (def.isAbstract) writeByte(TastyFormat.ABSTRACT())
-            if (def.synthesis is Scala3CurriedInline) writeByte(TastyFormat.INLINE())
+            if (def.isInlineTwin) writeByte(TastyFormat.INLINE())
             if (def.isExtension) writeByte(TastyFormat.EXTENSION())
             def.privateWithin?.let { qualifier ->
                 writeByte(TastyFormat.PRIVATEqualified())
@@ -391,6 +389,9 @@ internal class Scala3MemberPickler(
             }
         },
     )
+
+    private fun inlineThisType(enclosingThisType: ByteArray?): ByteArray =
+        enclosingThisType ?: error("an inline twin needs its enclosing object's type")
 
     /** The parameter clauses and call body of a [Scala3CurriedInline] def. */
     private class CurriedInlinePicked(val clauses: List<Picked>, val rhs: Picked)
@@ -471,6 +472,105 @@ internal class Scala3MemberPickler(
             TastyFormat.APPLY(),
             concatPicked([receiverApplied] + labels.drop(receiverCount).map(::argument)),
         )
+        val typed = lengthFramedPicked(
+            TastyFormat.TYPED(),
+            concatPicked([call, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
+        )
+        return CurriedInlinePicked(clauses, typed)
+    }
+
+    /**
+     * `def name(<params>): R = name(<params with each suspend lambda wrapped>)`: the twin of a method taking
+     * `suspend (A) -> R`, whose parameter here is `A => Suspend[R]` and whose body wraps it with
+     * `halotukozak.kettle.runtime.suspend[A, R](block)` before calling the flat sibling by its signed name. Pickled like
+     * [pickleCurriedInline] with one clause, since the parameters stay together.
+     */
+    private fun pickleSuspendLambdaInline(
+        def: Scala3DefDef,
+        twin: Scala3SuspendLambdaInline,
+        owner: Scala3ClassDef?,
+        enclosingThisType: ByteArray,
+        scopeId: Int,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): CurriedInlinePicked {
+        val receiver = def.receiverParam
+        val all = listOfNotNull(receiver) + def.params
+        val flatAll = listOfNotNull(receiver) + twin.flatParams
+        val labels = all.indices.map { "suspendLambda$scopeId:$it" }
+
+        fun param(index: Int): Picked {
+            val inner = concatPicked(
+                [
+                    plain(buffer { writeNat(names.utf8(all[index].name.toString())) }),
+                    types.selfAwareTpt(all[index].type, owner, typeParamLabels),
+                ],
+            )
+            val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
+            return framed.copy(labels = framed.labels + (labels[index] to 0))
+        }
+
+        fun split(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
+
+        val receiverCount = if (receiver != null) 1 else 0
+        val receiverClause = if (receiver != null) listOf(param(0), split()) else emptyList()
+        val clauses = receiverClause + def.params.indices.map { param(receiverCount + it) }
+
+        val signedName = names.signedRef(
+            names.utf8(def.name.toString()),
+            names.qualified(def.erasedName(def.returnType)),
+            flatAll.map { names.qualified(def.erasedName(it.type)) },
+            def.typeParams.size,
+        )
+        val select = plain(
+            buffer {
+                writeByte(TastyFormat.SELECT())
+                writeNat(signedName)
+                writeByte(TastyFormat.THIS())
+            } +
+                enclosingThisType,
+        )
+        val callee = if (def.typeParams.isEmpty()) {
+            select
+        } else {
+            val typeArguments = def.typeParams.map { typeParamRef(typeParamLabels.getValue(it.name)) }
+            lengthFramedPicked(TastyFormat.TYPEAPPLY(), concatPicked([select] + typeArguments))
+        }
+
+        fun argument(label: String) = Picked(
+            buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
+            patches = [Patch(1, label)],
+        )
+
+        fun wrapped(adapter: Scala3SuspendAdapter, label: String): Picked {
+            val adapterSelect = plain(
+                buffer {
+                    writeByte(TastyFormat.SELECT())
+                    writeNat(names.utf8(adapter.adapter.toString()))
+                    writeByte(TastyFormat.TERMREF())
+                    writeNat(names.utf8(SUSPEND_MODULE))
+                    writeByte(TastyFormat.TERMREFpkg())
+                    writeNat(names.qualified(RUNTIME_PACKAGE))
+                },
+            )
+            val typeApplied = lengthFramedPicked(
+                TastyFormat.TYPEAPPLY(),
+                concatPicked(
+                    [adapterSelect] + adapter.typeArguments.map { types.selfAwareTpt(it, owner, typeParamLabels) },
+                ),
+            )
+            return lengthFramedPicked(TastyFormat.APPLY(), concatPicked([typeApplied, argument(label)]))
+        }
+
+        val arguments = def.params.indices.map { index ->
+            val label = labels[receiverCount + index]
+            twin.adapters.firstOrNull { it.paramIndex == index }?.let { wrapped(it, label) } ?: argument(label)
+        }
+        val receiverApplied = if (receiver != null) {
+            lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, argument(labels.first())]))
+        } else {
+            callee
+        }
+        val call = lengthFramedPicked(TastyFormat.APPLY(), concatPicked([receiverApplied] + arguments))
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
             concatPicked([call, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
@@ -609,4 +709,6 @@ internal class Scala3MemberPickler(
     // ---- objects and modules --------------------------------------------------------------------
 }
 
+private const val SUSPEND_MODULE: String = "suspend\$package"
+private val RUNTIME_PACKAGE: NonEmptyString = NES("halotukozak.kettle.runtime")
 private const val CURRIED_COMPILE_TIME_ONLY_MESSAGE: String = "inline only: the call is expanded where it is written"

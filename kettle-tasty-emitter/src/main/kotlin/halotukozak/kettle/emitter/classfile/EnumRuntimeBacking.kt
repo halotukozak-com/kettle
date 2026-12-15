@@ -37,7 +37,11 @@ internal object EnumRuntimeBacking {
 
     /** [apply]'s payload. [rootBytes] is the augmented root class; [moduleBytes] is the freshly built
      *  module class. */
-    class Applied(val rootBytes: ByteArray, val moduleBytes: ByteArray)
+    class Applied(
+        val rootBytes: ByteArray,
+        val moduleBytes: ByteArray,
+        val skippedForwarders: List<String> = [],
+    )
 
     // ---- shared bytecode-shape helpers, duplicated from CaseClassRuntimeBacking — see file KDoc ----
 
@@ -56,7 +60,12 @@ internal object EnumRuntimeBacking {
      * derived here, for the same reason [CaseClassRuntimeBacking.moduleClass] takes `ctorDescriptor`:
      * [apply] computes it from kotlinc's REAL class, and both halves must agree byte for byte.
      */
-    fun moduleClass(spec: RuntimeBackingSpec.EnumClass, rootDescriptor: Descriptor): ByteArray {
+    fun moduleClass(
+        spec: RuntimeBackingSpec.EnumClass,
+        rootDescriptor: Descriptor,
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        skippedForwarders: MutableList<String> = [],
+    ): ByteArray {
         val root = Type.getType(rootDescriptor).internalName
         val module =
             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
@@ -64,6 +73,11 @@ internal object EnumRuntimeBacking {
             requireNotNull(spec.moduleInternalName) { "$root: an EnumClass spec always has a module" }
         val entryNames = spec.entryNames
         val arrayDescriptor = Descriptor("[$rootDescriptor")
+        val hostShapes = mutableMapOf<JvmInternalName, ClassMemberTable?>()
+
+        fun shapeOf(host: JvmInternalName): ClassMemberTable? = hostShapes.getOrPut(host) {
+            hostClassBytes(host)?.let { ClassMemberTable.read(it) }
+        }
 
         return ClassFileEditor.moduleClass(
             module,
@@ -86,6 +100,10 @@ internal object EnumRuntimeBacking {
             valueOfMethod(root, rootDescriptor)
             fromOrdinalMethod(module, rootDescriptor, arrayDescriptor)
             ordinalMethods(module, root, rootDescriptor)
+            facadeForwarders(spec.facade, module, ::shapeOf, skippedForwarders)
+            defaultForwarders(spec.facade, hostClassBytes, skippedForwarders)
+            operatorAliasForwarders(spec.facade, hostClassBytes, skippedForwarders)
+            fieldForwarders(spec.facade, hostClassBytes, skippedForwarders)
         }
     }
 
@@ -216,7 +234,11 @@ internal object EnumRuntimeBacking {
      * (`"L" + spec.rootInternalName + ";"`) — mirrors [CaseClassRuntimeBacking.apply]'s descriptor safety
      * rule: never trusts the sidecar blindly. Missing -> [BackingResult.Skipped].
      */
-    fun apply(spec: RuntimeBackingSpec.EnumClass, rootClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(
+        spec: RuntimeBackingSpec.EnumClass,
+        rootClassBytes: ByteArray,
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
+    ): BackingResult<Applied> {
         val root = spec.rootInternalName
         val rootDescriptor = Descriptor("L$root;")
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)
@@ -237,8 +259,9 @@ internal object EnumRuntimeBacking {
         }
 
         val rootBytes = withPropertyAccessors(spec, augmentedRoot)
-        val moduleBytes = moduleClass(spec, rootDescriptor)
-        return BackingResult.Backed(Applied(rootBytes, moduleBytes))
+        val skippedForwarders = mutableListOf<String>()
+        val moduleBytes = moduleClass(spec, rootDescriptor, hostClassBytes, skippedForwarders)
+        return BackingResult.Backed(Applied(rootBytes, moduleBytes, skippedForwarders))
     }
 
     private fun ClassFileEditor.Emitter.rootProtocolMethods(root: JvmInternalName) {

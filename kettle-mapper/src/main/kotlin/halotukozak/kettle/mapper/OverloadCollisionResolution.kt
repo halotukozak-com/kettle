@@ -8,6 +8,7 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -139,13 +140,15 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  * - dropped silently: another synthesized overload has the same Scala call shape and omits fewer defaulted
  *   parameters, which is the candidate Kotlin's overload resolution picks (two declared overloads with defaults,
  *   such as a constructor and its longer sibling, reach the same shorter call);
- * - kept under `@targetName(<jvmName>)`: the occupant differs in Scala parameter types and this overload's own
- *   host method was renamed with `@JvmName`, so scalac sees two overloads and the call links to the real host;
+ * - kept under `@targetName`: the occupant differs in Scala parameter types, so scalac sees two overloads and a
+ *   call picks one by argument types. The name is the host's real JVM name when `@JvmName` renamed it, else
+ *   `<name>$omit$<mask>` over the omitted parameters, which is a method the derived class or facade adds itself;
  * - refused with a located diagnostic -- skip with warning, never abort: an earlier synthesized overload with the
  *   same Scala call shape and the same number of omitted parameters occupies the key (for example two defaulted
- *   `Int` parameters, which only named arguments tell apart in Kotlin), or the occupant differs in Scala
- *   parameter types and there is no JVM name to tell them apart. Constructors follow the same rules:
- *   `constructor(a, b = 0)` beside a primary `(a)` drops the omission, as Kotlin resolves `C(1)`.
+ *   `Int` parameters, which only named arguments tell apart in Kotlin, and which no `@targetName` can separate
+ *   because scalac rejects the call as ambiguous), or the overload is a constructor, which cannot be retargeted.
+ *   Constructors follow the same rules: `constructor(a, b = 0)` beside a primary `(a)` drops the omission, as
+ *   Kotlin resolves `C(1)`.
  *
  * A declared overload always wins over a synthesized one with the same erasure, regardless of declaration
  * order; two declared overloads are both kept.
@@ -171,6 +174,7 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
         .filter { it.synthesis !is Scala3DefaultForward }
         .groupByTo(mutableMapOf<NonEmptyString, MutableList<Scala3DefDef>>()) { it.jvmOverloadKey }
     val retargeted = mutableListOf<Scala3DefDef>()
+    val retargetedKeys = mutableSetOf<NonEmptyString>()
     val kotlinOrder = buildList {
         for (def in candidates) {
             when {
@@ -188,16 +192,23 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
 
                         sameShape.any { it.synthesis !is Scala3DefaultForward } -> Unit
 
-                        sameShape.isNotEmpty() || !def.hasRenamedHost ->
-                            mapper.refuseDefaultCollision(ownerFullName, def, key)
+                        sameShape.isNotEmpty() -> mapper.refuseDefaultCollision(ownerFullName, def, key)
+
+                        def.name.isConstructor -> mapper.refuseConstructorCollision(ownerFullName, def, key)
 
                         retargeted.any { it.isSameCallUnderAnotherName(def) } -> Unit
 
                         else -> {
-                            val renamed = def.copy(targetName = def.jvmMethodName)
-                            retargeted += renamed
-                            occupants += renamed
-                            this += renamed
+                            val target = def.jvmMethodName.takeIf { def.hasRenamedHost } ?: def.omissionTargetName()
+                            val targetKey = NES(target.toString() + key.substring(def.name.length))
+                            if (retargetedKeys.add(targetKey)) {
+                                val renamed = def.copy(targetName = target)
+                                retargeted += renamed
+                                occupants += renamed
+                                this += renamed
+                            } else {
+                                mapper.refuseDefaultCollision(ownerFullName, def, key)
+                            }
                         }
                     }
                 }
@@ -229,6 +240,13 @@ private fun Scala3DefDef.supersedes(other: Scala3DefDef): Boolean = other.synthe
     jvmOverloadKey == other.jvmOverloadKey &&
     droppedCount() < other.droppedCount() &&
     sameScalaCallShape(other)
+
+/**
+ * The JVM name a default overload takes when it erases like another overload but differs in Scala parameter
+ * types: the omitted parameters' bit mask keeps it apart from the Kotlin names and from every other omission.
+ */
+private fun Scala3DefDef.omissionTargetName(): NonEmptyString =
+    NES("$name\$omit\$${(synthesis as Scala3DefaultForward).mask}")
 
 private val Scala3DefDef.hasRenamedHost: Boolean
     get() = jvmMethodName != null && jvmMethodName != name
@@ -345,8 +363,25 @@ private fun KotlinToScala3Mapper.refuseDefaultCollision(
         "function",
         ownerFullName dot def.name,
         "omitting its defaulted parameter would produce the JVM signature $key, which another " +
-            "overload of the same name already occupies; scalac cannot keep the two apart, so that " +
+            "overload of the same name already occupies; scalac cannot keep the two apart, because their " +
+            "Scala parameter types are equal and a call with those arguments would be ambiguous, so that " +
             "specific overload is skipped and the parameter must be supplied explicitly",
+    )
+}
+
+context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseConstructorCollision(
+    ownerFullName: NonEmptyString,
+    def: Scala3DefDef,
+    key: NonEmptyString,
+) {
+    refuse(
+        UnsupportedConstruct.DEFAULT_ARGUMENT,
+        "function",
+        ownerFullName dot def.name,
+        "omitting its defaulted parameter would produce the JVM signature $key, which another " +
+            "constructor already occupies; a constructor cannot carry @targetName, so that specific " +
+            "constructor is skipped and the parameter must be supplied explicitly",
     )
 }
 

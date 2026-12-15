@@ -365,6 +365,31 @@ internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.Erasure
 }
 
 /**
+ * Builds the [RuntimeBackingSpec.ErasureOverload] of a class member's repeated-parameter twin [def]: a method of the
+ * name and clause order the twin links to, taking a `Seq` where the array twin of [def] takes the host array and
+ * calling it. Null when a descriptor cannot be built.
+ */
+internal fun buildRepeatedOverload(def: Scala3DefDef): RuntimeBackingSpec.ErasureOverload? = nullable {
+    val last = def.params.lastOrNull().nn()
+    assume(last.isVararg)
+    val twin = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    val arrayTwin = def.copy(params = def.params.dropLast(1) + last.copy(isVararg = false))
+    val array = catchToNull { VarargOverloadDisambiguation.descriptorsOf(arrayTwin) }.nn()
+    val declared = def.targetName?.toString() ?: def.name.toString()
+    val name = scalaJvmName(NES(if (def.usingLast) usingLastJvmName(declared) else declared))
+    val valueCount = def.params.size + if (def.receiverParam != null) 1 else 0
+
+    fun linked(descriptor: Descriptor) =
+        if (def.usingLast) usingLastDescriptor(descriptor, def.contextParams.size, valueCount) else descriptor
+    RuntimeBackingSpec.ErasureOverload(
+        name = name,
+        descriptor = linked(twin.facade),
+        hostName = name,
+        hostDescriptor = linked(array.facade),
+    )
+}
+
+/**
  * Builds one [ValueClassMemberBridge] for [def] (`def.valueClassMemberBridge`; returns null when
  * unmarked, or when a type is not descriptor-representable). [underlyingFieldName] is the value
  * class's own single constructor parameter's name, read by [ValueClassMemberBridgeRuntimeBacking]

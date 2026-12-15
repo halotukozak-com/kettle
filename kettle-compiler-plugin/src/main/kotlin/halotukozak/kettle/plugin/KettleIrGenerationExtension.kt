@@ -1,11 +1,14 @@
 package halotukozak.kettle.plugin
 
+import halotukozak.kettle.metadata.ClasspathExpectActuals
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.plugin.ir.IrModuleExtractor
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
+import org.jetbrains.kotlin.cli.jvm.config.jvmClasspathRoots
 import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
+import java.io.File
 
 /**
  * Kettle's single compiler hook. Fires once per module, after Fir2Ir and BEFORE any JVM lowering — which
@@ -28,7 +31,10 @@ internal class KettleIrGenerationExtension(
 ) : IrGenerationExtension {
     override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) {
         onIrModule(moduleFragment)
-        val module = IrModuleExtractor().extract(moduleFragment)
+        System.err.println("DBGROOTS " + configuration.jvmClasspathRoots)
+        val module = IrModuleExtractor(
+            ClasspathExpectActuals(configuration.jvmClasspathRoots.map(File::toPath))::actualOf,
+        ).extract(moduleFragment)
         onModuleExtracted(module)
         KettleTastyPipeline(configuration).run(module)
     }

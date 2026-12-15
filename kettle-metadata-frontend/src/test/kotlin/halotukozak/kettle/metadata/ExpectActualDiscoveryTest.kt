@@ -1,6 +1,5 @@
 package halotukozak.kettle.metadata
 
-import halotukozak.kettle.model.intermediate.jvmActualOfExpectClass
 import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -34,10 +33,16 @@ class ExpectActualDiscoveryTest {
     }
 
     @Test
-    fun `every discovered expect class is covered by the IR fallback table with the same actual`() {
-        val fromTable = discovered().keys.associateWith {
-            jvmActualOfExpectClass(it.replace('/', '.'))?.replace('.', '/')
+    fun `the classpath lookup the compiler plugin uses learns the same pairs as the jar scan`() {
+        val byClasspath = ClasspathExpectActuals(listOf(stdlib))
+        val viaClasspath = discovered().keys.associateWith {
+            byClasspath.actualOf(it.replace('/', '.'))?.replace('.', '/')
         }
-        discovered() shouldEqual fromTable
+        discovered() shouldEqual viaClasspath
+    }
+
+    @Test
+    fun `a class the stdlib does not declare as expect has no actual`() {
+        ClasspathExpectActuals(listOf(stdlib)).actualOf("kotlin.collections.ArrayList") shouldEqual null
     }
 }

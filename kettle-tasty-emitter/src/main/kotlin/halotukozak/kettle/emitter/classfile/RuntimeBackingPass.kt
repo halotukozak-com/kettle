@@ -59,6 +59,7 @@ public object RuntimeBackingPass {
                 }
             }
             application.applyUsingLastAdapters()
+            application.applyErasureOverloadRoots()
             application.applyCompanionCreators()
             application.applyInterfaceStaticForwarders()
         } finally {
@@ -89,6 +90,7 @@ public object RuntimeBackingPass {
         private val companionCreators = mutableListOf<RuntimeBackingSpec.CompanionCreators>()
         private val usingLastAdapters =
             mutableMapOf<JvmInternalName, MutableList<RuntimeBackingSpec.UsingLastAdapter>>()
+        private val erasureOverloadRoots = mutableListOf<RuntimeBackingSpec.ErasureOverloadRoot>()
 
         fun report() = Report(backedFiles, skippedReasons, verifiedMembers, refusedReifiedHosts)
 
@@ -115,7 +117,7 @@ public object RuntimeBackingPass {
                 is RuntimeBackingSpec.ValueClass -> applyValueClass(spec)
                 is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> applyValueClassMemberBridgeRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ValueClassErasureBridge -> applyValueClassErasureBridge(spec, rootClassFile)
-                is RuntimeBackingSpec.ErasureOverloadRoot -> applyErasureOverloadRoot(spec, rootClassFile)
+                is RuntimeBackingSpec.ErasureOverloadRoot -> erasureOverloadRoots += spec
                 is RuntimeBackingSpec.ReifiedMemberRoot -> applyReifiedMemberRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ModuleFacade -> applyModuleFacade(spec)
                 is RuntimeBackingSpec.UsingLastRoot -> queueUsingLastAdapters(spec.rootInternalName, spec.adapters)
@@ -295,6 +297,13 @@ public object RuntimeBackingPass {
             }
         }
 
+        /** After every other spec, since a repeated-parameter overload calls a method those add. */
+        fun applyErasureOverloadRoots() {
+            for (spec in erasureOverloadRoots) {
+                applyErasureOverloadRoot(spec, rootDir.resolve(spec.rootInternalName.toString() + ".class"))
+            }
+        }
+
         private fun applyErasureOverloadRoot(spec: RuntimeBackingSpec.ErasureOverloadRoot, rootClassFile: Path) {
             // A member whose Scala erasure differs from kotlinc's gets an overload with the Scala-side descriptor
             // patched onto its own real root class, no facade indirection.
@@ -360,7 +369,12 @@ public object RuntimeBackingPass {
         }
 
         private fun applyEnumClass(spec: RuntimeBackingSpec.EnumClass, rootClassFile: Path) {
-            when (val result = EnumRuntimeBacking.apply(spec, store.read(rootClassFile))) {
+            when (
+                val result = EnumRuntimeBacking.apply(
+                    spec,
+                    store.read(rootClassFile),
+                ) { host -> hostClassBytes(host) }
+            ) {
                 is BackingResult.Backed -> {
                     store.write(rootClassFile, result.value.rootBytes)
                     val module =
@@ -370,8 +384,10 @@ public object RuntimeBackingPass {
                             "${spec.rootInternalName}: an EnumClass spec always has a module"
                         }
                     val moduleClassFile = writeModuleClass(module, result.value.moduleBytes)
+                    queueUsingLastAdapters(module, spec.facade?.usingLastAdapters.orEmpty())
                     backedFiles.add(rootClassFile)
                     backedFiles.add(moduleClassFile)
+                    skippedReasons += result.value.skippedForwarders
                 }
 
                 is BackingResult.Skipped -> {
