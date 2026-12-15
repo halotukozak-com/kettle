@@ -4,7 +4,7 @@ Most Kotlin code is called from Scala with nothing but the derived jar. A few Ko
 
 | Artifact | What it gives you | Needed for |
 |---|---|---|
-| `kettle-runtime` | the bridge to Kotlin `suspend` functions, the `Unit` conversions and the derived Kotlin standard library | calling a `suspend fun`, passing a Scala function where Kotlin expects a suspend lambda, `kotlin.sequences` extensions, and any call to a name that has a `suspend` overload, such as `bind()` inside Arrow's `either` |
+| `kettle-runtime` | the bridge to Kotlin `suspend` functions, the `Unit` conversions, the derived Kotlin standard library and `Capture[T]` | calling a `suspend fun`, passing a Scala function where Kotlin expects a suspend lambda, `kotlin.sequences` extensions, any call to a name that has a `suspend` overload, such as `bind()` inside Arrow's `either`, and reified functions that read their type from an object's generic superclass, such as Kodein's `bindSingleton` |
 | `kettle-runtime-reflect` | `KTypeOf[T]` and `KClassOf[T]` | Kotlin functions that take a `KType` or a `KClass`, and the `typeOf` variants of reified functions |
 
 ## kettle-runtime
@@ -35,6 +35,39 @@ val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>
 ```
 
 The same artifact holds two more things. The `Unit` conversions let a Scala function that returns `()` stand in for one that returns `kotlin.Unit`. And the derived Kotlin standard library lets Scala see extension functions such as `map` and `toList` on `kotlin.sequences.Sequence`, after `import kotlin.sequences.{map, toList}`.
+
+### Capture
+
+Some Kotlin libraries read a type argument back from the generic superclass of an anonymous object: Kodein's `bindSingleton` builds an `object : TypeReference<T>() {}` and asks it for `T`. A `ClassTag` is only the erasure, so `List[String]` would arrive as `List`. A derived function of this kind takes `using Capture[T]` instead. scalac writes the `Capture` at the call site with the full type in its generic superclass, and `kettle-runtime` copies the library's anonymous class with that type as its superclass argument. A call site with a concrete type needs nothing else:
+
+```scala
+package kettle.consumer.kodein
+
+import org.kodein.di.*
+
+import scala.jdk.CollectionConverters.*
+
+object BindProbe:
+  def run: String =
+    val di = DI(
+      false,
+      b =>
+        bindSingleton[Map[String, List[String]]](b)(null, null, false, _ => Map.empty)
+        bindSingleton[List[String]](b)(null, null, false, _ => Nil)
+        bindSingleton[String](b)(null, null, false, _ => "hello")
+    )
+    di.container.tree.bindings.keySet.asScala.map(_.`type`.toString).toList.sorted[String].mkString("\n")
+```
+
+The bindings are keyed `kotlin.String`, `scala.collection.immutable.List<kotlin.String>` and `scala.collection.immutable.Map<kotlin.String, scala.collection.immutable.List<kotlin.String>>`.
+
+Limits of `Capture`:
+
+- A primitive type argument is written as `Object` by scalac, so `List[Int]` and `List[Long]` give the same captured type. Kotlin keeps them apart.
+- An abstract type parameter has no `Capture`: a call from `def f[T](...)` is a compile error, because no `ClassTag[T]` exists for the given to use. With `def f[T: ClassTag](...)` the call compiles and fails at run time with `cannot capture the abstract type T`; it never binds under `kotlin.Any`.
+- A wildcard, array or parameterized type is captured; a type variable is not.
+- The anonymous class is copied once for each captured type and cached, which costs about 150 microseconds the first time.
+- The class must be plain: no state, no interfaces, one constructor without arguments. A function with more than one reified type parameter is not derived.
 
 ## kettle-runtime-reflect
 

@@ -206,14 +206,20 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
             memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature &&
                 reifiedKTypeParameterNames.isEmpty()
         )
+    val capturable = reifiedCaptureParameterNames.isEmpty() ||
+        (jvmOwnerIsStatic && !isSuspend && !hasValueClassInSignature && reifiedKTypeParameterNames.isEmpty())
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
-        !ownerIsValueClass && !isAbstract
+        !ownerIsValueClass && !isAbstract && capturable
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
 }
 
 /** The parameters of [reifiedClassParams] whose evidence is a `KTypeOf` because the host body asks for `typeOf`. */
 internal fun KFunctionDecl.reifiedKTypeVariantParams(reifiedClassParams: List<NonEmptyString>): List<NonEmptyString> =
     reifiedClassParams.filter { it in reifiedKTypeParameterNames }
+
+/** The parameters of [reifiedClassParams] whose evidence is a `Capture`: the host reads its type from a generic superclass. */
+internal fun KFunctionDecl.reifiedCaptureVariantParams(reifiedClassParams: List<NonEmptyString>): List<NonEmptyString> =
+    reifiedClassParams.filter { it in reifiedCaptureParameterNames }
 
 internal class DirectResultBridges(
     val directBridgeReturn: Boolean,
@@ -312,6 +318,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
     bridges: DirectResultBridges,
     reifiedClassParams: List<NonEmptyString>,
     reifiedKTypeParams: List<NonEmptyString>,
+    reifiedCaptureParams: List<NonEmptyString>,
 ): Scala3DefDef {
     // The pickler-side machinery builds a trailing `using Continuation[T]` clause for this --
     // T is the function's own real (possibly value-class-erased) return type, never the
@@ -364,6 +371,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         valueClassMemberBridge = valueClassMemberBridge,
         reifiedClassParams = reifiedClassParams,
         reifiedKTypeParams = reifiedKTypeParams,
+        reifiedCaptureParams = reifiedCaptureParams,
         nullableReturn = hasUnionNullReturn(signature),
     )
 }

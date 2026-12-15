@@ -353,6 +353,12 @@ public data class Scala3DefDef(
      */
     val reifiedKTypeParams: List<NonEmptyString> = [],
     /**
+     * The subset of [reifiedClassParams] whose evidence is a `Capture[T]` of `kettle-runtime` in place of a
+     * `ClassTag[T]`: the host body instantiates an object expression whose generic superclass is the type parameter,
+     * so the variant needs the whole type of the call site, not its erasure.
+     */
+    val reifiedCaptureParams: List<NonEmptyString> = [],
+    /**
      * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
      * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
      * the compiled method itself stays public.
@@ -390,6 +396,8 @@ public data class Scala3DefDef(
          * The opaque `KTypeOf` of `kettle-runtime-reflect`, referenced from outside its package the way scalac
          * references a top-level type alias, and erasing to `kotlin.reflect.KType`.
          */
+        private val CAPTURE = Scala3TypeRef(NES("halotukozak.kettle.runtime"), NES("Capture"))
+
         private val KTYPE_OF = Scala3TypeRef(
             NES("halotukozak.kettle.runtime.reflect"),
             NES("KTypeOf"),
@@ -408,7 +416,11 @@ public data class Scala3DefDef(
      */
     val reifiedTagParams: List<Scala3Param>
         get() = reifiedClassParams.mapIndexed { index, typeParam ->
-            val evidence = if (typeParam in reifiedKTypeParams) KTYPE_OF else CLASS_TAG
+            val evidence = when (typeParam) {
+                in reifiedKTypeParams -> KTYPE_OF
+                in reifiedCaptureParams -> CAPTURE
+                else -> CLASS_TAG
+            }
             Scala3Param(
                 NES("evidence\$${index + 1}"),
                 evidence.withTypeArguments([Scala3TypeRef.TypeParam(typeParam)]),
@@ -419,6 +431,10 @@ public data class Scala3DefDef(
     val isInlineTwin: Boolean get() = synthesis is Scala3CurriedInline || synthesis is Scala3SuspendLambdaInline
 
     init {
+        require(reifiedClassParams.containsAll(reifiedCaptureParams)) {
+            "$name takes Capture evidence for $reifiedCaptureParams, which are not all among its reified parameters " +
+                "$reifiedClassParams"
+        }
         require(reifiedClassParams.containsAll(reifiedKTypeParams)) {
             "$name takes KTypeOf evidence for $reifiedKTypeParams, which are not all among its reified parameters " +
                 "$reifiedClassParams"

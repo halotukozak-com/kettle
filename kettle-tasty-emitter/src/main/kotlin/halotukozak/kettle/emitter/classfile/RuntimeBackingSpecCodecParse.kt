@@ -145,6 +145,11 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                         ?.split(",")
                         ?.map { it.toNonEmpty() }
                         .orEmpty(),
+                    reifiedCaptureParams = suffixes[SidecarSuffixTag.REIFIED_CAPTURE]
+                        ?.single()
+                        ?.split(",")
+                        ?.map { it.toNonEmpty() }
+                        .orEmpty(),
                     valueClassArgIndices = suffixes[SidecarSuffixTag.VALUE_CLASS_ARGS]
                         ?.single()
                         ?.split(",")

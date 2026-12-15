@@ -306,6 +306,7 @@ private fun KFunctionDecl.mapErased(
             bridges,
             reifiedClassParams,
             reifiedKTypeVariantParams(reifiedClassParams),
+            reifiedCaptureVariantParams(reifiedClassParams),
         )
 
         // Default-value overloads: EITHER no extension receiver OR a JVM-static owner. An ABSTRACT member is now INCLUDED here too -- each synthesized

@@ -1,6 +1,6 @@
 # Reified type arguments captured by an anonymous superclass
 
-Status: proposed. Prototype measured, nothing shipped. Tracks [#442](https://github.com/halotukozak-com/kettle/issues/442).
+Status: mechanism B is implemented for plain object expressions in top-level reified functions. Tracks [#442](https://github.com/halotukozak-com/kettle/issues/442).
 
 Related: [`../guide/unsupported-constructs.md`](../guide/unsupported-constructs.md) (the `REIFIED_TYPE_PARAMETER` refusal), [`architecture.md`](architecture.md).
 
@@ -97,7 +97,7 @@ Kettle would emit `inline def bindSingleton[T](...)` whose body contains `new Ty
   superclass to instantiate.
 - Verdict: works, but it is library-specific code per superclass, which #442 rules out.
 
-### B. Capture the type with a `using` given, replay the original anonymous class with a rewritten `Signature` (recommended direction)
+### B. Capture the type with a `using` given, replay the original anonymous class with a rewritten `Signature` (implemented)
 
 1. `kettle-runtime` ships a small class `Capture[T]` with an `inline given`, which makes scalac write
    `new Capture[T] {}` at the call site. Its generic superclass is the full type (E8 reads it).
@@ -109,10 +109,24 @@ Kettle would emit `inline def bindSingleton[T](...)` whose body contains `new Ty
 
 - Measured: steps 1 and 3 on the real Kodein anonymous class (E8): `TypeReference` returns
   `Map<String, List<String>>` for a Scala `Map[String, List[String]]`.
-- Measured cost: 150 microseconds per uncached clone (E9).
-- Not measured: the bytecode rewrite inside a derived jar, the `using` clause in emitted TASTy beside the existing
-  `ClassTag` clause, classes whose constructors take arguments or capture state, and the module system (the
-  prototype relies on `privateLookupIn` in the unnamed module).
+- Measured cost: 150 microseconds per uncached clone (E9). The implementation caches the copy for each
+  `(class, captured type)`.
+- Measured in the implementation, with consumer fixtures against the real kodein-di 7.33.0 jar: the bytecode
+  rewrite inside `ReifiedClassVariantRewriter` (`new X; dup; invokespecial X.<init>()V` becomes a call to
+  `CapturedClasses.instantiate(capture, X.class)` cast to the superclass); the `using Capture[T]` clause in emitted
+  TASTy, in the place of the `ClassTag` clause and in the sidecar; the `$default` bridge. `bindSingleton`,
+  `bindEagerSingleton`, the creator-only `bindSingletonOf` and `instance` (on `DirectDIAware`) bind and retrieve
+  under the full Scala type: `Map<kotlin.String, scala.collection.immutable.List<kotlin.String>>`.
+- Measured: a call from a generic method with no `ClassTag[T]` does not compile, and with `[T: ClassTag]` it fails at
+  run time with `cannot capture the abstract type T` instead of binding under `kotlin.Any`.
+- Not measured: the module system (the copy is defined through `privateLookupIn` on the original class, which works
+  on the class path and would need the package opened under JPMS), the instance members of `DIAware` (the
+  `LazyDelegate` overloads of `instance`), and the author-side plugin, which still refuses such a function.
+- Not supported: an anonymous class with constructor arguments, state or interfaces; a function with more than one
+  reified parameter (the arity-1 and higher `bindSingletonOf`, which also instantiate such classes inside lambda
+  classes that are cloned); a member or `suspend` host. These keep their refusal.
+- Measured: the emitter does not need to write an `inline` definition with a body, the assumption mechanism A
+  rests on. The variant is an ordinary method; only the `Capture` given is inline, and it lives in `kettle-runtime`.
 - Library-agnostic: nothing names Kodein or `TypeReference`; the trigger is an anonymous class whose superclass
   type argument is a reified parameter, which the rewriter can see.
 
@@ -133,18 +147,24 @@ E5. Kept as a baseline only.
 
 - E7: a primitive type argument is `Object` in a Scala-written `Signature`, so `List[Int]` and `List[Long]` map to one
   key. Kotlin keeps them apart.
-- E4: a call from a generic method with an abstract `T` captures `Any` without an error. A `Capture` given should be
-  summoned only when `T` is concrete; mechanism B can enforce that with a `compiletime.error` in the given
-  (not measured).
-- Generic shapes beyond `Class` and `ParameterizedType` (wildcards, arrays, type variables) are rejected in the
-  prototype's signature writer.
+- E4: a call from a generic method with an abstract `T` captures `Any` without an error in the inline forwarder of E2.
+  With mechanism B the given needs a `ClassTag[T]`, so the call does not compile without one, and with one the type
+  variable reaches the runtime, which refuses it (measured, see the implementation fixtures).
+- The runtime writes classes, arrays, parameterized types and wildcards into the `Signature`; a type variable is
+  refused.
 
 ## Decision
 
-Pending. Recommendation: do not ship from this document alone. Mechanism B is the only candidate that is both
-library-agnostic and measured end to end on a real Kodein class. Before shipping, a second prototype should put the
-bytecode rewrite into `ReifiedClassVariantRewriter` for one Kodein function and run it through a consumer fixture;
-that is the part this document did not measure. Mechanism A is rejected as library-specific, C as dominated by B.
+Mechanism B, as implemented. Mechanism A is rejected as library-specific, C as dominated by B.
+
+- `kettle-runtime` holds `Capture[T]` and `CapturedClasses`. The runtime rewrites the `Signature` attribute by
+  appending a constant pool entry, so it needs no ASM.
+- The metadata front end marks a reified parameter as captured when the host instantiates a class of its own that
+  `CapturedSuperclass` accepts, and the function has exactly one reified parameter. The mapper then signs the
+  variant with `using Capture[T]` for a top-level, non-`suspend` function without value classes.
+- The rewriter keeps the evidence in a local of its own, as it does for a `KType`, and derives the raw class from
+  `Capture.runtimeClass`.
+- Nothing in the mechanism names Kodein or `TypeReference`.
 
 ## Appendix: prototype
 

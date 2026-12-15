@@ -410,6 +410,8 @@ public sealed interface RuntimeBackingSpec {
          * in the place of a `scala.reflect.ClassTag`.
          */
         val reifiedKTypeParams: List<NonEmptyString> = [],
+        /** The subset of [reifiedClassParams] whose evidence is a `halotukozak.kettle.runtime.Capture`. */
+        val reifiedCaptureParams: List<NonEmptyString> = [],
         /**
          * Indices into [descriptor]'s parameters that take a `@JvmInline value class` box while the `$default`
          * host takes its underlying type there: the body calls the box's `unbox-impl` after loading each one.
@@ -670,9 +672,18 @@ public sealed interface RuntimeBackingSpec {
          * in the place of a `scala.reflect.ClassTag`.
          */
         val reifiedKTypeParams: List<NonEmptyString> = [],
+        /**
+         * The subset of [reifiedClassParams] whose evidence is a `halotukozak.kettle.runtime.Capture`: the host body
+         * instantiates an object expression whose generic superclass is the type parameter.
+         */
+        val reifiedCaptureParams: List<NonEmptyString> = [],
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()
+            require(reifiedClassParams.containsAll(reifiedCaptureParams)) {
+                "Forwarder $name: Capture evidence for $reifiedCaptureParams must be among the reified parameters " +
+                    "$reifiedClassParams"
+            }
             require(reifiedClassParams.containsAll(reifiedKTypeParams)) {
                 "Forwarder $name: KType evidence for $reifiedKTypeParams must be among the reified parameters " +
                     "$reifiedClassParams"

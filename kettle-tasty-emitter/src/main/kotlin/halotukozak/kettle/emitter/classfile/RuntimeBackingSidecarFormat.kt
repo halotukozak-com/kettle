@@ -72,6 +72,10 @@ internal val FORWARDER_REIFIED = NES("reified")
  *  names of the reified parameters whose evidence is a `KType` -- see [Forwarder.reifiedKTypeParams]. */
 internal val FORWARDER_KTYPE = NES("ktype")
 
+/** The optional, always-last `forwarder` sidecar token introducing the comma-joined names of the reified parameters
+ *  whose evidence is a `Capture` -- see [Forwarder.reifiedCaptureParams]. */
+internal val FORWARDER_CAPTURE = NES("capture")
+
 /** The optional, always-last `forwarder`/`suspendforwarder`/`valueclasserasureforwarder` sidecar token introducing
  *  a [RuntimeBackingSpec.BoxedReturn] as `boxreturn <boxInternalName> <rootDescriptor> <0|1>`. */
 internal val BOXED_RETURN = NES("boxreturn")
@@ -127,6 +131,7 @@ internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) 
     BOXED_RETURN(NES("boxreturn"), arity = 3),
     REIFIED(NES("reified"), arity = 1),
     REIFIED_KTYPE(NES("ktype"), arity = 1),
+    REIFIED_CAPTURE(NES("capture"), arity = 1),
     VALUE_CLASS_ARGS(NES("vcargs"), arity = 1),
     VALUE_CLASS_RETURN(NES("vcreturn"), arity = 0),
     CONTEXT(NES("context"), arity = 1),
@@ -237,6 +242,10 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
         " $FORWARDER_KTYPE ${forwarder.reifiedKTypeParams.joinToString(",")}"
     } else {
         ""
+    } + if (forwarder.reifiedCaptureParams.isNotEmpty()) {
+        " $FORWARDER_CAPTURE ${forwarder.reifiedCaptureParams.joinToString(",")}"
+    } else {
+        ""
     }
     return "$directive ${name.escapeSidecarName()} ${hostName.escapeSidecarName()} $descriptor $hostInternalName " +
         (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
@@ -248,9 +257,12 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
  *  byte-identical; [originalLine] is only for error messages. */
 internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     val [boxedReturn, allParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
-    val hasKType = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_KTYPE
-    val reifiedKTypeParams = if (hasKType) allParts.last().split(",").map { it.toNonEmpty() } else []
-    val withoutKType = if (hasKType) allParts.dropLast(2) else allParts
+    val hasCapture = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_CAPTURE
+    val reifiedCaptureParams = if (hasCapture) allParts.last().split(",").map { it.toNonEmpty() } else []
+    val withoutCapture = if (hasCapture) allParts.dropLast(2) else allParts
+    val hasKType = withoutCapture.size >= 2 && withoutCapture[withoutCapture.size - 2] == FORWARDER_KTYPE
+    val reifiedKTypeParams = if (hasKType) withoutCapture.last().split(",").map { it.toNonEmpty() } else []
+    val withoutKType = if (hasKType) withoutCapture.dropLast(2) else withoutCapture
     val hasReified = withoutKType.size >= 2 && withoutKType[withoutKType.size - 2] == FORWARDER_REIFIED
     val reifiedClassParams = if (hasReified) withoutKType.last().split(",").map { it.toNonEmpty() } else []
     val rawParts = if (hasReified) withoutKType.dropLast(2) else withoutKType
@@ -314,5 +326,6 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         reifiedClassParams = reifiedClassParams,
         boxedReturn = boxedReturn,
         reifiedKTypeParams = reifiedKTypeParams,
+        reifiedCaptureParams = reifiedCaptureParams,
     )
 }

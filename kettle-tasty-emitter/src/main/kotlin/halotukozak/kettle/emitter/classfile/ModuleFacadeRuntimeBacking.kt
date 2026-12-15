@@ -71,9 +71,17 @@ internal object ModuleFacadeRuntimeBacking {
         result: ReifiedClassVariantRewriter.Result.Ok,
         promised: List<NonEmptyString>,
         name: NonEmptyString,
-    ): String? = ifOrNull(result.kTypeParameters.toSet() != promised.toSet()) {
-        "kettle: $name was signed with KTypeOf evidence for $promised but its body reaches typeOf for " +
-            "${result.kTypeParameters}; skipped"
+        promisedCapture: List<NonEmptyString> = [],
+    ): String? = when {
+        result.kTypeParameters.toSet() != promised.toSet() ->
+            "kettle: $name was signed with KTypeOf evidence for $promised but its body reaches typeOf for " +
+                "${result.kTypeParameters}; skipped"
+
+        !promisedCapture.containsAll(result.captureParameters) ->
+            "kettle: $name was signed with Capture evidence for $promisedCapture but its body captures " +
+                "${result.captureParameters}; skipped"
+
+        else -> null
     }
 
     /** The host body of a reified [bridge] rewritten to take one evidence parameter per reified type parameter. */
@@ -550,11 +558,16 @@ internal object ModuleFacadeRuntimeBacking {
                                 externalClassBytes,
                                 forwarder.reifiedKTypeParams.toSet(),
                                 hostInstanceLoader(forwarder),
+                                forwarder.reifiedCaptureParams.toSet(),
                             )
                         ) {
                             is ReifiedClassVariantRewriter.Result.Ok -> {
-                                kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)
-                                    ?.let { skipReified(hostInternalName, hostName, it) }
+                                kTypeMismatch(
+                                    result,
+                                    forwarder.reifiedKTypeParams,
+                                    forwarder.name,
+                                    forwarder.reifiedCaptureParams,
+                                )?.let { skipReified(hostInternalName, hostName, it) }
                                 extraClasses.putAll(result.extraClasses)
                                 seqToArrayPrologue(forwarder) + result.ops
                             }
@@ -740,10 +753,16 @@ internal object ModuleFacadeRuntimeBacking {
                                     hostClassBytes,
                                     externalClassBytes,
                                     forwarder.reifiedKTypeParams.toSet(),
+                                    captureParameters = forwarder.reifiedCaptureParams.toSet(),
                                 )
                             ) {
                                 is ReifiedClassVariantRewriter.Result.Ok -> {
-                                    val mismatch = kTypeMismatch(result, forwarder.reifiedKTypeParams, forwarder.name)
+                                    val mismatch = kTypeMismatch(
+                                        result,
+                                        forwarder.reifiedKTypeParams,
+                                        forwarder.name,
+                                        forwarder.reifiedCaptureParams,
+                                    )
                                     if (mismatch == null) {
                                         extraClasses.putAll(result.extraClasses)
                                         seqToArrayPrologue(forwarder) + result.ops
@@ -852,10 +871,17 @@ internal object ModuleFacadeRuntimeBacking {
                                 hostClassBytes,
                                 externalClassBytes,
                                 forwarder.reifiedKTypeParams.toSet(),
+                                captureParameters = forwarder.reifiedCaptureParams.toSet(),
                             )
                         }
-                        val mismatch = (rewritten as? ReifiedClassVariantRewriter.Result.Ok)
-                            ?.let { kTypeMismatch(it, forwarder.reifiedKTypeParams, forwarder.name) }
+                        val mismatch = (rewritten as? ReifiedClassVariantRewriter.Result.Ok)?.let {
+                            kTypeMismatch(
+                                it,
+                                forwarder.reifiedKTypeParams,
+                                forwarder.name,
+                                forwarder.reifiedCaptureParams,
+                            )
+                        }
                         when {
                             mismatch != null -> refuseReified(forwarder.hostInternalName, forwarder.hostName, mismatch)
 

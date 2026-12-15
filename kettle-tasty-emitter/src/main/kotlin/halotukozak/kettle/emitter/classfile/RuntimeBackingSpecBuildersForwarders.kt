@@ -181,6 +181,7 @@ internal fun buildDefaultForwarder(
             boxedReturn = def.boxedReturn(),
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
+            reifiedCaptureParams = def.reifiedCaptureParams,
             valueClassArgIndices = valueClassArgIndices,
             valueClassReturn = underlyingReturn != null,
             contextCount = contextCount,
@@ -251,6 +252,7 @@ private fun buildReifiedMember(def: Scala3DefDef, root: JvmInternalName): Runtim
         hostName = def.jvmMethodName ?: def.name,
         reifiedClassParams = def.reifiedClassParams,
         reifiedKTypeParams = def.reifiedKTypeParams,
+        reifiedCaptureParams = def.reifiedCaptureParams,
     )
 }
 

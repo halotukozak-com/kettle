@@ -147,6 +147,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             },
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
+            reifiedCaptureParams = def.reifiedCaptureParams,
         )
     }
     // One Forwarder per suspend member -- the SAME Forwarder-building shape as methodForwarders
@@ -197,6 +198,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             directBridgeParamIndices = bridgedParamIndices,
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
+            reifiedCaptureParams = def.reifiedCaptureParams,
             boxedReturn = def.boxedReturn(),
         )
     }

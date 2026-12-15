@@ -104,6 +104,7 @@ internal object DefaultForwarderRuntimeBacking {
     private const val DEFAULT_TAIL = "ILjava/lang/Object;)"
     private const val CLASS_TAG_DESCRIPTOR = "Lscala/reflect/ClassTag;"
     private const val KTYPE_DESCRIPTOR = "Lkotlin/reflect/KType;"
+    private const val CAPTURE_DESCRIPTOR = "Lhalotukozak/kettle/runtime/Capture;"
 
     /**
      * The descriptor of the rewritten `$default` method a reified [forwarder] calls: the host's, with one `ClassTag` per
@@ -119,7 +120,11 @@ internal object DefaultForwarderRuntimeBacking {
         return Descriptor(
             descriptor.substring(0, tailStart) +
                 forwarder.reifiedClassParams.joinToString("") {
-                    if (it in forwarder.reifiedKTypeParams) KTYPE_DESCRIPTOR else CLASS_TAG_DESCRIPTOR
+                    when (it) {
+                        in forwarder.reifiedKTypeParams -> KTYPE_DESCRIPTOR
+                        in forwarder.reifiedCaptureParams -> CAPTURE_DESCRIPTOR
+                        else -> CLASS_TAG_DESCRIPTOR
+                    }
                 } +
                 descriptor.substring(tailStart),
         )

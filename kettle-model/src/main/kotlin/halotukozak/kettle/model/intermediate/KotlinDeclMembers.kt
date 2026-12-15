@@ -126,6 +126,13 @@ public data class KFunctionDecl(
      */
     val reifiedKTypeParameterNames: List<NonEmptyString> = [],
     /**
+     * The reified type parameter the host body instantiates an object expression for whose generic superclass is
+     * that parameter (`object : TypeReference<T>() {}`), when the function has exactly one reified parameter and the
+     * class is a plain one (see `CapturedSuperclass`); empty otherwise. A variant takes a `Capture` evidence
+     * parameter for it instead of a `ClassTag`.
+     */
+    val reifiedCaptureParameterNames: List<NonEmptyString> = [],
+    /**
      * True for the getter or setter an extension property lowers to ([extensionPropertyAccessors]). Its
      * [jvmMethodName] is the accessor's compiled name (`getValue`), which is not an author-chosen alternate
      * name, so the mapper emits no second member under it.

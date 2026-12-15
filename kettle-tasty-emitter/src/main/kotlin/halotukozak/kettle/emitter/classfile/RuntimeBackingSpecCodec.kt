@@ -181,6 +181,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         boxedReturn,
         reifiedClassParams,
         reifiedKTypeParams,
+        reifiedCaptureParams,
         valueClassArgIndices,
         valueClassReturn,
         contextCount,
@@ -216,7 +217,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         this += "defaultforward ${name.escapeSidecarName()} $descriptor $hostInternalName " +
             "$defaultMethodDescriptor $mask $receiverText " +
             droppedParamDescriptors.joinToString(",") + companionSuffix + hostSuffix + suspendSuffix + mangledSuffix +
-            underlyingSuffix + reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
+            underlyingSuffix + reifiedSuffix(reifiedClassParams, reifiedKTypeParams, reifiedCaptureParams) +
             boxedReturnSuffix(boxedReturn) + valueClassSuffix +
             if (contextCount == 0) "" else " ${SidecarSuffixTag.CONTEXT.token} $contextCount"
     }
@@ -380,8 +381,13 @@ private fun receiverToken(receiverSource: DefaultReceiverSource): NonEmptyString
     DefaultReceiverSource.LOAD_LEADING_PARAM -> RECEIVER_LOAD_LEADING_PARAM
 }
 
-private fun reifiedSuffix(classParams: List<NonEmptyString>, kTypeParams: List<NonEmptyString>): String {
+private fun reifiedSuffix(
+    classParams: List<NonEmptyString>,
+    kTypeParams: List<NonEmptyString>,
+    captureParams: List<NonEmptyString> = [],
+): String {
     fun suffix(tag: SidecarSuffixTag, names: List<NonEmptyString>) =
         if (names.isEmpty()) "" else " ${tag.token} ${names.joinToString(",")}"
-    return suffix(SidecarSuffixTag.REIFIED, classParams) + suffix(SidecarSuffixTag.REIFIED_KTYPE, kTypeParams)
+    return suffix(SidecarSuffixTag.REIFIED, classParams) + suffix(SidecarSuffixTag.REIFIED_KTYPE, kTypeParams) +
+        suffix(SidecarSuffixTag.REIFIED_CAPTURE, captureParams)
 }

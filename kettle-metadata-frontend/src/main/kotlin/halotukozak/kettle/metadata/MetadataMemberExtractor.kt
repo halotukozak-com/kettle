@@ -140,6 +140,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
                     reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes, classBytes),
                     reifiedKTypeParameterNames = fn.reifiedTypeOfParameters(hostBytes, classBytes),
+                    reifiedCaptureParameterNames = fn.reifiedCaptureParameters(hostBytes, classBytes),
                 )
             }
         }
@@ -175,8 +176,27 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, name, descriptor, classBytes)
+        AsmClassFacts.reifiedMarkersAreSimple(
+            bytes,
+            name,
+            descriptor,
+            capturableSuperclass = typeParameters.count { it.isReified } == 1,
+            classBytes = classBytes,
+        )
     } ?: false
+
+    /** The metadata-front-end half of [KFunctionDecl.reifiedCaptureParameterNames]; empty when the host bytes cannot be read. */
+    private fun KmFunction.reifiedCaptureParameters(
+        hostBytes: () -> ByteArray?,
+        classBytes: (JvmInternalName) -> ByteArray?,
+    ): List<NonEmptyString> = nullable {
+        assume(typeParameters.any { it.isReified })
+        val bytes = hostBytes().nn()
+        val name = jvmName.nn()
+        val descriptor = erasedDescriptor.nn()
+        val reified = typeParameters.filter { it.isReified }.map { it.name.toNonEmpty() }
+        AsmClassFacts.reifiedCaptureParameters(bytes, name, descriptor, reified, classBytes)
+    }.orEmpty()
 
     /**
      * An ordinary property becomes a [KPropertyDecl]; an extension property becomes the accessor functions it

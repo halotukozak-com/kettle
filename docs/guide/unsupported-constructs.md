@@ -20,6 +20,7 @@ Kotlin inlines a `reified` function at each call site, which Scala cannot trigge
 - A type parameter the body never uses gives an ordinary generic function.
 - A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A trailing `vararg` is a repeated parameter before the evidence clause, and one in the middle of the list is an array, as for any other function. An array of a generic class, such as mockk's `vararg moreInterfaces: KClass<*>`, has a raw element type that Scala cannot spell; pass an array whose type is inferred from the parameter, for example one built by `java.lang.reflect.Array.newInstance` and cast to a generic result type.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
+- A body that instantiates a plain object expression whose superclass is generic in the one reified parameter (`object : TypeReference<T>() {}`) takes `using Capture[T]` from `kettle-runtime`; see [Runtime](runtime.md#capture). Kodein's `bindSingleton`, `bindEagerSingleton`, the creator-only `bindSingletonOf` and `instance` derive this way.
 
 For an extension function, the type parameters sit on the extension clause (`extension [R](i: Int) def f(p: Int)(using ClassTag[R])`), so the receiver-first call with explicit type arguments does not compile:
 
@@ -35,7 +36,7 @@ Checked with Scala 3.9.0.
 Refused:
 
 - A member of a class that asks for `typeOf` (kotlinx-serialization `Json.encodeToString`) or has a value class in its signature, or a member of a nested class or a value class. Members of an `object` or companion, and other members of a top-level class (Koin's `Module.single`), derive.
-- An object expression whose superclass is generic in the type parameter, such as Jackson's `TypeReference<T>`. The type is read back from the class's own generic superclass, so a copy cannot carry a runtime type; Kodein's `bindSingleton`, `bindEagerSingleton`, `bindSingletonOf` and `instance` fall here, because each builds a `TypeReference<T>` object.
+- An object expression whose superclass is generic in the type parameter when it has state, an interface or constructor arguments, when the function has more than one reified type parameter (Kodein's `bindSingletonOf` that takes a constructor with arguments), when the function is a member or a `suspend` function or has a value class in its signature, or inside a class that is itself cloned. With the author-side plugin it is refused whatever its shape.
 - A `suspend` function that uses the result of a suspend call, or calls one inside `try`. Deriving one would take a coroutine state machine of its own for each variant, so Arrow's `RespondOrRaise.respondOrRaise` (`arrow-raise-ktor-server`), which does both, stays refused.
 - With the author-side plugin, delegation to a reified function of another module, and a lambda passed to a `crossinline` parameter of another function.
 
