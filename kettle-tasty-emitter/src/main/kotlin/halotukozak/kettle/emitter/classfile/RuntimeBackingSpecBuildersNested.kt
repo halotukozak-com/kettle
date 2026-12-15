@@ -247,16 +247,18 @@ private fun companionCreatorsSpec(
     rootInternalName: JvmInternalName,
     ownerInternalName: JvmInternalName,
     companionClass: Scala3ClassDef,
-): RuntimeBackingSpec? = companionClass.methods
-    .filter { it.synthesis is Scala3ConstructorApply }
-    .map { JvmDescriptors.methodDescriptor(it.params.map { param -> param.type }, Scala3TypeRef.UNIT) }
-    .takeIf { it.isNotEmpty() }
-    ?.let {
-        RuntimeBackingSpec.CompanionCreators(
-            rootInternalName = rootInternalName,
-            moduleInternalName = null,
-            simpleName = companionClass.simpleName,
-            ownerInternalName = ownerInternalName,
-            constructorDescriptors = it,
-        )
+): RuntimeBackingSpec? {
+    val creators = companionClass.methods.filter { it.synthesis is Scala3ConstructorApply }
+    val descriptors = creators.map { creator ->
+        val typeParamBounds = creator.typeParams.associate { it.name to it.upperBound }
+        JvmDescriptors.methodDescriptor(creator.params.map { it.type }, Scala3TypeRef.UNIT, typeParamBounds)
     }
+    if (descriptors.isEmpty()) return null
+    return RuntimeBackingSpec.CompanionCreators(
+        rootInternalName = rootInternalName,
+        moduleInternalName = null,
+        simpleName = companionClass.simpleName,
+        ownerInternalName = ownerInternalName,
+        constructorDescriptors = descriptors,
+    )
+}

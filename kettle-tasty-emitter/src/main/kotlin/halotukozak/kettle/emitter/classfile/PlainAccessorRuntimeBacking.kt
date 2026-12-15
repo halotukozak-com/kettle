@@ -166,12 +166,13 @@ internal object PlainAccessorRuntimeBacking {
         }
         if (accessorsToWrite.isEmpty() && settersToWrite.isEmpty()) return BackingResult.Backed(rootClassBytes)
 
+        val hostIsInterface = ClassReader(rootClassBytes).access.isInterface
         val augmentedRoot = ClassFileEditor.augment(rootClassBytes, addInterfaces = []) {
             for (accessor in accessorsToWrite) {
-                accessorMethod(root, accessor)
+                accessorMethod(root, accessor, hostIsInterface)
             }
             for (setter in settersToWrite) {
-                setterMethod(root, setter)
+                setterMethod(root, setter, hostIsInterface)
             }
         }
         return BackingResult.Backed(augmentedRoot)
@@ -253,7 +254,11 @@ internal object PlainAccessorRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.accessorMethod(root: JvmInternalName, accessor: ResolvedAccessor) {
+    private fun ClassFileEditor.Emitter.accessorMethod(
+        root: JvmInternalName,
+        accessor: ResolvedAccessor,
+        hostIsInterface: Boolean,
+    ) {
         method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
             visitVarInsn(Opcode.ALOAD, 0)
             when (accessor) {
@@ -261,11 +266,11 @@ internal object PlainAccessorRuntimeBacking {
 
                 is ResolvedAccessor.Getter -> {
                     visitMethodInsn(
-                        Opcode.INVOKEVIRTUAL,
+                        if (hostIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
                         root,
                         accessor.getterMethodName,
                         accessor.hostDescriptor.asNoArgMethodDescriptor(),
-                        false,
+                        hostIsInterface,
                     )
                     if (accessor.hostDescriptor != accessor.descriptor) {
                         visitTypeInsn(Opcode.CHECKCAST, Type.getType(accessor.descriptor).internalName)
@@ -276,7 +281,11 @@ internal object PlainAccessorRuntimeBacking {
         }
     }
 
-    private fun ClassFileEditor.Emitter.setterMethod(root: JvmInternalName, setter: ResolvedSetter) {
+    private fun ClassFileEditor.Emitter.setterMethod(
+        root: JvmInternalName,
+        setter: ResolvedSetter,
+        hostIsInterface: Boolean,
+    ) {
         // NameTransformer encoding: TASTY's own
         // setter name stays the bare `x_=` (Scala3TreePickler.mutableSetterDefDef's own name,
         // matching real dotc's own TASTY spelling, measured by MutablePropertyGroundTruthTest),
@@ -304,11 +313,11 @@ internal object PlainAccessorRuntimeBacking {
                         )
                     }
                     visitMethodInsn(
-                        Opcode.INVOKEVIRTUAL,
+                        if (hostIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
                         root,
                         setter.setterMethodName,
                         Descriptor("(${setter.hostParamDescriptor})V"),
-                        false,
+                        hostIsInterface,
                     )
                 }
             }
