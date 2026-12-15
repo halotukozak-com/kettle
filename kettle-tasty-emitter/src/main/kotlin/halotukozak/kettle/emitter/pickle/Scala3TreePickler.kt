@@ -128,14 +128,16 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
             if (cls.isKotlinObject) VarargOverloadDisambiguation.targetNames(cls.methods) else emptyMap()
         // A curried inline overload calls the flat method on `this`, whose type this pickler does not spell for a
         // generic class, so such a class gets no curried overloads.
-        val methods = cls.methods.filterNot { it.synthesis is Scala3CurriedInline && cls.typeParams.isNotEmpty() }.map {
-            memberPickler.defDef(
-                it,
-                cls,
-                it.targetName?.toString() ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(it)],
-                enclosingThisType = types.thisType(cls).takeIf { _ -> it.synthesis is Scala3CurriedInline },
-            )
-        }
+        val methods = (cls.methods + cls.repeatedOverloads)
+            .filterNot { it.synthesis is Scala3CurriedInline && cls.typeParams.isNotEmpty() }
+            .map {
+                memberPickler.defDef(
+                    it,
+                    cls,
+                    it.targetName?.toString() ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(it)],
+                    enclosingThisType = types.thisType(cls).takeIf { _ -> it.synthesis is Scala3CurriedInline },
+                )
+            }
         return methods + cls.values.flatMap { value ->
             // A MUTABLE value gets its own setter DEFDEF as an immediately-following sibling.
             listOfNotNull(

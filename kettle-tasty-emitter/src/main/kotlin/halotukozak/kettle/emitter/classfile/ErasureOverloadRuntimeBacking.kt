@@ -6,6 +6,8 @@ import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.emitSeqToArray
+import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.isSeqOverArray
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.assume
@@ -16,7 +18,8 @@ import halotukozak.kettle.util.reason
  * gave it: a type parameter with several interface bounds (the two compilers erase it to different bounds), or a
  * `Nothing` (kotlinc compiles it to `Void`, scalac calls it as `scala.runtime.Nothing$`). [apply] adds, next to
  * each such host member, an overload with the Scala-side descriptor that casts to the host's types and delegates.
- * On an interface the overload is a `default` method, so an implementing class needs no method of its own.
+ * A repeated-parameter twin of a class member is one more such overload: it takes the `Seq` and copies it into the
+ * array the host member takes. On an interface the overload is a `default` method, so an implementing class needs no method of its own.
  *
  * DESCRIPTOR SAFETY RULE (the standing discipline of this file set): the host method is read from the real class
  * file before anything is emitted; a member that does not verify is skipped with a reason, never emitted as a call
@@ -26,6 +29,9 @@ internal object ErasureOverloadRuntimeBacking {
     /** True when [facade] and [host] are different reference types, a position where Scala and kotlinc erased a multi-bound type parameter to different bounds. */
     private fun isErasureDifference(facade: Type, host: Type): Boolean =
         facade != host && facade.sort == Type.Sort.OBJECT && host.sort == Type.Sort.OBJECT
+
+    /** True where [facade] is the `Seq` a repeated parameter erases to and [host] the array it is copied into. */
+    private fun isRepeatedParameter(facade: Type, host: Type): Boolean = isSeqOverArray(facade, host)
 
     /**
      * A skip reason when [overload] cannot be emitted onto the class [table] describes, else null: the host member
@@ -52,7 +58,7 @@ internal object ErasureOverloadRuntimeBacking {
         val host = Type.getMethodType(overload.hostDescriptor)
         val sameShape = facade.argumentCount == host.argumentCount &&
             (facade.argumentTypes.zip(host.argumentTypes) + (facade.returnType to host.returnType))
-                .all { [f, h] -> f == h || isErasureDifference(f, h) }
+                .all { [f, h] -> f == h || isErasureDifference(f, h) || isRepeatedParameter(f, h) }
         assume(sameShape) {
             "kettle: $root.${overload.name}${overload.descriptor} differs from $root.$hostKey outside an erased reference type; skipped"
         }
@@ -68,7 +74,11 @@ internal object ErasureOverloadRuntimeBacking {
         visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
         for ([index, type] in facade.argumentTypes.withIndex()) {
-            visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+            if (isRepeatedParameter(type, host.argumentTypes[index])) {
+                emitSeqToArray(slot, host.argumentTypes[index])
+            } else {
+                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+            }
             if (isErasureDifference(type, host.argumentTypes[index])) {
                 visitTypeInsn(Opcode.CHECKCAST, host.argumentTypes[index].internalName)
             }

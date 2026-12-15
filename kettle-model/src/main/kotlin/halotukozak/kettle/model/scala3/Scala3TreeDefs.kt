@@ -348,6 +348,11 @@ public data class Scala3DefDef(
      * [returnType] alone. It is source-visible only under `-Yexplicit-nulls`.
      */
     val nullableReturn: Boolean = false,
+    /**
+     * True for a final, concrete member of a class whose trailing `vararg` stays an array in [params]. The class
+     * additionally declares a twin of it with a repeated last parameter in [Scala3ClassDef.repeatedOverloads].
+     */
+    val hasRepeatedTwin: Boolean = false,
 ) : Scala3JvmBackedMember {
     companion {
         const val BRIDGE_RECEIVER: Int = -1
