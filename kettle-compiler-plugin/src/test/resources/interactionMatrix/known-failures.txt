@@ -12,6 +12,7 @@
 # scalac   E007 5 : Int           no curried form of the full overload for a value class with a default
 # scalac   E051                   positional call with a default before a vararg is ambiguous
 # scalac   E172                   explicit type argument on a reified extension
+# scalac   E007 Array[Int]        vararg of a class member with a default is an array
 # scalac   E007 ArrayList         `out` projection is emitted invariant
 # refused  reified / Box          reified class member with a value class, reified with default and vararg, generic value class
 *|extensionBoundedGenericNone_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
@@ -41,6 +42,10 @@
 *|memberGenericValueClassSuspend_V/EMPTY_VARARG|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberGenericValueClassSuspend_V/NAMED|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberGenericValueClassSuspend_V/POSITIONAL|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
+*|memberNullableSuspend_DVC/EMPTY_VARARG|scalac|[E007] Type Mismatch Found:    (5 : Int) Required: Array[Int]
+*|memberNullableSuspend_DVC/NAMED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
+*|memberNullableSuspend_DVC/OMITTED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
+*|memberNullableSuspend_DVC/POSITIONAL|scalac|[E134] Type None of the overloaded alternatives of method memberNullableSuspend_DVC in class Host_memberNullableSuspend_DVC with types (x: String, rest: Array[I
 *|memberNullableValueClassProjection_DVLC/EMPTY_VARARG|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
 *|memberNullableValueClassProjection_DVLC/NAMED|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
 *|memberNullableValueClassProjection_DVLC/NARROW|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav

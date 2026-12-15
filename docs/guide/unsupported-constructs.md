@@ -40,7 +40,7 @@ A value class keeps its own Scala type in parameters, receivers and return types
 
 A `vararg` of an unsigned type (`vararg xs: UInt`, `ULong`) derives. A top-level function takes it as a repeated `Int*` (`Long*`) parameter, and the call reaches the name-mangled Kotlin host with the array rebuilt from the arguments. A member of an ordinary class takes the host array, so Scala passes an `Array[Int]`, beside the repeated twin described next. Scala sees the underlying primitive rather than `UInt`.
 
-A `vararg` of a class member is the host array in Scala (`f(x, Array(1, 2))`). A final, concrete member of a top-level class additionally has a twin that takes it as a repeated parameter, so `f(x, 1, 2)`, `f(x)` and `f(x, xs*)` compile, with a context parameter, a value class or `suspend` too. An open or abstract member, a member of an interface, a nested class or a value class, and a `vararg` of a generic element keep only the array form.
+A `vararg` of a class member is the host array in Scala (`f(x, Array(1, 2))`). A final, concrete member of a top-level class additionally has a twin that takes it as a repeated parameter, so `f(x, 1, 2)`, `f(x)` and `f(x, xs*)` compile, with a context parameter, a value class or `suspend` too. A member with a defaulted parameter, an open or abstract member, a member of an interface, a nested class or a value class, and a `vararg` of a generic element keep only the array form.
 
 A generic value class as a type argument of a supertype derives. Kotlin itself rejects a value class as a direct supertype.
 

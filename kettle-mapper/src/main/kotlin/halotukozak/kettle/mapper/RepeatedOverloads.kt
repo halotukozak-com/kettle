@@ -21,7 +21,9 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 /** Whether [this] is a member whose trailing `vararg` can also be taken as a repeated parameter. */
 internal fun KFunctionDecl.hasRepeatedTwinIn(owner: KClassDecl, nested: Boolean): Boolean =
     owner.kind == KDeclKind.CLASS && !nested && !owner.isValueClass && isFinal && !isAbstract &&
-        valueParameters.lastOrNull()?.isVararg == true
+        valueParameters.lastOrNull()?.isVararg == true &&
+        // The overload that omits a default would be ambiguous with the twin when the vararg is empty.
+        valueParameters.none { it.hasDefault }
 
 internal fun Scala3DefDef.markedForRepeatedTwin(): Scala3DefDef =
     if (synthesis is Scala3CurriedInline) this else copy(hasRepeatedTwin = true)
