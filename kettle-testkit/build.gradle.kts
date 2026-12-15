@@ -1344,6 +1344,8 @@ tasks.test {
     // Narrows the consumer fixture factory to folders whose name contains this text.
     val fixtureFilter = findTypedProperty<String>("kettle.fixtureFilter")
     fixtureFilter?.let { systemProperty("kettle.fixtureFilter", it) }
+    // Rewrites the pin files of TastyMemberExistenceTest instead of comparing against them.
+    findTypedProperty<String>("kettle.updateTastyMemberMisses")?.let { systemProperty("kettle.updateTastyMemberMisses", it) }
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
     inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
