@@ -28,6 +28,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | Extension properties | an `extension` getter `def value` and, for a `var`, a setter `def value_=`; [limits](unsupported-constructs.md#extension-property) |
 | Operator on a member extension (`operator fun Recv.get(i)`) | `recv(i)` and `a + b` after importing the owner |
 | Nullable types (`T?`) | plain `T`, or the boxed `java.lang` wrapper for a primitive |
+| Nullable return type (`fun f(): String?`) | `String \| Null`, which erases to `String`, so the JVM signature is unchanged. Without `-Yexplicit-nulls` it behaves like `String`; with `-Yexplicit-nulls` scalac forces the caller to handle `null`. Parameters and properties stay plain `T`; a primitive or value-class return keeps its boxed type |
 | Delegated properties | ordinary properties |
 | Companion factory (`operator fun invoke`) | `apply`, so `Coord(7, 8)` reads like a constructor |
 | `internal` visibility | left out of the emitted TASTy, so Scala cannot call it; an `internal` value class constructor ships as `private[<package>]` |

@@ -515,6 +515,8 @@ internal class Scala3MemberPickler(
         methodTypeParamLabels: Map<NonEmptyString, String>,
     ): Picked = if (def.suspendClause != null) {
         types.orTypePicked(def.returnType, Scala3TypeRef.COROUTINE_SUSPENDED, owner, methodTypeParamLabels)
+    } else if (def.nullableReturn) {
+        types.orTypePicked(def.returnType, Scala3TypeRef.NULL, owner, methodTypeParamLabels)
     } else {
         types.selfAwareTpt(def.returnType, owner, methodTypeParamLabels)
     }
