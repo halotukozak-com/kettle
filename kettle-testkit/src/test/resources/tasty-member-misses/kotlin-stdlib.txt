@@ -84,8 +84,6 @@ miss kotlin/ranges/LongRange.start()J
 miss kotlin/sequences/SequencesKt$package$.sumOfUByte(Lkotlin/sequences/Sequence;)Lkotlin/UInt;
 miss kotlin/sequences/SequencesKt$package$.sumOfULong(Lkotlin/sequences/Sequence;)Lkotlin/ULong;
 miss kotlin/sequences/SequencesKt$package$.sumOfUShort(Lkotlin/sequences/Sequence;)Lkotlin/UInt;
-miss kotlin/text/CharCategory$.valueOf(I)Lkotlin/text/CharCategory;
-miss kotlin/text/CharDirectionality$.valueOf(I)Lkotlin/text/CharDirectionality;
 miss kotlin/text/unicode/CodePoint.$minus(I)Lkotlin/text/unicode/CodePoint;
 miss kotlin/text/unicode/CodePoint.$minus(Lkotlin/text/unicode/CodePoint;)I
 miss kotlin/text/unicode/CodePoint.minus(I)Lkotlin/text/unicode/CodePoint;
