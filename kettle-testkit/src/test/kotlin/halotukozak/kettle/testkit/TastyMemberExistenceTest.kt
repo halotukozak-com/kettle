@@ -1,6 +1,7 @@
 package halotukozak.kettle.testkit
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 class TastyMemberExistenceTest {
@@ -69,9 +69,9 @@ class TastyMemberExistenceTest {
         val trimmed = tmp.resolve("trimmed.jar")
         ZipFile(derivedStdlibJar.toFile()).use { source ->
             ZipOutputStream(Files.newOutputStream(trimmed)).use { out ->
-                for (entry in source.entries().asSequence().filter { it.name != victim }) {
+                for (entry in source.files().filter { it.name != victim }) {
                     out.putNextEntry(java.util.zip.ZipEntry(entry.name))
-                    source.getInputStream(entry).use { it.copyTo(out) }
+                    out.write(source.getBytes(entry))
                     out.closeEntry()
                 }
             }

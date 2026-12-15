@@ -44,6 +44,8 @@ A construct whose erasure the check cannot compute faithfully is skipped, and th
 - `constructor of an enum class`: Scala enum constructors take extra synthetic parameters.
 - `tasty-query erasure does not terminate`: the type refers to an alias tasty-query cannot resolve; the erasure
   runs on a daemon thread with a timeout.
+- `type parameter with an intersection bound`: tasty-query erases `C <: Array[?] & R` to `[Object`, scalac to
+  `Object` (measured with scalac 3.9.0), so the descriptor cannot be trusted.
 - `type reference unresolvable by tasty-query`, `array or compound type over an unresolvable type reference`:
   the signature names a type that is neither on the classpath nor a class type parameter.
 

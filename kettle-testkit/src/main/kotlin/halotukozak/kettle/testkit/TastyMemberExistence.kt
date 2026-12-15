@@ -257,7 +257,12 @@ private class MemberWalker(private val context: Contexts.Context, private val un
                     tpe = current.resultType()
                 }
 
-                is Types.PolyType -> tpe = current.resultType()
+                is Types.PolyType -> {
+                    if (current.paramTypeBounds().toKotlinList().any { it.toString().contains("AndType") }) {
+                        throw Unmodelled("type parameter with an intersection bound")
+                    }
+                    tpe = current.resultType()
+                }
 
                 is Types.ByNameType -> tpe = current.resultType()
 

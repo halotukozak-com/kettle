@@ -24,7 +24,6 @@ miss kotlin/UShort.toString$minusimpl()Ljava/lang/String;
 miss kotlin/UShortArray.containsAll$minusimpl(Ljava/util/Collection;)Z
 miss kotlin/UShortArray.isEmpty$minusimpl()Z
 miss kotlin/UShortArray.iterator$minusimpl()Ljava/util/Iterator;
-miss kotlin/collections/ArraysKt$package$.ifEmpty([Ljava/lang/Object;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 miss kotlin/collections/ArraysKt$package$.sumOfUByte(Ljava/lang/Iterable;)Lkotlin/UInt;
 miss kotlin/collections/ArraysKt$package$.sumOfULong(Ljava/lang/Iterable;)Lkotlin/ULong;
 miss kotlin/collections/ArraysKt$package$.sumOfUShort(Ljava/lang/Iterable;)Lkotlin/UInt;
@@ -132,4 +131,5 @@ miss kotlin/time/TimeSource$Monotonic$ValueTimeMark.minus(Lkotlin/time/Comparabl
 skipped array or compound type over an unresolvable type reference: 1
 skipped constructor of an enum class: 18
 skipped tasty-query erasure does not terminate: 9
+skipped type parameter with an intersection bound: 9
 skipped type reference unresolvable by tasty-query: 5
