@@ -902,7 +902,7 @@ class DefaultArgumentMappingTest {
     }
 
     @Test
-    fun `an erasure-equal declared overload with different Scala parameter types still refuses the synthesized one`() {
+    fun `an erasure-equal declared overload with different Scala parameter types keeps the synthesized one under a target name`() {
         // pick[T](x: T, n: Int) erases to (Object, int), the same as the call that omits ctx from
         // pick(ctx = default, x: Any, n: Int), but T and Any are different Scala types.
         val declared = KFunctionDecl(
@@ -926,9 +926,9 @@ class DefaultArgumentMappingTest {
         )
         val result = mapFileTopLevelFunctions([declared, withDefault])
 
-        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.DEFAULT_ARGUMENT
-        refusal.render() shouldContain "Ext.pick"
-        result.facadeMethods().map { m -> m.params.map { it.name.toString() } } shouldEqual
-            [["x", "n"], ["ctx", "x", "n"]]
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
+        val methods = result.facadeMethods()
+        methods.map { m -> m.params.map { it.name.toString() } } shouldEqual [["x", "n"], ["ctx", "x", "n"], ["x", "n"]]
+        methods.map { it.targetName?.toString() } shouldEqual [null, null, "pick\$omit\$1"]
     }
 }
