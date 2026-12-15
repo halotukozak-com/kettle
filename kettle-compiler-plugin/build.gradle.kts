@@ -110,11 +110,11 @@ val kotlinReflectProbe = detachedJarProbe("kotlinReflectProbe")
 // declares @Serializable types (setup.properties: kotlincArgs=@serialization-plugin).
 val serializationPluginProbe = detachedJarProbe("serializationPluginProbe")
 
-// The four production-module dependencies every main-shaped source set needs, declared once since
+// The five production-module dependencies every main-shaped source set needs, declared once since
 // every main-shaped source set (default main, every per-line mainKt<line>) compiles the identical shared
 // src/main/kotlin against them.
 fun DependencyHandler.kettlePluginMainDeps(configurationName: String) {
-    for (it in listOf(":kettle-util", ":kettle-model", ":kettle-mapper", ":kettle-tasty-emitter")) {
+    for (it in listOf(":kettle-util", ":kettle-model", ":kettle-mapper", ":kettle-tasty-emitter", ":kettle-metadata-frontend")) {
         add(configurationName, project(it))
     }
 }
