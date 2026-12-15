@@ -1,6 +1,6 @@
 package kettle.consumer.varargmiddlesplit
 
-import kettle.sample.{make, plain}
+import kettle.sample.{clash, make, plain}
 
 object Consumer {
   private def kclass(c: Class[?]): kotlin.reflect.KClass[?] = kotlin.jvm.JvmClassMappingKt.getKotlinClass(c)
@@ -13,10 +13,16 @@ object Consumer {
     val relaxed = make[String]("r", false, kclass(classOf[Runnable]))(true)
     val parts = plain("a", "b", "c")
     val suffixed = plain("a", "b")("?")
+    val clashes = List(
+      clash(1, 5, 7, 8)(i => i + 1),
+      clash(1)(7, 8)(i => i + 1),
+      clash(1)(i => i + 1),
+      clash(1, 5)(i => i + 1)
+    ).mkString(";")
     List(
       bare.value, bare.interfaces.toString, named.name, named.relaxed.toString,
       withInterfaces.interfaces.toString, spread.interfaces.toString, relaxed.unitFun.toString,
-      parts, suffixed
+      parts, suffixed, clashes
     ).mkString(",")
   }
 }

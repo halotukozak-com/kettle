@@ -159,7 +159,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
         } else {
             vp.type.toScala3()
         }
-        val repeated = vp.isVararg && !isAbstract && seqForwarded && repeatsAtItsPosition(vp, mapped)
+        val repeated = vp.isVararg && !isAbstract && seqForwarded && repeatsAtItsPosition(vp)
         Scala3Param(vp.name, mapped, isVararg = repeated)
     }
 
@@ -174,20 +174,14 @@ internal fun KFunctionDecl.erasePrimarySignature(
 }
 
 /**
- * Whether the `vararg` [param], mapped to the array type [mapped], is a repeated parameter at its position in the
- * list. The Seq erasure of a repeated parameter differs from the host array, which a Scala implementor of an
- * abstract member would miss, so callers keep the array there. One in the middle of the list ends its Scala parameter
- * clause and the parameters after it form the next clause; two things keep the array in that case. The value-class
- * bridges rebuild only a trailing vararg. And a defaulted parameter before it of the element type would make the
- * overload that omits the default ambiguous with the one that keeps it, because the default's argument could be
- * read as the first repeated one.
+ * Whether the `vararg` [param] is a repeated parameter at its position in the list. The Seq erasure of a repeated
+ * parameter differs from the host array, which a Scala implementor of an abstract member would miss, so callers keep
+ * the array there. One in the middle of the list ends its Scala parameter clause and the parameters after it form the
+ * next clause; the value-class bridges rebuild only a trailing vararg, so a value class in the signature keeps the
+ * array.
  */
-private fun KFunctionDecl.repeatsAtItsPosition(param: KValueParam, mapped: Scala3TypeRef): Boolean {
-    if (param === valueParameters.last()) return true
-    val element = mapped.typeArguments.singleOrNull()
-    val ambiguous = valueParameters.takeWhile { it !== param }.any { it.hasDefault && it.type.toScala3() == element }
-    return !hasValueClassInSignature && !ambiguous
-}
+private fun KFunctionDecl.repeatsAtItsPosition(param: KValueParam): Boolean =
+    param === valueParameters.last() || !hasValueClassInSignature
 
 /** What declares a function that is mapped, where that decides whether a reified variant can be replayed. */
 internal enum class MemberOwner { OBJECT, CLASS, ENUM, OTHER }

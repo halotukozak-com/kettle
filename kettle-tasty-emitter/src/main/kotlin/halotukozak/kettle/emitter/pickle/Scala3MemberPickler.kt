@@ -199,17 +199,20 @@ internal class Scala3MemberPickler(
         )
 
         // A repeated parameter ends its clause, so the parameters after one in the middle form the next clause.
-        val varargIndex = def.params.indexOfFirst { it.isVararg }
-        val firstParams = if (varargIndex < 0) def.params else def.params.take(varargIndex + 1)
-        val laterParams = if (varargIndex < 0) emptyList() else def.params.drop(varargIndex + 1)
-        val clause = pickleOwnParamClause(def, firstParams, owner, methodTypeParamLabels)
+        val ownClauses = def.paramClauses
+        val clause = pickleOwnParamClause(def, ownClauses.first(), owner, methodTypeParamLabels)
 
-        val laterSplitClause = pickleSplitClauseIfBothNonEmpty(
-            leftNonEmpty = firstParams.isNotEmpty(),
-            rightNonEmpty = laterParams.isNotEmpty(),
-        )
-
-        val laterClause = pickleParamsClause(laterParams, owner, methodTypeParamLabels)
+        val laterClauses = ownClauses.drop(1).withIndex().map { [index, params] ->
+            concatPicked(
+                [
+                    pickleSplitClauseIfBothNonEmpty(
+                        leftNonEmpty = ownClauses[index].isNotEmpty(),
+                        rightNonEmpty = params.isNotEmpty(),
+                    ),
+                    pickleParamsClause(params, owner, methodTypeParamLabels),
+                ],
+            )
+        }
 
         // The trailing `using Continuation[T]` clause -- a suspend-derived DEFDEF only, built by the same
         // [pickleUsingParams] helper as contextClause above (identical PARAM(name, type, GIVEN) inner
@@ -237,8 +240,7 @@ internal class Scala3MemberPickler(
             receiverClause,
             splitClause,
             clause,
-            laterSplitClause,
-            laterClause,
+            concatPicked(laterClauses),
             trailingSplitClause,
             trailingUsingClause,
         )

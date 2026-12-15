@@ -13,3 +13,6 @@ inline fun <reified T : Any> make(
 ): Box<T> = Box<T>(name, relaxed, interfaces.size, relaxUnitFun, T::class.java.simpleName).apply(block)
 
 fun plain(prefix: String, vararg parts: String, suffix: String = "!"): String = prefix + parts.joinToString("") + suffix
+
+fun clash(x: Int, d: Int = 10, vararg rest: Int, block: (Int) -> Int): String =
+    "$x,$d,${rest.joinToString("+")},${block(1)}"

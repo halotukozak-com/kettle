@@ -348,6 +348,14 @@ internal object ModuleFacadeRuntimeBacking {
         visitInsn(Opcode.POP) // arr
     }
 
+    /** Pushes a new array of length 0 of the type [arrayDescriptor], the host array of a vararg that is left out. */
+    internal fun MethodVisitor.emitEmptyArray(arrayDescriptor: Descriptor) {
+        val array = arrayDescriptor.toString()
+        val element = if (array.startsWith("[L")) array.removePrefix("[L").removeSuffix(";") else array
+        visitInsn(Opcode.ICONST_0)
+        visitNewArray(JvmInternalName(element))
+    }
+
     private val NEW_ARRAY_TYPES = mapOf(
         'Z' to NewArrayType.BOOLEAN,
         'B' to NewArrayType.BYTE,

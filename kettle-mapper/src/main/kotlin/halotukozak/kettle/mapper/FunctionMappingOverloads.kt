@@ -115,7 +115,33 @@ internal fun KFunctionDecl.synthesizeDefaultOverloads(
         }
     }
 
-    return forwarders
+    val repeated = params.indexOfFirst { it.isVararg }
+    val element = params
+        .getOrNull(repeated)
+        ?.type
+        ?.typeArguments
+        ?.singleOrNull()
+    if (element == null || repeated == params.lastIndex) return forwarders
+
+    // The first parameters that the omitted defaults free make a clash when the element type fits one of them.
+    fun clashes(dropped: Set<Int>): Boolean = dropped.any { index ->
+        index < repeated && valueParameters[index].hasDefault &&
+            params[index].type.let { it == element || it == Scala3TypeRef.ANY }
+    }
+    return forwarders.flatMap { forwarder ->
+        val dropped = (params.indices).filterTo(mutableSetOf()) {
+            ((forwarder.synthesis as? Scala3DefaultForward)?.mask ?: 0) and (1 shl it) != 0
+        }
+        if (clashes(dropped)) {
+            val position = repeated - dropped.count { it < repeated }
+            listOf(
+                forwarder.copy(splitBefore = [position]),
+                forwarderDropping(dropped + repeated).copy(splitBefore = listOfNotNull(position.takeIf { it > 0 })),
+            )
+        } else {
+            [forwarder]
+        }
+    }
 }
 
 /** True for Scala 3's prefix-unary method names (`unary_-`, `unary_!`), declared with no parameter clause. */
@@ -222,8 +248,9 @@ internal fun KFunctionDecl.synthesizeCurriedInline(flat: Scala3DefDef, jvmOwnerI
     // An omitted-default overload may have dropped the lambda itself, leaving another parameter last.
     val endsInLambda = with(Scala3TypeMapping) { trailingKotlin.type.isKotlinFunctionType } &&
         trailing.name == trailingKotlin.name
-    val qualifies = endsInLambda && flat.params.size >= 2 && flat.params.none { it.isVararg } &&
-        (flat.receiverParam == null || jvmOwnerIsStatic) && flat.isPlainForCurrying
+    val qualifies =
+        endsInLambda && flat.params.size >= 2 && flat.params.none { it.isVararg } && flat.splitBefore.isEmpty() &&
+            (flat.receiverParam == null || jvmOwnerIsStatic) && flat.isPlainForCurrying
     return flat.takeIf { qualifies }?.copy(
         params = flat.params.dropLast(1),
         synthesis = Scala3CurriedInline(trailing),
