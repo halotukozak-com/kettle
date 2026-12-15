@@ -15,15 +15,17 @@ class DerivedStdlibSkipsTest:
   @Test
   def `the stdlib skips are exactly the known ones`(): Unit =
     val report = Paths.get(System.getProperty("kettle.runtime.derivationReport"))
-    val actual = Files.readAllLines(report).asScala.toList
+    val actual = Files
+      .readAllLines(report)
+      .asScala
+      .toList
       .filter(_.startsWith(skipPrefix))
       .map(_.stripPrefix(skipPrefix).takeWhile(_ != ','))
       .map(_.take(240))
       .distinct
       .sorted
     val known = Paths.get(System.getProperty("kettle.runtime.knownSkips"))
-    if System.getProperty("kettle.updateKnownSkips") == "true" then
-      Files.write(known, actual.asJava)
+    if System.getProperty("kettle.updateKnownSkips") == "true" then Files.write(known, actual.asJava)
     else
       val expected = Files.readAllLines(known).asScala.toList
       assertEquals(
