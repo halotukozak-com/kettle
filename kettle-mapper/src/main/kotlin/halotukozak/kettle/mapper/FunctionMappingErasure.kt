@@ -124,7 +124,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
         nullableValueClassReturn || defaultedBridgedReturn || bridgedContext ||
         (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
-    val params = valueParameters.mapIndexed { index, vp ->
+    val params = valueParameters.map { vp ->
         // Same direct-position erase as the return type above.
         val erased = erasedParameterUnderlying(vp, ownerIsValueClass)
         if (erased == null) {
@@ -158,10 +158,11 @@ internal fun KFunctionDecl.erasePrimarySignature(
         } else {
             vp.type.toScala3()
         }
-        // Scala allows a repeated parameter only last, and its Seq erasure differs from the host array, which a
-        // Scala implementor of an abstract member would miss; every other vararg keeps the host array type. A
-        // vararg is repeated only where a forwarder rebuilds the host array from the Seq.
-        val repeated = vp.isVararg && index == valueParameters.lastIndex && !isAbstract && seqForwarded
+        // The Seq erasure of a repeated parameter differs from the host array, which a Scala implementor of an
+        // abstract member would miss; every other vararg keeps the host array type. A vararg is repeated only
+        // where a forwarder rebuilds the host array from the Seq. One in the middle of the list ends its Scala
+        // parameter clause, and the parameters after it form the next clause.
+        val repeated = vp.isVararg && !isAbstract && seqForwarded
         Scala3Param(vp.name, mapped, isVararg = repeated)
     }
 

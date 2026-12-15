@@ -198,7 +198,18 @@ internal class Scala3MemberPickler(
             rightNonEmpty = def.params.isNotEmpty(),
         )
 
-        val clause = pickleOwnParamClause(def, owner, methodTypeParamLabels)
+        // A repeated parameter ends its clause, so the parameters after one in the middle form the next clause.
+        val varargIndex = def.params.indexOfFirst { it.isVararg }
+        val firstParams = if (varargIndex < 0) def.params else def.params.take(varargIndex + 1)
+        val laterParams = if (varargIndex < 0) emptyList() else def.params.drop(varargIndex + 1)
+        val clause = pickleOwnParamClause(def, firstParams, owner, methodTypeParamLabels)
+
+        val laterSplitClause = pickleSplitClauseIfBothNonEmpty(
+            leftNonEmpty = firstParams.isNotEmpty(),
+            rightNonEmpty = laterParams.isNotEmpty(),
+        )
+
+        val laterClause = pickleParamsClause(laterParams, owner, methodTypeParamLabels)
 
         // The trailing `using Continuation[T]` clause -- a suspend-derived DEFDEF only, built by the same
         // [pickleUsingParams] helper as contextClause above (identical PARAM(name, type, GIVEN) inner
@@ -226,6 +237,8 @@ internal class Scala3MemberPickler(
             receiverClause,
             splitClause,
             clause,
+            laterSplitClause,
+            laterClause,
             trailingSplitClause,
             trailingUsingClause,
         )
@@ -295,34 +308,12 @@ internal class Scala3MemberPickler(
      */
     private fun pickleOwnParamClause(
         def: Scala3DefDef,
+        params: List<Scala3Param>,
         owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<NonEmptyString, String>,
     ): Picked = when {
-        def.params.isNotEmpty() -> {
-            concatPicked(
-                def.params.map { param ->
-                    require(!param.isVararg || (param.type.isScalaArray && param.type.typeArguments.size == 1)) {
-                        "a repeated parameter's own type must be the scala.Array[T] mapping; got " +
-                            "${param.type} for '${param.name}'"
-                    }
-                    require(!param.isVararg || param === def.params.last()) {
-                        "a repeated parameter must be the last parameter of its clause; got '${param.name}' " +
-                            "in ${def.name}"
-                    }
-                    val paramType = if (param.isVararg) {
-                        Scala3TypeRef.repeated(param.type.typeArguments.single())
-                    } else {
-                        param.type
-                    }
-                    val inner = concatPicked(
-                        [
-                            plain(buffer { writeNat(names.utf8(param.name.toString())) }),
-                            types.selfAwareTpt(paramType, owner, methodTypeParamLabels),
-                        ],
-                    )
-                    lengthFramedPicked(TastyFormat.PARAM(), inner)
-                },
-            )
+        params.isNotEmpty() -> {
+            pickleParamsClause(params, owner, methodTypeParamLabels)
         }
 
         def.hasParamClause -> {
@@ -333,6 +324,35 @@ internal class Scala3MemberPickler(
             plain(ByteArray(0))
         }
     }
+
+    /** The `PARAM`s of one clause [params]; a repeated one must be the last of the clause. */
+    private fun pickleParamsClause(
+        params: List<Scala3Param>,
+        owner: Scala3ClassDef?,
+        methodTypeParamLabels: Map<NonEmptyString, String>,
+    ): Picked = concatPicked(
+        params.map { param ->
+            require(!param.isVararg || (param.type.isScalaArray && param.type.typeArguments.size == 1)) {
+                "a repeated parameter's own type must be the scala.Array[T] mapping; got " +
+                    "${param.type} for '${param.name}'"
+            }
+            require(!param.isVararg || param === params.last()) {
+                "a repeated parameter must be the last parameter of its clause; got '${param.name}'"
+            }
+            val paramType = if (param.isVararg) {
+                Scala3TypeRef.repeated(param.type.typeArguments.single())
+            } else {
+                param.type
+            }
+            val inner = concatPicked(
+                [
+                    plain(buffer { writeNat(names.utf8(param.name.toString())) }),
+                    types.selfAwareTpt(paramType, owner, methodTypeParamLabels),
+                ],
+            )
+            lengthFramedPicked(TastyFormat.PARAM(), inner)
+        },
+    )
 
     /**
      * A minimal placeholder rhs, written strictly between the return-type `tpt` and the flags block -- the
