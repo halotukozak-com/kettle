@@ -4,14 +4,20 @@ package halotukozak.kettle.model
  * The features a `kettle { }` block set explicitly; a field left `null` was not mentioned and keeps whatever the
  * level below it says. [KettleFeatures] is the resolved result every deriving path finally works with.
  */
-public data class KettleFeatureOverrides(val curriedInline: Boolean? = null) {
+public data class KettleFeatureOverrides(
+    val curriedInline: Boolean? = null,
+    val suspendLambdaOverloads: Boolean? = null,
+) {
     /** Every explicit entry as `name=value`, joined by commas, so an explicit `true` survives the round trip. */
     public fun render(): String = listOfNotNull(
         curriedInline?.let { "${KettleFeatures.CURRIED_INLINE}=$it" },
+        suspendLambdaOverloads?.let { "${KettleFeatures.SUSPEND_LAMBDA_OVERLOADS}=$it" },
     ).joinToString(",")
 
-    public fun applyTo(base: KettleFeatures): KettleFeatures =
-        base.copy(curriedInline = curriedInline ?: base.curriedInline)
+    public fun applyTo(base: KettleFeatures): KettleFeatures = base.copy(
+        curriedInline = curriedInline ?: base.curriedInline,
+        suspendLambdaOverloads = suspendLambdaOverloads ?: base.suspendLambdaOverloads,
+    )
 
     companion {
         /** The inverse of [render] and of [KettleFeatures.render]. Unknown names and non-boolean values fail loudly. */
@@ -26,8 +32,12 @@ public data class KettleFeatureOverrides(val curriedInline: Boolean? = null) {
                 when (name) {
                     KettleFeatures.CURRIED_INLINE -> overrides.copy(curriedInline = parseBoolean(name, value))
 
+                    KettleFeatures.SUSPEND_LAMBDA_OVERLOADS ->
+                        overrides.copy(suspendLambdaOverloads = parseBoolean(name, value))
+
                     else -> throw IllegalArgumentException(
-                        "kettle: unknown feature '$name'; known features: ${KettleFeatures.CURRIED_INLINE}",
+                        "kettle: unknown feature '$name'; known features: ${KettleFeatures.CURRIED_INLINE}, " +
+                            KettleFeatures.SUSPEND_LAMBDA_OVERLOADS,
                     )
                 }
             }

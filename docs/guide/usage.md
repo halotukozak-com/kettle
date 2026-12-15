@@ -126,6 +126,7 @@ kettle {
 | Feature | Default | What it controls |
 |---|---|---|
 | `curriedInline` | `false` | Whether a Kotlin function with a trailing lambda also gets the `inline` second-parameter-list overload, so `h.body("c") { b => ... }` compiles next to `h.body("c", b => ...)`. See [Trailing lambda](unsupported-constructs.md#trailing-lambda). |
+| `suspendLambdaOverloads` | `false` | Whether a Kotlin function with a `suspend (A) -> R` parameter also gets an `inline` overload taking `A => Suspend[R]`, so `flow.map(_ * 2)` compiles next to the literal form. See [Suspend lambda parameters](unsupported-constructs.md#suspend-lambda-parameters). |
 
 Each curried overload is one more declaration in the derived surface, about 560 of them for kotlinx-html; [Trailing lambda](unsupported-constructs.md#trailing-lambda) says what they cost. Turn the feature on when you want to write builders in the second-parameter-list form. It is off by default because a twin next to the flat method breaks one flat call: an explicitly typed lambda passed by name after an omitted default, such as `f(7, block = (i: Int) => i)`. With the feature on, leave the lambda's parameter type out (`block = i => i`) or pass it positionally.
 
