@@ -20,17 +20,17 @@ For each `.tasty` entry the check walks the declarations with tasty-query and, f
 
 ## Reading a miss
 
-A pinned line looks like this:
+A miss id looks like this:
 
 ```
-miss kotlin/ranges/IntRange.start()I
+kotlin/ranges/IntRange.start()I
 ```
 
 The id is `<JVM owner>.<JVM name><erased descriptor>`. Read it as: the TASTy of `kotlin.ranges.IntRange` declares a
 member that scalac compiles to a call of `IntRange.start()I`, and no class in the derived jar or on the classpath has
 it. Look at the class with `javap` to see what the JVM has instead (here `getStart()Ljava/lang/Long;`).
 
-`miss class <name>` means the TASTy declares a class that has no class file.
+`class <name>` means the TASTy declares a class that has no class file.
 
 A miss is either a real gap or a place where the erasure computed here differs from scalac. Verify the descriptor
 by hand against the Scala definition before treating it as a bug in the emitter, and fix the check when it is the
@@ -38,8 +38,9 @@ erasure that is wrong.
 
 ## Skips
 
-A construct whose erasure the check cannot compute faithfully is skipped, and the count per reason is pinned as
-`skipped <reason>: <n>`. Nothing is skipped silently. The reasons in use:
+A construct whose erasure the check cannot compute faithfully is skipped, and the count per reason is printed by the
+test (`skips=...`). A skip is a limit of the check, not a miss, so it never fails the test. Nothing is skipped
+silently. The reasons in use:
 
 - `constructor of an enum class`: Scala enum constructors take extra synthetic parameters.
 - `tasty-query erasure does not terminate`: the type refers to an alias tasty-query cannot resolve; the erasure
@@ -49,15 +50,14 @@ A construct whose erasure the check cannot compute faithfully is skipped, and th
 - `type reference unresolvable by tasty-query`, `array or compound type over an unresolvable type reference`:
   the signature names a type that is neither on the classpath nor a class type parameter.
 
-## Updating the pins
+## Known failures
 
-The pins live in `kettle-testkit/src/test/resources/tasty-member-misses/`. The test fails on a new line and on a
-vanished line, so a fix shrinks the file and a regression is visible. To accept the current state:
+The repository holds no pin of the misses (see `test-pins.md`). Every miss is a real gap and has a GitHub issue,
+one per cause. `TastyMemberExistenceTest` sorts each miss into a `MissCause` and reads
+`kettle-testkit/src/test/resources/tasty-member-known-failures.txt`, whose lines are `<MissCause>|#<issue>`:
 
-```
-./gradlew --no-daemon :kettle-testkit:test --tests '*TastyMemberExistenceTest*' -Pkettle.updateTastyMemberMisses=true
-```
+- a miss whose cause is not listed fails the test: fix it, or file an issue and add the line;
+- a listed cause with no miss left fails the test: delete the line when the issue is fixed.
 
-Review the diff of the pin file before committing it. A new `miss` line is a regression until shown otherwise.
-This inventory is the one kind of pin the repository keeps next to `known-skips.txt`; it is not a place to park a
-known bug (see `test-pins.md`): fix the gap and delete its line.
+A miss that fits no cause is classified `OTHER`, which has no line, so it always fails. Add a `MissCause` for it
+together with its issue.

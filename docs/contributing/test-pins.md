@@ -10,6 +10,10 @@ A fixture folder still accepts `knownGapReason=<reason>; flips when <condition>`
 without `; flips when ` fails the fixture parser, and a description that claims a gap (`gap -- ...`,
 `known limitation ...`) without the key fails `ConsumerFixtureKnownGapTest` and `PluginDeriveFixtureKnownGapTest`.
 
+A test that checks many cases at once may keep a known-failures file instead: a list of causes, each naming its
+GitHub issue, in which a new miss and a vanished entry both fail (`interactionMatrix/known-failures.txt`,
+`tasty-member-known-failures.txt`). It lists no individual member, and its entry is deleted when the issue is fixed.
+
 ## List the upstream pins
 
 ```

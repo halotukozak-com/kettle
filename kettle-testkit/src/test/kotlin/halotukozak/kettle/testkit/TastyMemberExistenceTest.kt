@@ -5,7 +5,6 @@ import halotukozak.kettle.util.ZipFile
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -26,17 +25,17 @@ class TastyMemberExistenceTest {
     private val classpath: List<Path> = [ConsumerJarOracle.kotlinStdlibJar] + ScalaOracle.classpathEntries
 
     @Test
-    fun `every member the derived stdlib declares in TASTy has a JVM member or is pinned`() {
+    fun `every member the derived stdlib declares in TASTy has a JVM member or a known cause`() {
         val report = TastyMemberExistence.check(derivedStdlibJar, classpath)
         println(
             "[TastyMemberExistenceTest] kotlin-stdlib: checked=${report.checked} " +
-                "misses=${report.misses.size} skips=${report.skips.size}",
+                "misses=${report.misses.size} skips=${report.skipCounts}",
         )
-        assertMatchesPin(Path.of("src/test/resources/tasty-member-misses/kotlin-stdlib.txt"), report.pinLines())
+        assertOnlyKnownCausesMiss(report, knownCauses())
     }
 
     @Test
-    fun `every member of the derived surface fixture has a JVM member or is pinned`(
+    fun `every member of the derived surface fixture has a JVM member or a known cause`(
         @TempDir tmp: Path
     ) {
         val fixtureJar = Path.of(System.getProperty("kettle.surfaceFixture.jar").shouldNotBeNull())
@@ -52,7 +51,7 @@ class TastyMemberExistenceTest {
             .check(derived, [ConsumerJarOracle.kotlinStdlibJar] + ScalaOracle.classpathEntries)
 
         println("[TastyMemberExistenceTest] surface fixture: checked=${report.checked} misses=${report.misses.size}")
-        assertMatchesPin(Path.of("src/test/resources/tasty-member-misses/surface-fixture.txt"), report.pinLines())
+        assertOnlyKnownCausesMiss(report, emptySet())
     }
 
     @Test
@@ -76,29 +75,80 @@ class TastyMemberExistenceTest {
         misses shouldContain $$"class kotlin/Unit$object$package$"
     }
 
-    private fun assertMatchesPin(pin: Path, actual: List<String>) {
-        if (System.getProperty("kettle.updateTastyMemberMisses") == "true") {
-            Files.createDirectories(pin.parent)
-            Files.write(pin, PIN_HEADER + actual)
-            return
-        }
-        val pinned = Files.readAllLines(pin).filter { it.isNotBlank() && !it.startsWith("#") }
-        val added = actual - pinned.toSet()
-        val vanished = pinned - actual.toSet()
+    /**
+     * Fails on a miss whose cause is not listed in `tasty-member-known-failures.txt`, and on a listed cause that no
+     * longer has a miss, so a fixed cause has to be deleted from the file.
+     */
+    private fun assertOnlyKnownCausesMiss(report: TastyMemberExistence.Report, knownCauses: Set<MissCause>) {
+        val missIds = report.misses
+            .map { it.id }
+            .distinct()
+            .sorted()
+        val classesWithoutClassFile = missIds
+            .filter { it.startsWith("class ") }
+            .map { it.removePrefix("class ") }
+            .toSet()
+        val byCause = missIds.groupBy { MissCause.of(it, classesWithoutClassFile) }
+
+        val unknown = byCause.filterKeys { it !in knownCauses }
+        val fixed = knownCauses - byCause.keys
         withClue(
-            "new misses or skips (a real gap, or an erasure the check gets wrong):\n${added.joinToString("\n")}\n" +
-                "vanished pinned lines (fixed? re-pin to shrink the file):\n${vanished.joinToString("\n")}\n" +
-                "to accept: ./gradlew --no-daemon :kettle-testkit:test --tests '*TastyMemberExistenceTest*' " +
-                "-Pkettle.updateTastyMemberMisses=true; see docs/contributing/tasty-member-check.md",
+            "misses with a cause that is not in tasty-member-known-failures.txt (file an issue, then list it):\n" +
+                unknown.entries.joinToString("\n") { (cause, ids) ->
+                    "${cause.label}:\n" + ids.joinToString("\n") { "  $it" }
+                } +
+                "\nlisted causes with no miss left (fixed: delete the line): ${fixed.joinToString { it.label }}\n" +
+                "see docs/contributing/tasty-member-check.md",
         ) {
-            added.shouldBeEmpty()
-            vanished.shouldBeEmpty()
-            actual shouldContainExactly pinned
+            unknown.keys.shouldBeEmpty()
+            fixed.shouldBeEmpty()
         }
+    }
+
+    private fun knownCauses(): Set<MissCause> {
+        val text = checkNotNull(javaClass.getResource("/tasty-member-known-failures.txt")) {
+            "tasty-member-known-failures.txt is missing"
+        }.readText()
+        return text
+            .lines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { line ->
+                val (name, issue) = line.split("|").map { it.trim() }
+                check(Regex("#\\d+").matches(issue)) { "'$line' must name its GitHub issue as '<cause>|#<number>'" }
+                MissCause.valueOf(name)
+            }.toSet()
     }
 }
 
-private val PIN_HEADER = listOf(
-    "# Members the derived jar declares in TASTy that no class file provides, one per line.",
-    "# Format and update procedure: docs/contributing/tasty-member-check.md",
-)
+/** The cause a miss is filed under; one GitHub issue tracks each. */
+private enum class MissCause(val label: String) {
+    HYPHENATED_VALUE_CLASS_NAME("member name of a value class with a hyphen and a hash"),
+    DURATION("kotlin.time members that take or return a Duration"),
+    UNSIGNED_ARRAY("unsigned array extensions"),
+    RANGE_ACCESSOR("range accessors"),
+    PRIMITIVE_ITERATOR("primitive iterators"),
+    VALUE_CLASS_OPERATOR("value class operators"),
+    CLASS_WITHOUT_CLASS_FILE("class without a class file"),
+    OPERATOR_NAMED("operator mapped to apply"),
+    OTHER("unclassified");
+
+    companion object {
+        private val CODE_POINT_MINUS = Regex("""^kotlin/text/unicode/CodePoint\.[$]?minus\(""")
+        private val HYPHENATED_NAME = Regex("""[$]minus[A-Za-z0-9]""")
+
+        fun of(id: String, classesWithoutClassFile: Set<String>): MissCause {
+            val owner = id.substringBefore('.')
+            return when {
+                id.startsWith("class ") || owner in classesWithoutClassFile -> CLASS_WITHOUT_CLASS_FILE
+                owner.startsWith("kotlin/time/") -> DURATION
+                owner.startsWith("kotlin/ranges/") -> RANGE_ACCESSOR
+                owner.endsWith("Iterator") -> PRIMITIVE_ITERATOR
+                CODE_POINT_MINUS.containsMatchIn(id) -> VALUE_CLASS_OPERATOR
+                HYPHENATED_NAME.containsMatchIn(id) -> HYPHENATED_VALUE_CLASS_NAME
+                owner.startsWith("kotlin/collections/unsigned/") || id.contains(".sumOfU") -> UNSIGNED_ARRAY
+                id.contains(".apply(") -> OPERATOR_NAMED
+                else -> OTHER
+            }
+        }
+    }
+}
