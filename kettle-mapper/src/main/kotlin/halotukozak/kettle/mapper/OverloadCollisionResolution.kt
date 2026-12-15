@@ -268,17 +268,17 @@ private fun Scala3DefDef.isSameCallUnderAnotherName(other: Scala3DefDef): Boolea
  * ([synthesizeJvmNameAlias]). When its [jvmOverloadKey] and parameter layout ([ParameterLayout]) are already
  * held by an unrenamed overload or by an earlier renamed one, it is resolved one of two ways:
  *
- * - the pair is distinguishable by Scala types (anything but [differsOnlyInFunctionResults]): both overloads keep
- *   the Kotlin name and the renamed one gets `@targetName(<jvmName>)`, so scalac sees two overloads and a call
- *   links to the real JVM method. A facade or object forwarder takes the target name as its own JVM name, and a
- *   class member is called directly under it. Kotlin rejects `@JvmName` on an open, abstract or overriding member, so
- *   a renamed member is always final and never has to repeat an inherited `@targetName` (E164); an abstract def is
- *   kept on the path below regardless. Its alias named after the real JVM name is dropped, as it would repeat that
- *   forwarder, and so is its operator alias, as it would clash with the operator alias of the plain overload.
- * - otherwise the renamed one is dropped, refused once as [UnsupportedConstruct.MEMBER_NAME_COLLISION]; the
- *   alias stays and still reaches it. Function-typed parameters differing only in their result (kotlinx-coroutines'
- *   `debounce((T) -> Long)` beside `@JvmName("debounceDuration") debounce((T) -> Duration)`) make an untyped
- *   lambda call ambiguous in Scala, so those keep this path.
+ * - both overloads keep the Kotlin name and the renamed one gets `@targetName(<jvmName>)`, so scalac sees two
+ *   overloads and a call links to the real JVM method. This includes overloads that differ only in the result type
+ *   of a function-typed parameter (the stdlib's `sumOf((T) -> Int)` beside `sumOf((T) -> Long)`, kotlinx-coroutines'
+ *   `debounce((T) -> Long)` beside `@JvmName("debounceDuration") debounce((T) -> Duration)`): a call with a typed
+ *   lambda picks one, an untyped lambda is ambiguous in Scala. A facade or object forwarder takes the target name as
+ *   its own JVM name, and a class member is called directly under it. Kotlin rejects `@JvmName` on an open,
+ *   abstract or overriding member, so a renamed member is always final and never has to repeat an inherited
+ *   `@targetName` (E164). Its alias named after the real JVM name is dropped, as it would repeat that forwarder,
+ *   and so is its operator alias, as it would clash with the operator alias of the plain overload.
+ * - an abstract def is dropped, refused once as [UnsupportedConstruct.MEMBER_NAME_COLLISION]; the alias stays and
+ *   still reaches it.
  *
  * A pair with a different layout, such as okio's `String.encodeUtf8()` extension beside the
  * `@JvmName`-renamed `encodeUtf8(String)`, is two spellings of one call and stays untouched.
@@ -298,7 +298,7 @@ private fun List<Scala3DefDef>.resolveJvmNameOverloadCollisions(ownerFullName: N
         when {
             !collides -> def
 
-            !def.isAbstract && peers.none { it !== def && it.differsOnlyInFunctionResults(def) } -> {
+            !def.isAbstract -> {
                 retargeted += def
                 def.copy(targetName = def.jvmMethodName)
             }
@@ -393,27 +393,6 @@ private fun KotlinToScala3Mapper.refuseConstructorCollision(
 private fun Scala3DefDef.sameScalaCallShape(other: Scala3DefDef): Boolean = typeParams.size == other.typeParams.size &&
     (suspendClause != null) == (other.suspendClause != null) &&
     parameterTypesByPosition() == other.parameterTypesByPosition()
-
-/**
- * True when `this` and [other] are the same call as far as a Scala caller can tell once the result type of
- * every function-typed value parameter is ignored: such a pair makes an untyped lambda argument ambiguous.
- */
-private fun Scala3DefDef.differsOnlyInFunctionResults(other: Scala3DefDef): Boolean =
-    typeParams.size == other.typeParams.size &&
-        (suspendClause != null) == (other.suspendClause != null) &&
-        receiverParam?.type == other.receiverParam?.type &&
-        contextParams.map { it.type } == other.contextParams.map { it.type } &&
-        params.size == other.params.size &&
-        params.zip(other.params).all { (a, b) -> a.type.withoutFunctionResult() == b.type.withoutFunctionResult() }
-
-private val FUNCTION_TYPE_PACKAGE: NonEmptyString = NES("kotlin.jvm.functions")
-
-private fun Scala3TypeRef.withoutFunctionResult(): Scala3TypeRef = when {
-    this is Scala3TypeRef.TopLevel && packageName == FUNCTION_TYPE_PACKAGE && typeArguments.isNotEmpty() ->
-        copy(typeArguments = typeArguments.dropLast(1))
-
-    else -> this
-}
 
 private fun Scala3DefDef.parameterTypesByPosition(): List<Scala3TypeRef?> {
     val names = typeParams.withIndex().associate { (index, param) -> param.name to NES("T$index") }
