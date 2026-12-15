@@ -342,6 +342,12 @@ public data class Scala3DefDef(
      * reference type at that position.
      */
     val directBridgeUnderlying: Map<Int, Scala3TypeRef> = emptyMap(),
+    /**
+     * True when the Kotlin return type is nullable: [returnType] then pickles as the union `returnType | Null`.
+     * `T | Null` erases to `T`, so every JVM descriptor, overload key and runtime-backing entry still reads
+     * [returnType] alone. It is source-visible only under `-Yexplicit-nulls`.
+     */
+    val nullableReturn: Boolean = false,
 ) : Scala3JvmBackedMember {
     companion {
         const val BRIDGE_RECEIVER: Int = -1

@@ -293,6 +293,14 @@ private fun KFunctionDecl.suspendBoxedReturn(): SuspendBoxedReturn? {
     }
 }
 
+/**
+ * True when the return type pickles as `T | Null`: a nullable reference-typed return. A suspend function, a
+ * value class and a direct `Result` already map to a different JVM shape, so they keep their plain type.
+ */
+private fun KFunctionDecl.hasUnionNullReturn(signature: ErasedPrimarySignature): Boolean =
+    returnType.isNullable && !isSuspend && signature.erasedReturn == null &&
+        !returnType.isValueClass && !returnType.isDirectResult
+
 /** Builds the full-arity DefDef every synthesized overload and alias is copied from. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 internal fun KFunctionDecl.buildPrimaryDefDef(
@@ -356,5 +364,6 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         valueClassMemberBridge = valueClassMemberBridge,
         reifiedClassParams = reifiedClassParams,
         reifiedKTypeParams = reifiedKTypeParams,
+        nullableReturn = hasUnionNullReturn(signature),
     )
 }
