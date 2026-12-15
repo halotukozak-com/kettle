@@ -744,12 +744,14 @@ public sealed interface RuntimeBackingSpec {
     }
 }
 
-/** True when both method descriptors have the same shape and every differing position names a class
- *  in both: the erasure of a type parameter with several interface bounds. */
+/** True when both method descriptors have the same shape and every differing position names a class or
+ *  an array in both: the erasure of a type parameter with several interface bounds. */
+private fun Type.isReference(): Boolean = descriptor.startsWith("L") || descriptor.startsWith("[")
+
 private fun differsOnlyInReferenceClasses(facade: Descriptor, host: Descriptor): Boolean {
     val facadeType = Type.getMethodType(facade)
     val hostType = Type.getMethodType(host)
     val pairs = facadeType.argumentTypes.zip(hostType.argumentTypes) + (facadeType.returnType to hostType.returnType)
     return facadeType.argumentCount == hostType.argumentCount &&
-        pairs.all { [f, h] -> f == h || (f.descriptor.startsWith("L") && h.descriptor.startsWith("L")) }
+        pairs.all { [f, h] -> f == h || (f.isReference() && h.isReference()) }
 }

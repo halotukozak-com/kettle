@@ -104,7 +104,8 @@ internal fun KTypeParam.toScala3(
     // Real kotlinc always erases a multi-bound type parameter with a class bound first, regardless of
     // `where`-clause declaration order -- interface bounds keep their relative declaration order after
     // it (ground-truth kotlinc+javap check). `sortedBy` is a stable sort, so this only moves a class
-    // bound forward; interface-only or class-only bound lists are unaffected.
+    // bound forward; interface-only or class-only bound lists are unaffected. A bound that is itself a type
+    // parameter (`C : CharSequence, C : R` in `ifBlank`) is no class, so it keeps its declared place.
     val remainingBounds = upperBounds
         .filter { bound ->
             mapper
@@ -115,7 +116,7 @@ internal fun KTypeParam.toScala3(
                     direct = !boundIsBoxed,
                 )
             bound.toScala3().dottedName != NES("java.lang.Object")
-        }.sortedBy { it.isInterface }
+        }.sortedBy { it.isInterface || it.isTypeParameterRef }
 
     // A type parameter with 2+ representable upper bounds becomes a Scala 3
     // intersection bound (`T <: A & B`) -- the first bound in `upperBound`, bounds 2..n in
@@ -180,10 +181,7 @@ internal fun KTypeParam.toScala3(
     // Scala3TreePickler.defDef threads its real enclosing Scala3ClassDef through
     // selfAwareConstructorLevelTypeParam, emitting a TYPEREF -> THIS -> TYPEREF <owner> chain.
 
-    // Several interface bounds: dotc picks the lexicographically smallest erased name, kotlinc the first.
-    val scalaErasure = ifOrNull(ownerIsMethod && erasureBacked && remainingBounds.all { it.isInterface }) {
-        mapped.minByOrNull { JvmErasure.internalNameOf(it).toString() }
-    }?.takeIf { it != mapped.first() }
+    val scalaErasure = scalaErasureOf(mapped, remainingBounds, ownerIsMethod && erasureBacked)
 
     return Scala3TypeParam(
         name = name,
@@ -222,4 +220,24 @@ internal fun KVariance.toScala3(): Scala3Variance = when (this) {
     KVariance.INVARIANT -> Scala3Variance.INVARIANT
     KVariance.IN -> Scala3Variance.CONTRAVARIANT
     KVariance.OUT -> Scala3Variance.COVARIANT
+}
+
+/**
+ * The bound dotc erases a multi-bound method type parameter to when it is not kotlinc's first bound, or null when both
+ * agree. Several interface bounds: dotc picks the lexicographically smallest erased name, kotlinc the first. An
+ * intersection with a type-parameter bound (`C : CharSequence, C : R`) erases to Object in dotc while kotlinc keeps
+ * `CharSequence`, so the forwarder declares Object and casts to the host's parameter.
+ */
+private fun scalaErasureOf(
+    mapped: List<Scala3TypeRef>,
+    bounds: List<KTypeRef>,
+    forwarderBacked: Boolean,
+): Scala3TypeRef? {
+    val erasure = when {
+        !forwarderBacked -> null
+        bounds.all { it.isInterface } -> mapped.minByOrNull { JvmErasure.internalNameOf(it).toString() }
+        bounds.size > 1 && bounds.any { it.isTypeParameterRef } -> Scala3TypeRef.ANY
+        else -> null
+    }
+    return erasure?.takeIf { it != mapped.first() }
 }

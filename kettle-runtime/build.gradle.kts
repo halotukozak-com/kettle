@@ -127,6 +127,8 @@ tasks.test {
             cp.filter { it.name.startsWith("kotlin-stdlib-") && "-jdk" !in it.name }
         },
     )
+    val knownSkipsPath = layout.projectDirectory.file("src/test/resources/known-skips.txt").asFile.absolutePath
+    val updateKnownSkips = providers.gradleProperty("kettle.updateKnownSkips").getOrElse("false")
     inputs.file(derivedJarFile).withPropertyName("kettleRuntimeDerivedJar")
     inputs.file(reportFile).withPropertyName("kettleRuntimeDerivationReport")
     inputs.files(plainJarFiles).withPropertyName("kettleRuntimePlainJar")
@@ -135,6 +137,8 @@ tasks.test {
             listOf(
                 "-Dkettle.runtime.derivedJar=${derivedJarFile.get().asFile.absolutePath}",
                 "-Dkettle.runtime.derivationReport=${reportFile.get().asFile.absolutePath}",
+                "-Dkettle.runtime.knownSkips=$knownSkipsPath",
+                "-Dkettle.updateKnownSkips=$updateKnownSkips",
                 "-Dkettle.runtime.plainJar=${plainJarFiles.singleFile.absolutePath}",
             )
         },

@@ -215,7 +215,8 @@ internal object ModuleFacadeRuntimeBacking {
     }
 
     private fun isBoundErasureDivergence(facade: Type, host: Type): Boolean =
-        facade.descriptor != host.descriptor && facade.descriptor.startsWith("L") && host.descriptor.startsWith("L") &&
+        facade.descriptor != host.descriptor && facade.descriptor.startsWith("L") &&
+            host.descriptor.isReferenceDescriptor &&
             host.descriptor != JAVA_VOID_DESCRIPTOR && facade.descriptor != SCALA_NOTHING_DESCRIPTOR
 
     /** [loadArgs], but casts each loaded argument from its facade-declared shape to its host-declared shape
@@ -833,7 +834,8 @@ internal object ModuleFacadeRuntimeBacking {
             for (declared in spec.facade.defaultForwarders) {
                 val hostBytes = hostClassBytes(declared.hostInternalName)
                 val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
-                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
+                val inheritedHosts = hostBytes?.let { superclassChainBytes(it, hostClassBytes) }.orEmpty()
+                val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes, inheritedHosts)
                 when {
                     reason != null -> skippedMembers += reason
 
