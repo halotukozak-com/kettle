@@ -57,7 +57,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
             index.bytesOf(internalName)?.let { internalName to MetadataReader.read(it) }
         }
         val localAliases = localAliasesOf(parsed)
-        val types = MetadataTypeMapperImpl(index, diagnostics, localAliases)
+        val types = MetadataTypeMapperImpl(index, diagnostics, localAliases, expectActualsOf(parsed, index))
         val members = MetadataMemberExtractor(types, diagnostics)
         val classExtractor = MetadataClassExtractor(index, types, members, diagnostics)
 

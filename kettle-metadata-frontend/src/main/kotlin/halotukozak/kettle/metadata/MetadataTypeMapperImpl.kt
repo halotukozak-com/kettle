@@ -126,7 +126,7 @@ internal val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-
  */
 private val KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/reflect/KFunction[0-9]+$")
 
-private fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN_CLASSIFIERS ||
+internal fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN_CLASSIFIERS ||
     KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this) ||
     KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER.matches(this)
 
@@ -240,11 +240,15 @@ private class ResolvedTarget(
  * it will be emitted under -- built by the caller ([MetadataModuleExtractor]'s own pre-pass) BEFORE this
  * mapper runs. It scopes [KTypeAbbreviation] recovery to a jar-LOCAL alias only; a consumed alias (stdlib's
  * own `ArrayList`/`HashMap`/etc.) is never in this map, so it keeps expanding with no abbreviation.
+ *
+ * [expectActuals] maps an `expect` class with no class file to the JVM class behind it ([expectActualsOf]); a
+ * classifier found there is read as that JVM class everywhere, so it matches the host descriptors.
  */
 internal class MetadataTypeMapperImpl(
     private val index: ClasspathIndex,
     private val diagnostics: MetadataDiagnostics,
     private val localAliases: Map<ClassName, NonEmptyString> = emptyMap(),
+    private val expectActuals: Map<ClassName, ClassName> = emptyMap(),
 ) : MetadataTypeMapper {
     /**
      * `type.classifier` is already fully expanded by the Kotlin compiler at every use site — reading
@@ -264,7 +268,12 @@ internal class MetadataTypeMapperImpl(
                     is KmClassifier.TypeParameter -> typeParameterRef(classifier.id)
 
                     is KmClassifier.Class -> {
-                        val ref = callRecursive(classifierRefFunction, classifier.name, type, bundle)
+                        val ref = callRecursive(
+                            classifierRefFunction,
+                            expectActuals[classifier.name] ?: classifier.name,
+                            type,
+                            bundle,
+                        )
                         val abbreviation = callRecursive(abbreviationOfFunction, type, bundle)
                         if (abbreviation == null) ref else ref.copy(abbreviation = abbreviation)
                     }
