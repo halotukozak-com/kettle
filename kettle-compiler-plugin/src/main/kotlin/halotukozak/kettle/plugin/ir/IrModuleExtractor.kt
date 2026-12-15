@@ -25,6 +25,7 @@ import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.PropertyExtraction
 import halotukozak.kettle.model.intermediate.extensionPropertyAccessors
+import halotukozak.kettle.model.intermediate.jvmActualOfExpectClass
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -731,7 +732,9 @@ internal class IrModuleExtractor {
             val classSymbol = classOrNull
                 ?: error("$this: type has neither a type-parameter nor a class classifier")
             val classId = classSymbol.owner.classIdOrFail
-            val packageName = classId.packageFqName.asString()
+            val jvmActual = jvmActualOfExpectClass(classId.asSingleFqName().asString())
+            val packageName = jvmActual?.substringBeforeLast('.') ?: classId.packageFqName.asString()
+            val simpleName = jvmActual?.substringAfterLast('.') ?: classId.relativeClassName.asString()
             val ownPackage = packageName.toNonEmptyOrNull()
             // A star projection (`typeOrNull == null`) keeps its slot as a sound substitute or a wildcard, the same
             // rule the metadata front end applies, so both producer paths agree on the same reference's arity.
@@ -768,7 +771,7 @@ internal class IrModuleExtractor {
             }
             return@DeepRecursiveFunction KTypeRef(
                 packageName = ownPackage,
-                simpleName = NES(classId.relativeClassName.asString()),
+                simpleName = NES(simpleName),
                 typeArguments = typeArguments,
                 isTypeParameterRef = false,
                 inEmptyPackage = ownPackage == null,

@@ -9,6 +9,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.KVisibility
+import halotukozak.kettle.model.intermediate.jvmActualOfExpectClass
 import halotukozak.kettle.util.DeepRecursiveFunction2
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.NES
@@ -125,6 +126,9 @@ internal val KOTLIN_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/Function[0-
  * resolved later by the mapper, never by this front-end.
  */
 private val KOTLIN_REFLECT_FUNCTION_TYPE_CLASSIFIER: Regex = Regex("^kotlin/reflect/KFunction[0-9]+$")
+
+private fun ClassName.jvmActualOfExpect(): ClassName =
+    jvmActualOfExpectClass(replace('/', '.'))?.replace('.', '/') ?: this
 
 private fun ClassName.isKnownUnbackedBuiltin(): Boolean = this in KOTLIN_BUILTIN_CLASSIFIERS ||
     KOTLIN_FUNCTION_TYPE_CLASSIFIER.matches(this) ||
@@ -264,7 +268,12 @@ internal class MetadataTypeMapperImpl(
                     is KmClassifier.TypeParameter -> typeParameterRef(classifier.id)
 
                     is KmClassifier.Class -> {
-                        val ref = callRecursive(classifierRefFunction, classifier.name, type, bundle)
+                        val ref = callRecursive(
+                            classifierRefFunction,
+                            classifier.name.jvmActualOfExpect(),
+                            type,
+                            bundle,
+                        )
                         val abbreviation = callRecursive(abbreviationOfFunction, type, bundle)
                         if (abbreviation == null) ref else ref.copy(abbreviation = abbreviation)
                     }
