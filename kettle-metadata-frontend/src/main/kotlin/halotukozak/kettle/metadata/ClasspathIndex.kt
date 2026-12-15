@@ -73,6 +73,12 @@ public class ClasspathIndex private constructor(
     internal fun internalNames(root: Path): List<JvmInternalName> =
         entries.filterValues { it.root == root }.keys.sorted()
 
+    /** Every root holding at least one class whose internal name starts with [packagePrefix] (`a/b/`). */
+    internal fun rootsDeclaring(packagePrefix: String): List<Path> = entries.entries
+        .filter { it.key.startsWith(packagePrefix) }
+        .map { it.value.root }
+        .distinct()
+
     /** Raw `.class` bytes for [internalName], or `null` if it was never indexed. */
     public fun bytesOf(internalName: JvmInternalName): ByteArray? = entries[internalName]?.let(reader)
 

@@ -1,6 +1,7 @@
 package halotukozak.kettle.metadata
 
 import org.objectweb.asm.Type
+import java.nio.file.Path
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClassifier
 import kotlin.metadata.KmFunction
@@ -96,5 +97,32 @@ private class ExpectActualLearner(private val index: ClasspathIndex) {
             val previous = learned.putIfAbsent(kotlinName, actual)
             if (previous != null && previous != actual) conflicting += kotlinName
         }
+    }
+}
+
+/**
+ * Answers "which JVM class backs this `expect` class?" for a front end that has no jar of its own to scan, such as
+ * the compiler plugin reading IR. The pairs are learned by [expectActualsOf] from the metadata of the classpath jars
+ * that declare the classifier's package, so a jar is parsed only when a type from it needs the answer, and only once.
+ */
+public class ClasspathExpectActuals(private val roots: List<Path>) {
+    private val index by lazy { ClasspathIndex.of(roots) }
+    private val learnedPerRoot = mutableMapOf<Path, Map<ClassName, ClassName>>()
+
+    /** The JVM class (dot-separated) behind the `expect` class [fqName] (dot-separated), or null when none is known. */
+    public fun actualOf(fqName: String): String? {
+        val kotlinName = fqName.replace('.', '/')
+        val packagePrefix = kotlinName.substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
+        return index
+            .rootsDeclaring(packagePrefix)
+            .firstNotNullOfOrNull { root -> learnedFrom(root)[kotlinName] }
+            ?.replace('/', '.')
+    }
+
+    private fun learnedFrom(root: Path): Map<ClassName, ClassName> = learnedPerRoot.getOrPut(root) {
+        val parsed = index.internalNames(root).mapNotNull { name ->
+            index.bytesOf(name)?.let { name to MetadataReader.read(it) }
+        }
+        expectActualsOf(parsed, index)
     }
 }
