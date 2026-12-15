@@ -360,7 +360,12 @@ public object RuntimeBackingPass {
         }
 
         private fun applyEnumClass(spec: RuntimeBackingSpec.EnumClass, rootClassFile: Path) {
-            when (val result = EnumRuntimeBacking.apply(spec, store.read(rootClassFile))) {
+            when (
+                val result = EnumRuntimeBacking.apply(
+                    spec,
+                    store.read(rootClassFile),
+                ) { host -> hostClassBytes(host) }
+            ) {
                 is BackingResult.Backed -> {
                     store.write(rootClassFile, result.value.rootBytes)
                     val module =
@@ -370,8 +375,10 @@ public object RuntimeBackingPass {
                             "${spec.rootInternalName}: an EnumClass spec always has a module"
                         }
                     val moduleClassFile = writeModuleClass(module, result.value.moduleBytes)
+                    queueUsingLastAdapters(module, spec.facade?.usingLastAdapters.orEmpty())
                     backedFiles.add(rootClassFile)
                     backedFiles.add(moduleClassFile)
+                    skippedReasons += result.value.skippedForwarders
                 }
 
                 is BackingResult.Skipped -> {

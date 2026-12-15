@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Accessor
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CaseClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DefaultForward
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ErasureOverloadRoot
@@ -110,28 +111,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // A constructor overload reuses `Scala3DefDef.synthesis` as a [Scala3DefaultForward] (see `CONSTRUCTOR_NAME`'s
     // KDoc), so it must be excluded HERE -- a JVM `<init>` can never be `INVOKESTATIC`d, and
     // [ctorDefaultForwardSpec] below already builds its correct `INVOKESPECIAL` forwarder.
-    val defaultForwardSpec = classDef
-        ?.methods
-        ?.filter { it.name != CONSTRUCTOR_NAME && it.reifiedClassParams.isEmpty() }
-        ?.mapNotNull { def ->
-            buildDefaultForwarder(
-                // A class type parameter erases to its bound in the `$default` host's descriptor.
-                def.copy(typeParams = classDef.typeParams + def.typeParams),
-                host = rootInternalName,
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                valueClassUnderlying = classDef.ctorParams.singleOrNull()?.takeIf {
-                    classDef.isValueClass && def.valueClassMemberBridge
-                },
-            )
-        }?.takeIf { it.isNotEmpty() }
-        ?.let { entries ->
-            DefaultForward(
-                rootInternalName = rootInternalName,
-                moduleInternalName = null,
-                simpleName = unit.rootName,
-                defaultForwarders = entries,
-            )
-        }
+    val defaultForwardSpec = classDef?.let { defaultForwardSpecFor(it, rootInternalName, unit.rootName) }
 
     // [DefaultForward]'s own sibling -- a Kotlin class's OWN operator member methods
     // (`classDef.methods`) likewise get NO module-class forwarder at all, called straight through
@@ -527,8 +507,8 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
         }
 
         classDef.isEnum && unit is Scala3ClassAndObjectUnit -> {
-            // Enum companions (values()/valueOf()/fromOrdinal()) are fully synthesized by
-            // EnumSynthesis, never forwarded to real Kotlin bytecode.
+            // values()/valueOf()/fromOrdinal() are synthesized by EnumSynthesis; only the companion's own
+            // declared members are forwarded to the real Kotlin companion.
             val obj = unit.objectDef
             EnumClass(
                 rootInternalName = rootInternalName,
@@ -536,6 +516,8 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
                 simpleName = unit.rootName,
                 entryNames = obj.enumCases.sortedBy { it.ordinal }.map { it.name },
                 accessors = plainAccessorsSpec(rootInternalName, unit.rootName, classDef.values).accessors,
+                facade = facadeForwarders(obj, companionOuterInternalName = rootInternalName)
+                    .takeUnless { it.isEmpty() },
             )
         }
 
@@ -594,3 +576,34 @@ internal fun kotlinObjectSpec(
     ),
     interfaceInternalNames = [],
 )
+
+/**
+ * The [DefaultForward] spec patching [rootInternalName], a class's real compiled root, with one forwarder per
+ * default-argument overload of [classDef]'s own methods; shared by the top-level walk and [nestedSpecsFor], so a
+ * nested class's omitted-default call links the same way.
+ */
+internal fun defaultForwardSpecFor(
+    classDef: Scala3ClassDef,
+    rootInternalName: JvmInternalName,
+    simpleName: NonEmptyString,
+): DefaultForward? = classDef.methods
+    .filter { it.name != CONSTRUCTOR_NAME && it.reifiedClassParams.isEmpty() }
+    .mapNotNull { def ->
+        buildDefaultForwarder(
+            // A class type parameter erases to its bound in the `$default` host's descriptor.
+            def.copy(typeParams = classDef.typeParams + def.typeParams),
+            host = rootInternalName,
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+            valueClassUnderlying = classDef.ctorParams.singleOrNull()?.takeIf {
+                classDef.isValueClass && def.valueClassMemberBridge
+            },
+        )
+    }.takeIf { it.isNotEmpty() }
+    ?.let { entries ->
+        DefaultForward(
+            rootInternalName = rootInternalName,
+            moduleInternalName = null,
+            simpleName = simpleName,
+            defaultForwarders = entries,
+        )
+    }
