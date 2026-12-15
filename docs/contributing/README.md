@@ -37,5 +37,4 @@ Docs describe how Kettle works today: no history, roadmap, dated measurements or
 - [Architecture and modules](architecture.md): the pipeline and every module.
 - [Release](release.md): coordinates, guards and the release checklist.
 - [CI](ci.md), [Versions](versions.md), [Test pins](test-pins.md).
-- [Reified superclass capture](reified-superclass-capture.md): decision record for reified type arguments captured by an anonymous superclass.
 - [Examples](../../examples/README.md): runnable consumers of Kettle.
