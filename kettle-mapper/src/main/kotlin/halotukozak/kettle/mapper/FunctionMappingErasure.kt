@@ -215,9 +215,8 @@ private fun KFunctionDecl.hostIsReachable(jvmOwnerIsStatic: Boolean, memberOwner
         )
 
 /** A host that reads its type from a generic superclass is replayed only as a plain top-level function. */
-private fun KFunctionDecl.capturable(jvmOwnerIsStatic: Boolean): Boolean =
-    reifiedCaptureParameterNames.isEmpty() ||
-        (jvmOwnerIsStatic && !isSuspend && !hasValueClassInSignature && reifiedKTypeParameterNames.isEmpty())
+private fun KFunctionDecl.capturable(jvmOwnerIsStatic: Boolean): Boolean = reifiedCaptureParameterNames.isEmpty() ||
+    (jvmOwnerIsStatic && !isSuspend && !hasValueClassInSignature && reifiedKTypeParameterNames.isEmpty())
 
 /** The parameters of [reifiedClassParams] whose evidence is a `KTypeOf` because the host body asks for `typeOf`. */
 internal fun KFunctionDecl.reifiedKTypeVariantParams(reifiedClassParams: List<NonEmptyString>): List<NonEmptyString> =
