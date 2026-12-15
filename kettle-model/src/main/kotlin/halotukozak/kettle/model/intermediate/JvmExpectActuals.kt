@@ -13,8 +13,8 @@ private val JVM_ACTUALS_OF_EXPECT_CLASSES: Map<String, String> = mapOf(
 /**
  * The Java class the JVM stdlib uses for the `expect` class [fqName] (dot-separated), or null when [fqName] is not one.
  *
- * The `kotlin.concurrent.atomics` classes have no class file and no `typealias` entry in the stdlib's metadata: the
- * JVM stdlib declares `actual typealias AtomicInt = AtomicInteger` in source only, so metadata and IR name the
- * `expect` class while the bytecode and every host descriptor use the Java class.
+ * Fallback for the IR front end only: the metadata front end discovers these pairs from the jar itself (see
+ * `expectActualsOf`), but IR types are read from the source being compiled, which has no jar scan to learn from.
+ * `ExpectActualDiscoveryTest` fails when the stdlib gains an `expect` class this table lacks.
  */
 public fun jvmActualOfExpectClass(fqName: String): String? = JVM_ACTUALS_OF_EXPECT_CLASSES[fqName]
