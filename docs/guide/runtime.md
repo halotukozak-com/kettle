@@ -34,7 +34,7 @@ val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>
 })
 ```
 
-The same artifact holds three more things. The unsigned conversions turn an `Int` or `Long` into `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles. The `Unit` conversions let a Scala function that returns `()` stand in for one that returns `kotlin.Unit`. And the derived Kotlin standard library lets Scala see extension functions such as `map` and `toList` on `kotlin.sequences.Sequence`, after `import kotlin.sequences.{map, toList}`.
+The same artifact holds three more things. The unsigned conversions turn a non-negative `Int` or `Long` literal into `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles; a variable or a negative literal is rejected, as in Kotlin. The `Unit` conversions let a Scala function that returns `()` stand in for one that returns `kotlin.Unit`. And the derived Kotlin standard library lets Scala see extension functions such as `map` and `toList` on `kotlin.sequences.Sequence`, after `import kotlin.sequences.{map, toList}`.
 
 ## kettle-runtime-reflect
 

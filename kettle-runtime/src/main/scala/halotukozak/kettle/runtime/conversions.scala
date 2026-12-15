@@ -11,8 +11,10 @@ implicit def scalaUnitToKotlin[T](unit: Unit | T): kotlin.Unit.type | T =
 
 implicit def scalaUnitValueToKotlin(unit: Unit): kotlin.Unit.type = kotlin.Unit
 
-implicit def intToUInt(value: Int): kotlin.UInt = kotlin.toUInt(value)()
+// Int and Long literals to UInt and ULong, checked while compiling. Like Kotlin, only a non-negative literal
+// converts; a variable, any other expression or a negative literal is a compile error.
+inline implicit def intToUInt(inline value: Int): kotlin.UInt = ${ UnsignedConversionMacros.uintFromInt('value) }
 
-implicit def longToULong(value: Long): kotlin.ULong = kotlin.toULong(value)()
+inline implicit def intToULong(inline value: Int): kotlin.ULong = ${ UnsignedConversionMacros.ulongFromInt('value) }
 
-implicit def intToULong(value: Int): kotlin.ULong = kotlin.toULong(value)()
+inline implicit def longToULong(inline value: Long): kotlin.ULong = ${ UnsignedConversionMacros.ulongFromLong('value) }
