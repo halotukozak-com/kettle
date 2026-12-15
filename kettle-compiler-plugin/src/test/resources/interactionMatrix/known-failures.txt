@@ -26,6 +26,9 @@
 *|extensionIntReified_DL/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionIntReified_DL/OMITTED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionIntReified_DL/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
+*|extensionNullableProjection_DV/EMPTY_VARARG|scalac|[E008] Not Found value extensionNullableProjection_DV is not a member of String. An extension method was tried, but could not be fully constructed: extensionNul
+*|extensionNullableProjection_DV/NARROW|scalac|[E008] Not Found value extensionNullableProjection_DV is not a member of String. An extension method was tried, but could not be fully constructed: extensionNul
+*|extensionNullableProjection_DV/POSITIONAL|scalac|[E008] Not Found value extensionNullableProjection_DV is not a member of String. An extension method was tried, but could not be fully constructed: extensionNul
 *|extensionNullableReified_LC/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableReified_LC/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableValueClassNone_DV/EMPTY_VARARG|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
@@ -50,10 +53,15 @@
 *|memberNullableValueClassReified_/POSITIONAL|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberValueClassReified_C/NAMED|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|memberValueClassReified_C/POSITIONAL|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
+*|objectBoundedGenericProjection_DVLC/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method objectBoundedGenericProjection_DVLC in class Host_objectBoundedGenericProjection_DVLC
+*|objectBoundedGenericProjection_DVLC/NARROW|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method objectBoundedGenericProjection_DVLC in class Host_objectBoundedGenericProjection_DVLC
+*|objectBoundedGenericProjection_DVLC/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method objectBoundedGenericProjection_DVLC in class Host_objectBoundedGenericProjection_DVLC
 *|objectGenericValueClassProjection_DVL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
 *|objectGenericValueClassSuspend_/NAMED|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectGenericValueClassSuspend_/POSITIONAL|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectIntProjection_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
+*|objectNullableNone_DVLC/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method objectNullableNone_DVLC in class Host_objectNullableNone_DVLC with types (x: String
+*|objectNullableNone_DVLC/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method objectNullableNone_DVLC in class Host_objectNullableNone_DVLC with types (x: String
 *|objectValueClassSuspend_DVLC/EMPTY_VARARG|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/OMITTED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
@@ -62,6 +70,8 @@
 *|topBoundedGenericNone_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topBoundedGenericNone_DV in package matrix with types [T <: Comparable[T]](x: T, rest
 *|topGenericValueClassSuspend_/NAMED|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
 *|topGenericValueClassSuspend_/POSITIONAL|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
+*|topIntSuspend_DVLC/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topIntSuspend_DVLC in package matrix with types (x: Int, rest: Int*) (block: kotlin.j
+*|topIntSuspend_DVLC/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topIntSuspend_DVLC in package matrix with types (x: Int, rest: Int*) (block: kotlin.j
 *|topNullableValueClassSuspend_DV/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
 *|topNullableValueClassSuspend_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
 *|topValueClassNone_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]

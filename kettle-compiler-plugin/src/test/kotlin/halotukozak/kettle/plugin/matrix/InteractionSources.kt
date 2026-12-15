@@ -134,8 +134,18 @@ object InteractionSources {
         }
     }
 
-    /** Whether Scala sees the vararg as a repeated parameter; otherwise it is an array. */
-    private fun repeated(case: InteractionCase): Boolean = !case.lambda && case.modifier != Modifier.PROJECTION
+    /**
+     * Whether Scala sees the vararg as a repeated parameter; otherwise it is an array. A class member keeps the
+     * array unless the vararg is its last parameter, where a repeated twin is added. A value class in the signature
+     * also keeps the array when parameters follow the vararg. The parameters after a repeated one form the next
+     * parameter list.
+     */
+    private fun repeated(case: InteractionCase): Boolean {
+        val trailing = !case.lambda && case.modifier != Modifier.PROJECTION
+        val valueClass = case.type in
+            setOf(SubjectType.VALUE_CLASS, SubjectType.NULLABLE_VALUE_CLASS, SubjectType.GENERIC_VALUE_CLASS)
+        return trailing || (case.kind != CallableKind.MEMBER && !valueClass)
+    }
 
     private fun arguments(case: InteractionCase, form: CallForm): List<Argument> = buildList {
         if (case.kind == CallableKind.EXTENSION) {
@@ -208,8 +218,15 @@ object InteractionSources {
         val arguments = arguments(case, form)
         var needsName = form == CallForm.NAMED
         val rendered = mutableListOf<String>()
+        val laterList = mutableListOf<String>()
+        var afterRepeated = false
         for (argument in arguments) {
             val isRepeated = argument.name == "rest" && repeated(case)
+            if (afterRepeated) {
+                laterList.add(if (needsName) "${argument.name} = ${argument.scala}" else argument.scala)
+                continue
+            }
+            afterRepeated = isRepeated
             when {
                 needsName && isRepeated && argument.scala.isEmpty() -> Unit
                 needsName && isRepeated -> rendered.add("rest = Seq(${argument.scala})*")
@@ -232,7 +249,8 @@ object InteractionSources {
             val head = rendered.dropLast(1).joinToString()
             "$target$typeArguments($head)(${arguments.last().scala})"
         } else {
-            "$target$typeArguments(${rendered.filter { it.isNotEmpty() }.joinToString()})"
+            val later = if (laterList.isEmpty()) "" else "(${laterList.joinToString()})"
+            "$target$typeArguments(${rendered.filter { it.isNotEmpty() }.joinToString()})$later"
         }
         if (case.modifier == Modifier.SUSPEND) {
             call = "Await.result(Future.fromSuspend($call), Duration.Inf)"

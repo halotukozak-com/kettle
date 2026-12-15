@@ -154,7 +154,7 @@ class VarargFixtureTest {
 
         val leadingSrc = """
             package kettle.consumer.vararg
-            object LeadingProbe { def go(): Int = kettle.vararg.leadingVararg(Array("a", "b"), 5) }
+            object LeadingProbe { def go(): Int = kettle.vararg.leadingVararg("a", "b")(5) }
         """.trimIndent()
         val leadingOutDir = tmp.resolve("out-leading")
         val leadingResult = ConsumerJarOracle.compileAgainst(
@@ -270,7 +270,7 @@ class VarargFixtureTest {
         }) {
             leadingVarargMember.shouldNotBeNull()
         }
-        leadingVararg.descriptor shouldEqual Descriptor("([Ljava/lang/String;I)I")
+        leadingVararg.descriptor shouldEqual Descriptor("(Lscala/collection/immutable/Seq;I)I")
         varargsFlaggedMembers.shouldBeEmpty()
 
         directResult.shouldCompile()

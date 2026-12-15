@@ -161,8 +161,10 @@ internal fun KFunctionDecl.erasePrimarySignature(
         // The Seq erasure of a repeated parameter differs from the host array, which a Scala implementor of an
         // abstract member would miss; every other vararg keeps the host array type. A vararg is repeated only
         // where a forwarder rebuilds the host array from the Seq. One in the middle of the list ends its Scala
-        // parameter clause, and the parameters after it form the next clause.
-        val repeated = vp.isVararg && !isAbstract && seqForwarded
+        // parameter clause, and the parameters after it form the next clause; the value-class bridges rebuild
+        // only a trailing one.
+        val repeated = vp.isVararg && !isAbstract && seqForwarded &&
+            (vp === valueParameters.last() || !hasValueClassInSignature)
         Scala3Param(vp.name, mapped, isVararg = repeated)
     }
 

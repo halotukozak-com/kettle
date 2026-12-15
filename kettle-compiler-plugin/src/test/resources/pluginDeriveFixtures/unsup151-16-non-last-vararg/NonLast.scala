@@ -9,9 +9,9 @@ object NonLast:
       .toString
     List(
       hostDescriptor,
-      joinThen(Array("a", "b"), true),
-      "x".extJoin(Array("a", "b"), false),
-      withDefault(Array("a", "b")),
-      withDefault(Array("a"), false),
+      joinThen("a", "b")(true),
+      "x".extJoin("a", "b")(false),
+      withDefault("a", "b"),
+      withDefault("a")(false),
       new Box("t").memJoin(Array("a", "b"), true)
     ).mkString("\n")
