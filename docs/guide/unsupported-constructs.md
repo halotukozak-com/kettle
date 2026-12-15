@@ -154,6 +154,10 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 | A `dotc` plugin reading `@Metadata` | The classpath is already fixed when a compiler plugin runs |
 | A scala-cli plugin | No extension point; use `scala-cli export` |
 
+## kotlin.concurrent.atomics
+
+The `kotlin.concurrent.atomics` types (`AtomicInt`, `AtomicLong`, `AtomicReference`, `AtomicIntArray`, `AtomicLongArray`, `AtomicArray`) are aliases of the `java.util.concurrent.atomic` classes on the JVM, and kotlin-stdlib declares them as `expect` classes in common code. The alias is not derived, so the Kotlin name does not resolve from Scala, and the top-level functions over them (`incrementAndFetch`, `updateAndFetch`, `fetchAndIncrementAt`, ...) are skipped with a diagnostic. Use the `java.util.concurrent.atomic` classes directly from Scala.
+
 ## Not supported yet, could change
 
 | Construct | State |
