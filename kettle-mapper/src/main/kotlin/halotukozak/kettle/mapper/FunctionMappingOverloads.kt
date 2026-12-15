@@ -186,15 +186,26 @@ internal fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHos
         jvmMethodName?.let { realJvmName -> primary.copy(name = realJvmName) }
     }
 
-/** [overloads] followed by their curried twins, unless the build switched the `curriedInline` feature off. */
+/**
+ * [overloads] followed by their curried twins and by their `suspend` lambda twins, each only when the build switched
+ * its feature on.
+ */
 context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.withCurriedTwins(
     overloads: List<Scala3DefDef>,
     jvmOwnerIsStatic: Boolean
-): List<Scala3DefDef> = if (mapper.features.curriedInline) {
-    overloads + overloads.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
-} else {
-    overloads
+): List<Scala3DefDef> {
+    val curried = if (mapper.features.curriedInline) {
+        overloads.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
+    } else {
+        emptyList()
+    }
+    val suspending = if (mapper.features.suspendLambdaOverloads) {
+        overloads.mapNotNull { it.synthesizeSuspendLambdaInline(jvmOwnerIsStatic) }
+    } else {
+        emptyList()
+    }
+    return overloads + curried + suspending
 }
 
 /**

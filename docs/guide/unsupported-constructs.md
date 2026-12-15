@@ -113,6 +113,25 @@ A function whose last parameter is a lambda, such as `fun Html.body(classes: Str
 
 One flat call stops compiling once the curried overload exists: an explicitly typed lambda passed by name after an omitted default, such as `f(7, block = (i: Int) => i)` for `fun f(x: Int, d: Int = 10, block: (Int) -> Int)`. Scala types a named argument before it picks among the overloads, so the lambda never sees the expected `Function1` and fails with `Found: Int => Int, Required: kotlin.jvm.functions.Function1`. Plain scalac 3.9 gives the same error for a Kotlin-shaped `Function1` parameter with a curried overload next to it. These calls compile: the lambda without a parameter type (`f(7, block = i => i)`), the block positionally (`f(7, (i: Int) => i)`), the second parameter list (`f(7)((i: Int) => i)`), and every call with `curriedInline` off.
 
+## Suspend lambda parameters
+
+A Kotlin parameter of type `suspend (A) -> R` compiles to `Function2[A, Continuation[R], Object]`, so a Scala caller has to wrap the lambda: `flow.onEach(suspend[Int, Unit](...))`, and `flow.map(_ * 2)` fails with "Wrong number of parameters, expected: 2". With the [`suspendLambdaOverloads` feature](usage.md#features-gradle) switched on, the function also gets an `inline` overload that takes `A => Suspend[R]` and wraps the lambda with kettle-runtime's `suspend`, `suspend2` or `suspend3`:
+
+```scala
+import kettle.sample.{applyTwice, plusOne}
+
+applyTwice(3, _ * 2)             // 12
+applyTwice(1, x => plusOne(x))   // the lambda body may call another suspend function
+```
+
+The overload is derived for top-level functions, extension functions on a top-level owner, `object` members and members of non-generic classes (tested with a final-by-default Kotlin class), also for each overload that omits defaulted parameters. It leaves no JVM method, so it adds one declaration per qualifying overload and no bytecode. Scala picks between the literal form and the new one by the lambda's parameter count, so `suspend[Int, Int](_ * 3)` keeps working. These shapes get no overload:
+
+- A result type of `Unit`: Scala's `()` is not the `kotlin.Unit` a Kotlin lambda returns, so the lambda would have to end in `kotlin.Unit.INSTANCE`.
+- A function that is itself `suspend`, or has a context parameter, a `vararg` or a reified parameter, or is abstract.
+- The members of a generic class.
+
+It is off by default; set `suspendLambdaOverloads = true` in `kettle { features { } }` or in a `library(...)` block.
+
 ## Member name collision with a synthesized member
 
 Scala cannot hold two members with one name and erased signature, so one is skipped:

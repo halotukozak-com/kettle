@@ -129,13 +129,13 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         // A curried inline overload calls the flat method on `this`, whose type this pickler does not spell for a
         // generic class, so such a class gets no curried overloads.
         val methods = (cls.methods + cls.repeatedOverloads)
-            .filterNot { it.synthesis is Scala3CurriedInline && cls.typeParams.isNotEmpty() }
+            .filterNot { it.isInlineTwin && cls.typeParams.isNotEmpty() }
             .map {
                 memberPickler.defDef(
                     it,
                     cls,
                     it.targetName?.toString() ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(it)],
-                    enclosingThisType = types.thisType(cls).takeIf { _ -> it.synthesis is Scala3CurriedInline },
+                    enclosingThisType = types.thisType(cls).takeIf { _ -> it.isInlineTwin },
                 )
             }
         return methods + cls.values.flatMap { value ->
@@ -479,9 +479,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
                             targetName =
                                 defDef.targetName?.toString()
                                     ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(defDef)],
-                            enclosingThisType = moduleClassTypeRef(obj, owner).takeIf {
-                                defDef.synthesis is Scala3CurriedInline
-                            },
+                            enclosingThisType = moduleClassTypeRef(obj, owner).takeIf { defDef.isInlineTwin },
                         ),
                     )
                 }

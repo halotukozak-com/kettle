@@ -105,6 +105,28 @@ public class Scala3DefaultForward(
 public class Scala3CurriedInline(public val trailing: Scala3Param) : Scala3DefDefSynthesis
 
 /**
+ * One parameter of a flat method that kotlinc compiled from a `suspend (A) -> R` function type, which Scala sees as
+ * `Function2[A, Continuation[R], Object]`. The twin takes `A => Suspend[R]` there instead and wraps it with
+ * `halotukozak.kettle.runtime.<adapter>[<typeArguments>]` before the flat call.
+ */
+public data class Scala3SuspendAdapter(
+    val paramIndex: Int,
+    val adapter: NonEmptyString,
+    val typeArguments: List<Scala3TypeRef>,
+)
+
+/**
+ * Marks a [Scala3DefDef] as a SYNTHESIZED `inline` overload of an ordinary method with `suspend` function-type
+ * parameters: [Scala3DefDef.params] declare `A => Suspend[R]` at each of [adapters] and the body is the flat call with
+ * each such argument wrapped by its adapter. The def is `inline`, so it leaves no JVM method; [flatParams] are the
+ * parameters of the flat method it calls, which the pickler needs to spell that method's signed name.
+ */
+public class Scala3SuspendLambdaInline(
+    public val flatParams: List<Scala3Param>,
+    public val adapters: NonEmptyList<Scala3SuspendAdapter>,
+) : Scala3DefDefSynthesis
+
+/**
  * Marks a [Scala3DefDef] as a SYNTHESIZED operator-alias forwarder: [realMethodName] is the ORIGINAL
  * Kotlin method name to forward to — this `Scala3DefDef`'s own `name`/`params`/`returnType`/
  * `receiverParam`/`jvmOwner*` are otherwise IDENTICAL to the real method's (same descriptor), so
@@ -392,6 +414,9 @@ public data class Scala3DefDef(
                 evidence.withTypeArguments([Scala3TypeRef.TypeParam(typeParam)]),
             )
         }
+
+    /** True for the synthesized `inline` twins, which leave no JVM method and call their flat sibling on `this`. */
+    val isInlineTwin: Boolean get() = synthesis is Scala3CurriedInline || synthesis is Scala3SuspendLambdaInline
 
     init {
         require(reifiedClassParams.containsAll(reifiedKTypeParams)) {

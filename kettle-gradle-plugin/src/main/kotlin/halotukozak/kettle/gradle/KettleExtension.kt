@@ -103,5 +103,14 @@ public abstract class KettleFeaturesSpec
          */
         public abstract val curriedInline: Property<Boolean>
 
-        internal fun overrides(): KettleFeatureOverrides = KettleFeatureOverrides(curriedInline = curriedInline.orNull)
+        /**
+         * Whether a Kotlin function with a `suspend (A) -> R` parameter also gets an `inline` overload taking
+         * `A => Suspend[R]`, so `flow.map(_ * 2)` compiles next to the literal `Function2` form. Off unless set.
+         */
+        public abstract val suspendLambdaOverloads: Property<Boolean>
+
+        internal fun overrides(): KettleFeatureOverrides = KettleFeatureOverrides(
+            curriedInline = curriedInline.orNull,
+            suspendLambdaOverloads = suspendLambdaOverloads.orNull,
+        )
     }

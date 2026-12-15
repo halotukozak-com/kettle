@@ -45,4 +45,12 @@ class KettleFeaturesTest {
             .message
             .orEmpty() shouldContain "name=value"
     }
+
+    @Test
+    fun `suspendLambdaOverloads is off by default and round trips`() {
+        KettleFeatures().suspendLambdaOverloads shouldEqual false
+        val on = KettleFeatures(suspendLambdaOverloads = true)
+        on.render() shouldEqual "suspendLambdaOverloads=true"
+        KettleFeatures.parse(on.render()) shouldEqual on
+    }
 }
