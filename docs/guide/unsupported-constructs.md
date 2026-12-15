@@ -122,7 +122,7 @@ Scala cannot hold two members with one name and erased signature, so one is skip
 
 ## Class-level applied type-parameter bound
 
-A class type parameter with several interface bounds, one of them generic (`class Ranked<T> where T : Comparable<T>, T : Serializable`). kotlinc compiles the class against the first bound and scalac may pick the other, so the call would fail at run time.
+A class type parameter with several interface bounds, one of them generic, whose first bound is not the one Scala erases to (`class Ranked<T> where T : Comparable<T>, T : Serializable`). kotlinc compiles the class against the first bound declared. scalac erases the intersection to the interface with the lowest internal name, here `java/io/Serializable`, whatever the order, so a Scala call links against a constructor and members the class does not have and fails with `NoSuchMethodError`. Declare that interface first (`where T : Serializable, T : Comparable<T>`) or list a class bound first, and the class derives.
 
 ## F-bounded method type parameter
 
