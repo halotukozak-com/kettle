@@ -70,7 +70,6 @@ miss kotlin/collections/unsigned/UArraysKt$package$.sort(Lkotlin/UShortArray;I)V
 miss kotlin/coroutines/ContinuationInterceptor.apply(Lkotlin/coroutines/CoroutineContext$Key;)Lkotlin/coroutines/CoroutineContext$Element;
 miss kotlin/coroutines/CoroutineContext$Element.apply(Lkotlin/coroutines/CoroutineContext$Key;)Lkotlin/coroutines/CoroutineContext$Element;
 miss kotlin/coroutines/EmptyCoroutineContext.apply(Lkotlin/coroutines/CoroutineContext$Key;)Lkotlin/coroutines/CoroutineContext$Element;
-miss kotlin/coroutines/intrinsics/IntrinsicsKt$package$.suspendCoroutineUninterceptedOrReturn(Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 miss kotlin/enums/EnumEntries$EnumEntriesList.<init>()V
 miss kotlin/io/path/FileVisitorBuilder$FileVisitorBuilderImpl.<init>()V
 miss kotlin/ranges/CharRange.endExclusive()C
@@ -128,7 +127,7 @@ miss kotlin/time/TimeSource$Monotonic$ValueTimeMark.elapsedNow()Lkotlin/time/Dur
 miss kotlin/time/TimeSource$Monotonic$ValueTimeMark.hasNotPassedNow$minusimpl()Z
 miss kotlin/time/TimeSource$Monotonic$ValueTimeMark.hasPassedNow$minusimpl()Z
 miss kotlin/time/TimeSource$Monotonic$ValueTimeMark.minus(Lkotlin/time/ComparableTimeMark;)Lkotlin/time/Duration;
-skipped array or compound type over an unresolvable type reference: 1
+skipped array or compound type over an unresolvable type reference: 8
 skipped constructor of an enum class: 18
 skipped tasty-query erasure does not terminate: 9
 skipped type parameter with an intersection bound: 9

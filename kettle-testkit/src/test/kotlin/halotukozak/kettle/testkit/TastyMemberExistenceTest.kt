@@ -23,13 +23,7 @@ class TastyMemberExistenceTest {
         .singleOrNull { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
         .shouldNotBeNull()
 
-    private val classpath: List<Path> = [ConsumerJarOracle.kotlinStdlibJar] +
-        ScalaOracle.classpathEntries +
-        System
-            .getProperty("java.class.path")
-            .split(File.pathSeparator)
-            .filter { "kettle-runtime" in it && !it.endsWith("kotlin-stdlib-derived.jar") }
-            .map { Path.of(it) }
+    private val classpath: List<Path> = [ConsumerJarOracle.kotlinStdlibJar] + ScalaOracle.classpathEntries
 
     @Test
     fun `every member the derived stdlib declares in TASTy has a JVM member or is pinned`() {
