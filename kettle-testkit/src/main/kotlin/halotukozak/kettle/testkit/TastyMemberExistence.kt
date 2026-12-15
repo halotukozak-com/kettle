@@ -37,14 +37,6 @@ object TastyMemberExistence {
         val skips: List<Skip>
     ) {
         val skipCounts: Map<String, Int> get() = skips.groupingBy { it.reason }.eachCount().toSortedMap()
-
-        /**
-         * The report as the lines a pin file holds: one `miss <id>` per miss, one `skipped <reason>: <count>` per
-         * skip reason. The id is the JVM owner, the JVM member name and the erased descriptor, so it is stable
-         * across runs and does not depend on report order.
-         */
-        fun pinLines(): List<String> = misses.map { "miss ${it.id}" }.distinct().sorted() +
-            skipCounts.map { (reason, count) -> "skipped $reason: $count" }
     }
 
     fun check(derivedJar: Path, classpath: List<Path>): Report {
