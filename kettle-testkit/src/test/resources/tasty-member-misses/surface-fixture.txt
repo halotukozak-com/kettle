@@ -1,0 +1,3 @@
+# Members the derived jar declares in TASTy that no class file provides, one per line.
+# Format and update procedure: docs/contributing/tasty-member-check.md
+skipped constructor of an enum class: 1

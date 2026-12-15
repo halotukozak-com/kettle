@@ -1333,6 +1333,8 @@ javaComponent.withVariantsFromConfiguration(configurations["testFixturesRuntimeE
 
 tasks.test {
     useJUnitPlatform()
+    // Deriving and walking the whole kotlin-stdlib (TastyMemberExistenceTest) needs more than the 512m default.
+    maxHeapSize = "3g"
     // The real mockk jar attaches a ByteBuddy agent that appends to the bootstrap classpath, after which
     // the JVM prints a CDS "Sharing is only supported for boot loader classes" warning per attach.
     jvmArgs("-Xshare:off")
@@ -1344,6 +1346,8 @@ tasks.test {
     // Narrows the consumer fixture factory to folders whose name contains this text.
     val fixtureFilter = findTypedProperty<String>("kettle.fixtureFilter")
     fixtureFilter?.let { systemProperty("kettle.fixtureFilter", it) }
+    // Rewrites the pin files of TastyMemberExistenceTest instead of comparing against them.
+    findTypedProperty<String>("kettle.updateTastyMemberMisses")?.let { systemProperty("kettle.updateTastyMemberMisses", it) }
     inputs.files(scalaOracle).withPropertyName("scalaOracleClasspath")
     inputs.files(toyFixtureJar).withPropertyName("toyFixtureJar")
     inputs.files(coreFixtureJar).withPropertyName("coreFixtureJar")
