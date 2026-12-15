@@ -65,7 +65,7 @@ python3 -I .github/scripts/select_tests.py --event pull_request --git-range orig
 python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
 ```
 
-`./gradlew installGitHooks` points `core.hooksPath` at `.githooks` once per clone. Its `pre-commit` formats the staged Kotlin files with `ktlintFormat` (limited through `-Pkettle.ktlintPaths`), stages the result and runs `ktlintCheck` on them. A file that also has unstaged changes is only checked, so formatting never pulls unstaged hunks into the commit. Skip one commit with `git commit --no-verify`; the `lint` job runs the same check.
+`./gradlew installGitHooks` points `core.hooksPath` at `.githooks` once per clone. Its `pre-commit` formats the staged Kotlin files with `ktlintFormat` and the staged Scala files with `scalafmtFormat` (limited through `-Pkettle.ktlintPaths` and `-Pkettle.scalafmtPaths`), stages the result and runs `ktlintCheck` and `scalafmtCheck` on them. A file that also has unstaged changes is only checked, so formatting never pulls unstaged hunks into the commit. Skip one commit with `git commit --no-verify`; the `lint` job runs the same check.
 
 Add `-PscalaTestVersion=<version>` to run a specific Scala leg; see [`versions.md`](versions.md). The launcher and
 sbt/Mill/scala-cli tests are tagged `external-launcher`; `external-tools.yml` and `test-launchers` run them against the

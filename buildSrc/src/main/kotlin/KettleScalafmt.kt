@@ -4,8 +4,10 @@ import org.gradle.api.Project
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputFile
@@ -18,6 +20,7 @@ import org.gradle.kotlin.dsl.withType
 import org.gradle.process.ExecOperations
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.nio.file.FileSystems
 import javax.inject.Inject
 import kotlin.io.path.invariantSeparatorsPathString
 
@@ -53,6 +56,10 @@ abstract class ScalafmtTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val config: ConfigurableFileCollection
 
+    /** Glob patterns, relative to the repository root, that narrow the run; the whole source set when empty. */
+    @get:Input
+    abstract val onlyPaths: ListProperty<String>
+
     @get:Internal
     abstract val rootDirectory: DirectoryProperty
 
@@ -61,9 +68,13 @@ abstract class ScalafmtTask : DefaultTask() {
 
     protected fun sourceFiles(): List<File> {
         val root = rootDirectory.get().asFile.toPath()
+        val matchers = onlyPaths.get().map { FileSystems.getDefault().getPathMatcher("glob:$it") }
         val selected = sources.files
-            .filter { isScalafmtSource(root.relativize(it.toPath()).invariantSeparatorsPathString) }
-            .sorted()
+            .filter { file ->
+                val relative = root.relativize(file.toPath())
+                isScalafmtSource(relative.invariantSeparatorsPathString) &&
+                    (matchers.isEmpty() || matchers.any { it.matches(relative) })
+            }.sorted()
         if (selected.isEmpty()) throw GradleException("scalafmt: the formatted source set is empty")
         return selected
     }
@@ -131,7 +142,13 @@ fun registerScalafmtTasks(project: Project) = with(project) {
         exclude("**/build/**", "**/.gradle/**", "**/target/**", "**/out/**")
     }
 
+    val pathFilter = providers
+        .gradleProperty("kettle.scalafmtPaths")
+        .map { value -> value.split(',').map(String::trim).filter(String::isNotEmpty) }
+        .orElse(emptyList())
+
     tasks.withType<ScalafmtTask>().configureEach {
+        onlyPaths.set(pathFilter)
         group = "verification"
         scalafmtClasspath.from(scalafmtCli)
         sources.from(scalaSources)
