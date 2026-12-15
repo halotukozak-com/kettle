@@ -233,7 +233,10 @@ subprojects {
         // scalac emits the class version of the JDK it runs on unless told otherwise, which would make the Scala
         // modules (kettle-runtime, kettle-runtime-reflect) need Java 25; the Kotlin and Java ones target 17.
         scalaCompileOptions.additionalParameters =
-            (scalaCompileOptions.additionalParameters ?: emptyList()) + listOf("-Werror", "-release", "17")
+            (scalaCompileOptions.additionalParameters ?: emptyList()) + listOf("-Werror", "-release", "17") +
+            // Capture's inline given copies an anonymous class to each call site on purpose: the copy carries the
+            // call site's type in its generic superclass.
+            "-Wconf:msg=anonymous class definition will be duplicated:s"
     }
 }
 

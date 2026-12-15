@@ -6,7 +6,6 @@ import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
 
-import scala.annotation.nowarn
 import scala.reflect.ClassTag
 
 /**
@@ -40,7 +39,6 @@ abstract class Capture[T](val classTag: ClassTag[T]):
 
 object Capture:
   // The anonymous class is copied to each call site on purpose: its generic superclass carries the call site's type.
-  @nowarn("msg=anonymous class definition will be duplicated")
   inline given derived[T](using classTag: ClassTag[T]): Capture[T] = new Capture[T](classTag) {}
 
 /** Runtime half of [[Capture]]: instantiates a Kotlin anonymous class with its generic superclass rewritten. */

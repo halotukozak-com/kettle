@@ -617,17 +617,13 @@ internal object ReifiedClassVariantRewriter {
 
                 pendingKind == AS_KIND && opcode == Opcode.CHECKCAST -> {
                     this.pendingKind = null
-                    if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
-                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
-                    }
+                    rejectUnreachableBound(typeName)
                     ops += { it.cast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
                 pendingKind == SAFE_AS_KIND && opcode == Opcode.CHECKCAST -> {
                     this.pendingKind = null
-                    if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
-                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
-                    }
+                    rejectUnreachableBound(typeName)
                     ops += { it.safeCast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
@@ -653,6 +649,12 @@ internal object ReifiedClassVariantRewriter {
                     val target = capturedSuperclasses[typeName] ?: cloner.retarget(typeName)
                     add { it.visitTypeInsn(opcode, target) }
                 }
+            }
+        }
+
+        private fun rejectUnreachableBound(typeName: JvmInternalName) {
+            if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
+                reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
             }
         }
 
@@ -737,14 +739,7 @@ internal object ReifiedClassVariantRewriter {
                 return
             }
             if (capturedState == CapturedNew.AWAIT_INIT) {
-                capturedState = CapturedNew.NONE
-                if (opcode != Opcode.INVOKESPECIAL || name != INIT || owner != capturedClass ||
-                    descriptor.toString() != "()V"
-                ) {
-                    reject(
-                        "the captured class $capturedClass is constructed with $owner.$name$descriptor, not its no-argument constructor",
-                    )
-                }
+                skipCapturedConstructor(opcode, owner, name, descriptor)
                 return
             }
             if (opcode == Opcode.INVOKESPECIAL && name == INIT && cloner.isCloned(owner)) {
@@ -766,6 +761,23 @@ internal object ReifiedClassVariantRewriter {
             val extendsSuspendCall = isSuspendCallOrItsMarker(owner, descriptor)
             add { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
             if (extendsSuspendCall) suspendCallIndex = ops.lastIndex
+        }
+
+        /** Drops the `invokespecial X.<init>()V` that follows the instantiation call of a captured class. */
+        private fun skipCapturedConstructor(
+            opcode: Opcode,
+            owner: JvmInternalName,
+            name: NonEmptyString,
+            descriptor: Descriptor,
+        ) {
+            capturedState = CapturedNew.NONE
+            val isConstructor = opcode == Opcode.INVOKESPECIAL && name == INIT && owner == capturedClass
+            if (!isConstructor || descriptor.toString() != "()V") {
+                reject(
+                    "the captured class $capturedClass is constructed with $owner.$name$descriptor, " +
+                        "not its no-argument constructor",
+                )
+            }
         }
 
         /**
