@@ -9,7 +9,6 @@
 # scalac   E007 matrix.Id/Int     value class parameter of a suspend function has the underlying type
 # refused  context parameter      defaults of a contextual class member with a value class cannot be omitted
 # scalac   E007 Int => Int        lambda named or omitted-default call, ambiguous against the curried overloads
-# scalac   E007 5 : Int           no curried form of the full overload for a value class with a default
 # scalac   E051                   positional call with a default before a vararg is ambiguous
 # scalac   E172                   explicit type argument on a reified extension
 # scalac   E007 Array[Int]        vararg of a class member is an array
@@ -58,6 +57,7 @@
 *|memberValueClassNone_VC/POSITIONAL|scalac|[E007] Type Mismatch Found:    (1 : Int) Required: Array[Int]
 *|memberValueClassReified_C/NAMED|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|memberValueClassReified_C/POSITIONAL|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
+*|objectGenericValueClassProjection_DVL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
 *|objectGenericValueClassSuspend_/NAMED|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectGenericValueClassSuspend_/POSITIONAL|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectIntProjection_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
@@ -71,4 +71,4 @@
 *|topGenericValueClassSuspend_/POSITIONAL|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
 *|topNullableValueClassSuspend_DV/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
 *|topNullableValueClassSuspend_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
-*|topValueClassNone_DL/CURRIED|scalac|[E007] Type Mismatch Found:    (5 : Int) Required: kotlin.jvm.functions.Function1[Int, Int]
+*|topValueClassNone_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
