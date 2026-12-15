@@ -23,6 +23,7 @@ import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3PlainClass
 import halotukozak.kettle.model.scala3.Scala3Trait
+import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.Scala3ValueClassRoot
@@ -82,7 +83,7 @@ internal fun KClassDecl.mapClassDef(
             }.toList()
             .aliasGettersClashingWith(methods)
 
-        methods += synthesizeCtorDefaultOverloads(ctorParams.mapped, nested)
+        methods += synthesizeCtorDefaultOverloads(ctorParams.mapped, typeParams, nested)
 
         diagnoseSecondaryConstructors(eligibleClass = !nested && !isValueClass)
 
@@ -325,9 +326,10 @@ private fun KClassDecl.bridgesGenericCtorParams(nested: Boolean): Boolean =
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
 private fun KClassDecl.synthesizeCtorDefaultOverloads(
     mappedCtorParams: List<Scala3Param>,
+    classTypeParams: List<Scala3TypeParam>,
     nested: Boolean,
 ): List<Scala3DefDef> {
-    val primary = ctorDefDef(mappedCtorParams)
+    val primary = ctorDefDef(mappedCtorParams, classTypeParams)
     val ctorOverloads = buildList {
         if (!nested && !isValueClass && primaryConstructorVisibility != KVisibility.PRIVATE &&
             primaryConstructorParams.any { it.hasDefault }
@@ -340,8 +342,8 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
             )
         }) {
             val mapped = secondary.params.map { Scala3Param(it.name, it.type.toScala3()) }
-            this += ctorDefDef(mapped)
-            addAll(ctorDefDef(mapped).defaultOverloads(secondary.params, mapped))
+            this += ctorDefDef(mapped, classTypeParams)
+            addAll(ctorDefDef(mapped, classTypeParams).defaultOverloads(secondary.params, mapped))
         }
     }
     // The primary constructor occupies its own JVM signature but is not a member of `methods`, so it
@@ -353,10 +355,11 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
     }
 }
 
-private fun ctorDefDef(params: List<Scala3Param>) = Scala3DefDef(
+// A constructor of a generic class is polymorphic over the class's own type parameters, as the primary one is.
+private fun ctorDefDef(params: List<Scala3Param>, classTypeParams: List<Scala3TypeParam>) = Scala3DefDef(
     name = CONSTRUCTOR_NAME,
     returnType = Scala3TypeRef.UNIT,
-    typeParams = [],
+    typeParams = classTypeParams,
     params = params,
     hasParamClause = true,
     jvmOwnerIsStatic = false,

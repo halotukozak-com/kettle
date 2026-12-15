@@ -504,7 +504,9 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
                 // One entry per reduced-arity companion `apply` overload, built like the matching reduced
                 // constructor overload's own forwarder.
                 ctorDefaultApplies = objectDef?.methods.orEmpty().mapNotNull { m ->
-                    (m.synthesis as? Scala3CtorDefaultApply)?.let { buildCtorDefaultForwarder(m.params, it.forward) }
+                    (m.synthesis as? Scala3CtorDefaultApply)?.let {
+                        buildCtorDefaultForwarder(m.params, it.forward, classDef.typeParams)
+                    }
                 },
             )
         }
