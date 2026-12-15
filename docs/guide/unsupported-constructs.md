@@ -117,12 +117,7 @@ One flat call stops compiling once the curried overload exists: an explicitly ty
 
 A Kotlin parameter of type `suspend (A) -> R` compiles to `Function2[A, Continuation[R], Object]`, so a Scala caller has to wrap the lambda: `flow.onEach(suspend[Int, Unit](...))`, and `flow.map(_ * 2)` fails with "Wrong number of parameters, expected: 2". With the [`suspendLambdaOverloads` feature](usage.md#features-gradle) switched on, the function also gets an `inline` overload that takes `A => Suspend[R]` and wraps the lambda with kettle-runtime's `suspend`, `suspend2` or `suspend3`:
 
-```scala
-import kettle.sample.{applyTwice, plusOne}
-
-applyTwice(3, _ * 2)             // 12
-applyTwice(1, x => plusOne(x))   // the lambda body may call another suspend function
-```
+With a Kotlin `fun applyTwice(x: Int, block: suspend (Int) -> Int)` and a derived `suspend fun plusOne(x: Int)`, both `applyTwice(3, _ * 2)` and `applyTwice(1, x => plusOne(x))` compile: the lambda body may call another suspend function.
 
 The overload is derived for top-level functions, extension functions on a top-level owner, `object` members and members of non-generic classes (tested with a final-by-default Kotlin class), also for each overload that omits defaulted parameters. It leaves no JVM method, so it adds one declaration per qualifying overload and no bytecode. Scala picks between the literal form and the new one by the lambda's parameter count, so `suspend[Int, Int](_ * 3)` keeps working. These shapes get no overload:
 
