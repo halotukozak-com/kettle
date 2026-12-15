@@ -201,17 +201,23 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
     ownerIsValueClass: Boolean,
     memberOwner: MemberOwner = MemberOwner.OTHER,
 ): List<NonEmptyString> {
-    val hostIsReachable = jvmOwnerIsStatic || (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
+    val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple &&
+        hostIsReachable(jvmOwnerIsStatic, memberOwner) && capturable(jvmOwnerIsStatic) &&
+        !ownerIsValueClass && !isAbstract
+    return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
+}
+
+private fun KFunctionDecl.hostIsReachable(jvmOwnerIsStatic: Boolean, memberOwner: MemberOwner): Boolean =
+    jvmOwnerIsStatic || (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
         (
             memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature &&
                 reifiedKTypeParameterNames.isEmpty()
         )
-    val capturable = reifiedCaptureParameterNames.isEmpty() ||
+
+/** A host that reads its type from a generic superclass is replayed only as a plain top-level function. */
+private fun KFunctionDecl.capturable(jvmOwnerIsStatic: Boolean): Boolean =
+    reifiedCaptureParameterNames.isEmpty() ||
         (jvmOwnerIsStatic && !isSuspend && !hasValueClassInSignature && reifiedKTypeParameterNames.isEmpty())
-    val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
-        !ownerIsValueClass && !isAbstract && capturable
-    return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
-}
 
 /** The parameters of [reifiedClassParams] whose evidence is a `KTypeOf` because the host body asks for `typeOf`. */
 internal fun KFunctionDecl.reifiedKTypeVariantParams(reifiedClassParams: List<NonEmptyString>): List<NonEmptyString> =
