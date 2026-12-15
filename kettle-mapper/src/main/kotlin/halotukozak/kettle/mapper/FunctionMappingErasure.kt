@@ -8,6 +8,7 @@ import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
@@ -158,13 +159,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
         } else {
             vp.type.toScala3()
         }
-        // The Seq erasure of a repeated parameter differs from the host array, which a Scala implementor of an
-        // abstract member would miss; every other vararg keeps the host array type. A vararg is repeated only
-        // where a forwarder rebuilds the host array from the Seq. One in the middle of the list ends its Scala
-        // parameter clause, and the parameters after it form the next clause; the value-class bridges rebuild
-        // only a trailing one.
-        val repeated = vp.isVararg && !isAbstract && seqForwarded &&
-            (vp === valueParameters.last() || !hasValueClassInSignature)
+        val repeated = vp.isVararg && !isAbstract && seqForwarded && repeatsAtItsPosition(vp, mapped)
         Scala3Param(vp.name, mapped, isVararg = repeated)
     }
 
@@ -176,6 +171,22 @@ internal fun KFunctionDecl.erasePrimarySignature(
         realHostNameMangled = realHostNameMangled,
         params = params,
     )
+}
+
+/**
+ * Whether the `vararg` [param], mapped to the array type [mapped], is a repeated parameter at its position in the
+ * list. The Seq erasure of a repeated parameter differs from the host array, which a Scala implementor of an
+ * abstract member would miss, so callers keep the array there. One in the middle of the list ends its Scala parameter
+ * clause and the parameters after it form the next clause; two things keep the array in that case. The value-class
+ * bridges rebuild only a trailing vararg. And a defaulted parameter before it of the element type would make the
+ * overload that omits the default ambiguous with the one that keeps it, because the default's argument could be
+ * read as the first repeated one.
+ */
+private fun KFunctionDecl.repeatsAtItsPosition(param: KValueParam, mapped: Scala3TypeRef): Boolean {
+    if (param === valueParameters.last()) return true
+    val element = mapped.typeArguments.singleOrNull()
+    val ambiguous = valueParameters.takeWhile { it !== param }.any { it.hasDefault && it.type.toScala3() == element }
+    return !hasValueClassInSignature && !ambiguous
 }
 
 /** What declares a function that is mapped, where that decides whether a reified variant can be replayed. */

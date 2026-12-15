@@ -137,14 +137,14 @@ object InteractionSources {
     /**
      * Whether Scala sees the vararg as a repeated parameter; otherwise it is an array. A class member keeps the
      * array unless the vararg is its last parameter, where a repeated twin is added. A value class in the signature
-     * also keeps the array when parameters follow the vararg. The parameters after a repeated one form the next
+     * also keeps the array when parameters follow the vararg, and so does a default of the element type before it. The parameters after a repeated one form the next
      * parameter list.
      */
     private fun repeated(case: InteractionCase): Boolean {
         val trailing = !case.lambda && case.modifier != Modifier.PROJECTION
         val valueClass = case.type in
             setOf(SubjectType.VALUE_CLASS, SubjectType.NULLABLE_VALUE_CLASS, SubjectType.GENERIC_VALUE_CLASS)
-        return trailing || (case.kind != CallableKind.MEMBER && !valueClass)
+        return trailing || (case.kind != CallableKind.MEMBER && !valueClass && !case.default)
     }
 
     private fun arguments(case: InteractionCase, form: CallForm): List<Argument> = buildList {
