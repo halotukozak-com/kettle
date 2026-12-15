@@ -177,6 +177,9 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                                 entryNames = companion.enumCases.sortedBy { it.ordinal }.map { it.name },
                                 accessors = plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)
                                     .accessors,
+                                facade = RuntimeBackingSpec
+                                    .facadeForwarders(companion, companionOuterInternalName = nestedRootInternalName)
+                                    .takeUnless { it.isEmpty() },
                             )
                         },
                     )
@@ -211,6 +214,9 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 }
             }
             out += ownSpecs
+            if (!cls.isKotlinObject && !cls.isKotlinCompanion) {
+                out += listOfNotNull(defaultForwardSpecFor(cls, nestedRootInternalName, cls.simpleName))
+            }
             // A nested class companion that only exists to hold object values still needs its forwarders.
             if (nestedCompanion != null && !cls.isCase && !cls.isEnum &&
                 (

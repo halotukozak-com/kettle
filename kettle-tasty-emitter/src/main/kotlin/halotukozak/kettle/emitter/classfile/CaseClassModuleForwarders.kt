@@ -35,12 +35,12 @@ private fun MethodVisitor.loadForwarderArgs(
 }
 
 internal fun ClassFileEditor.Emitter.facadeForwarders(
-    spec: RuntimeBackingSpec.CaseClass,
+    facade: RuntimeBackingSpec.FacadeForwarders?,
     module: JvmInternalName,
     shapeOf: (JvmInternalName) -> ClassMemberTable?,
     skippedForwarders: MutableList<String>,
 ) {
-    for (forwarder in spec.facade?.forwarders.orEmpty()) {
+    for (forwarder in facade?.forwarders.orEmpty()) {
         facadeForwarder(module, forwarder, shapeOf, skippedForwarders)
     }
 }
@@ -181,14 +181,14 @@ private fun MethodVisitor.loadHostInstance(
 }
 
 internal fun ClassFileEditor.Emitter.defaultForwarders(
-    spec: RuntimeBackingSpec.CaseClass,
+    facade: RuntimeBackingSpec.FacadeForwarders?,
     hostClassBytes: (JvmInternalName) -> ByteArray?,
     skippedForwarders: MutableList<String>,
 ) {
     // One new reduced-arity INSTANCE method per trailing-default-suffix overload among the
     // companion's own methods -- identical shape to ModuleFacadeRuntimeBacking's own use of
     // DefaultForwarderRuntimeBacking, just landing on THIS (case-class companion) module class.
-    for (declared in spec.facade?.defaultForwarders.orEmpty()) {
+    for (declared in facade?.defaultForwarders.orEmpty()) {
         val hostBytes = hostClassBytes(declared.hostInternalName)
         val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
         val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes)
@@ -203,14 +203,14 @@ internal fun ClassFileEditor.Emitter.defaultForwarders(
 }
 
 internal fun ClassFileEditor.Emitter.operatorAliasForwarders(
-    spec: RuntimeBackingSpec.CaseClass,
+    facade: RuntimeBackingSpec.FacadeForwarders?,
     hostClassBytes: (JvmInternalName) -> ByteArray?,
     skippedForwarders: MutableList<String>,
 ) {
     // One new INSTANCE method per operator-alias forwarder among the companion's own methods --
     // identical shape to ModuleFacadeRuntimeBacking's own use of OperatorAliasRuntimeBacking, just
     // landing on THIS (case-class companion) module class.
-    for (alias in spec.facade?.operatorAliases.orEmpty()) {
+    for (alias in facade?.operatorAliases.orEmpty()) {
         val reason = OperatorAliasRuntimeBacking.verify(alias, hostClassBytes(alias.hostInternalName))
         if (reason != null) {
             skippedForwarders += reason
@@ -223,14 +223,14 @@ internal fun ClassFileEditor.Emitter.operatorAliasForwarders(
 }
 
 internal fun ClassFileEditor.Emitter.fieldForwarders(
-    spec: RuntimeBackingSpec.CaseClass,
+    facade: RuntimeBackingSpec.FacadeForwarders?,
     hostClassBytes: (JvmInternalName) -> ByteArray?,
     skippedForwarders: MutableList<String>,
 ) {
     // One new method per getter-less, field-backed companion val (the companion type-handle val
     // among them) -- identical shape to ModuleFacadeRuntimeBacking's own use of
     // CompanionFieldRuntimeBacking, just landing on THIS (case-class companion) module class.
-    for (forwarder in spec.facade?.fieldForwarders.orEmpty()) {
+    for (forwarder in facade?.fieldForwarders.orEmpty()) {
         val reason = CompanionFieldRuntimeBacking.verify(
             forwarder,
             hostClassBytes(forwarder.fieldOwnerInternalName),

@@ -87,7 +87,7 @@ public sealed interface RuntimeBackingSpec {
 
     /**
      * A Scala 3 enum's runtime backing: [entryNames] plus the enum's own public property [accessors]
-     * (companions are fully synthesized, never forwarded; see [allFor]'s own enum branch).
+     * (`values`/`valueOf`/`fromOrdinal` are synthesized; the companion's own declared members are forwarded via [facade]).
      */
     public data class EnumClass(
         override val rootInternalName: JvmInternalName,
@@ -95,6 +95,8 @@ public sealed interface RuntimeBackingSpec {
         override val simpleName: NonEmptyString,
         val entryNames: List<NonEmptyString> = [],
         val accessors: List<Accessor> = [],
+        /** The enum's own Kotlin companion members, forwarded from the module class; null when it declares none. */
+        val facade: FacadeForwarders? = null,
     ) : RuntimeBackingSpec
 
     /**

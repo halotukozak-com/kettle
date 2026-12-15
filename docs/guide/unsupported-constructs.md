@@ -81,7 +81,7 @@ Limits of how a Kotlin `object`, a companion and a class constructor are derived
 
 - A member with the same name as a nested class or object of the same `object` (`fun Name(...)` next to `data class Name`): the member is the one `Registry.Name(...)` selects. The nested type stays usable as `new Registry.Name(...)` and in type positions, but its companion or object value, and so a `case Registry.Name(v)` pattern, is not reachable.
 - A `typealias` nested in an `object` is not exposed; members that mention it are typed with the aliased type.
-- A companion of an `enum class`: its members compile but fail at run time with `NoSuchMethodError`, and the bare enum name is not the companion instance.
+- A companion of an `enum class`: its declared members are callable as `Op.parse(...)`, but the bare enum name is not the companion instance.
 - A companion that declares `@JvmStatic`, `const` or `@JvmField` members, or a class that hosts nested declarations, data, value and sealed classes: the bare owner name is a Scala companion module, not Kotlin's own companion instance.
 - A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor derives only when it has a defaulted parameter, as in the secondary-constructor rule below.
 

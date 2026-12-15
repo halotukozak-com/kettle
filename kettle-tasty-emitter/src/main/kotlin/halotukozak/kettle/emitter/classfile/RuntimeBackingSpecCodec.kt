@@ -126,6 +126,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
 
     val facade = when (spec) {
         is CaseClass -> spec.facade
+        is EnumClass -> spec.facade
         is ModuleFacade -> spec.facade
         else -> null
     }
