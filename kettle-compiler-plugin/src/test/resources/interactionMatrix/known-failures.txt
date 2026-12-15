@@ -46,11 +46,7 @@
 *|memberNullableSuspend_DVC/NAMED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
 *|memberNullableSuspend_DVC/OMITTED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
 *|memberNullableSuspend_DVC/POSITIONAL|scalac|[E134] Type None of the overloaded alternatives of method memberNullableSuspend_DVC in class Host_memberNullableSuspend_DVC with types (x: String, rest: Array[I
-*|memberNullableValueClassProjection_DVLC/EMPTY_VARARG|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
-*|memberNullableValueClassProjection_DVLC/NAMED|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
-*|memberNullableValueClassProjection_DVLC/NARROW|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
 *|memberNullableValueClassProjection_DVLC/OMITTED|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause
-*|memberNullableValueClassProjection_DVLC/POSITIONAL|runtime|NoSuchMethodError: 'matrix.Id matrix.Host_memberNullableValueClassProjection_DVLC.memberNullableValueClassProjection_DVLC(matrix.Ctx, matrix.Id, int, int[], jav
 *|memberNullableValueClassReified_/NAMED|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberNullableValueClassReified_/POSITIONAL|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberValueClassNone_VC/EMPTY_VARARG|scalac|[E171] Type missing argument for parameter rest of method memberValueClassNone_VC in class Host_memberValueClassNone_VC: (x: matrix.Id, rest: Array[Int]): matri

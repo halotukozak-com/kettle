@@ -270,7 +270,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // more specific marker): a member whose parameter/return/receiver erased through a value class
     // (`def.valueClassMangledHost`) but which is not itself a value-class member bridge, not
     // abstract (nothing to patch a forwarder onto), not a constructor, and not already carrying its own
-    // default-forward/operator-alias/receiver/context-param shape (each of those already builds its OWN
+    // default-forward/operator-alias/receiver shape (each of those already builds its OWN
     // forwarder elsewhere in this function). A suspend member's descriptor carries the trailing
     // Continuation and the Object return. `rootClassDef.isValueClass`/`isTrait` are excluded: a value class's own member
     // belongs to [valueClassMemberBridgeSpec] above, and an interface has no root-class method body
@@ -289,7 +289,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
             d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract &&
                 !d.bridgesGenericValueClass() && d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
-                d.receiverParam == null && d.contextParams.isEmpty()
+                d.receiverParam == null
         }?.mapNotNull { d ->
             catchToNull {
                 ValueClassErasureForwarder(
@@ -299,7 +299,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                         @Suppress("ForbiddenMethodCall")
                         requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
                     } else {
-                        JvmDescriptors.methodDescriptor(d.params.map { it.type }, d.returnType)
+                        JvmDescriptors.methodDescriptor((d.contextParams + d.params).map { it.type }, d.returnType)
                     },
                     rootInternalName,
                     d.name,
