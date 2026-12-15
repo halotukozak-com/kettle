@@ -50,6 +50,20 @@ internal fun usingLastAdapters(
     }
 }
 
+/** [descriptor] of a method taking [contextCount] context arguments first, with them moved behind its [valueCount] value arguments. */
+internal fun usingLastDescriptor(
+    descriptor: Descriptor,
+    contextCount: Int,
+    valueCount: Int
+): Descriptor {
+    val type = Type.getMethodType(descriptor)
+    val arguments = type.argumentTypes.toList()
+    val context = arguments.take(contextCount)
+    val values = arguments.drop(contextCount).take(valueCount)
+    val rest = arguments.drop(contextCount + valueCount)
+    return Type.getMethodDescriptor(type.returnType, values + context + rest)
+}
+
 /** Adds the [RuntimeBackingSpec.UsingLastAdapter]s of a module class or a Kotlin class, once every method they call is on it. */
 internal object UsingLastRuntimeBacking {
     fun apply(
@@ -83,14 +97,7 @@ internal object UsingLastRuntimeBacking {
     }
 
     private val RuntimeBackingSpec.UsingLastAdapter.descriptor: Descriptor
-        get() {
-            val type = Type.getMethodType(targetDescriptor)
-            val arguments = type.argumentTypes.toList()
-            val context = arguments.take(contextCount)
-            val values = arguments.drop(contextCount).take(valueCount)
-            val rest = arguments.drop(contextCount + valueCount)
-            return Type.getMethodDescriptor(type.returnType, values + context + rest)
-        }
+        get() = usingLastDescriptor(targetDescriptor, contextCount, valueCount)
 
     private fun MethodVisitor.emitBody(module: JvmInternalName, adapter: RuntimeBackingSpec.UsingLastAdapter) {
         val arguments = Type.getArgumentTypes(adapter.descriptor)

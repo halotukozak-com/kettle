@@ -49,7 +49,7 @@ internal fun KModule.mapModule(): MappedModule {
     }
     val units = relocateCompanionNamedFactories(mergeCrossFileToplevelCollisions(perFile))
         .withUniformContextLayout()
-        .map { it.copy(unit = it.unit.withReferenceArrayElements()) }
+        .map { it.copy(unit = it.unit.withReferenceArrayElements().withRepeatedOverloads()) }
     return MappedModule(units, mapper.unsupported.toList())
 }
 

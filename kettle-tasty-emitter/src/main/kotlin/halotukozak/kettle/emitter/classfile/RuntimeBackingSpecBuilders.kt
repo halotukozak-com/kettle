@@ -445,9 +445,12 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // A class or interface member whose Scala-side erasure differs from kotlinc's gets an overload with the
     // Scala-side descriptor next to it, from its own root-direct spec.
     val erasureOverloadSpec = classDef
-        ?.methods
-        ?.mapNotNull { buildErasureOverload(it) }
-        ?.takeIf { it.isNotEmpty() }
+        ?.let { cls ->
+            cls.methods.mapNotNull { buildErasureOverload(it) } +
+                cls.repeatedOverloads.mapNotNull {
+                    buildRepeatedOverload(it.copy(typeParams = cls.typeParams + it.typeParams))
+                }
+        }?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
             ErasureOverloadRoot(
                 rootInternalName = rootInternalName,

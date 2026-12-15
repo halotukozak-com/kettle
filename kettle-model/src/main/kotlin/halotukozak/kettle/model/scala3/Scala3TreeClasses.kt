@@ -143,6 +143,11 @@ public data class Scala3ClassDef(
      * extend the class through it. The constructor of a Kotlin object's class is always private, with no flag.
      */
     val hasPrivateConstructor: Boolean = false,
+    /**
+     * Twins of the [methods] with [Scala3DefDef.hasRepeatedTwin], each taking the trailing `vararg` as a repeated
+     * parameter. The runtime backing adds a method of that shape next to the array one it calls.
+     */
+    val repeatedOverloads: List<Scala3DefDef> = [],
 ) {
     init {
         require(!hasPrivateConstructor || kind is Scala3PlainClass) {

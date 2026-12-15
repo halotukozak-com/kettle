@@ -59,6 +59,7 @@ public object RuntimeBackingPass {
                 }
             }
             application.applyUsingLastAdapters()
+            application.applyErasureOverloadRoots()
             application.applyCompanionCreators()
             application.applyInterfaceStaticForwarders()
         } finally {
@@ -89,6 +90,7 @@ public object RuntimeBackingPass {
         private val companionCreators = mutableListOf<RuntimeBackingSpec.CompanionCreators>()
         private val usingLastAdapters =
             mutableMapOf<JvmInternalName, MutableList<RuntimeBackingSpec.UsingLastAdapter>>()
+        private val erasureOverloadRoots = mutableListOf<RuntimeBackingSpec.ErasureOverloadRoot>()
 
         fun report() = Report(backedFiles, skippedReasons, verifiedMembers, refusedReifiedHosts)
 
@@ -115,7 +117,7 @@ public object RuntimeBackingPass {
                 is RuntimeBackingSpec.ValueClass -> applyValueClass(spec)
                 is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> applyValueClassMemberBridgeRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ValueClassErasureBridge -> applyValueClassErasureBridge(spec, rootClassFile)
-                is RuntimeBackingSpec.ErasureOverloadRoot -> applyErasureOverloadRoot(spec, rootClassFile)
+                is RuntimeBackingSpec.ErasureOverloadRoot -> erasureOverloadRoots += spec
                 is RuntimeBackingSpec.ReifiedMemberRoot -> applyReifiedMemberRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ModuleFacade -> applyModuleFacade(spec)
                 is RuntimeBackingSpec.UsingLastRoot -> queueUsingLastAdapters(spec.rootInternalName, spec.adapters)
@@ -292,6 +294,13 @@ public object RuntimeBackingPass {
                 is BackingResult.Skipped -> {
                     skippedReasons += result.reason
                 }
+            }
+        }
+
+        /** After every other spec, since a repeated-parameter overload calls a method those add. */
+        fun applyErasureOverloadRoots() {
+            for (spec in erasureOverloadRoots) {
+                applyErasureOverloadRoot(spec, rootDir.resolve(spec.rootInternalName.toString() + ".class"))
             }
         }
 

@@ -12,7 +12,7 @@
 # scalac   E007 5 : Int           no curried form of the full overload for a value class with a default
 # scalac   E051                   positional call with a default before a vararg is ambiguous
 # scalac   E172                   explicit type argument on a reified extension
-# scalac   E007 Array[Int]        vararg of a class member is an array
+# scalac   E007 Array[Int]        vararg of a class member with a default is an array
 # scalac   E007 ArrayList         `out` projection is emitted invariant
 # refused  reified / Box          reified class member with a value class, reified with default and vararg, generic value class
 *|extensionBoundedGenericNone_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
@@ -49,9 +49,6 @@
 *|memberNullableValueClassProjection_DVLC/OMITTED|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause
 *|memberNullableValueClassReified_/NAMED|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberNullableValueClassReified_/POSITIONAL|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
-*|memberValueClassNone_VC/EMPTY_VARARG|scalac|[E171] Type missing argument for parameter rest of method memberValueClassNone_VC in class Host_memberValueClassNone_VC: (x: matrix.Id, rest: Array[Int]): matri
-*|memberValueClassNone_VC/NAMED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
-*|memberValueClassNone_VC/POSITIONAL|scalac|[E007] Type Mismatch Found:    (1 : Int) Required: Array[Int]
 *|memberValueClassReified_C/NAMED|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|memberValueClassReified_C/POSITIONAL|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|objectGenericValueClassSuspend_/NAMED|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert

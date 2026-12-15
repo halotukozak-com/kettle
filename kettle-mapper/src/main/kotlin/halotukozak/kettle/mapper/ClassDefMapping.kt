@@ -454,14 +454,15 @@ private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Bool
     .asSequence()
     .filter { it.visibility == KVisibility.PUBLIC }
     .map { it.openIfMayOverride(this) }
-    .flatMap {
-        it.toScala3(
+    .flatMap { function ->
+        val mapped = function.toScala3(
             fullName,
             jvmOwnerIsStatic = false,
             ownerIsValueClass = isValueClass,
             seqForwarded = false,
             memberOwner = if (kind == KDeclKind.INTERFACE || nested) MemberOwner.OTHER else MemberOwner.CLASS,
         )
+        if (function.hasRepeatedTwinIn(this, nested)) mapped.map { it.markedForRepeatedTwin() } else mapped
     }.toList()
     .resolveOperatorAliasCollisions(fullName)
     .resolveValueClassOverloadCollisions(fullName)
