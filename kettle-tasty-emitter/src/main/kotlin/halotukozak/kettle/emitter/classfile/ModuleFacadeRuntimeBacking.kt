@@ -215,7 +215,8 @@ internal object ModuleFacadeRuntimeBacking {
     }
 
     private fun isBoundErasureDivergence(facade: Type, host: Type): Boolean =
-        facade.descriptor != host.descriptor && facade.descriptor.startsWith("L") && host.descriptor.startsWith("L") &&
+        facade.descriptor != host.descriptor && facade.descriptor.startsWith("L") &&
+            host.descriptor.isReferenceDescriptor &&
             host.descriptor != JAVA_VOID_DESCRIPTOR && facade.descriptor != SCALA_NOTHING_DESCRIPTOR
 
     /** [loadArgs], but casts each loaded argument from its facade-declared shape to its host-declared shape
