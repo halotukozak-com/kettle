@@ -67,7 +67,9 @@ Refused:
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
-No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
+No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala. With `import halotukozak.kettle.runtime.*` and `scala.language.implicitConversions` in scope, an `Int` or `Long` converts to `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles and a negative `Int` wraps around as Kotlin's `toUInt` does. Without `kettle-runtime`, use `kotlin.text.toUInt`.
+
+A Scala class cannot override an abstract or interface member whose parameter is a value class. scalac asks for the underlying type (`def handle(o: Int)`, error E231 for `def handle(o: Ordinal)`), and the override written with it compiles but never receives the call, because the Kotlin host method has a name-mangled JVM name that a Scala method cannot take (`AbstractMethodError` at run time). Kotlin implementors and callers are unaffected, and a generic value class has the typed bridge described above. Implement such a member in Kotlin and call it from Scala.
 
 ## Annotation classes
 

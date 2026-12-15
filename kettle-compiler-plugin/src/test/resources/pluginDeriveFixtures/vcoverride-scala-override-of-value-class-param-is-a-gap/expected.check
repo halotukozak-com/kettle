@@ -1,0 +1,1 @@
+object creation impossible, since def handle(o: Int): Int in trait Handler
