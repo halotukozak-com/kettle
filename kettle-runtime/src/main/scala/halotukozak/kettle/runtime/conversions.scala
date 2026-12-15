@@ -11,8 +11,8 @@ implicit def scalaUnitToKotlin[T](unit: Unit | T): kotlin.Unit.type | T =
 
 implicit def scalaUnitValueToKotlin(unit: Unit): kotlin.Unit.type = kotlin.Unit
 
-implicit def intToUInt(value: Int): kotlin.UInt = kotlin.text.toUInt(Integer.toUnsignedString(value))()
+implicit def intToUInt(value: Int): kotlin.UInt = kotlin.toUInt(value)()
 
-implicit def longToULong(value: Long): kotlin.ULong = kotlin.text.toULong(java.lang.Long.toUnsignedString(value))()
+implicit def longToULong(value: Long): kotlin.ULong = kotlin.toULong(value)()
 
-implicit def intToULong(value: Int): kotlin.ULong = longToULong(value.toLong)
+implicit def intToULong(value: Int): kotlin.ULong = kotlin.toULong(value)()
