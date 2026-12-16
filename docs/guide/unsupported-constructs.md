@@ -69,6 +69,9 @@ Refused:
 - A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
+- A generic value class with an upper bound other than `Any` (`Box<T : CharSequence>`): `Box("a")` links to an `apply(CharSequence)` the class does not declare, and a nullable `Box<String>?` parameter is called with `Box` where the host takes `CharSequence` (issue 530).
+- A secondary constructor of a class whose primary constructor takes a generic value class: it is not offered to Scala, and a defaulted parameter on it leaves a forwarder that fails with `NoSuchMethodError` (issue 531).
+- A non-generic value class as a context parameter of a function: the call is typed with the value class where the host is name-mangled, so it fails with `NoSuchMethodError` (issue 533).
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala. With `import halotukozak.kettle.runtime.*` in scope, a non-negative `Int` or `Long` literal converts to `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles. As in Kotlin only literals convert: a negative literal, an `Int` variable or any other expression is a compile error, and the value is converted explicitly with `kotlin.toUInt(value)()` or `kotlin.toULong(value)()`. The conversions are macros in `kettle-runtime`, so the import is needed; they cannot live in the `UInt` companion, which comes from the derived stdlib that `kettle-runtime` itself depends on.
 
@@ -211,5 +214,7 @@ The `kotlin.concurrent.atomics` types (`AtomicInt`, `AtomicLong`, `AtomicReferen
 | Construct | State |
 |---|---|
 | Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
+| An abstract Kotlin `var` implemented from Scala | Derived as a concrete `var`, so scalac reports `cannot override a mutable variable` for an `override var` and for a getter and setter pair (issue 532). A Kotlin subclass implements it |
+| Several defaulted parameters before a `vararg`, some of the vararg's element type | `f("a", 3)` is ambiguous between the overloads that omit one of the `Int` defaults (issue 534) |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` and `div("c") { ... }` work on a concrete and on a generic receiver (`T : Tag`, `C : TagConsumer<T>`); a bare receiver (`body { div { ... } }`) does not, see Trailing lambda |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |
