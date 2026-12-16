@@ -417,6 +417,7 @@ internal class Scala3MemberPickler(
         buffer {
             if (def.isAbstract) writeByte(TastyFormat.ABSTRACT())
             if (def.isProtected) writeByte(TastyFormat.PROTECTED())
+            if (def.isFinal) writeByte(TastyFormat.FINAL())
             if (def.isInlineTwin) writeByte(TastyFormat.INLINE())
             if (def.isExtension) writeByte(TastyFormat.EXTENSION())
             def.privateWithin?.let { qualifier ->

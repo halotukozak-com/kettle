@@ -4,12 +4,10 @@
 # V(vararg), L(lambda), C(context parameter). Delete a line when its call starts to work.
 #
 # runtime  VerifyError            suspend function with a trailing vararg
-# runtime  NoSuchMethodError      reified with a value class; an omitted default before a trailing vararg;
-#                                 (plugin) extension on a nullable value class
+# runtime  NoSuchMethodError      reified with a value class; (plugin) extension on a nullable value class
 # scalac   E007 matrix.Id/Int     value class parameter of a suspend function has the underlying type
 # refused  context parameter      defaults of a contextual class member with a value class cannot be omitted
 # scalac   E007 Int => Int        lambda named or omitted-default call, ambiguous against the curried overloads
-# scalac   E051                   positional call with a default before a vararg is ambiguous
 # scalac   E172                   explicit type argument on a reified extension of a generic receiver or with
 #                                 a leading `using` clause
 # scalac   E007 Array[Int]        vararg of a class member with a default is an array
@@ -23,8 +21,6 @@
 *|extensionGenericValueClassSuspend_DLC/POSITIONAL|refused|.extensionGenericValueClassSuspend_DLC: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and p
 *|extensionNullableReified_LC/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableReified_LC/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionNullableValueClassNone_DV/EMPTY_VARARG|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
-*|extensionNullableValueClassNone_DV/POSITIONAL|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
 *|memberGenericValueClassNone_DLC/OMITTED|refused|.memberGenericValueClassNone_DLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause, which Sc
 *|memberGenericValueClassReified_/NAMED|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberGenericValueClassReified_/POSITIONAL|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
@@ -48,10 +44,6 @@
 *|objectValueClassSuspend_DVLC/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/OMITTED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|topBoundedGenericNone_DV/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topBoundedGenericNone_DV in package matrix with types [T <: Comparable[T]](x: T, rest
-*|topBoundedGenericNone_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topBoundedGenericNone_DV in package matrix with types [T <: Comparable[T]](x: T, rest
 *|topGenericValueClassSuspend_/NAMED|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
 *|topGenericValueClassSuspend_/POSITIONAL|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
-*|topNullableValueClassSuspend_DV/EMPTY_VARARG|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
-*|topNullableValueClassSuspend_DV/POSITIONAL|scalac|[E051] Reference Ambiguous overload. The overloaded alternatives of method topNullableValueClassSuspend_DV in package matrix with types (x: matrix.Id, rest: Int
 *|topValueClassNone_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]

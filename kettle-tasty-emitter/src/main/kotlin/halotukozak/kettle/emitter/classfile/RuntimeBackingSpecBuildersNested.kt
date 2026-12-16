@@ -216,6 +216,10 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
             out += ownSpecs
             if (!cls.isKotlinObject && !cls.isKotlinCompanion) {
                 out += listOfNotNull(defaultForwardSpecFor(cls, nestedRootInternalName, cls.simpleName))
+                if (!cls.isCase && !cls.isEnum && !cls.isValueClass) {
+                    val bridges = memberBoxBridges(cls, nestedRootInternalName)
+                    out += listOfNotNull(directBoxBridgeSpecFor(nestedRootInternalName, cls.simpleName, bridges))
+                }
             }
             // A nested class companion that only exists to hold object values still needs its forwarders.
             if (nestedCompanion != null && !cls.isCase && !cls.isEnum &&

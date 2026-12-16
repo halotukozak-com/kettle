@@ -13,6 +13,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -248,5 +249,35 @@ class VarargMappingTest {
         val result = mapHolder(fn)
         result.methods().filter { it.name == NES("total") } shouldHaveSize 1
         result.unsupported.shouldBeEmpty()
+    }
+
+    @Test
+    fun `omitting a defaulted parameter of the vararg's element type takes the vararg in a list of its own`() {
+        val fn = KFunctionDecl(
+            NES("mix"),
+            KTypeRef.INT,
+            valueParameters = [
+                KValueParam(NES("head"), KTypeRef.STRING),
+                KValueParam(NES("count"), KTypeRef.INT, hasDefault = true),
+                KValueParam(NES("tag"), KTypeRef.STRING, hasDefault = true),
+                KValueParam(NES("rest"), INT_ARRAY, varargElementType = KTypeRef.INT),
+            ],
+        )
+        val result = KModule([KFileDecl(PKG, NES("Top.kt"), topLevelFunctions = [fn])]).mapped()
+        result.diagnostics.shouldBeEmpty()
+        val shapes = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .map { def -> def.paramClauses.map { clause -> clause.map { it.name.toString() } } }
+        shapes shouldContainExactlyInAnyOrder [
+            [["head", "count", "tag", "rest"]],
+            [["head", "count", "rest"]],
+            [["head", "tag"], ["rest"]],
+            [["head", "tag"]],
+            [["head"], ["rest"]],
+            [["head"]],
+        ]
     }
 }

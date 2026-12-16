@@ -92,6 +92,11 @@ public class Scala3DefaultForward(
      * non-nullable `kotlin.Result`: kotlinc compiles those positions of `<name>$default` as bare `Object`.
      */
     public val droppedDirectResultIndices: Set<Int> = [],
+    /**
+     * True for a constructor overload that forwards to a secondary constructor: its real marker-and-mask
+     * `<init>` takes the declared parameter types, not the erased types of a bridged primary constructor.
+     */
+    public val targetsSecondaryConstructor: Boolean = false,
 ) : Scala3DefDefSynthesis
 
 /**
@@ -382,6 +387,13 @@ public data class Scala3DefDef(
      * same-package code in; Scala's `protected` does not.
      */
     val isProtected: Boolean = false,
+    /**
+     * True for an open concrete Kotlin member that Kotlin callers reach through another method than the typed one,
+     * because a value class occurs in its signature, and whose runtime backing cannot make that method dispatch to a
+     * Scala override. Pickled as `FINAL`, so Scala refuses the override instead of letting it run silently as dead
+     * code. Calling the member from Scala is unaffected.
+     */
+    val isFinal: Boolean = false,
     /**
      * The underlying type each bridged generic value class position wraps, keyed by param index,
      * [BRIDGE_RECEIVER], [BRIDGE_RETURN] or [contextBridgeKey]. Absent when unknown; the real host method is then matched on any

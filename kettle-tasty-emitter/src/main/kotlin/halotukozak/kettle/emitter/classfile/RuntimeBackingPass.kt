@@ -330,11 +330,15 @@ public object RuntimeBackingPass {
                 val result = DirectBoxBridgeRuntimeBacking.apply(
                     spec,
                     store.read(rootClassFile),
+                    hostClassBytes(spec.rootInternalName.child("DefaultImpls")),
                 )
             ) {
                 is BackingResult.Backed -> {
                     store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
+                    for ([name, bytes] in result.value.companions) {
+                        backedFiles.add(writeModuleClass(name, bytes))
+                    }
                     skippedReasons += result.value.skipped
                 }
 
