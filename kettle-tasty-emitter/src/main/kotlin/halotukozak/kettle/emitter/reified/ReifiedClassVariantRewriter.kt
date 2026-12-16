@@ -113,6 +113,9 @@ internal object ReifiedClassVariantRewriter {
     }
 
     private val CLASS_TAG = JvmInternalName("scala/reflect/ClassTag")
+    private val CAPTURED_CLASSES = JvmInternalName("halotukozak/kettle/runtime/reflect/CapturedClasses")
+    private val KTYPE = JvmInternalName("kotlin/reflect/KType")
+    private val CLASS = JvmInternalName("java/lang/Class")
     private val METHOD_TYPE = JvmInternalName("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
     private val INSTANCE_FIELD = NES("INSTANCE")
@@ -212,7 +215,7 @@ internal object ReifiedClassVariantRewriter {
         capture.rejected?.let {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
-        return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.typeOfParameters)
+        return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.kTypeParametersReached)
     }
 
     /**
@@ -232,7 +235,7 @@ internal object ReifiedClassVariantRewriter {
                 true
         }
         return if (capture.rejected == null && !callsMarkerHolder) {
-            Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.typeOfParameters)
+            Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.kTypeParametersReached)
         } else {
             null
         }
@@ -267,6 +270,9 @@ internal object ReifiedClassVariantRewriter {
         return holds
     }
 
+    /** Where the replay of `new X; dup; invokespecial X.<init>()V` of a captured class has got to. */
+    private enum class CapturedNew { NONE, AWAIT_DUP, AWAIT_INIT }
+
     private data class MethodRef(
         val owner: JvmInternalName,
         val name: NonEmptyString,
@@ -278,7 +284,7 @@ internal object ReifiedClassVariantRewriter {
         kTypeParameters: Set<NonEmptyString>,
         private val hostParameterSlots: Int,
         private val tagSlot: Int,
-        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        private val hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray?,
         private val isStatic: Boolean,
         private val hostInstance: ((MethodVisitor) -> Unit)?,
@@ -317,11 +323,22 @@ internal object ReifiedClassVariantRewriter {
         /** The own local of each `KType` parameter, in the order of the `KType` parameters. */
         private val kTypeRank: List<Int> = hasKType.runningFold(0) { rank, kType -> if (kType) rank + 1 else rank }
 
+        /** The classes whose `new` was replaced by an instantiation of a copy with the captured type, by superclass. */
+        private val capturedSuperclasses = mutableMapOf<JvmInternalName, JvmInternalName>()
+        private var capturedState = CapturedNew.NONE
+        private var capturedClass: JvmInternalName? = null
+
         private val typeOfReached = mutableSetOf<Int>()
 
         /** The reified parameters named by a `typeOf` marker of the host, in declaration order. */
         val typeOfParameters: List<NonEmptyString>
             get() = reified.filterIndexed { i, _ -> i in typeOfReached || i in cloner.typeOfParameterIndices }
+
+        /** [typeOfParameters] and the parameter whose `KType` a `new` of a captured class reads. */
+        val kTypeParametersReached: List<NonEmptyString>
+            get() = reified.filterIndexed { i, name ->
+                name in typeOfParameters || (i == 0 && reified.size == 1 && capturedSuperclasses.isNotEmpty())
+            }
 
         val reifiedConstructCount: Int get() = markerCount + clonedCount
 
@@ -484,6 +501,17 @@ internal object ReifiedClassVariantRewriter {
         override fun visitInsn(opcode: Opcode) {
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             when {
+                capturedState == CapturedNew.AWAIT_DUP -> {
+                    if (opcode == Opcode.DUP) {
+                        capturedState = CapturedNew.AWAIT_INIT
+                    } else {
+                        reject(
+                            "the new of the captured class $capturedClass is not followed by dup and its constructor",
+                        )
+                        capturedState = CapturedNew.NONE
+                    }
+                }
+
                 pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> {
                     pendingKind = null
                     val i = pendingParameter
@@ -553,19 +581,17 @@ internal object ReifiedClassVariantRewriter {
 
                 pendingKind == AS_KIND && opcode == Opcode.CHECKCAST -> {
                     this.pendingKind = null
-                    if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
-                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
-                    }
+                    rejectUnreachableBound(typeName)
                     ops += { it.cast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
                 pendingKind == SAFE_AS_KIND && opcode == Opcode.CHECKCAST -> {
                     this.pendingKind = null
-                    if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
-                        reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
-                    }
+                    rejectUnreachableBound(typeName)
                     ops += { it.safeCast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
+
+                opcode == Opcode.NEW && capturedSuperclassOf(typeName) != null -> replayCapturedNew(typeName)
 
                 opcode == Opcode.NEW && needsClone(typeName) -> {
                     if (cloner.clone(typeName)) {
@@ -584,9 +610,53 @@ internal object ReifiedClassVariantRewriter {
                 }
 
                 else -> {
-                    val target = cloner.retarget(typeName)
+                    val target = capturedSuperclasses[typeName] ?: cloner.retarget(typeName)
                     add { it.visitTypeInsn(opcode, target) }
                 }
+            }
+        }
+
+        private fun rejectUnreachableBound(typeName: JvmInternalName) {
+            if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
+                reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
+            }
+        }
+
+        /** The superclass of [name] when the host instantiates it as a captured class of its one reified parameter. */
+        private fun capturedSuperclassOf(name: JvmInternalName): JvmInternalName? =
+            if (reified.size == 1 && hasKType[0] && name.startsWith("$hostOwner\$")) {
+                hostClassBytes(name)?.let(CapturedSuperclass::of)
+            } else {
+                null
+            }
+
+        /**
+         * `new X; dup; invokespecial X.<init>()V` becomes `CapturedClasses.instantiate(capture, X.class)` cast to the
+         * superclass of `X`: the copy that call returns is not an `X`, so later uses of `X` read the superclass.
+         */
+        private fun replayCapturedNew(name: JvmInternalName) {
+            val superName = checkNotNull(capturedSuperclassOf(name))
+            if (!access.isTrusted(superName) && !access.isPublicClass(superName)) {
+                reject(
+                    "the captured class $name extends $superName, which is neither a platform or stdlib class nor a public class",
+                )
+            }
+            if (!access.isPublicClass(name)) reject("the captured class $name is not public")
+            capturedSuperclasses[name] = superName
+            capturedClass = name
+            capturedState = CapturedNew.AWAIT_DUP
+            clonedCount++
+            add {
+                it.visitVarInsn(Opcode.ALOAD, kTypeSlot(0))
+                it.visitLdcInsn(AsmType.getObjectType(name.toString()))
+                it.visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    CAPTURED_CLASSES,
+                    NES("instantiate"),
+                    Descriptor("(L$KTYPE;L$CLASS;)Ljava/lang/Object;"),
+                    false,
+                )
+                it.visitTypeInsn(Opcode.CHECKCAST, superName)
             }
         }
 
@@ -632,24 +702,46 @@ internal object ReifiedClassVariantRewriter {
             if (owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V") {
                 return
             }
+            if (capturedState == CapturedNew.AWAIT_INIT) {
+                skipCapturedConstructor(opcode, owner, name, descriptor)
+                return
+            }
             if (opcode == Opcode.INVOKESPECIAL && name == INIT && cloner.isCloned(owner)) {
                 replayClonedConstructorCall(owner, descriptor)
                 return
             }
+            val declaring = capturedSuperclasses[owner] ?: owner
             when {
                 opcode == Opcode.INVOKESPECIAL &&
                     !(name == INIT && (access.isTrusted(owner) || access.isPublicClass(owner))) ->
                     reject("invokespecial $owner.$name$descriptor")
 
-                !access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = false) ->
-                    reject("calls non-public target $owner.$name$descriptor")
+                !access.isTrusted(declaring) && !access.isPublicMember(declaring, name, descriptor, isField = false) ->
+                    reject("calls non-public target $declaring.$name$descriptor")
             }
             if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
-            val target = cloner.retarget(owner)
+            val target = capturedSuperclasses[owner] ?: cloner.retarget(owner)
             val targetDescriptor = cloner.retarget(descriptor)
             val extendsSuspendCall = isSuspendCallOrItsMarker(owner, descriptor)
             add { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
             if (extendsSuspendCall) suspendCallIndex = ops.lastIndex
+        }
+
+        /** Drops the `invokespecial X.<init>()V` that follows the instantiation call of a captured class. */
+        private fun skipCapturedConstructor(
+            opcode: Opcode,
+            owner: JvmInternalName,
+            name: NonEmptyString,
+            descriptor: Descriptor,
+        ) {
+            capturedState = CapturedNew.NONE
+            val isConstructor = opcode == Opcode.INVOKESPECIAL && name == INIT && owner == capturedClass
+            if (!isConstructor || descriptor.toString() != "()V") {
+                reject(
+                    "the captured class $capturedClass is constructed with $owner.$name$descriptor, " +
+                        "not its no-argument constructor",
+                )
+            }
         }
 
         /**

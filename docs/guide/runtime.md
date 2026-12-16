@@ -48,6 +48,56 @@ Limits of `KTypeOf`:
 - A Scala class (`scala.Option`, `scala.collection.immutable.List`, a tuple) is described by its own class and type arguments, as any JVM class is. Kotlin code that decodes by `KType` (a serialization library, say) knows nothing of such a class and fails when it runs.
 - An intersection type, a union that is not `X | Null`, a bounded wildcard with both bounds, and an abstract type parameter without its own `KTypeOf` given are compile errors that name the type. `Nothing` and `Null` are described by `scala.runtime.Nothing$` and `Null$`, `AnyVal` and `Matchable` by `Object`, and `Unit` by `BoxedUnit`.
 
+### Captured superclass types
+
+Some Kotlin libraries read a type argument back from the generic superclass of an anonymous object: Kodein's `bindSingleton` builds an `object : TypeReference<T>() {}` and asks it for `T`. A `ClassTag` is only the erasure, so `List[String]` would arrive as `List`. A derived function of this kind takes `using KTypeOf[T]`, like a `typeOf` function does. It builds a copy of the library's anonymous class whose generic superclass carries the type of the `KTypeOf`, and the library reads the full type from there. A call site with a concrete type needs nothing else:
+
+```scala
+package kettle.consumer.kodein
+
+import org.kodein.di.*
+
+import scala.jdk.CollectionConverters.*
+
+object BindProbe:
+  def run: String =
+    val di = DI(
+      false,
+      b =>
+        bindSingleton[Map[String, List[String]]](b)(null, null, false, _ => Map.empty)
+        bindSingleton[List[String]](b)(null, null, false, _ => Nil)
+        bindSingleton[String](b)(null, null, false, _ => "hello")
+    )
+    di.container.tree.bindings.keySet.asScala.map(_.`type`.toString).toList.sorted[String].mkString("\n")
+```
+
+The bindings are keyed `kotlin.String`, `scala.collection.immutable.List<kotlin.String>` and `scala.collection.immutable.Map<kotlin.String, scala.collection.immutable.List<kotlin.String>>`. `List[Int]` and `List[Long]` stay apart, because the type comes from the `KTypeOf` and not from a Scala `Signature`, where a primitive argument is written as `Object`:
+
+```scala
+package kettle.consumer.kodein
+
+import org.kodein.di.*
+
+import scala.jdk.CollectionConverters.*
+
+object PrimitiveProbe:
+  def run: String =
+    val di = DI(
+      false,
+      b =>
+        bindSingleton[List[Int]](b)(null, null, false, _ => List(1))
+        bindSingleton[List[Long]](b)(null, null, false, _ => List(2L))
+    )
+    di.container.tree.bindings.keySet.asScala.map(_.`type`.toString).toList.sorted[String].mkString("\n")
+```
+
+Limits of the captured type:
+
+- The `KTypeOf` is turned into a JVM generic signature from its class and arguments. A primitive, as the type or as an argument, is written as its box (`java.lang.Integer`); an array is written as an array; `out`, `in` and `*` projections are written as `? extends`, `? super` and `?`. Nullability has no signature and is dropped, so `T?` and `T` capture the same type.
+- An abstract type parameter needs its own `using KTypeOf[T]`; without one the call is a compile error (`no KTypeOf given for abstract T`). With one, the caller's type is passed on.
+- The class must be plain: no state, no interfaces, one constructor without arguments. A function with more than one reified type parameter, and a `suspend` function, are not derived this way.
+- The anonymous class is copied once for each captured type and cached. The copy is a hidden class in the package of the library's class, so the library's package must be open to `kettle-runtime-reflect` (it is on the classpath, not a named module).
+
 Limits of `KClassOf`:
 
 - It takes the limits of `KTypeOf`: the same types are accepted and the same ones refused.

@@ -1,0 +1,3 @@
+kotlin.String
+scala.collection.immutable.List<kotlin.String>
+scala.collection.immutable.Map<kotlin.String, scala.collection.immutable.List<kotlin.String>>

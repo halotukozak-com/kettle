@@ -139,7 +139,11 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                     jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
                     reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes, classBytes),
-                    reifiedKTypeParameterNames = fn.reifiedTypeOfParameters(hostBytes, classBytes),
+                    reifiedKTypeParameterNames =
+                        (
+                            fn.reifiedTypeOfParameters(hostBytes, classBytes) +
+                                fn.reifiedCaptureParameters(hostBytes, classBytes)
+                        ).distinct(),
                 )
             }
         }
@@ -175,8 +179,31 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, name, descriptor, classBytes)
+        AsmClassFacts.reifiedMarkersAreSimple(
+            bytes,
+            name,
+            descriptor,
+            capturableSuperclass = typeParameters.count { it.isReified } == 1,
+            classBytes = classBytes,
+        )
     } ?: false
+
+    /**
+     * The reified parameter whose type the host reads back from the generic superclass of an object expression
+     * (`object : TypeReference<T>() {}`). It takes `KTypeOf` evidence like a `typeOf` parameter. Empty for a suspend
+     * function and when the host bytes cannot be read.
+     */
+    private fun KmFunction.reifiedCaptureParameters(
+        hostBytes: () -> ByteArray?,
+        classBytes: (JvmInternalName) -> ByteArray?,
+    ): List<NonEmptyString> = nullable {
+        assume(typeParameters.any { it.isReified } && !isSuspend)
+        val bytes = hostBytes().nn()
+        val name = jvmName.nn()
+        val descriptor = erasedDescriptor.nn()
+        val reified = typeParameters.filter { it.isReified }.map { it.name.toNonEmpty() }
+        AsmClassFacts.reifiedCaptureParameters(bytes, name, descriptor, reified, classBytes)
+    }.orEmpty()
 
     /**
      * An ordinary property becomes a [KPropertyDecl]; an extension property becomes the accessor functions it

@@ -95,17 +95,18 @@ internal object AsmClassFacts {
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor,
+        capturableSuperclass: Boolean = false,
         classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): Boolean {
         val node = readNode(bytes)
         val host =
             node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
                 ?: return false
-        val variants = node.methods.filter { it.name == "$jvmName\$default" }
-        val methods = listOf(host) + variants
+        val methods = listOf(host) + defaultSiblings(node, jvmName, host)
         return methods.all { method ->
             method.instructions.all { insn ->
-                insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes)
+                insn.isCapturedNew(JvmInternalName(node.name), classBytes, capturableSuperclass) ||
+                    insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes)
             }
         } && (!host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || methods.all { it.suspendCallsOnlyInTailPosition() })
     }
@@ -135,6 +136,67 @@ internal object AsmClassFacts {
             .flatMap { nestedTypeOfNames(JvmInternalName(it), owner, classBytes, visited) }
         return (typeOfNames(hostMethods) + nestedNames).distinct()
     }
+
+    /**
+     * The reified type parameter whose type the host method [jvmName]`[descriptor]` (or its `$default` sibling)
+     * reads back from the generic superclass of an object expression it instantiates (`object : TypeReference<T>()
+     * {}`), as a list of one name; empty unless the function has exactly one reified parameter, [reified], and the
+     * class is a plain one that a copy with another generic superclass can replace.
+     */
+    internal fun reifiedCaptureParameters(
+        bytes: ByteArray,
+        jvmName: NonEmptyString,
+        descriptor: Descriptor,
+        reified: List<NonEmptyString>,
+        classBytes: (JvmInternalName) -> ByteArray?,
+    ): List<NonEmptyString> {
+        val node = readNode(bytes)
+        val host =
+            node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+                ?: return emptyList()
+        val owner = JvmInternalName(node.name)
+        val captures = (listOf(host) + defaultSiblings(node, jvmName, host)).any { method ->
+            method.instructions.any { it.isCapturedNew(owner, classBytes, capturableSuperclass = true) }
+        }
+        return if (captures) reified.take(1).takeIf { reified.size == 1 }.orEmpty() else emptyList()
+    }
+
+    /**
+     * The `$default` methods of [host]: those named `<jvmName>$default` whose parameters are the host's followed by
+     * the mask and the marker, with the receiver of an instance host in front. Every overload of a name shares the
+     * name, so another arity's bridge, with reified parameters of its own, is not a sibling. When none matches that
+     * way (a mask of several ints) every method of the name counts.
+     */
+    private fun defaultSiblings(
+        node: ClassNode,
+        jvmName: NonEmptyString,
+        host: MethodNode
+    ): List<MethodNode> {
+        val named = node.methods.filter { it.name == "$jvmName\$default" }
+        val hostArguments = Type.getArgumentTypes(host.desc).toList()
+        val matching = named.filter { method ->
+            val arguments = Type.getArgumentTypes(method.desc).toList().dropLast(2)
+            arguments == hostArguments || arguments.drop(1) == hostArguments
+        }
+        return matching.ifEmpty { named }
+    }
+
+    /** A `new` of a class of the host's own that [isCapturedClass] accepts, where the function has one reified parameter. */
+    private fun AbstractInsnNode.isCapturedNew(
+        owner: JvmInternalName,
+        classBytes: (JvmInternalName) -> ByteArray?,
+        capturableSuperclass: Boolean,
+    ): Boolean = capturableSuperclass && this is TypeInsnNode && opcode == Opcodes.NEW &&
+        desc.startsWith("$owner\$") &&
+        classBytes(JvmInternalName(desc))?.let(::readNode)?.let(::isCapturedClass) == true
+
+    /**
+     * A class with no fields, no interfaces and one no-argument constructor, whose generic superclass is the
+     * superclass with a type variable as its only argument: what kotlinc writes for `object : Super<T>() {}`.
+     */
+    private fun isCapturedClass(node: ClassNode): Boolean = node.interfaces.isEmpty() && node.fields.isEmpty() &&
+        node.methods.all { it.name == "<init>" && it.desc == "()V" } &&
+        node.signature?.let { CAPTURED_SIGNATURE.matchEntire(it)?.groupValues?.get(1) } == node.superName
 
     private fun typeOfNames(methods: List<MethodNode>): List<NonEmptyString> = methods
         .flatMap { method -> method.instructions.filterIsInstance<MethodInsnNode>() }
@@ -422,6 +484,8 @@ internal object AsmClassFacts {
     private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
     private const val SUSPEND_LAMBDA = "kotlin/coroutines/jvm/internal/SuspendLambda"
     private const val UNIT_OWNER = "kotlin/Unit"
+
+    private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T[^;<>]+;>;""")
 
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
     private const val TYPE_OF_MARKER_KIND = 6
