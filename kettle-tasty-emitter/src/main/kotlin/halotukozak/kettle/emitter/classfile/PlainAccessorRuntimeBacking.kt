@@ -103,6 +103,8 @@ internal object PlainAccessorRuntimeBacking {
             override val descriptor: Descriptor,
             val getterMethodName: NonEmptyString,
             val hostDescriptor: Descriptor = descriptor,
+            /** The `<primitive>Value` method unboxing a box-typed host getter into a primitive [descriptor]. */
+            val unboxMethod: NonEmptyString? = null,
         ) : ResolvedAccessor
     }
 
@@ -198,12 +200,31 @@ internal object PlainAccessorRuntimeBacking {
                             .singleOrNull()
                             ?.let { real ->
                                 ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real, hostDescriptor)
-                            }
+                            } ?: boxedGetter(accessor, getterName, table)
                     }
                 }
 
                 else -> ResolvedAccessor.Field(accessor.name, real)
             }
+        }
+    }
+
+    /**
+     * A primitive-typed property whose real getter returns the box class: `IntRange.start` overrides the generic
+     * `ClosedRange<Int>.start`, so kotlinc compiles it to `getStart()Integer`, while scalac calls `start()I`.
+     */
+    private fun boxedGetter(
+        accessor: RuntimeBackingSpec.Accessor,
+        getterName: NonEmptyString,
+        table: ClassMemberTable,
+    ): ResolvedAccessor.Getter? {
+        val [box, unbox] = UNBOXED.entries.firstOrNull { it.value.first == accessor.descriptor }?.let {
+            it.key to it.value.second
+        } ?: return null
+        return if (table.methods[NES("$getterName${box.asNoArgMethodDescriptor()}")] == false) {
+            ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName, box, unbox)
+        } else {
+            null
         }
     }
 
@@ -272,8 +293,17 @@ internal object PlainAccessorRuntimeBacking {
                         accessor.hostDescriptor.asNoArgMethodDescriptor(),
                         hostIsInterface,
                     )
-                    if (accessor.hostDescriptor != accessor.descriptor) {
-                        visitTypeInsn(Opcode.CHECKCAST, Type.getType(accessor.descriptor).internalName)
+                    when {
+                        accessor.unboxMethod != null -> visitMethodInsn(
+                            Opcode.INVOKEVIRTUAL,
+                            Type.getType(accessor.hostDescriptor).internalName,
+                            accessor.unboxMethod,
+                            Descriptor("()${accessor.descriptor}"),
+                            false,
+                        )
+
+                        accessor.hostDescriptor != accessor.descriptor ->
+                            visitTypeInsn(Opcode.CHECKCAST, Type.getType(accessor.descriptor).internalName)
                     }
                 }
             }
