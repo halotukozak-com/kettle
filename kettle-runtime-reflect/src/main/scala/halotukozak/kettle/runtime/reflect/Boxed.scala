@@ -2,12 +2,15 @@ package halotukozak.kettle.runtime.reflect
 
 import scala.quoted.*
 
-/** Names, in its type argument, the type a Java generic signature has to spell for `T`. */
-final class Boxed[T]
+/**
+ * Names, in its type argument, the type a Java generic signature has to spell for `T`. It has no instances: only
+ * the static type of [[Boxed.of]] is read, by an `inline match`.
+ */
+sealed trait Boxed[T]
 
 object Boxed:
   /**
-   * A `Boxed[B]`, where `B` is `T` with every primitive type argument and wildcard bound replaced by its Java box,
+   * `null`, typed as `Boxed[B]`, where `B` is `T` with every primitive type argument and wildcard bound replaced by its Java box,
    * which a generic signature can name (`List[Int]` as `List[Integer]`, not `List[Object]`). Fails to compile when
    * `T` mentions a type that no signature can name, which would be written as `Object`: an abstract type, an opaque
    * type, a union other than `X | Null`, an intersection, a match type that does not reduce or a type lambda.
@@ -68,5 +71,5 @@ object Boxed:
       case _ => refuse(s"the type lambda ${lambda.show}")
 
     boxed(TypeRepr.of[T]).asType match
-      case '[b] => '{ new Boxed[b] }
+      case '[b] => '{ null.asInstanceOf[Boxed[b]] }
   }
