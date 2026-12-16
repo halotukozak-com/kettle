@@ -701,7 +701,7 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
   - [ ] 224-04-PLAN.md — migrate the remaining about 108 test constructions (wave 2)
   - [ ] 224-05-PLAN.md — delete the transitional factory, closing census (wave 3)
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
-- [x] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker. Closed 2026-12-16 (user decision, once the missing proofs existed; PR #542 open); what stays undone is listed in `phases/225-reified-typeof-01-support-typeof/225-VERIFICATION.md`.
+- [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker. Open: waiting for #542 to merge with green main, and plan 225-02b is outstanding; see `phases/225-reified-typeof-01-support-typeof/225-VERIFICATION.md`.
 - [x] **Phase 236: ARROW-OBJECT-TYPE-01** (v0.32) — Kotlin object used as a type: extension functions and members on objects derive and are callable (user decision 2026-11-20; the refusal PR #251 was closed).
 - [x] **Phase 242: PARITY-01** (v0.32) — plugin mode and jar mode derive the same surface: `@JvmName` accessors and renamed overloads, `T` inside type arguments, suspend function-typed parameters, delegation and `@JvmStatic` twins, `when` switch heuristic, marker-holding object expressions and suspend lambdas, cross-module reified callees; plan in `phases/242-plugin-jar-parity/242-PLAN.md` (user decision 2026-11-25). Closed 2026-12-16 (user decision); only by-design differences remain, see `phases/242-plugin-jar-parity/242-VERIFICATION.md`.
 - [x] **Phase 243: OBJECT-INSTANCE-01** (v0.32) — a Kotlin object has one instance in Scala and Kotlin (design B, user decision 2026-12-08; #369, #380, #381, #396). Closed 2026-12-09: PR #402 merged, main green on three Scala legs; the serialization and `javaClass` evidence is PR #405 (see 243-VERIFICATION.md).
@@ -1031,9 +1031,9 @@ Plans:
 - [ ] 225-03-PLAN.md — `kotlinClassOf` and `kotlinTypeOf` helpers plus a sweep of the manual `getKotlinClass(classOf[...])` sites
 - [x] 225-04-PLAN.md — the bytecode rewriter handles the typeOf marker (kind 6); PR #278 merged e220bda43, main green at 3cb01c033 (run 45174268336)
 - [x] 225-05-PLAN.md — clone SuspendLambda classes; PR #279 merged 3cb01c033, main green (run 45174268336)
-- [x] 225-06-PLAN.md — first end-to-end slice (mapper, facts, model, runtime backing, plugin-mode scan)
-- [x] 225-07-PLAN.md — lift the 36 ktor-server routing functions
-- [x] 225-08-PLAN.md — lift the 12 ktor-server-resources functions
+- [ ] 225-06-PLAN.md — first end-to-end slice (mapper, facts, model, runtime backing, plugin-mode scan)
+- [ ] 225-07-PLAN.md — lift the 36 ktor-server routing functions
+- [ ] 225-08-PLAN.md — lift the 12 ktor-server-resources functions
 - [ ] 225-09-PLAN.md — the 5 owner and suspend-host functions (depends on the reified-widening plans)
 - [ ] 225-10-PLAN.md — closure: docs, measurement, negatives list
 
