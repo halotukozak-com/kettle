@@ -36,6 +36,17 @@ val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>
 
 The same artifact holds three more things. The unsigned conversions turn a non-negative `Int` or `Long` literal into `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles; a variable or a negative literal is rejected, as in Kotlin. The `Unit` conversions let a Scala function that returns `()` stand in for one that returns `kotlin.Unit`. And the derived Kotlin standard library lets Scala see extension functions such as `map` and `toList` on `kotlin.sequences.Sequence`, after `import kotlin.sequences.{map, toList}`.
 
+Against the plain `kotlin-stdlib`, Scala has no way to build a `kotlin.time.Duration`. `toKotlinDuration` makes one from a `FiniteDuration`:
+
+```scala
+import halotukozak.kettle.runtime.toKotlinDuration
+import scala.concurrent.duration.*
+
+millis(1500.millis.toKotlinDuration)
+```
+
+The conversion goes through nanoseconds and allocates nothing beyond the value.
+
 ## kettle-runtime-reflect
 
 `KTypeOf[T]` gives the `kotlin.reflect.KType` that kotlinc's `typeOf<T>()` gives, equal under `==` and `hashCode`. Summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter; it is a `KType`. `KClassOf[T]` gives the `KClass` of `T::class` in the same way and is the classifier of the `KTypeOf[T]`, so no extra macro runs. `T::class.java` is `kotlin.jvm.JvmClassMappingKt.getJavaClass(summon[KClassOf[T]])`. It is a separate artifact because it brings a macro with it, which a project that only calls `suspend` functions does not need.
