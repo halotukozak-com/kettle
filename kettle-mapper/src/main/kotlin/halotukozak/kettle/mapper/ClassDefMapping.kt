@@ -343,7 +343,7 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
         }) {
             val mapped = secondary.params.map { Scala3Param(it.name, it.type.toScala3()) }
             this += ctorDefDef(mapped, classTypeParams)
-            addAll(ctorDefDef(mapped, classTypeParams).defaultOverloads(secondary.params, mapped))
+            addAll(ctorDefDef(mapped, classTypeParams).defaultOverloads(secondary.params, mapped, secondary = true))
         }
     }
     // The primary constructor occupies its own JVM signature but is not a member of `methods`, so it
@@ -372,7 +372,11 @@ private fun ctorDefDef(params: List<Scala3Param>, classTypeParams: List<Scala3Ty
 // One reduced-arity overload per omittable defaulted parameter set of the constructor [this] describes:
 // every trailing-suffix drop, then every omittable subset of the non-trailing defaulted parameters alone
 // or combined with a trailing-suffix drop, mirroring the function path's subset enumeration.
-private fun Scala3DefDef.defaultOverloads(declared: List<KValueParam>, mapped: List<Scala3Param>,): List<Scala3DefDef> {
+private fun Scala3DefDef.defaultOverloads(
+    declared: List<KValueParam>,
+    mapped: List<Scala3Param>,
+    secondary: Boolean = false,
+): List<Scala3DefDef> {
     val trailingDefaultRun = declared.asReversed().takeWhile { it.hasDefault }.size
     val trailingRunStart = mapped.size - trailingDefaultRun
     val nonTrailingDefaulted = (0 until trailingRunStart).filter { declared[it].hasDefault }
@@ -387,6 +391,7 @@ private fun Scala3DefDef.defaultOverloads(declared: List<KValueParam>, mapped: L
                 synthesis = Scala3DefaultForward(
                     droppedParams = mapped.subList(keepCount, mapped.size).toNonEmpty(),
                     mask = (keepCount until mapped.size).sumOf { 1 shl it },
+                    targetsSecondaryConstructor = secondary,
                 ),
             )
         }
@@ -396,23 +401,23 @@ private fun Scala3DefDef.defaultOverloads(declared: List<KValueParam>, mapped: L
                 synthesis = Scala3DefaultForward(
                     droppedParams = dropped.sorted().map { mapped[it] }.toNonEmpty(),
                     mask = dropped.sumOf { 1 shl it },
+                    targetsSecondaryConstructor = secondary,
                 ),
             )
         }
     }
 }
 
-// A secondary constructor derives overloads when it is public, has a defaulted parameter, lives in a
-// top-level non-value class (a second `<init>` in a nested class's template crashes scalac's pattern matcher) and
+// A secondary constructor is derived when it is public, lives in a top-level non-value class (a second `<init>`
+// in a nested class's template crashes scalac's pattern matcher) and
 // every parameter type is representable and not a value class (its real `<init>` takes the mangled form).
 private fun KSecondaryConstructor.derivesOverloads(eligibleClass: Boolean): Boolean = eligibleClass &&
     visibility == KVisibility.PUBLIC &&
-    params.any { it.hasDefault } &&
     params.all { Scala3TypeMapping.unrepresentableReason(it.type) == null && !it.type.isValueClass }
 
 // A secondary constructor with a defaulted parameter that [derivesOverloads] rejects cannot offer its
 // defaults to Scala. Non-public ones are unreachable anyway and stay silent; a secondary constructor
-// without defaults stays unrepresented and silent, so no warning fires on an ordinary one.
+// without defaults that is not derived stays silent too, so no warning fires on an ordinary one.
 context(mapper: KotlinToScala3Mapper)
 private fun KClassDecl.diagnoseSecondaryConstructors(eligibleClass: Boolean) {
     for (secondary in secondaryConstructors) {
