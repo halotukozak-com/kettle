@@ -47,8 +47,8 @@ private data class OverloadPair(
     val returnType: KTypeRef = KTypeRef.UNIT,
     val isAbstract: Boolean = false,
 ) {
-    /** Whether a Duration parameter of this shape keeps its own Scala type (any pair here that is not abstract). */
-    val bridgeable: Boolean get() = !isAbstract
+    /** Whether a Duration parameter of this shape keeps its own Scala type: all but an abstract one with a default. */
+    val bridgeable: Boolean get() = !isAbstract || defaulted.isEmpty()
 
     fun decl(time: KTypeRef): KFunctionDecl {
         val types = leading + time + trailing
@@ -97,6 +97,14 @@ private val KNOWN_PAIRS = listOf(
     OverloadPair("coroutines debounce", "debounce", receiver = FLOW, returnType = FLOW),
     OverloadPair("coroutines sample", "sample", receiver = FLOW, returnType = FLOW),
     OverloadPair("coroutines onTimeout", "onTimeout", Owner.INTERFACE_MEMBER, trailing = [BLOCK], isAbstract = true),
+    OverloadPair(
+        "abstract member with a defaulted parameter",
+        "onTimeout",
+        Owner.INTERFACE_MEMBER,
+        trailing = [BLOCK],
+        defaulted = setOf(1),
+        isAbstract = true,
+    ),
     OverloadPair("kotest eventually", "eventually", trailing = [BLOCK], suspend = true),
     OverloadPair("kotest continually", "continually", trailing = [BLOCK], suspend = true),
     OverloadPair("kotest until", "until", trailing = [BLOCK], suspend = true),
