@@ -701,9 +701,9 @@ Full phase details: [`milestones/v0.21-ROADMAP.md`](milestones/v0.21-ROADMAP.md)
   - [ ] 224-04-PLAN.md — migrate the remaining about 108 test constructions (wave 2)
   - [ ] 224-05-PLAN.md — delete the transitional factory, closing census (wave 3)
 - [ ] **Phase 223: RUNTIME-CLOSE-01** (v0.34) — docs, site block for `kettle-runtime`, closure.
-- [ ] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker.
+- [x] **Phase 225: REIFIED-TYPEOF-01** (v0.32) — support `typeOf<T>()` and the other marker-bearing reified functions (user decision 2026-11-17; supersedes "typeOf stays refused"): spike first, then a macro-derived `KType[T]` given and a rewrite of the TYPE_OF marker. Closed 2026-12-16 (user decision, once the missing proofs existed; PR #542 open); what stays undone is listed in `phases/225-reified-typeof-01-support-typeof/225-VERIFICATION.md`.
 - [x] **Phase 236: ARROW-OBJECT-TYPE-01** (v0.32) — Kotlin object used as a type: extension functions and members on objects derive and are callable (user decision 2026-11-20; the refusal PR #251 was closed).
-- [ ] **Phase 242: PARITY-01** (v0.32) — plugin mode and jar mode derive the same surface: `@JvmName` accessors and renamed overloads, `T` inside type arguments, suspend function-typed parameters, delegation and `@JvmStatic` twins, `when` switch heuristic, marker-holding object expressions and suspend lambdas, cross-module reified callees; plan in `phases/242-plugin-jar-parity/242-PLAN.md` (user decision 2026-11-25).
+- [x] **Phase 242: PARITY-01** (v0.32) — plugin mode and jar mode derive the same surface: `@JvmName` accessors and renamed overloads, `T` inside type arguments, suspend function-typed parameters, delegation and `@JvmStatic` twins, `when` switch heuristic, marker-holding object expressions and suspend lambdas, cross-module reified callees; plan in `phases/242-plugin-jar-parity/242-PLAN.md` (user decision 2026-11-25). Closed 2026-12-16 (user decision); only by-design differences remain, see `phases/242-plugin-jar-parity/242-VERIFICATION.md`.
 - [x] **Phase 243: OBJECT-INSTANCE-01** (v0.32) — a Kotlin object has one instance in Scala and Kotlin (design B, user decision 2026-12-08; #369, #380, #381, #396). Closed 2026-12-09: PR #402 merged, main green on three Scala legs; the serialization and `javaClass` evidence is PR #405 (see 243-VERIFICATION.md).
 - [ ] **Phase 228: SUPPRESS-CENSUS-01** (v0.35) — census of every remaining suppress by rule and file, each classified removable by model change, removable by config, or irremovable, with the reason.
 - [ ] **Phase 229: SUPPRESS-REMOVE-01** (v0.35) — removal slices for the removable groups, test first, bytes unchanged, budget lowered with each slice.
@@ -1026,14 +1026,14 @@ Plans:
 Plans:
 - [x] 225-01-PLAN.md — spike: macro KType equality and TYPE_OF marker rewrite feasibility, suspend-lambda clone (no PR, GO/NO-GO lines); measured, all three GO (see 225-01-MEASUREMENT.md)
 - [x] 225-01b-PLAN.md — measurement: plugin-mode placement of typeOf (direct shapes extend the scan; jar-callee and crossinline lambda shapes stay jar-mode only) and the serialization fixture route (hand-written serializer, GO)
-- [ ] 225-02-PLAN.md — the `KTypeOf[T]` macro given in kettle-runtime (port of the measured macro; nullable shapes need -Yexplicit-nulls in the consumer)
+- [x] 225-02-PLAN.md — the `KTypeOf[T]` macro given in kettle-runtime (port of the measured macro; nullable shapes need -Yexplicit-nulls in the consumer)
 - [ ] 225-02b-PLAN.md — mechanism for Kotlin mutable collection views in the type evidence (measure three candidates first)
 - [ ] 225-03-PLAN.md — `kotlinClassOf` and `kotlinTypeOf` helpers plus a sweep of the manual `getKotlinClass(classOf[...])` sites
 - [x] 225-04-PLAN.md — the bytecode rewriter handles the typeOf marker (kind 6); PR #278 merged e220bda43, main green at 3cb01c033 (run 45174268336)
 - [x] 225-05-PLAN.md — clone SuspendLambda classes; PR #279 merged 3cb01c033, main green (run 45174268336)
-- [ ] 225-06-PLAN.md — first end-to-end slice (mapper, facts, model, runtime backing, plugin-mode scan)
-- [ ] 225-07-PLAN.md — lift the 36 ktor-server routing functions
-- [ ] 225-08-PLAN.md — lift the 12 ktor-server-resources functions
+- [x] 225-06-PLAN.md — first end-to-end slice (mapper, facts, model, runtime backing, plugin-mode scan)
+- [x] 225-07-PLAN.md — lift the 36 ktor-server routing functions
+- [x] 225-08-PLAN.md — lift the 12 ktor-server-resources functions
 - [ ] 225-09-PLAN.md — the 5 owner and suspend-host functions (depends on the reified-widening plans)
 - [ ] 225-10-PLAN.md — closure: docs, measurement, negatives list
 
@@ -1285,7 +1285,7 @@ Closed partial 2026-12-08. Delivered outside the written wording: `docs/COMPATIB
 - [x] **ARROW-06** (Phase 210): Kotlin annotation classes work from Scala straight from the classfile, with no TASTy generated (user acknowledged the rewording 2026-12-11). Ticked 2026-12-11: `annotation-raise-dsl-applied-from-scala` applies the real `RaiseDSL` and `DelicateRaiseApi` under `-Werror`, `annotation-enum-array-explicit-constant-rejected` pins the explicit enum-array limit (on the synthetic jar, not on a real Arrow annotation), and the docs section landed with PR #424; the three fixtures re-ran green on main.
 - [x] **ARROW-07** (Phase 211): An `internal` value-class constructor keeps a factory (plan 151-63), with `internal` mapped to `private[pkg]` (user decision 2026-11-15). Ticked 2026-12-11: the fixture `arrow-nonempty-list-set-derived-factory` builds the real NonEmptyList and NonEmptySet through the derived factory (re-run green on main 2026-12-11); the census of 2026-12-09 shows no `value-class-ctor` refusal (not re-measured since; later mapper commits only lift refusals).
 - [ ] **ARROW-08** (Phase 212): A sealed type with a child declared inside another class is emitted sealed with exhaustiveness.
-- [ ] **ARROW-09** (Phase 213): Extension properties derive and are callable. User 2026-12-11: NOT accepted as is; `errorOrNull` is `@PublishedApi internal`, and the user wants such a function derivable once it becomes public API, so the requirement stays open until then or until the owner narrows it.
+- [x] **ARROW-09** (Phase 213): Extension properties of the public API derive and are callable. Narrowed by user decision 2026-12-16: `@PublishedApi internal` declarations such as `errorOrNull` are out of scope. Ticked 2026-12-16.
 - [ ] **ARROW-10** (Phase 214): Every cause found by the extended census is fixed or on the user-approved intended-negatives list.
 - [ ] **ARROW-12** (Phase 235): The optics plugin jars are measured lanes and the retrofit2/okhttp3 probe dependencies are part of the repo.
 - [ ] **ARROW-13** (Phase 235): Every cause found by the first full Arrow surface measurement is diagnosed on emitted output and either fixed with a proof test or documented as a counted real Kotlin limit.
