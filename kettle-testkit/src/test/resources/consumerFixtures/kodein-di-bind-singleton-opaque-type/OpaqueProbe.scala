@@ -7,5 +7,5 @@ object Ids:
 
 object OpaqueProbe:
   def run: String =
-    val di = DI(false, b => bindSingleton[Ids.Id](b)(null, null, false, _ => null.asInstanceOf[Ids.Id]))
+    val di = DI(false, b => bindSingleton(b)[Ids.Id](null, null, false, _ => null.asInstanceOf[Ids.Id]))
     di.toString
