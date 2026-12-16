@@ -267,7 +267,7 @@ class ConstructorDefaultMappingTest {
     }
 
     @Test
-    fun `a secondary constructor WITHOUT a default stays unrepresented and silent`() {
+    fun `a secondary constructor WITHOUT a default derives as an own init and stays silent`() {
         val decl = KClassDecl(
             packageName = PKG,
             simpleName = NES("Plain2"),
@@ -285,7 +285,30 @@ class ConstructorDefaultMappingTest {
         )
         val result = mapModule(decl)
         result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
-        result.ctorOverloads().shouldBeEmpty()
+        val ctors = result.ctorOverloads()
+        ctors.single().params.map { it.name } shouldEqual [NES("tag"), NES("extra")]
+        ctors.single().synthesis shouldEqual null
+    }
+
+    @Test
+    fun `a defaulted secondary constructor's omission is marked as targeting the secondary constructor`() {
+        val decl = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Mixed"),
+            shape = KPlainClass(),
+            primaryConstructorParams = [KValueParam(NES("n"), KTypeRef.INT, hasDefault = true)],
+            secondaryConstructors = [
+                KSecondaryConstructor(
+                    params = [
+                        KValueParam(NES("tag"), KTypeRef.STRING),
+                        KValueParam(NES("extra"), KTypeRef.BOOLEAN, hasDefault = true),
+                    ],
+                    location = KSourceLocation(NES("Mixed.kt"), 5),
+                ),
+            ],
+        )
+        val forwards = mapModule(decl).ctorOverloads().mapNotNull { it.synthesis as? Scala3DefaultForward }
+        forwards.map { it.targetsSecondaryConstructor } shouldEqual [false, true]
     }
 
     @Test
