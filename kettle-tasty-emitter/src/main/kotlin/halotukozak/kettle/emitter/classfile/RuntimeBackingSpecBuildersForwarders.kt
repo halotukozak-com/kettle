@@ -315,7 +315,10 @@ private fun operatorAliasDescriptor(def: Scala3DefDef): Descriptor? = nullable {
     if (def.receiverParam != null || def.suspendClause != null) {
         VarargOverloadDisambiguation.descriptorsOf(def).nn().host
     } else {
-        JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
+        // A type parameter erases to its bound, so `fun <E : Element> get(key: Key<E>): E` is `(Key)Element`; where
+        // the Scala and Kotlin erasures differ the plain descriptor below is kept.
+        VarargOverloadDisambiguation.descriptorsOf(def)?.takeIf { it.facade == it.host }?.host
+            ?: JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
     }
 }
 

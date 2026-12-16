@@ -1940,6 +1940,36 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `a generic get operator is aliased under the bound descriptor kotlinc compiles it to`() {
+        val element = Scala3TypeRef(pkg, NES("Element"))
+        val eRef = Scala3TypeRef(null, NES("E"), isTypeParamRef = true)
+        val key = Scala3TypeRef(pkg, NES("Key"), listOf(eRef))
+        val get = Scala3DefDef(
+            name = NES("get"),
+            returnType = eRef,
+            typeParams = listOf(Scala3TypeParam(NES("E"), upperBound = element)),
+            params = [Scala3Param(NES("key"), key)],
+            jvmOwnerInternalName = JvmInternalName("kettle/sample/Element"),
+            jvmOwnerIsStatic = false,
+        )
+        val alias = get.copy(name = NES("apply"), synthesis = Scala3OperatorAlias(NES("get")))
+        val classDef = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("Element"),
+            classParent = Scala3TypeRef.OBJECT,
+            methods = [get, alias],
+        )
+
+        val opSpec = RuntimeBackingSpec
+            .allFor(Scala3ClassUnit(pkg, NES("Element"), classDef))
+            .filterIsInstance<RuntimeBackingSpec.OperatorAliasRoot>()
+            .single()
+
+        opSpec.operatorAliases.single().descriptor shouldEqual
+            Descriptor("(Lkettle/sample/Key;)Lkettle/sample/Element;")
+    }
+
+    @Test
     fun `a mixed alphanumeric-plus-symbolic alias name is encoded per character, the alphanumeric prefix left untouched`() {
         // unaryMinus -> "unary_-": only the trailing "-" is symbolic -- NameTransformer.encode's own
         // per-character behaviour, ground-truth measured (real scalac 3.x, OperatorOverloadAcceptanceTest)
