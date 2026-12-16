@@ -299,24 +299,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                 )
             }
         }
-    val genericCtorBridge = classDef
-        ?.takeIf { !it.isValueClass && !it.isTrait && it.genericValueClassCtorParams.isNotEmpty() }
-        ?.let { cd ->
-            catchToNull {
-                RuntimeBackingSpec.GenericCtorBridge(
-                    JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT),
-                    JvmDescriptors.methodDescriptor(
-                        cd.ctorParams.mapIndexed {
-                            index,
-                            param
-                            ->
-                            cd.genericValueClassCtorParams[index] ?: param.type
-                        },
-                        Scala3TypeRef.UNIT,
-                    ),
-                )
-            }
-        }
+    val genericCtorBridge = classDef?.takeIf { !it.isValueClass && !it.isTrait }?.let(::genericCtorBridgeOf)
     val valueClassErasureBridgeSpec = classDef
         ?.takeIf { !it.isValueClass && !it.isTrait }
         ?.takeIf {
@@ -340,7 +323,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     val ctorDefaultForwardSpec = classDef
         ?.methods
         ?.filter { it.name == CONSTRUCTOR_NAME }
-        ?.mapNotNull { def -> buildCtorDefaultForwarder(def) }
+        ?.mapNotNull { def -> buildCtorDefaultForwarder(def, classDef.genericValueClassCtorParams) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->
             CtorDefaultForward(
@@ -470,6 +453,21 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     ) + (objectDef?.let { nestedSpecsFor(it) }.orEmpty())
 }
 
+/** The bridge for a class whose primary constructor takes a generic value class, or null when it takes none. */
+private fun genericCtorBridgeOf(classDef: Scala3ClassDef): RuntimeBackingSpec.GenericCtorBridge? = classDef
+    .takeIf { it.genericValueClassCtorParams.isNotEmpty() }
+    ?.let { cd ->
+        catchToNull {
+            RuntimeBackingSpec.GenericCtorBridge(
+                JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT),
+                JvmDescriptors.methodDescriptor(
+                    cd.ctorParams.mapIndexed { index, param -> cd.genericValueClassCtorParams[index] ?: param.type },
+                    Scala3TypeRef.UNIT,
+                ),
+            )
+        }
+    }
+
 private companion fun RuntimeBackingSpec.classOwnSpec(
     unit: Scala3SourceUnit,
     classDef: Scala3ClassDef,
@@ -505,9 +503,15 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
                 // constructor overload's own forwarder.
                 ctorDefaultApplies = objectDef?.methods.orEmpty().mapNotNull { m ->
                     (m.synthesis as? Scala3CtorDefaultApply)?.let {
-                        buildCtorDefaultForwarder(m.params, it.forward, classDef.typeParams)
+                        buildCtorDefaultForwarder(
+                            m.params,
+                            it.forward,
+                            classDef.typeParams,
+                            classDef.genericValueClassCtorParams,
+                        )
                     }
                 },
+                genericCtorBridge = genericCtorBridgeOf(classDef),
             )
         }
 

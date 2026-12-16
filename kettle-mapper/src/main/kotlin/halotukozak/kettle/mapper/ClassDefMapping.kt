@@ -303,8 +303,8 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
 }
 
 private fun KClassDecl.bridgesGenericCtorParams(nested: Boolean): Boolean =
-    !nested && kind == KDeclKind.CLASS && !isData && !isValueClass && !isAbstract && !isSealed && !isInner &&
-        primaryConstructorVisibility == KVisibility.PUBLIC && primaryConstructorParams.none { it.hasDefault }
+    !nested && kind == KDeclKind.CLASS && !isValueClass && !isAbstract && !isSealed && !isInner &&
+        primaryConstructorVisibility == KVisibility.PUBLIC
 
 // A defaulted PRIMARY-constructor parameter gets a real, reduced-arity Scala constructor overload --
 // appended to Scala3ClassDef.methods as an ordinary Scala3DefDef named CONSTRUCTOR_NAME ("<init>"),

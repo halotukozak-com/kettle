@@ -83,6 +83,28 @@ internal object CaseClassRuntimeBacking {
         }
     }
 
+    /**
+     * `GETFIELD this.<name>` reading [fieldDescriptor], then `box-impl` when the member exposes the box class
+     * [memberDescriptor] instead -- a generic value class parameter, which kotlinc stores erased.
+     */
+    private fun MethodVisitor.loadMember(
+        root: JvmInternalName,
+        name: NonEmptyString,
+        fieldDescriptor: Descriptor,
+        memberDescriptor: Descriptor,
+    ) {
+        visitFieldInsn(Opcode.GETFIELD, root, name, fieldDescriptor)
+        if (fieldDescriptor != memberDescriptor) {
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                Type.getType(memberDescriptor).internalName,
+                NES("box-impl"),
+                Descriptor("($fieldDescriptor)$memberDescriptor"),
+                false,
+            )
+        }
+    }
+
     /** `NEW root; DUP; <load args>; INVOKESPECIAL root.<init> ctorDescriptor; ARETURN` — shared by `apply`/`copy`. */
     private fun MethodVisitor.constructAndReturn(
         rootInternalName: JvmInternalName,
@@ -106,6 +128,7 @@ internal object CaseClassRuntimeBacking {
         rootInternalName: JvmInternalName,
         ctorDescriptor: Descriptor,
         accessors: List<RuntimeBackingSpec.Accessor>,
+        fieldDescriptors: List<Descriptor>,
         suppliedIndices: List<Int>,
     ) {
         visitTypeInsn(Opcode.NEW, rootInternalName)
@@ -118,7 +141,7 @@ internal object CaseClassRuntimeBacking {
                 slot += type.size
             } else {
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitFieldInsn(Opcode.GETFIELD, rootInternalName, accessor.name, accessor.descriptor)
+                loadMember(rootInternalName, accessor.name, fieldDescriptors[index], accessor.descriptor)
             }
         }
         visitMethodInsn(Opcode.INVOKESPECIAL, rootInternalName, CONSTRUCTOR_NAME, ctorDescriptor, false)
@@ -262,6 +285,13 @@ internal object CaseClassRuntimeBacking {
         }
     }
 
+    /** Indices of the constructor parameters [bridge] takes boxed where kotlinc's own constructor takes them erased. */
+    private fun boxedCtorIndices(bridge: RuntimeBackingSpec.GenericCtorBridge): Set<Int> {
+        val boxed = Type.getArgumentTypes(bridge.descriptor)
+        val host = Type.getArgumentTypes(bridge.hostDescriptor)
+        return boxed.indices.filterTo(mutableSetOf()) { boxed[it] != host[it] }
+    }
+
 // ---- augmenting kotlinc's root class ----
 
     /** name -> descriptor for declared fields, plus the set of declared `<init>` descriptors. */
@@ -290,6 +320,7 @@ internal object CaseClassRuntimeBacking {
     private fun MethodVisitor.emitProductElementSwitch(
         root: JvmInternalName,
         accessors: List<RuntimeBackingSpec.Accessor>,
+        fieldDescriptors: List<Descriptor>,
     ) {
         visitVarInsn(Opcode.ILOAD, 1)
         val labels = Array(accessors.size) { Label() }
@@ -298,7 +329,7 @@ internal object CaseClassRuntimeBacking {
         for ([index, accessor] in accessors.withIndex()) {
             visitLabel(labels[index])
             visitVarInsn(Opcode.ALOAD, 0)
-            visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
+            loadMember(root, accessor.name, fieldDescriptors[index], accessor.descriptor)
             box(accessor.descriptor)
             visitInsn(Opcode.ARETURN)
         }
@@ -351,17 +382,26 @@ internal object CaseClassRuntimeBacking {
             )
         }
 
+        // A bridged generic value class parameter is stored erased but exposed boxed: the members Scala sees
+        // carry the box class there and read the field through `box-impl`, and construction goes through the
+        // public constructor taking the box class that the erasure bridge adds.
+        val bridge = spec.genericCtorBridge
+        val boxedIndices = bridge?.let { boxedCtorIndices(it) }.orEmpty()
         val realAccessors = spec.accessors.mapIndexed { index, accessor ->
-            RuntimeBackingSpec.Accessor(accessor.name, realDescriptors[index])
+            RuntimeBackingSpec.Accessor(
+                accessor.name,
+                if (index in boxedIndices) accessor.descriptor else realDescriptors[index],
+            )
         }
+        val memberCtorDescriptor = bridge?.descriptor ?: ctorDescriptor
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
             addInterfaces = [PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
         ) {
-            emitAccessorMethods(root, realAccessors)
-            emitCopyMethods(spec, root, ctorDescriptor, realAccessors)
-            emitProductShapeMethods(spec, root, realAccessors)
+            emitAccessorMethods(root, realAccessors, realDescriptors)
+            emitCopyMethods(spec, root, memberCtorDescriptor, realAccessors, realDescriptors)
+            emitProductShapeMethods(spec, root, realAccessors, realDescriptors)
             emitProductIteratorMethods()
         }
 
@@ -372,31 +412,27 @@ internal object CaseClassRuntimeBacking {
             CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootClassBytes)?.also { skippedForwarders += it } ==
                 null
         }
-        val moduleBytes = moduleClass(spec, ctorDescriptor, hostClassBytes, skippedForwarders, verifiedApplies)
+        val moduleBytes = moduleClass(spec, memberCtorDescriptor, hostClassBytes, skippedForwarders, verifiedApplies)
         return BackingResult.Backed(Applied(augmentedRoot, moduleBytes, skippedForwarders))
     }
 
     private fun ClassFileEditor.Emitter.emitAccessorMethods(
         root: JvmInternalName,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
+        fieldDescriptors: List<Descriptor>,
     ) {
-        for ((name, descriptor) in realAccessors) {
-            method(name, descriptor.asNoArgMethodDescriptor()) {
+        for ([index, accessor] in realAccessors.withIndex()) {
+            method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitFieldInsn(Opcode.GETFIELD, root, name, descriptor)
-                visitInsn(Type.getType(descriptor).getOpcode(Opcode.IRETURN))
+                loadMember(root, accessor.name, fieldDescriptors[index], accessor.descriptor)
+                visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))
             }
         }
 
         for ([index, accessor] in realAccessors.withIndex()) {
             method(NES("_${index + 1}"), accessor.descriptor.asNoArgMethodDescriptor()) {
                 visitVarInsn(Opcode.ALOAD, 0)
-                visitFieldInsn(
-                    Opcode.GETFIELD,
-                    root,
-                    accessor.name,
-                    accessor.descriptor,
-                )
+                loadMember(root, accessor.name, fieldDescriptors[index], accessor.descriptor)
                 visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))
             }
         }
@@ -407,6 +443,7 @@ internal object CaseClassRuntimeBacking {
         root: JvmInternalName,
         ctorDescriptor: Descriptor,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
+        fieldDescriptors: List<Descriptor>,
     ) {
         val rootDesc = "L$root;"
         method(
@@ -425,7 +462,7 @@ internal object CaseClassRuntimeBacking {
         for ((suppliedIndices) in spec.copyOverloads) {
             val supplied = suppliedIndices.joinToString("") { realAccessors[it].descriptor }
             method(ScalaRuntimeMemberNames.COPY, Descriptor("($supplied)$rootDesc")) {
-                constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, suppliedIndices)
+                constructFromSuppliedAndFields(root, ctorDescriptor, realAccessors, fieldDescriptors, suppliedIndices)
             }
         }
     }
@@ -434,6 +471,7 @@ internal object CaseClassRuntimeBacking {
         spec: RuntimeBackingSpec.CaseClass,
         root: JvmInternalName,
         realAccessors: List<RuntimeBackingSpec.Accessor>,
+        fieldDescriptors: List<Descriptor>,
     ) {
         method(NES("canEqual"), Descriptor("(Ljava/lang/Object;)Z")) {
             visitVarInsn(Opcode.ALOAD, 1)
@@ -452,7 +490,7 @@ internal object CaseClassRuntimeBacking {
         }
 
         method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, Descriptor("(I)Ljava/lang/Object;")) {
-            emitProductElementSwitch(root, realAccessors)
+            emitProductElementSwitch(root, realAccessors, fieldDescriptors)
         }
 
         method(NES("productElementName"), Descriptor("(I)Ljava/lang/String;")) {

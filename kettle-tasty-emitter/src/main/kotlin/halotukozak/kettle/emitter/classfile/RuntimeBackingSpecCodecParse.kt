@@ -369,6 +369,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             accessors = accessors,
+            genericCtorBridge = genericCtorBridge,
             // The sidecar text has no way to distinguish "no companion at all" from "a companion
             // that contributes nothing beyond apply/unapply" -- both print zero forwarder-group
             // lines. Collapsing an all-empty group back to null matches allFor's own convention

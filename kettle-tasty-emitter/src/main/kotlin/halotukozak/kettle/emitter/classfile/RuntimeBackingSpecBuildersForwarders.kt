@@ -690,9 +690,12 @@ internal fun classMemberSuspendForwarder(def: Scala3DefDef, host: JvmInternalNam
  * Mirrors [buildDefaultForwarder]/[buildOperatorAlias]'s own never-throw contract: a computation
  * failure drops just this one forwarder.
  */
-internal fun buildCtorDefaultForwarder(def: Scala3DefDef): CtorDefaultForwarder? = nullable {
+internal fun buildCtorDefaultForwarder(
+    def: Scala3DefDef,
+    genericBridged: Map<Int, Scala3TypeRef> = emptyMap(),
+): CtorDefaultForwarder? = nullable {
     val forward = (def.synthesis as? Scala3DefaultForward).nn()
-    buildCtorDefaultForwarder(def.params, forward, def.typeParams)
+    buildCtorDefaultForwarder(def.params, forward, def.typeParams, genericBridged)
 }
 
 /** [buildCtorDefaultForwarder] for a reduced-arity parameter list [params] and the [forward] that dropped the rest. */
@@ -700,25 +703,26 @@ internal fun buildCtorDefaultForwarder(
     params: List<Scala3Param>,
     forward: Scala3DefaultForward,
     classTypeParams: List<Scala3TypeParam> = [],
+    genericBridged: Map<Int, Scala3TypeRef> = emptyMap(),
 ): CtorDefaultForwarder? = catchToNull {
     val typeParamBounds = classTypeParams.associate { it.name to it.upperBound }
     val descriptor = JvmDescriptors.methodDescriptor(params.map { it.type }, Scala3TypeRef.UNIT, typeParamBounds)
     val kept = params.iterator()
     val dropped = forward.droppedParams.iterator()
-    val fullParamDescriptors = (0 until params.size + forward.droppedParams.size).joinToString("") { i ->
-        JvmDescriptors.descriptorOf(
-            (if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()).type,
-            typeParamBounds,
-        )
+    val originalParams = (0 until params.size + forward.droppedParams.size).map { i ->
+        val param = if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()
+        // kotlinc's own constructor takes a bridged generic value class as its erased underlying type
+        genericBridged[i] ?: param.type
     }
+    val fullParamDescriptors = originalParams.joinToString("") { JvmDescriptors.descriptorOf(it, typeParamBounds) }
     val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
     CtorDefaultForwarder(
         descriptor = descriptor,
         defaultCtorDescriptor = defaultCtorDescriptor.toDescriptor(),
         mask = forward.mask,
-        droppedParamDescriptors = forward.droppedParams.map {
-            JvmDescriptors.descriptorOf(it.type, typeParamBounds)
-        },
+        droppedParamDescriptors = originalParams
+            .filterIndexed { i, _ -> forward.mask and (1 shl i) != 0 }
+            .map { JvmDescriptors.descriptorOf(it, typeParamBounds) },
     )
 }
 

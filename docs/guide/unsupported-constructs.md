@@ -53,7 +53,7 @@ A `vararg` of a class member is the host array in Scala (`f(x, Array(1, 2))`). A
 
 A generic value class as a type argument of a supertype derives. Kotlin itself rejects a value class as a direct supertype.
 
-A non-null generic value class works as a primary-constructor parameter of an ordinary top-level class, including one other classes extend. Scala passes the boxed value class, and the class gets a constructor of that shape that unboxes it into the real one.
+A non-null generic value class works as a primary-constructor parameter of an ordinary or `data` top-level class, including one other classes extend and one whose constructor has defaulted parameters. Scala passes the boxed value class, and the class gets a constructor of that shape that unboxes it into the real one. For a `data` class, `apply`, `copy`, the accessors, `_N`, `unapply`, `fromProduct` and `productElement` all use the box class, boxing and unboxing around kotlinc's erased field and constructor.
 
 A non-null generic value class works as a context parameter (`context(b: Box<String>)`) of a top-level function or a class member, and as the receiver or a context parameter of an abstract function. Scala sees the value class itself in the `using` clause or the receiver position; Kotlin implementors and Scala implementors of an abstract member both work.
 
@@ -63,10 +63,7 @@ A non-null generic value class works as a read-only (`val`) property that is abs
 
 Refused:
 
-- A generic value class as a constructor parameter of a `data` class, a nested class, an abstract or sealed class, or a class whose constructor has a defaulted parameter or is not public.
-
-A `data` class with a generic value class parameter stays refused because its whole case-class protocol would have to box and unbox. Scala sees the box class (`Wrap`) in `apply`, `copy`, the accessors, `unapply` and `fromProduct`, while kotlinc compiles the field, the private constructor and the marker-and-mask constructor with the erased underlying type (`Object` for `Wrap<T>`, not the `String` of `Wrap<String>`). A defaulted parameter adds the reduced-arity constructors and `copy` overloads on top. The case-class backing derives every descriptor from the real fields, so none of those members would link as it stands. A plain value class parameter does not have this problem, since Scala sees its underlying type directly.
-
+- A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
