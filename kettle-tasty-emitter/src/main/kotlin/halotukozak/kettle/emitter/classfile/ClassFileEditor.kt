@@ -190,6 +190,33 @@ internal object ClassFileEditor {
         return writer.toByteArray()
     }
 
+    /**
+     * Returns [classBytes] with each method whose `name+descriptor` key is in [newNames] renamed to the mapped
+     * name and made private and synthetic, its body unchanged. The original key is then free for [augment].
+     */
+    internal fun relocateMethods(classBytes: ByteArray, newNames: Map<String, NonEmptyString>): ByteArray {
+        if (newNames.isEmpty()) return classBytes
+        val reader = ClassReader(classBytes)
+        val writer = NonLoadingClassWriter(0, reader)
+        reader.accept(
+            object : ClassVisitor(APIVersion.ASM9, writer) {
+                override fun visitMethod(
+                    access: AccessFlag,
+                    name: NonEmptyString,
+                    descriptor: Descriptor,
+                    signature: String?,
+                    exceptions: List<NonEmptyString>,
+                ): MethodVisitor? {
+                    val newName = newNames["$name$descriptor"]
+                        ?: return super.visitMethod(access, name, descriptor, signature, exceptions)
+                    val hidden = (access and AccessFlag.PUBLIC.inv()) or AccessFlag.PRIVATE or AccessFlag.SYNTHETIC
+                    return super.visitMethod(hidden, newName, descriptor, signature, exceptions)
+                }
+            },
+        )
+        return writer.toByteArray()
+    }
+
     /** Rewrites one existing method's access from PRIVATE to PUBLIC, identified by [key] (`name+descriptor`)
      *  -- every other access bit and the method's own body are unchanged. See
      *  [ValueClassErasureBridgeRuntimeBacking]'s own caller: kotlinc's hidden, value-class-erased primary
