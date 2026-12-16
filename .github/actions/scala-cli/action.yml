@@ -1,0 +1,22 @@
+name: scala-cli launcher
+description: >-
+  Installs the native scala-cli launcher of the release pinned in .github/tool-pins/scala-cli-launcher.tsv as
+  /usr/local/bin/scala-cli, verified against its sha256. It comes from the GitHub release: `cs install` would resolve the
+  app from Maven Central whatever COURSIER_REPOSITORIES says, because the app descriptor lists its own repositories, and
+  Maven Central answers HTTP 429 on a shared runner IP.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        dist="$RUNNER_TEMP/scala-cli-launcher"
+        python3 -I .github/scripts/prefetch_pins.py fetch \
+          --manifest .github/tool-pins/scala-cli-launcher.tsv \
+          --base https://github.com/VirtusLab/scala-cli/releases/download \
+          --dest "$dist" \
+          --arch "$RUNNER_ARCH"
+        gunzip -c "$dist"/v*/scala-cli-*-pc-linux.gz > "$dist/scala-cli"
+        sudo install -m 755 "$dist/scala-cli" /usr/local/bin/scala-cli
+        /usr/local/bin/scala-cli --version
