@@ -484,6 +484,121 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitInsn(Type.getReturnType(bridge.hostDescriptor).getOpcode(Opcode.IRETURN))
     }
 
+    private val PRIMITIVE_WRAPPERS = mapOf(
+        'Z' to "java/lang/Boolean",
+        'B' to "java/lang/Byte",
+        'C' to "java/lang/Character",
+        'S' to "java/lang/Short",
+        'I' to "java/lang/Integer",
+        'J' to "java/lang/Long",
+        'F' to "java/lang/Float",
+        'D' to "java/lang/Double",
+    )
+
+    /** Pushes the `Class` constant of [type]: an `ldc` of the class, or the wrapper's `TYPE` for a primitive. */
+    private fun MethodVisitor.emitClassConstant(type: Type) {
+        val wrapper = PRIMITIVE_WRAPPERS[type.descriptor.toString().first()]
+            .takeIf { type.descriptor.toString().length == 1 }
+        if (wrapper == null) {
+            visitLdcInsn(type)
+        } else {
+            visitFieldInsn(
+                Opcode.GETSTATIC,
+                JvmInternalName(wrapper),
+                NES("TYPE"),
+                Descriptor("Ljava/lang/Class;"),
+            )
+        }
+    }
+
+    /**
+     * The typed default of a member whose real method is abstract only because kotlinc keeps its body on
+     * `<Interface>$DefaultImpls`. The host method is turned into a default that calls the typed method back
+     * ([emitReverseBody]), so the typed default must not call the host again or the two loop. A receiver whose
+     * class overrides the host method (a Kotlin implementor) is still called through it; otherwise the typed
+     * default ends in the `$DefaultImpls` body instead.
+     */
+    private fun MethodVisitor.emitDefaultImplsBody(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        root: JvmInternalName,
+        hostIsInterface: Boolean,
+    ) {
+        val hostOverridden = Label()
+        val hostParams = Type.getArgumentTypes(bridge.hostDescriptor)
+        visitVarInsn(Opcode.ALOAD, 0)
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            JvmInternalName("java/lang/Object"),
+            NES("getClass"),
+            Descriptor("()Ljava/lang/Class;"),
+            false,
+        )
+        visitLdcInsn(bridge.hostName)
+        visitLdcInsn(hostParams.size)
+        visitTypeInsn(Opcode.ANEWARRAY, JvmInternalName("java/lang/Class"))
+        for ([index, param] in hostParams.withIndex()) {
+            visitInsn(Opcode.DUP)
+            visitLdcInsn(index)
+            emitClassConstant(param)
+            visitInsn(Opcode.AASTORE)
+        }
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            JvmInternalName("java/lang/Class"),
+            NES("getMethod"),
+            Descriptor("(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;"),
+            false,
+        )
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            JvmInternalName("java/lang/reflect/Method"),
+            NES("getDeclaringClass"),
+            Descriptor("()Ljava/lang/Class;"),
+            false,
+        )
+        visitLdcInsn(Type.getObjectType(root))
+        visitJumpInsn(Opcode.IF_ACMPNE, hostOverridden)
+
+        visitVarInsn(Opcode.ALOAD, 0)
+        emitLoadParams(bridge)
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            root.child("DefaultImpls"),
+            bridge.hostName,
+            defaultImplsDescriptor(root, bridge),
+            false,
+        )
+        emitReturnBoxed(bridge)
+
+        visitLabel(hostOverridden)
+        emitBody(bridge, hostIsInterface)
+    }
+
+    private fun defaultImplsDescriptor(root: JvmInternalName, bridge: RuntimeBackingSpec.DirectBoxBridge): Descriptor =
+        Descriptor("(L$root;" + bridge.hostDescriptor.toString().removePrefix("("))
+
+    /** True when [defaultImplsBytes] declares the `<Interface>$DefaultImpls` static holding [bridge]'s host body. */
+    private fun hasDefaultImplsBody(
+        root: JvmInternalName,
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        defaultImplsBytes: ByteArray?,
+    ): Boolean {
+        var found = false
+        defaultImplsBytes?.let {
+            ClassReader(it).visit(
+                onMethod = { access, name, descriptor ->
+                    if (access.isStatic && name == bridge.hostName &&
+                        descriptor == defaultImplsDescriptor(root, bridge)
+                    ) {
+                        found = true
+                        abort()
+                    }
+                },
+            )
+        }
+        return found
+    }
+
     /** True when [name]+[descriptor] is declared `ACC_ABSTRACT` on [classBytes], built via the shared
      *  `readDeclaredMembers` walker. */
     private fun isAbstractMember(
@@ -528,6 +643,7 @@ internal object DirectBoxBridgeRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.DirectBoxBridgeRoot,
         rootClassBytes: ByteArray,
+        defaultImplsBytes: ByteArray? = null,
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         val ok = spec.directBoxBridges.mapNotNull { bridge ->
@@ -552,6 +668,9 @@ internal object DirectBoxBridgeRuntimeBacking {
             bridge.receiverSource == DefaultReceiverSource.ALOAD_THIS &&
                 isAbstractMember(rootClassBytes, bridge.hostName, bridge.hostDescriptor)
         }
+        val viaDefaultImpls = reverseTargets.filter {
+            hasDefaultImplsBody(spec.rootInternalName, it, defaultImplsBytes)
+        }
         val strippedRoot = ClassFileEditor.stripMethods(
             rootClassBytes,
             reverseTargets.map { "${it.hostName}${it.hostDescriptor}" }.toSet(),
@@ -560,7 +679,11 @@ internal object DirectBoxBridgeRuntimeBacking {
         val augmentedRoot = ClassFileEditor.augment(strippedRoot, addInterfaces = []) {
             for (bridge in ok) {
                 method(bridge.name, bridge.descriptor) {
-                    emitBody(bridge, hostIsInterface)
+                    if (bridge in viaDefaultImpls) {
+                        emitDefaultImplsBody(bridge, spec.rootInternalName, hostIsInterface)
+                    } else {
+                        emitBody(bridge, hostIsInterface)
+                    }
                 }
             }
             for (bridge in reverseTargets) {
