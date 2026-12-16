@@ -1,0 +1,1 @@
+class kettle.sample.Tagged: kettle.sample.Wrap is a @JvmInline value class declaring its own type parameter(s)

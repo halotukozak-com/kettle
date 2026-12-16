@@ -64,6 +64,9 @@ A non-null generic value class works as a read-only (`val`) property that is abs
 Refused:
 
 - A generic value class as a constructor parameter of a `data` class, a nested class, an abstract or sealed class, or a class whose constructor has a defaulted parameter or is not public.
+
+A `data` class with a generic value class parameter stays refused because its whole case-class protocol would have to box and unbox. Scala sees the box class (`Wrap`) in `apply`, `copy`, the accessors, `unapply` and `fromProduct`, while kotlinc compiles the field, the private constructor and the marker-and-mask constructor with the erased underlying type (`Object` for `Wrap<T>`, not the `String` of `Wrap<String>`). A defaulted parameter adds the reduced-arity constructors and `copy` overloads on top. The case-class backing derives every descriptor from the real fields, so none of those members would link as it stands. A plain value class parameter does not have this problem, since Scala sees its underlying type directly.
+
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
