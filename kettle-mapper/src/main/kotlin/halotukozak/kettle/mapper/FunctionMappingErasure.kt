@@ -231,6 +231,7 @@ internal class DirectResultBridges(
     val directBridgeContextIndices: Set<Int>,
     val directBridgeUnderlying: Map<Int, Scala3TypeRef>,
     val directBridgeReturnNullable: Boolean,
+    val directBridgeNullableParamIndices: Set<Int>,
 )
 
 internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean): DirectResultBridges {
@@ -250,6 +251,9 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
         .withIndex()
         .filter { [_, vp] -> (!isAbstract && vp.type.isDirectResult) || bridgesParameter(vp, ownerIsValueClass) }
         .map { it.index }
+        .toSet()
+    val directBridgeNullableParamIndices = directBridgeParamIndices
+        .filter { valueParameters[it].type.isNullableBridgedGenericValueClass }
         .toSet()
     val directBridgeContextIndices = contextParameters
         .withIndex()
@@ -288,6 +292,7 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
         directBridgeContextIndices,
         underlying,
         directBridgeReturnNullable,
+        directBridgeNullableParamIndices,
     )
 }
 
@@ -368,6 +373,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         directBridgeReturn = bridges.directBridgeReturn,
         directBridgeReturnNullable = bridges.directBridgeReturnNullable,
         directBridgeParamIndices = bridges.directBridgeParamIndices,
+        directBridgeNullableParamIndices = bridges.directBridgeNullableParamIndices,
         directBridgeReceiver = bridges.directBridgeReceiver,
         directBridgeContextIndices = bridges.directBridgeContextIndices,
         directBridgeUnderlying = bridges.directBridgeUnderlying,

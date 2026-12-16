@@ -58,6 +58,8 @@ A generic value class as a type argument of a supertype derives. Kotlin itself r
 
 A non-null generic value class works as a primary-constructor parameter of an ordinary or `data` top-level class, including one other classes extend and one whose constructor has defaulted parameters. Scala passes the boxed value class, and the class gets a constructor of that shape that unboxes it into the real one. For a `data` class, `apply`, `copy`, the accessors, `_N`, `unapply`, `fromProduct` and `productElement` all use the box class, boxing and unboxing around kotlinc's erased field and constructor.
 
+A generic value class with an upper bound other than `Any` (`Box<T : CharSequence>`) can be constructed (`Box("a")`) and passed as a top-level parameter, also as a nullable one (`Box<String>?`): the bridge hands the host its underlying `CharSequence`, or null.
+
 A non-null generic value class works as a context parameter (`context(b: Box<String>)`) of a top-level function or a class member, and as the receiver or a context parameter of an abstract function. Scala sees the value class itself in the `using` clause or the receiver position; Kotlin implementors and Scala implementors of an abstract member both work.
 
 A non-null generic value class works as a parameter of a plain `suspend` function, top-level or a class member. A `suspend` function that also has a receiver, context parameters, default arguments or a `vararg`, or is abstract, still refuses it.
@@ -69,7 +71,6 @@ Refused:
 - A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
-- A generic value class with an upper bound other than `Any` (`Box<T : CharSequence>`): `Box("a")` links to an `apply(CharSequence)` the class does not declare, and a nullable `Box<String>?` parameter is called with `Box` where the host takes `CharSequence` (issue 530).
 - A secondary constructor of a class whose primary constructor takes a generic value class: it is not offered to Scala, and a defaulted parameter on it leaves a forwarder that fails with `NoSuchMethodError` (issue 531).
 - A non-generic value class as a context parameter of a function: the call is typed with the value class where the host is name-mangled, so it fails with `NoSuchMethodError` (issue 533).
 

@@ -625,6 +625,7 @@ internal fun buildDirectBoxBridge(
             companionFieldName = companionFieldName,
             varargElementInternalName = varargDescriptors?.varargElementInternalName,
             returnNullable = def.directBridgeReturnNullable,
+            paramNullableIndices = def.directBridgeNullableParamIndices.map { it + leading.size }.toSet(),
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
             boxedReturn = def.boxedReturn(),

@@ -512,6 +512,8 @@ public sealed interface RuntimeBackingSpec {
         val reifiedKTypeParams: List<NonEmptyString> = [],
         /** The box step of a `suspend` host returning a value class over a reference type; see [Forwarder.boxedReturn]. */
         val boxedReturn: BoxedReturn? = null,
+        /** The subset of [paramBridgedIndices] holding a nullable generic value class: a null argument is forwarded as null. */
+        val paramNullableIndices: Set<Int> = [],
     ) {
         init {
             require(returnBridged || paramBridgedIndices.isNotEmpty() || name != hostName) {

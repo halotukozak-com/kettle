@@ -290,6 +290,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         reifiedClassParams,
         reifiedKTypeParams,
         boxedReturn,
+        paramNullableIndices,
     ) in directBoxBridges
     ) {
         val receiverText = receiverToken(receiverSource)
@@ -310,7 +311,9 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             "$paramIndicesText $receiverText" + companionSuffix +
             reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
             (varargElementInternalName?.let { " vararg $it" } ?: "") +
-            (if (returnNullable) " nullreturn" else "") + boxedReturnSuffix(boxedReturn)
+            (if (returnNullable) " nullreturn" else "") +
+            (if (paramNullableIndices.isEmpty()) "" else " nullparams ${paramNullableIndices.sorted().joinToString(",")}") +
+            boxedReturnSuffix(boxedReturn)
     }
     // One line per reduced-arity constructor overload. Descriptors never
     // contain a space; droppedParamDescriptors is comma-joined (a JVM descriptor never contains a
