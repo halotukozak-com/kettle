@@ -381,10 +381,10 @@ public data class Scala3DefDef(
      */
     val isProtected: Boolean = false,
     /**
-     * True for an open concrete Kotlin member whose real host method is name-mangled or bridged because a value
-     * class occurs in its signature, pickled as `FINAL`. A Scala override of the typed method would never be
-     * reached by Kotlin callers, which call the mangled host method, so Scala refuses the override instead of
-     * letting it run silently as dead code. Calling the member from Scala is unaffected.
+     * True for an open concrete Kotlin member that Kotlin callers reach through another method than the typed one,
+     * because a value class occurs in its signature, and whose runtime backing cannot make that method dispatch to a
+     * Scala override. Pickled as `FINAL`, so Scala refuses the override instead of letting it run silently as dead
+     * code. Calling the member from Scala is unaffected.
      */
     val isFinal: Boolean = false,
     /**

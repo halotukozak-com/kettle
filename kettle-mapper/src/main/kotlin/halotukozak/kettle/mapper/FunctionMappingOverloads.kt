@@ -120,11 +120,13 @@ internal fun KFunctionDecl.synthesizeDefaultOverloads(
 }
 
 /**
- * [forwarders] with each overload rewritten that drops a defaulted parameter before a repeated one that is not last,
- * when the repeated element type fits that parameter: `f(x, d, rest*)` and `f(x, rest*)` both take `f(1, 2)`. Such an
+ * [forwarders] with each overload rewritten that drops a defaulted parameter before the repeated one, when the
+ * repeated element type fits that parameter: `f(x, d, rest*)` and `f(x, rest*)` both take `f(1, 2)`. Such an
  * overload takes the repeated parameter in a list of its own, `f(x)(rest*)(block)`, and is joined by `f(x)(block)`,
- * which leaves the repeated parameter out and passes it empty to the host. Measured: with all three, every call
- * resolves. [dropping] builds the overload that drops the given parameter indices.
+ * which leaves the repeated parameter out and passes it empty to the host. Measured: with all three, every
+ * positional call resolves, also with several such parameters. A named call that omits one of two same-typed
+ * parameters still reaches only the overload that keeps the earlier one. [dropping] builds the overload that drops
+ * the given parameter indices.
  */
 private fun splitAroundRepeated(
     forwarders: List<Scala3DefDef>,
@@ -137,16 +139,20 @@ private fun splitAroundRepeated(
         .getOrNull(repeated)
         ?.type
         ?.typeArguments
-        ?.singleOrNull()
-    if (element == null || repeated == params.lastIndex) return forwarders
+        ?.singleOrNull() ?: return forwarders
 
     val result = mutableListOf<Scala3DefDef>()
     for (forwarder in forwarders) {
         val dropped = droppedIndices(forwarder, params.size)
-        if (dropped.any { clashes(params[it], valueParameters[it], element, it < repeated) }) {
+        val ambiguous = repeated !in dropped &&
+            dropped.any { clashes(params[it], valueParameters[it], element, it < repeated) }
+        if (ambiguous) {
             val position = repeated - dropped.count { it < repeated }
             result += forwarder.copy(splitBefore = [position])
-            result += dropping(dropped + repeated).copy(splitBefore = listOfNotNull(position.takeIf { it > 0 }))
+            val withoutRepeated = dropping(dropped + repeated)
+            result += withoutRepeated.copy(
+                splitBefore = listOfNotNull(position.takeIf { it > 0 && it < withoutRepeated.params.size }),
+            )
         } else {
             result += forwarder
         }

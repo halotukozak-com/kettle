@@ -2,6 +2,7 @@
 
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.emitter.asm.AccessFlag
 import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
@@ -43,6 +44,8 @@ internal object DirectBoxBridgeRuntimeBacking {
     /** [apply]'s payload, for [RuntimeBackingSpec.DirectBoxBridgeRoot] (patches a real root class
      *  directly). `rootBytes` is the augmented root class. */
 
+    private const val KETTLE_BODY_SUFFIX = "\$kettleBody"
+    private val CONTINUATION_DESCRIPTOR = Descriptor("Lkotlin/coroutines/Continuation;")
     private val RESULT_INTERNAL_NAME = JvmInternalName("kotlin/Result")
     private val BOX_IMPL_DESCRIPTOR = Descriptor("(Ljava/lang/Object;)Lkotlin/Result;")
     private val UNBOX_IMPL_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
@@ -492,54 +495,30 @@ internal object DirectBoxBridgeRuntimeBacking {
             ownerIsInterface,
         )
         if (bridge.returnBridged) {
-            val box = Type.getReturnType(bridge.descriptor).internalName
-            val raw = Type.getReturnType(bridge.hostDescriptor).descriptor
-            visitMethodInsn(Opcode.INVOKEVIRTUAL, box, JvmNames.UNBOX_IMPL, Descriptor("()$raw"), false)
+            emitUnboxReturn(bridge)
         }
         visitInsn(Type.getReturnType(bridge.hostDescriptor).getOpcode(Opcode.IRETURN))
     }
 
-    private val PRIMITIVE_WRAPPERS = mapOf(
-        'Z' to "java/lang/Boolean",
-        'B' to "java/lang/Byte",
-        'C' to "java/lang/Character",
-        'S' to "java/lang/Short",
-        'I' to "java/lang/Integer",
-        'J' to "java/lang/Long",
-        'F' to "java/lang/Float",
-        'D' to "java/lang/Double",
-    )
-
-    /** Pushes the `Class` constant of [type]: an `ldc` of the class, or the wrapper's `TYPE` for a primitive. */
-    private fun MethodVisitor.emitClassConstant(type: Type) {
-        val wrapper = PRIMITIVE_WRAPPERS[type.descriptor.toString().first()]
-            .takeIf { type.descriptor.toString().length == 1 }
-        if (wrapper == null) {
-            visitLdcInsn(type)
-        } else {
-            visitFieldInsn(
-                Opcode.GETSTATIC,
-                JvmInternalName(wrapper),
-                NES("TYPE"),
-                Descriptor("Ljava/lang/Class;"),
-            )
+    /** Unboxes the typed method's result on the stack; a nullable return leaves null as null. */
+    private fun MethodVisitor.emitUnboxReturn(bridge: RuntimeBackingSpec.DirectBoxBridge) {
+        val box = Type.getReturnType(bridge.descriptor).internalName
+        val raw = Type.getReturnType(bridge.hostDescriptor).descriptor
+        val done = Label()
+        if (bridge.returnNullable) {
+            val present = Label()
+            visitInsn(Opcode.DUP)
+            visitJumpInsn(Opcode.IFNONNULL, present)
+            visitInsn(Opcode.POP)
+            visitInsn(Opcode.ACONST_NULL)
+            visitJumpInsn(Opcode.GOTO, done)
+            visitLabel(present)
         }
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, box, JvmNames.UNBOX_IMPL, Descriptor("()$raw"), false)
+        visitLabel(done)
     }
 
-    /**
-     * The typed default of a member whose real method is abstract only because kotlinc keeps its body on
-     * `<Interface>$DefaultImpls`. The host method is turned into a default that calls the typed method back
-     * ([emitReverseBody]), so the typed default must not call the host again or the two loop. A receiver whose
-     * class overrides the host method (a Kotlin implementor) is still called through it; otherwise the typed
-     * default ends in the `$DefaultImpls` body instead.
-     */
-    private fun MethodVisitor.emitDefaultImplsBody(
-        bridge: RuntimeBackingSpec.DirectBoxBridge,
-        root: JvmInternalName,
-        hostIsInterface: Boolean,
-    ) {
-        val hostOverridden = Label()
-        val hostParams = Type.getArgumentTypes(bridge.hostDescriptor)
+    private fun MethodVisitor.emitReceiverClass() {
         visitVarInsn(Opcode.ALOAD, 0)
         visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
@@ -548,45 +527,77 @@ internal object DirectBoxBridgeRuntimeBacking {
             Descriptor("()Ljava/lang/Class;"),
             false,
         )
-        visitLdcInsn(bridge.hostName)
-        visitLdcInsn(hostParams.size)
-        visitTypeInsn(Opcode.ANEWARRAY, JvmInternalName("java/lang/Class"))
-        for ([index, param] in hostParams.withIndex()) {
-            visitInsn(Opcode.DUP)
-            visitLdcInsn(index)
-            emitClassConstant(param)
-            visitInsn(Opcode.AASTORE)
-        }
-        visitMethodInsn(
-            Opcode.INVOKEVIRTUAL,
-            JvmInternalName("java/lang/Class"),
-            NES("getMethod"),
-            Descriptor("(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;"),
-            false,
-        )
-        visitMethodInsn(
-            Opcode.INVOKEVIRTUAL,
-            JvmInternalName("java/lang/reflect/Method"),
-            NES("getDeclaringClass"),
-            Descriptor("()Ljava/lang/Class;"),
-            false,
-        )
-        visitLdcInsn(Type.getObjectType(root))
-        visitJumpInsn(Opcode.IF_ACMPNE, hostOverridden)
+    }
 
+    /** Jumps to [target] when the receiver's class is [root] itself, which skips the reflective lookups. */
+    private fun MethodVisitor.emitJumpIfExactly(root: JvmInternalName, target: Label) {
+        emitReceiverClass()
+        visitLdcInsn(Type.getObjectType(root))
+        visitJumpInsn(Opcode.IF_ACMPEQ, target)
+    }
+
+    /**
+     * The typed method of a member whose Kotlin body is not reached through the host method, which calls back into
+     * the typed one: it is either abstract with the body on `<Interface>$DefaultImpls`, or relocated to a private
+     * method. A receiver whose class overrides the host method (a Kotlin subclass or implementor) is still called
+     * through it; otherwise [callBody] runs the Kotlin body on the loaded receiver and arguments, so the two
+     * directions never loop.
+     */
+    private fun MethodVisitor.emitTypedOverBody(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        root: JvmInternalName,
+        hostIsInterface: Boolean,
+        checks: OverrideChecks,
+        callBody: MethodVisitor.() -> Unit,
+    ) {
+        val hostOverridden = Label()
+        val body = Label()
+        if (!hostIsInterface) emitJumpIfExactly(root, body)
+        with(checks) { emitJumpIfOverridden(bridge.hostName, bridge.hostDescriptor, hostOverridden) }
+
+        visitLabel(body)
         visitVarInsn(Opcode.ALOAD, 0)
         emitLoadParams(bridge)
-        visitMethodInsn(
-            Opcode.INVOKESTATIC,
-            root.child("DefaultImpls"),
-            bridge.hostName,
-            defaultImplsDescriptor(root, bridge),
-            false,
-        )
+        callBody()
         emitReturnBoxed(bridge)
 
         visitLabel(hostOverridden)
         emitBody(bridge, hostIsInterface)
+    }
+
+    /**
+     * The new host method of a member with a relocated Kotlin [body]. It calls the typed method only when a virtual
+     * call resolves to this very method and a subclass overrides the typed one (a Scala override). Otherwise it runs
+     * the Kotlin body, which also covers a `super` call from an override of the host method.
+     */
+    private fun MethodVisitor.emitDispatchingHost(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        root: JvmInternalName,
+        hostIsInterface: Boolean,
+        body: NonEmptyString,
+        checks: OverrideChecks,
+    ) {
+        val original = Label()
+        if (!hostIsInterface) emitJumpIfExactly(root, original)
+        val typedOverridden = Label()
+        with(checks) {
+            emitJumpIfOverridden(bridge.hostName, bridge.hostDescriptor, original)
+            emitJumpIfOverridden(bridge.name, bridge.descriptor, typedOverridden)
+        }
+        visitJumpInsn(Opcode.GOTO, original)
+
+        visitLabel(typedOverridden)
+        emitReverseBody(bridge, root, hostIsInterface)
+
+        visitLabel(original)
+        visitVarInsn(Opcode.ALOAD, 0)
+        var slot = 1
+        for (argType in Type.getArgumentTypes(bridge.hostDescriptor)) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            slot += argType.size
+        }
+        visitMethodInsn(Opcode.INVOKESPECIAL, root, body, bridge.hostDescriptor, hostIsInterface)
+        visitInsn(Type.getReturnType(bridge.hostDescriptor).getOpcode(Opcode.IRETURN))
     }
 
     private fun defaultImplsDescriptor(root: JvmInternalName, bridge: RuntimeBackingSpec.DirectBoxBridge): Descriptor =
@@ -635,6 +646,73 @@ internal object DirectBoxBridgeRuntimeBacking {
     }
 
     /**
+     * True when [bridge]'s concrete host method on [rootClassBytes] can have its body relocated and be replaced by
+     * [emitDispatchingHost]: the shape is one [emitReverseBody] can rebuild, the class can be subclassed, the host is
+     * a public, non-final instance method and the typed method is not declared yet.
+     */
+    private fun isOverridableMember(rootClassBytes: ByteArray, bridge: RuntimeBackingSpec.DirectBoxBridge): Boolean {
+        if (!hasReversibleShape(bridge)) return false
+        val reader = ClassReader(rootClassBytes)
+        if (reader.access.isFinal) return false
+        var hostIsOpen = false
+        var typedDeclared = false
+        reader.visit(
+            onMethod = { access, name, descriptor ->
+                if (name == bridge.hostName && descriptor == bridge.hostDescriptor) {
+                    hostIsOpen = access.isOverridableInstance()
+                }
+                if (name == bridge.name && descriptor == bridge.descriptor) typedDeclared = true
+            },
+        )
+        return hostIsOpen && !typedDeclared
+    }
+
+    private fun AccessFlag.isOverridableInstance(): Boolean = isPublic && !isStatic && !isFinal && !isAbstract
+
+    /** An instance bridge over a value class, with neither `vararg` nor `suspend`, to a distinct method. */
+    private fun hasReversibleShape(bridge: RuntimeBackingSpec.DirectBoxBridge): Boolean {
+        val overValueClass = bridge.returnBridged || bridge.paramBridgedIndices.isNotEmpty()
+        val onReceiver = bridge.receiverSource == DefaultReceiverSource.ALOAD_THIS
+        val plain = bridge.varargElementInternalName == null && bridge.boxedReturn == null
+        if (!overValueClass || !onReceiver || !plain) return false
+        val hostParams = Type.getArgumentTypes(bridge.hostDescriptor)
+        val suspends = hostParams.lastOrNull()?.descriptor == CONTINUATION_DESCRIPTOR
+        val sameMethod = bridge.name == bridge.hostName && Type.getArgumentTypes(bridge.descriptor) == hostParams
+        return !suspends && !sameMethod
+    }
+
+    /**
+     * The typed method of [bridge]: over the `DefaultImpls` body, over the relocated Kotlin [body], or a plain call
+     * of the host method.
+     */
+    private fun MethodVisitor.emitTypedMethod(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        root: JvmInternalName,
+        hostIsInterface: Boolean,
+        checks: OverrideChecks,
+        viaDefaultImpls: Boolean,
+        body: NonEmptyString?,
+    ) {
+        when {
+            viaDefaultImpls -> emitTypedOverBody(bridge, root, hostIsInterface, checks) {
+                visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    root.child("DefaultImpls"),
+                    bridge.hostName,
+                    defaultImplsDescriptor(root, bridge),
+                    false,
+                )
+            }
+
+            body != null -> emitTypedOverBody(bridge, root, hostIsInterface, checks) {
+                visitMethodInsn(Opcode.INVOKESPECIAL, root, body, bridge.hostDescriptor, hostIsInterface)
+            }
+
+            else -> emitBody(bridge, hostIsInterface)
+        }
+    }
+
+    /**
      * [RuntimeBackingSpec.DirectBoxBridgeRoot] only: augments [rootClassBytes] (kotlinc's real,
      * already-compiled root class) directly with one new INSTANCE method per
      * [RuntimeBackingSpec.DirectBoxBridgeRoot.directBoxBridges] entry -- for an ordinary Kotlin class member method, which is
@@ -654,6 +732,10 @@ internal object DirectBoxBridgeRuntimeBacking {
      * real Kotlin implementor (which already concretely overrides the erased method directly) is
      * unaffected, while a NEW subclass overriding only the typed method now inherits a working
      * implementation of the erased one too.
+     *
+     * A CONCRETE overridable member ([isOverridableMember]) gets the same effect with its Kotlin body moved to a
+     * private method under [KETTLE_BODY_SUFFIX], so a Scala override of the typed method is reached by Kotlin
+     * callers of the host method, see [emitDispatchingHost].
      */
     fun apply(
         spec: RuntimeBackingSpec.DirectBoxBridgeRoot,
@@ -686,19 +768,29 @@ internal object DirectBoxBridgeRuntimeBacking {
         val viaDefaultImpls = reverseTargets.filter {
             hasDefaultImplsBody(spec.rootInternalName, it, defaultImplsBytes)
         }
+        val overridable = ok.filter { isOverridableMember(rootClassBytes, it) }
+        // Several typed methods can share one host; the first of them is the one the host dispatches to.
+        val dispatchers = overridable.distinctBy { "${it.hostName}${it.hostDescriptor}" }
+        val relocated = dispatchers.associate {
+            "${it.hostName}${it.hostDescriptor}" to NES("${it.hostName}$KETTLE_BODY_SUFFIX")
+        }
         val strippedRoot = ClassFileEditor.stripMethods(
-            rootClassBytes,
+            ClassFileEditor.relocateMethods(rootClassBytes, relocated),
             reverseTargets.map { "${it.hostName}${it.hostDescriptor}" }.toSet(),
         )
 
+        val checks = OverrideChecks(spec.rootInternalName)
         val augmentedRoot = ClassFileEditor.augment(strippedRoot, addInterfaces = []) {
             for (bridge in ok) {
                 method(bridge.name, bridge.descriptor) {
-                    if (bridge in viaDefaultImpls) {
-                        emitDefaultImplsBody(bridge, spec.rootInternalName, hostIsInterface)
-                    } else {
-                        emitBody(bridge, hostIsInterface)
-                    }
+                    emitTypedMethod(
+                        bridge,
+                        spec.rootInternalName,
+                        hostIsInterface,
+                        checks,
+                        viaDefaultImpls = bridge in viaDefaultImpls,
+                        body = relocated["${bridge.hostName}${bridge.hostDescriptor}"].takeIf { bridge in overridable },
+                    )
                 }
             }
             for (bridge in reverseTargets) {
@@ -706,8 +798,25 @@ internal object DirectBoxBridgeRuntimeBacking {
                     emitReverseBody(bridge, spec.rootInternalName, hostIsInterface)
                 }
             }
+            for (bridge in dispatchers) {
+                val body = NES("${bridge.hostName}$KETTLE_BODY_SUFFIX")
+                method(bridge.hostName, bridge.hostDescriptor) {
+                    emitDispatchingHost(
+                        bridge,
+                        spec.rootInternalName,
+                        hostIsInterface,
+                        body,
+                        checks,
+                    )
+                }
+            }
         }
-        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
+        val companions = if (checks.isEmpty()) {
+            emptyMap()
+        } else {
+            mapOf(checks.holderInternalName to checks.holderClassBytes())
+        }
+        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped, companions))
     }
 }
 

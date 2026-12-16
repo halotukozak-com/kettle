@@ -1320,6 +1320,7 @@ dependencies {
     // jars + coroutines-core, NO com.halotukozak here.
     "ktorGlueFixtureImplementation"("io.ktor:ktor-server-core-jvm:3.6.1")
     "ktorGlueFixtureImplementation"("io.ktor:ktor-server-test-host-jvm:3.6.1")
+    "ktorGlueFixtureImplementation"("io.ktor:ktor-server-resources-jvm:3.6.1")
     "ktorGlueFixtureImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0")
     "ktorGlueFixtureImplementation"(kotlin("stdlib"))
     "zincBumpFixtureV1Implementation"(kotlin("stdlib"))

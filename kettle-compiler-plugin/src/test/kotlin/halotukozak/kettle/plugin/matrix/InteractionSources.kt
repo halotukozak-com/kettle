@@ -220,11 +220,10 @@ object InteractionSources {
         val rendered = mutableListOf<String>()
         val laterList = mutableListOf<String>()
         var afterRepeated = false
-        // Omitting the default before a repeated parameter that is followed by more parameters picks the overload
-        // that takes the repeated parameter in a list of its own.
+        // Omitting the `Int` default before an `Int` repeated parameter picks the overload that takes the repeated
+        // parameter in a list of its own. A member with a default has no repeated form at all.
         val ownList =
-            form == CallForm.OMITTED && case.vararg && repeated(case) &&
-                (case.lambda || case.modifier == Modifier.PROJECTION)
+            form == CallForm.OMITTED && case.vararg && repeated(case) && case.kind != CallableKind.MEMBER
         var repeatedList = ""
         for (argument in arguments) {
             val isRepeated = argument.name == "rest" && repeated(case)
