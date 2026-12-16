@@ -115,6 +115,14 @@ class ScalaCliClosureIsPinned(unittest.TestCase):
             with self.subTest(workflow=workflow):
                 self.assertRegex(text, rf"scala-cli-prefetch\n\s+with:\n\s+version: '{re.escape(version)}'")
 
+    def test_the_installed_launcher_is_the_version_the_closure_was_measured_with(self):
+        version = scala_cli_header("scala-cli")
+        paths = pinned_paths("scala-cli-launcher")
+        self.assertTrue(paths)
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertTrue(path.startswith(f"v{version}/"))
+
     def test_every_workflow_that_hands_scala_cli_to_the_tests_prefetches_its_closure(self):
         for workflow in WORKFLOWS.glob("*.yml"):
             text = workflow.read_text(encoding="utf-8")

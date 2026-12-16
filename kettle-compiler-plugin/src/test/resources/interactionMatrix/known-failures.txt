@@ -10,31 +10,21 @@
 # refused  context parameter      defaults of a contextual class member with a value class cannot be omitted
 # scalac   E007 Int => Int        lambda named or omitted-default call, ambiguous against the curried overloads
 # scalac   E051                   positional call with a default before a vararg is ambiguous
-# scalac   E172                   explicit type argument on a reified extension
+# scalac   E172                   explicit type argument on a reified extension of a generic receiver or with
+#                                 a leading `using` clause
 # scalac   E007 Array[Int]        vararg of a class member with a default is an array
 # scalac   E007 ArrayList         `out` projection is emitted invariant
 # refused  reified / Box          reified class member with a value class, reified with default and vararg, generic value class
 *|extensionBoundedGenericNone_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
 *|extensionBoundedGenericReified_/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionBoundedGenericReified_/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionGenericValueClassReified_VL/EMPTY_VARARG|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionGenericValueClassReified_VL/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionGenericValueClassReified_VL/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionGenericValueClassSuspend_DLC/NAMED|refused|.extensionGenericValueClassSuspend_DLC: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and p
 *|extensionGenericValueClassSuspend_DLC/OMITTED|refused|.extensionGenericValueClassSuspend_DLC: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and p
 *|extensionGenericValueClassSuspend_DLC/POSITIONAL|refused|.extensionGenericValueClassSuspend_DLC: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and p
-*|extensionIntReified_DL/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionIntReified_DL/OMITTED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionIntReified_DL/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableReified_LC/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableReified_LC/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableValueClassNone_DV/EMPTY_VARARG|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
 *|extensionNullableValueClassNone_DV/POSITIONAL|scalac|[E008] Not Found value extensionNullableValueClassNone_DV is not a member of matrix.Id. An extension method was tried, but could not be fully constructed: exten
-*|extensionNullableValueClassReified_/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionNullableValueClassReified_/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionValueClassReified_D/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionValueClassReified_D/OMITTED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionValueClassReified_D/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|memberGenericValueClassNone_DLC/OMITTED|refused|.memberGenericValueClassNone_DLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause, which Sc
 *|memberGenericValueClassReified_/NAMED|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberGenericValueClassReified_/POSITIONAL|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the

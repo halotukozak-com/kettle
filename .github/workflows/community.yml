@@ -91,9 +91,7 @@ jobs:
         with:
           cache-read-only: true
 
-      - uses: coursier/setup-action@v3
-        with:
-          apps: scala-cli:1.19.0
+      - uses: ./.github/actions/scala-cli
 
       - name: Publish Kettle to a local repository
         run: >-
