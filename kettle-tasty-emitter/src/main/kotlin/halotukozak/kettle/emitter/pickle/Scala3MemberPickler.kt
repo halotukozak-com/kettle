@@ -148,14 +148,11 @@ internal class Scala3MemberPickler(
         // at LOCAL offset 0 of its own Picked, so concatPicked's uniform shifting lands it at the right
         // final offset with no separate offset bookkeeping here.
         val typeParams = pickleMethodTypeParams(def.typeParams, owner, methodTypeParamLabels)
-        val leadingTypeParams = if (typeParamsAfterReceiver) emptyList() else typeParams
-        // `def f(self: R)[T](p: P)`: the own type parameters sit right after the receiver clause, so that
-        // `recv.f[T](p)` applies them (an extension's leading type clause takes them only as `f[T](recv)`).
-        val orderedClauses = if (typeParamsAfterReceiver) {
-            val receiverEnd = if (curriedBody == null) RECEIVER_CLAUSE_END else 1
-            clauses.take(receiverEnd) + typeParams + clauses.drop(receiverEnd)
+        val receiverEnd = if (curriedBody == null) RECEIVER_CLAUSE_END else 1
+        val typeAndParamClauses = if (typeParamsAfterReceiver) {
+            clausesWithTypeClauseAfterReceiver(typeParams, clauses, receiverEnd)
         } else {
-            clauses
+            typeParams + clauses
         }
 
         val jvmName = if (def.usingLast) usingLastJvmName(targetName ?: def.name.toString()) else targetName
@@ -177,8 +174,7 @@ internal class Scala3MemberPickler(
 
         val content = concatPicked(
             listOf(plain(buffer { writeNat(names.utf8(def.name.toString())) })) +
-                leadingTypeParams +
-                orderedClauses +
+                typeAndParamClauses +
                 listOf(
                     // A suspend-derived DEFDEF's return type pickles as ORtype(<returnType>,
                     // CoroutineSuspended) instead of the bare type -- every other DEFDEF keeps selfAwareTpt's
@@ -649,6 +645,16 @@ internal class Scala3MemberPickler(
         return if (bound == Scala3TypeRef.ANY) Scala3TypeRef.OBJECT.dottedName else erasedName(bound)
     }
 
+    /**
+     * `def f(self: R)[T](p: P)`: the own type parameters sit right after the receiver clause, so that
+     * `recv.f[T](p)` applies them (an extension's leading type clause takes them only as `f[T](recv)`).
+     */
+    private fun clausesWithTypeClauseAfterReceiver(
+        typeParams: List<Picked>,
+        clauses: List<Picked>,
+        receiverEnd: Int,
+    ): List<Picked> = clauses.take(receiverEnd) + typeParams + clauses.drop(receiverEnd)
+
     /** A forwarder's receiver clause. No split follows it when the type clause does. */
     private fun receiverParamClauses(
         receiver: Picked,
@@ -825,5 +831,7 @@ private fun Scala3DefDef.typeParamsCanFollowReceiver(): Boolean {
     return !receiver.type.mentionsTypeParam(names)
 }
 
-private fun Scala3TypeRef.mentionsTypeParam(names: Set<NonEmptyString>): Boolean =
-    (isTypeParamRef && simpleName in names) || typeArguments.any { it.mentionsTypeParam(names) }
+private fun Scala3TypeRef.mentionsTypeParam(names: Set<NonEmptyString>): Boolean = when (this) {
+    is Scala3TypeRef.BoundedWildcard -> upperBound.mentionsTypeParam(names) || lowerBound.mentionsTypeParam(names)
+    else -> (isTypeParamRef && simpleName in names) || typeArguments.any { it.mentionsTypeParam(names) }
+}
