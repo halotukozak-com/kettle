@@ -316,11 +316,11 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
 
               def run: String = {
                 val string = kotlin.jvm.JvmClassMappingKt.getKotlinClass(classOf[String])
-                shouldBeSubtypeOf[CharSequence](string)()
-                shouldNotBeSubtypeOf[Number](string)()
+                shouldBeSubtypeOf(string)[CharSequence]()
+                shouldNotBeSubtypeOf(string)[Number]()
                 val passing = beSubtypeOf[CharSequence]().test(string).passed()
                 val failing = beSubtypeOf[Number]().test(string).passed()
-                val failure = messageOf { shouldBeSubtypeOf[Number](string)() }
+                val failure = messageOf { shouldBeSubtypeOf(string)[Number]() }
                 passing.toString + "|" + failing + "|" + failure
               }
             }
@@ -460,14 +460,14 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
             object InstanceProbe {
               def run: String = {
                 val any: AnyRef = "alpha"
-                val plain = shouldBeInstanceOf[String](any)()
+                val plain = shouldBeInstanceOf(any)[String]()
                 var seen = "none"
-                shouldBeInstanceOf[String](any)(new kotlin.jvm.functions.Function1[String, Unit] {
+                shouldBeInstanceOf(any)[String](new kotlin.jvm.functions.Function1[String, Unit] {
                   def invoke(s: String): Unit = seen = s
                 })
                 val failure =
                   try {
-                    shouldBeInstanceOf[Integer](any)()
+                    shouldBeInstanceOf(any)[Integer]()
                     "no failure"
                   } catch {
                     case e: AssertionError => e.getMessage
@@ -518,14 +518,14 @@ class KotestAssertionsCoreRealLibraryConsumerProofTest {
               private def kClass(cls: Class[?]) = kotlin.jvm.JvmClassMappingKt.getKotlinClass(cls)
 
               def run: String = {
-                shouldBeAnnotatedWith[java.lang.Deprecated](kClass(classOf[Annotated]))()
+                shouldBeAnnotatedWith(kClass(classOf[Annotated]))[java.lang.Deprecated]()
                 var seen = "none"
-                shouldBeAnnotatedWith[java.lang.Deprecated](kClass(classOf[Annotated]))(
+                shouldBeAnnotatedWith(kClass(classOf[Annotated]))[java.lang.Deprecated](
                   (a: java.lang.Deprecated) => { seen = a.annotationType.getSimpleName }
                 )
                 val failure =
                   try {
-                    shouldBeAnnotatedWith[java.lang.Deprecated](kClass(classOf[Bare]))()
+                    shouldBeAnnotatedWith(kClass(classOf[Bare]))[java.lang.Deprecated]()
                     "no failure"
                   } catch {
                     case e: AssertionError => e.getMessage
