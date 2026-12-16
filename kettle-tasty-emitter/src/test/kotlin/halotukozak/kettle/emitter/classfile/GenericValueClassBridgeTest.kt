@@ -45,7 +45,8 @@ class GenericValueClassBridgeTest {
     private class StubMethod(
         val name: String,
         val descriptor: String,
-        val isStatic: Boolean
+        val isStatic: Boolean,
+        val isFinal: Boolean = false,
     )
 
     private fun stubHostBytes(internalName: String, vararg methods: StubMethod): ByteArray =
@@ -57,7 +58,8 @@ class GenericValueClassBridgeTest {
                 superName = JvmInternalName("java/lang/Object"),
             )
             for (method in methods) {
-                val access = AccessFlag.PUBLIC or (if (method.isStatic) AccessFlag.STATIC else AccessFlag(0))
+                val access = AccessFlag.PUBLIC or (if (method.isStatic) AccessFlag.STATIC else AccessFlag(0)) or
+                    (if (method.isFinal) AccessFlag.FINAL else AccessFlag(0))
                 with(visitMethod(access, NES(method.name), Descriptor(method.descriptor)).shouldNotBeNull()) {
                     visitCode()
                     when (Type.getReturnType(method.descriptor).sort) {
@@ -479,7 +481,7 @@ class GenericValueClassBridgeTest {
             .single()
         val host = stubHostBytes(
             "kettle/sample/Holder",
-            StubMethod("take-fmjqIBg", "(Ljava/lang/Object;)Ljava/lang/String;", isStatic = false),
+            StubMethod("take-fmjqIBg", "(Ljava/lang/Object;)Ljava/lang/String;", isStatic = false, isFinal = true),
         )
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, host)
 
@@ -520,7 +522,7 @@ class GenericValueClassBridgeTest {
             .single()
         val host = stubHostBytes(
             "kettle/sample/Holder",
-            StubMethod("getProp--5rKJa8", "()Ljava/lang/Object;", isStatic = false),
+            StubMethod("getProp--5rKJa8", "()Ljava/lang/Object;", isStatic = false, isFinal = true),
         )
         val result = DirectBoxBridgeRuntimeBacking.apply(spec, host)
 
