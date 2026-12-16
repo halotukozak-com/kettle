@@ -330,6 +330,7 @@ public object RuntimeBackingPass {
                 val result = DirectBoxBridgeRuntimeBacking.apply(
                     spec,
                     store.read(rootClassFile),
+                    hostClassBytes(spec.rootInternalName.child("DefaultImpls")),
                 )
             ) {
                 is BackingResult.Backed -> {

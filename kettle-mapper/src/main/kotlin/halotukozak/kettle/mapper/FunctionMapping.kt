@@ -187,12 +187,13 @@ private fun KFunctionDecl.suspendGenericValueClassParameterBridgeable(ownerIsVal
         valueParameters.none { it.hasDefault || it.isVararg }
 
 /**
- * True when a context parameter of this function is a non-null generic value class that is bridged: kotlinc compiles
+ * True when a context parameter of this function is a non-null value class that is bridged: kotlinc compiles
  * it to a leading host parameter of the underlying type, which the bridge unboxes. A member of a value class has no
  * such bridge and keeps refusing it.
  */
 internal fun KFunctionDecl.bridgesContextParameter(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
-    !ownerIsValueClass && type.isBridgedGenericValueClass && genericValueClassBridgeable(false)
+    !ownerIsValueClass && (type.isBridgedGenericValueClass || type.isBridgedNonGenericValueClass) &&
+        genericValueClassBridgeable(false)
 
 /**
  * [representsGenericValueClass] for a return position, which additionally bridges a nullable generic value class

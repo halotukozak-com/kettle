@@ -60,7 +60,7 @@ A non-null generic value class works as a primary-constructor parameter of an or
 
 A generic value class with an upper bound other than `Any` (`Box<T : CharSequence>`) can be constructed (`Box("a")`) and passed as a top-level parameter, also as a nullable one (`Box<String>?`): the bridge hands the host its underlying `CharSequence`, or null.
 
-A non-null generic value class works as a context parameter (`context(b: Box<String>)`) of a top-level function or a class member, and as the receiver or a context parameter of an abstract function. Scala sees the value class itself in the `using` clause or the receiver position; Kotlin implementors and Scala implementors of an abstract member both work.
+A non-null value class, generic or not, works as a context parameter (`context(b: Box<String>)`, `context(b: Box)`) of a top-level function or a class member, and as the receiver or a context parameter of an abstract function. Scala sees the value class itself in the `using` clause or the receiver position; Kotlin implementors and Scala implementors of an abstract member both work.
 
 A non-null generic value class works as a parameter of a plain `suspend` function, top-level or a class member. A `suspend` function that also has a receiver, context parameters, default arguments or a `vararg`, or is abstract, still refuses it.
 
@@ -71,7 +71,6 @@ Refused:
 - A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
-- A non-generic value class as a context parameter of a function: the call is typed with the value class where the host is name-mangled, so it fails with `NoSuchMethodError` (issue 533).
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala. With `import halotukozak.kettle.runtime.*` in scope, a non-negative `Int` or `Long` literal converts to `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles. As in Kotlin only literals convert: a negative literal, an `Int` variable or any other expression is a compile error, and the value is converted explicitly with `kotlin.toUInt(value)()` or `kotlin.toULong(value)()`. The conversions are macros in `kettle-runtime`, so the import is needed; they cannot live in the `UInt` companion, which comes from the derived stdlib that `kettle-runtime` itself depends on.
 
