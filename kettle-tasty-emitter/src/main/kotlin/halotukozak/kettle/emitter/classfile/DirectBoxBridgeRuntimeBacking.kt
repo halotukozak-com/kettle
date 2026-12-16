@@ -503,72 +503,6 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitLabel(done)
     }
 
-    private val PRIMITIVE_WRAPPERS = mapOf(
-        'Z' to "java/lang/Boolean",
-        'B' to "java/lang/Byte",
-        'C' to "java/lang/Character",
-        'S' to "java/lang/Short",
-        'I' to "java/lang/Integer",
-        'J' to "java/lang/Long",
-        'F' to "java/lang/Float",
-        'D' to "java/lang/Double",
-    )
-
-    /** Pushes the `Class` constant of [type]: an `ldc` of the class, or the wrapper's `TYPE` for a primitive. */
-    private fun MethodVisitor.emitClassConstant(type: Type) {
-        val wrapper = PRIMITIVE_WRAPPERS[type.descriptor.toString().first()]
-            .takeIf { type.descriptor.toString().length == 1 }
-        if (wrapper == null) {
-            visitLdcInsn(type)
-        } else {
-            visitFieldInsn(
-                Opcode.GETSTATIC,
-                JvmInternalName(wrapper),
-                NES("TYPE"),
-                Descriptor("Ljava/lang/Class;"),
-            )
-        }
-    }
-
-    /**
-     * Jumps to [elsewhere] unless a virtual call of [name] with [descriptor]'s parameters on `this` resolves to a
-     * method declared by [root], that is, unless no subclass or implementor overrides it.
-     */
-    private fun MethodVisitor.emitJumpIfOverridden(
-        name: NonEmptyString,
-        descriptor: Descriptor,
-        root: JvmInternalName,
-        elsewhere: Label,
-    ) {
-        val params = Type.getArgumentTypes(descriptor)
-        emitReceiverClass()
-        visitLdcInsn(name)
-        visitLdcInsn(params.size)
-        visitTypeInsn(Opcode.ANEWARRAY, JvmInternalName("java/lang/Class"))
-        for ([index, param] in params.withIndex()) {
-            visitInsn(Opcode.DUP)
-            visitLdcInsn(index)
-            emitClassConstant(param)
-            visitInsn(Opcode.AASTORE)
-        }
-        visitMethodInsn(
-            Opcode.INVOKEVIRTUAL,
-            JvmInternalName("java/lang/Class"),
-            NES("getMethod"),
-            Descriptor("(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;"),
-            false,
-        )
-        visitMethodInsn(
-            Opcode.INVOKEVIRTUAL,
-            JvmInternalName("java/lang/reflect/Method"),
-            NES("getDeclaringClass"),
-            Descriptor("()Ljava/lang/Class;"),
-            false,
-        )
-        visitLdcInsn(Type.getObjectType(root))
-        visitJumpInsn(Opcode.IF_ACMPNE, elsewhere)
-    }
-
     private fun MethodVisitor.emitReceiverClass() {
         visitVarInsn(Opcode.ALOAD, 0)
         visitMethodInsn(
@@ -598,12 +532,13 @@ internal object DirectBoxBridgeRuntimeBacking {
         bridge: RuntimeBackingSpec.DirectBoxBridge,
         root: JvmInternalName,
         hostIsInterface: Boolean,
+        checks: OverrideChecks,
         callBody: MethodVisitor.() -> Unit,
     ) {
         val hostOverridden = Label()
         val body = Label()
         if (!hostIsInterface) emitJumpIfExactly(root, body)
-        emitJumpIfOverridden(bridge.hostName, bridge.hostDescriptor, root, hostOverridden)
+        with(checks) { emitJumpIfOverridden(bridge.hostName, bridge.hostDescriptor, hostOverridden) }
 
         visitLabel(body)
         visitVarInsn(Opcode.ALOAD, 0)
@@ -625,12 +560,15 @@ internal object DirectBoxBridgeRuntimeBacking {
         root: JvmInternalName,
         hostIsInterface: Boolean,
         body: NonEmptyString,
+        checks: OverrideChecks,
     ) {
         val original = Label()
         if (!hostIsInterface) emitJumpIfExactly(root, original)
-        emitJumpIfOverridden(bridge.hostName, bridge.hostDescriptor, root, original)
         val typedOverridden = Label()
-        emitJumpIfOverridden(bridge.name, bridge.descriptor, root, typedOverridden)
+        with(checks) {
+            emitJumpIfOverridden(bridge.hostName, bridge.hostDescriptor, original)
+            emitJumpIfOverridden(bridge.name, bridge.descriptor, typedOverridden)
+        }
         visitJumpInsn(Opcode.GOTO, original)
 
         visitLabel(typedOverridden)
@@ -795,13 +733,14 @@ internal object DirectBoxBridgeRuntimeBacking {
             reverseTargets.map { "${it.hostName}${it.hostDescriptor}" }.toSet(),
         )
 
+        val checks = OverrideChecks(spec.rootInternalName)
         val augmentedRoot = ClassFileEditor.augment(strippedRoot, addInterfaces = []) {
             for (bridge in ok) {
                 method(bridge.name, bridge.descriptor) {
                     val root = spec.rootInternalName
                     val body = relocated["${bridge.hostName}${bridge.hostDescriptor}"]
                     when {
-                        bridge in viaDefaultImpls -> emitTypedOverBody(bridge, root, hostIsInterface) {
+                        bridge in viaDefaultImpls -> emitTypedOverBody(bridge, root, hostIsInterface, checks) {
                             visitMethodInsn(
                                 Opcode.INVOKESTATIC,
                                 root.child("DefaultImpls"),
@@ -811,7 +750,12 @@ internal object DirectBoxBridgeRuntimeBacking {
                             )
                         }
 
-                        bridge in overridable && body != null -> emitTypedOverBody(bridge, root, hostIsInterface) {
+                        bridge in overridable && body != null -> emitTypedOverBody(
+                            bridge,
+                            root,
+                            hostIsInterface,
+                            checks,
+                        ) {
                             visitMethodInsn(
                                 Opcode.INVOKESPECIAL,
                                 root,
@@ -833,11 +777,22 @@ internal object DirectBoxBridgeRuntimeBacking {
             for (bridge in dispatchers) {
                 val body = NES("${bridge.hostName}$KETTLE_BODY_SUFFIX")
                 method(bridge.hostName, bridge.hostDescriptor) {
-                    emitDispatchingHost(bridge, spec.rootInternalName, hostIsInterface, body)
+                    emitDispatchingHost(
+                        bridge,
+                        spec.rootInternalName,
+                        hostIsInterface,
+                        body,
+                        checks,
+                    )
                 }
             }
         }
-        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped))
+        val companions = if (checks.isEmpty()) {
+            emptyMap()
+        } else {
+            mapOf(checks.holderInternalName to checks.holderClassBytes())
+        }
+        return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped, companions))
     }
 }
 
