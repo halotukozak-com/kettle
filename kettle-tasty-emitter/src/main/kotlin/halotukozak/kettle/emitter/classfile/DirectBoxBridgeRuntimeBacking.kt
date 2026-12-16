@@ -667,6 +667,37 @@ internal object DirectBoxBridgeRuntimeBacking {
     }
 
     /**
+     * The typed method of [bridge]: over the `DefaultImpls` body, over the relocated Kotlin [body], or a plain call
+     * of the host method.
+     */
+    private fun MethodVisitor.emitTypedMethod(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        root: JvmInternalName,
+        hostIsInterface: Boolean,
+        checks: OverrideChecks,
+        viaDefaultImpls: Boolean,
+        body: NonEmptyString?,
+    ) {
+        when {
+            viaDefaultImpls -> emitTypedOverBody(bridge, root, hostIsInterface, checks) {
+                visitMethodInsn(
+                    Opcode.INVOKESTATIC,
+                    root.child("DefaultImpls"),
+                    bridge.hostName,
+                    defaultImplsDescriptor(root, bridge),
+                    false,
+                )
+            }
+
+            body != null -> emitTypedOverBody(bridge, root, hostIsInterface, checks) {
+                visitMethodInsn(Opcode.INVOKESPECIAL, root, body, bridge.hostDescriptor, hostIsInterface)
+            }
+
+            else -> emitBody(bridge, hostIsInterface)
+        }
+    }
+
+    /**
      * [RuntimeBackingSpec.DirectBoxBridgeRoot] only: augments [rootClassBytes] (kotlinc's real,
      * already-compiled root class) directly with one new INSTANCE method per
      * [RuntimeBackingSpec.DirectBoxBridgeRoot.directBoxBridges] entry -- for an ordinary Kotlin class member method, which is
@@ -737,36 +768,14 @@ internal object DirectBoxBridgeRuntimeBacking {
         val augmentedRoot = ClassFileEditor.augment(strippedRoot, addInterfaces = []) {
             for (bridge in ok) {
                 method(bridge.name, bridge.descriptor) {
-                    val root = spec.rootInternalName
-                    val body = relocated["${bridge.hostName}${bridge.hostDescriptor}"]
-                    when {
-                        bridge in viaDefaultImpls -> emitTypedOverBody(bridge, root, hostIsInterface, checks) {
-                            visitMethodInsn(
-                                Opcode.INVOKESTATIC,
-                                root.child("DefaultImpls"),
-                                bridge.hostName,
-                                defaultImplsDescriptor(root, bridge),
-                                false,
-                            )
-                        }
-
-                        bridge in overridable && body != null -> emitTypedOverBody(
-                            bridge,
-                            root,
-                            hostIsInterface,
-                            checks,
-                        ) {
-                            visitMethodInsn(
-                                Opcode.INVOKESPECIAL,
-                                root,
-                                body,
-                                bridge.hostDescriptor,
-                                hostIsInterface,
-                            )
-                        }
-
-                        else -> emitBody(bridge, hostIsInterface)
-                    }
+                    emitTypedMethod(
+                        bridge,
+                        spec.rootInternalName,
+                        hostIsInterface,
+                        checks,
+                        viaDefaultImpls = bridge in viaDefaultImpls,
+                        body = relocated["${bridge.hostName}${bridge.hostDescriptor}"].takeIf { bridge in overridable },
+                    )
                 }
             }
             for (bridge in reverseTargets) {
