@@ -364,6 +364,12 @@ public data class Scala3DefDef(
      */
     val privateWithin: NonEmptyString? = null,
     /**
+     * True for a Kotlin `protected` method, pickled as `PROTECTED` so a Scala subclass can call and override it
+     * while any other caller is refused. The compiled method stays `protected` on the JVM, which also lets
+     * same-package code in; Scala's `protected` does not.
+     */
+    val isProtected: Boolean = false,
+    /**
      * The underlying type each bridged generic value class position wraps, keyed by param index,
      * [BRIDGE_RECEIVER], [BRIDGE_RETURN] or [contextBridgeKey]. Absent when unknown; the real host method is then matched on any
      * reference type at that position.
@@ -564,6 +570,8 @@ public data class Scala3ValDef(
     /** For a non-generic value class property: the type kotlinc's accessors take and return, boxed or unboxed
      *  around the call. Null for a generic value class, whose accessor returns `Object` or a bound. */
     val directBridgeUnderlying: Scala3TypeRef? = null,
+    /** True for a Kotlin `protected` property, pickled as `PROTECTED`; see [Scala3DefDef.isProtected]. */
+    val isProtected: Boolean = false,
 ) : Scala3JvmBackedMember
 
 /** One Scala 3 enum case, emitted as a `val` in the enum's companion. */
