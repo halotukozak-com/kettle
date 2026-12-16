@@ -38,7 +38,7 @@ The same artifact holds three more things. The unsigned conversions turn a non-n
 
 ## kettle-runtime-reflect
 
-`KTypeOf[T]` gives the `kotlin.reflect.KType` that kotlinc's `typeOf<T>()` gives, equal under `==` and `hashCode`. Summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter; it is a `KType`. `KClassOf[T]` gives the `KClass` of `T::class` in the same way and is the classifier of the `KTypeOf[T]`, so no extra macro runs. `T::class.java` is `kotlin.jvm.JvmClassMappingKt.getJavaClass(summon[KClassOf[T]])`. It is a separate artifact because it brings a macro with it, which a project that only calls `suspend` functions does not need.
+`KTypeOf[T]` gives the `kotlin.reflect.KType` that kotlinc's `typeOf<T>()` gives, equal under `==` and `hashCode`. Summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter; it is a `KType`. `KClassOf[T]` gives the `KClass` of `T::class` in the same way and is the classifier of the `KTypeOf[T]`, so no extra macro runs. `T::class.java` is `kotlin.jvm.JvmClassMappingKt.getJavaClass(summon[KClassOf[T]])`. It is a separate artifact because it brings a macro with it, which a project that only calls `suspend` functions does not need. Code that calls a function derived with `KTypeOf` or with a captured superclass type needs it on the compile classpath.
 
 Limits of `KTypeOf`:
 
@@ -47,6 +47,44 @@ Limits of `KTypeOf`:
 - Type arguments are invariant unless a Scala wildcard bound says otherwise; `?` is a star projection.
 - A Scala class (`scala.Option`, `scala.collection.immutable.List`, a tuple) is described by its own class and type arguments, as any JVM class is. Kotlin code that decodes by `KType` (a serialization library, say) knows nothing of such a class and fails when it runs.
 - An intersection type, a union that is not `X | Null`, a bounded wildcard with both bounds, and an abstract type parameter without its own `KTypeOf` given are compile errors that name the type. `Nothing` and `Null` are described by `scala.runtime.Nothing$` and `Null$`, `AnyVal` and `Matchable` by `Object`, and `Unit` by `BoxedUnit`.
+
+### Captured superclass types
+
+Some Kotlin libraries read a type argument back from the generic superclass of an anonymous object: Kodein's `bindSingleton` builds an `object : TypeReference<T>() {}` and asks it for `T`. A `ClassTag` is only the erasure, so `List[String]` would arrive as `List`. Kettle derives such a function as two methods. The flat one takes the object as its last argument. An `inline` one under the Kotlin name creates the object where the call is written, where `T` is known, and passes it to the flat one, so scalac writes the full type into the generic signature of the anonymous class. The call site needs no `given` and no import beyond the library's:
+
+```scala
+package kettle.consumer.kodein
+
+import org.kodein.di.*
+
+import scala.jdk.CollectionConverters.*
+
+object BindProbe:
+  def run: String =
+    val di = DI(
+      false,
+      b =>
+        bindSingleton[Map[String, List[String]]](b)(null, null, false, _ => Map.empty)
+        bindSingleton[List[String]](b)(null, null, false, _ => Nil)
+        bindSingleton[String](b)(null, null, false, _ => "hello")
+        bindSingleton[List[Int]](b)(null, null, false, _ => Nil)
+        bindSingleton[List[Long]](b)(null, null, false, _ => Nil)
+    )
+    di.container.tree.bindings.keySet.asScala.map(_.`type`.toString).toList.sorted[String].mkString("\n")
+```
+
+The bindings are keyed `kotlin.String`, `scala.collection.immutable.List<kotlin.String>`, `scala.collection.immutable.List<kotlin.Int>`, `scala.collection.immutable.List<kotlin.Long>` and `scala.collection.immutable.Map<kotlin.String, scala.collection.immutable.List<kotlin.String>>`. `List[Int]` and `List[Long]` stay apart. scalac writes a primitive type argument as `Object` in a generic signature, so a macro of `kettle-runtime-reflect` (`Boxed`) first replaces each primitive with its Java box, as kotlinc does.
+
+Because the type is fixed where the call is written, a method that passes on its own type parameter has to be `inline` too. A plain generic method is a compile error that names the type (`cannot capture the abstract type T`), and an `inline` one passes its concrete type on (fixture `kodein-di-bind-singleton-inline-generic-caller`).
+
+`kettle-runtime-reflect` has to be on the compile classpath of the code that calls such a function, because the `inline` method expands a macro from it. The expansion does not use it at run time.
+
+Limits of the captured type:
+
+- A type that no generic signature can name is a compile error: an abstract type or type constructor (`T`, `F[Int]`, `Higher[F]`), also as a type argument, a wildcard bound or an array element; a union other than `X | Null` and an intersection, also when only one member is abstract; an opaque type; a match type that does not reduce; a type lambda that is not a class. An opaque type is refused rather than written as `Object`, because every opaque type would then key the same, where a Kotlin value class is a type of its own. Use a class or a Scala value class (`extends AnyVal`), which keeps its own class.
+- Nullability has no generic signature and is dropped, so `T | Null` and `T` capture the same type.
+- Compared with kotlinc: a primitive type, an array (`IntArray` is `Array[Int]`, `Array<Int>` is `Array[Integer]`) and a wildcard of a Java type are written as kotlinc writes them. A Kotlin interface carries its declaration-site variance into the signature (`List<Int>` is `List<? extends Integer>`, `(Int) -> Int` is `Function1<? super Integer, ? extends Integer>`), which scalac does not write: `Function1[Int, Int]` is `Function1<Integer, Integer>`, and a final upper bound loses its `? extends`. A library that keys on the exact `Type` sees a different key from the one Kotlin code makes for the same type.
+- The class must be plain: no state, no interfaces, one constructor without arguments. A function with more than one reified type parameter, and a `suspend` function are not derived this way. With a context parameter only the flat method is derived, whose last `using` argument is the object.
 
 Limits of `KClassOf`:
 

@@ -17,8 +17,8 @@ import halotukozak.kettle.util.NonEmptyString
  * Recognizes the class kotlinc writes for an object expression `object : Super<T>() {}` inside an inline function
  * with a reified `T`: a class with no fields, no interfaces, one no-argument constructor and nothing else, whose
  * generic superclass is `Super<T>` with the type variable of the reified parameter. The library reads the type back
- * from that generic superclass, so a copy of the function can carry the type of a call site only by instantiating
- * a copy of this class with the generic superclass rewritten (`kettle-runtime`'s `CapturedClasses`).
+ * from that generic superclass, so the copy of the function takes the object from its caller, which creates it where
+ * the type is known, and the `new` of this class is replaced by that argument.
  */
 internal object CapturedSuperclass {
     private val SIGNATURE = Regex("""L([^<;>]+)<T[^;<>]+;>;""")

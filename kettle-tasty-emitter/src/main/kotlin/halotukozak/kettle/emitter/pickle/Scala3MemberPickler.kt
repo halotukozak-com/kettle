@@ -887,20 +887,22 @@ internal class Scala3MemberPickler(
                 ),
             ),
         )
+        val labelled = anonymousTypeDef(anonName, parent).let { it.copy(labels = it.labels + (anonLabel to 0)) }
+        return lengthFramedPicked(TastyFormat.BLOCK(), concatPicked([typed, labelled]))
+    }
+
+    /** `final synthetic class $anon extends <parent> { def <init>(): Unit }`. */
+    private fun anonymousTypeDef(anonName: Int, parent: Picked): Picked {
         val constructor = lengthFramedPicked(
             TastyFormat.DEFDEF(),
-            concatPicked(
-                [
-                    plain(
-                        buffer {
-                            writeNat(names.utf8("<init>"))
-                            writeByte(TastyFormat.EMPTYCLAUSE())
-                        } + types.typeRef(Scala3TypeRef.UNIT, owner = null),
-                    ),
-                ],
+            plain(
+                buffer {
+                    writeNat(names.utf8("<init>"))
+                    writeByte(TastyFormat.EMPTYCLAUSE())
+                } + types.typeRef(Scala3TypeRef.UNIT, owner = null),
             ),
         )
-        val typeDef = lengthFramedPicked(
+        return lengthFramedPicked(
             TastyFormat.TYPEDEF(),
             concatPicked(
                 [
@@ -915,8 +917,6 @@ internal class Scala3MemberPickler(
                 ],
             ),
         )
-        val labelled = typeDef.copy(labels = typeDef.labels + (anonLabel to 0))
-        return lengthFramedPicked(TastyFormat.BLOCK(), concatPicked([typed, labelled]))
     }
 
     private fun typeParamRef(label: String): Picked = Picked(

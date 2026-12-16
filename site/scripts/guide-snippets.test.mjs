@@ -24,6 +24,7 @@ const SOURCES = {
   'runtime.md': [
     [`${fixtures}/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/NonZeroArity.scala`],
     [`${consumerFixtures}/coroutines-flow-oneach-suspend-extension/OnEachSuspendProbe.scala`],
+    [`${consumerFixtures}/kodein-di-bind-singleton-captured-type/BindProbe.scala`],
     ['examples/coroutines-showcase/build.sbt'],
   ],
   'usage.md': [

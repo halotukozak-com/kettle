@@ -73,6 +73,8 @@ dependencies {
     // the kettle-mapper/kettle-metadata-frontend test-only dependencies immediately above: this module's own
     // MAIN source set stays decoupled from everything downstream of it in the real pipeline).
     testImplementation(project(":kettle-consumer"))
+    // The inline twin of a captured-superclass function names `Boxed` of this module, which the consumer must see.
+    testImplementation(project(":kettle-runtime-reflect"))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(testFixtures(project(":kettle-model")))
