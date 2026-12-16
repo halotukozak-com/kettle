@@ -125,6 +125,8 @@ The overload is derived for top-level functions, extension functions on a top-le
 - A function that is itself `suspend`, or has a context parameter, a `vararg` or a reified parameter, or is abstract.
 - The members of a generic class.
 
+The overload is also checked against the real kotlinx-coroutines-core jar: with the feature on, a consumer compiles and runs `flow.map(_ * 2)` and `flow.filter(_ % 4 == 0)` on a derived `Flow` and collects the result.
+
 It is off by default; set `suspendLambdaOverloads = true` in `kettle { features { } }` or in a `library(...)` block.
 
 ## Member name collision with a synthesized member
