@@ -47,8 +47,15 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         // table.mangledCandidates returns bare names (its own descriptor suffix already stripped); map
         // back with "+ descriptor" wherever a full "<name><descriptor>" key is printed, so this skip
         // message's own text stays byte-identical to before the shared-helper extraction.
-        fun scan(static: Boolean, descriptor: Descriptor): List<NonEmptyString> =
-            table.mangledCandidates(bridge.hostName, descriptor, static)
+        fun scan(static: Boolean, descriptor: Descriptor): List<NonEmptyString> {
+            val candidates = table.mangledCandidates(bridge.hostName, descriptor, static)
+            if (candidates.size < 2) return candidates
+            // Two overloads can share a name prefix and a descriptor (`CodePoint.minus` by Int or by CodePoint);
+            // the hash kotlinc derives from the value class types names the right one.
+            val suffixes = ValueClassMangling.suffixesOf(bridge)
+            return candidates.filter { it.toString().substringAfterLast('-') in suffixes }.takeIf { it.size == 1 }
+                ?: candidates
+        }
 
         val instance = scan(static = false, hostDescriptor)
         return when {
