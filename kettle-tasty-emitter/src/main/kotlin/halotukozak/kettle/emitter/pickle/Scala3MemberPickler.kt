@@ -402,6 +402,7 @@ internal class Scala3MemberPickler(
     private fun pickleDefDefFlags(def: Scala3DefDef): Picked = plain(
         buffer {
             if (def.isAbstract) writeByte(TastyFormat.ABSTRACT())
+            if (def.isProtected) writeByte(TastyFormat.PROTECTED())
             if (def.isInlineTwin) writeByte(TastyFormat.INLINE())
             if (def.isExtension) writeByte(TastyFormat.EXTENSION())
             def.privateWithin?.let { qualifier ->
@@ -671,6 +672,7 @@ internal class Scala3MemberPickler(
             if (!value.isAbstract) writeByte(TastyFormat.UNITconst())
         } + buffer {
             if (value.isAbstract) writeByte(TastyFormat.ABSTRACT())
+            if (value.isProtected) writeByte(TastyFormat.PROTECTED())
             if (value.isMutable) writeByte(TastyFormat.MUTABLE())
             if (value.role == Scala3ValRole.OBJECT_INSTANCE) writeByte(TastyFormat.CASE())
         } + (value.targetName?.let { targetNameAnnotation(it.toString()) } ?: ByteArray(0)),
@@ -722,6 +724,7 @@ internal class Scala3MemberPickler(
             // Kettle-synthesized and never abstract by construction (see [defDef]'s own KDoc for the
             // full mechanism this placeholder exists for).
             buffer { writeByte(TastyFormat.UNITconst()) } + buffer {
+                if (value.isProtected) writeByte(TastyFormat.PROTECTED())
                 writeByte(TastyFormat.MUTABLE())
                 writeByte(TastyFormat.FIELDaccessor())
             }

@@ -70,7 +70,7 @@ internal fun KClassDecl.mapClassDef(
 
         val values = properties
             .asSequence()
-            .filter { it.visibility == KVisibility.PUBLIC }
+            .filter { it.visibility.isInheritedByScalaSubclass }
             .mapNotNull {
                 it.toScala3(
                     fullName,
@@ -451,11 +451,15 @@ private fun List<Scala3ValDef>.aliasGettersClashingWith(methods: List<Scala3DefD
     }
 }
 
-/** The public member functions of this class, with their synthesized overloads and aliases. */
+/** Scala sees a public member and a `protected` one; the latter only from a subclass. */
+private val KVisibility.isInheritedByScalaSubclass: Boolean
+    get() = this == KVisibility.PUBLIC || this == KVisibility.PROTECTED
+
+/** The public and protected member functions of this class, with their synthesized overloads and aliases. */
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
 private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boolean): List<Scala3DefDef> = functions
     .asSequence()
-    .filter { it.visibility == KVisibility.PUBLIC }
+    .filter { it.visibility.isInheritedByScalaSubclass }
     .map { it.openIfMayOverride(this) }
     .flatMap { function ->
         val mapped = function.toScala3(

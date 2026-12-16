@@ -42,14 +42,6 @@ internal data class TastyLoadFailure(
  * any one class reads leak into what the next class observes.
  */
 internal class DerivedTastyLoadSweep : AutoCloseable {
-    private val brokenMarkers = [
-        "is broken",
-        "Exception",
-        "MatchError",
-        "UnpicklingError",
-        "TASTy signature has wrong version",
-    ]
-
     private val readerLoader: URLClassLoader by lazy {
         urlClassLoaderOf(ScalaOracle.classpathEntries, ClassLoader.getPlatformClassLoader())
     }
@@ -99,10 +91,9 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
                 failures += TastyLoadFailure(entry, bytes.size, "threw $cause")
                 continue
             }
-            val marker = brokenMarkers.firstOrNull { it in output }
-            if (marker != null) {
-                val offendingLine = output.lineSequence().firstOrNull { marker in it }?.trim() ?: marker
-                failures += TastyLoadFailure(entry, bytes.size, "reader output flagged \"$marker\": $offendingLine")
+            val offendingLine = brokenReaderLine(output)
+            if (offendingLine != null) {
+                failures += TastyLoadFailure(entry, bytes.size, "reader output flagged: $offendingLine")
             }
         }
         return failures
@@ -168,5 +159,30 @@ internal class DerivedTastyLoadSweep : AutoCloseable {
     /** Releases the reflective dotc classloader this instance owns, and the dotc state reachable through it. */
     override fun close() {
         readerLoader.close()
+    }
+
+    companion object {
+        private val brokenMarkers = [
+            "is broken",
+            "MatchError",
+            "UnpicklingError",
+            "TASTy signature has wrong version",
+        ]
+
+        /** A line that is a qualified exception or error class (`java.lang.X: msg`), a `Caused by:`, or a stack frame. */
+        private val exceptionLine =
+            Regex(
+                """^(?:Caused by: |Exception in thread "[^"]*" )?(?:[\w$]+\.)+[\w$]*(?:Exception|Error)\b.*|^at [\w.$<>]+\(.*|^Caused by: .*""",
+            )
+
+        /**
+         * The first line of the reader's [output] that reports a broken or unreadable file, or null when it printed a
+         * clean dump. A bare "Exception" substring does not count: the dump lists every name in the file, and members
+         * such as `thrownException` are legitimate names.
+         */
+        internal fun brokenReaderLine(output: String): String? = output
+            .lineSequence()
+            .map(String::trim)
+            .firstOrNull { line -> exceptionLine.matches(line) || brokenMarkers.any { it in line } }
     }
 }

@@ -9,6 +9,7 @@ import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
@@ -360,6 +361,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         jvmOwnerIsStatic = jvmOwnerIsStatic,
         valueClassMangledHost = signature.realHostNameMangled,
         isAbstract = isAbstract,
+        isProtected = visibility == KVisibility.PROTECTED,
         jvmMethodName = jvmMethodName,
         targetName = ifOrNull(isPropertyAccessor && !jvmOwnerIsStatic) { jvmMethodName },
         suspendClause = trailingUsingParam?.let { SuspendClause(it, suspendBoxedReturn()) },

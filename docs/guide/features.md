@@ -32,6 +32,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | Nullable return type (`fun f(): String?`) | `String \| Null`, which erases to `String`, so the JVM signature is unchanged. Without `-Yexplicit-nulls` it behaves like `String`; with `-Yexplicit-nulls` scalac forces the caller to handle `null`. Parameters and properties stay plain `T`; a primitive or value-class return keeps its boxed type |
 | Delegated properties | ordinary properties |
 | Companion factory (`operator fun invoke`) | `apply`, so `Coord(7, 8)` reads like a constructor |
+| `protected` members of a class | `protected`, so a Scala subclass can call and override them; [limits](unsupported-constructs.md#limits-that-follow-from-a-jvm-or-scala-rule) |
 | `internal` visibility | left out of the emitted TASTy, so Scala cannot call it; an `internal` value class constructor ships as `private[<package>]` |
 | `@JvmInline value class` | its own Scala type at direct, generic, nullable and `Any` positions, constructed with the companion `apply`; [limits](unsupported-constructs.md#jvminline-value-class) |
 | Reified type parameters (`inline fun <reified T>`) | an unused parameter becomes an ordinary generic function; a body that needs the class takes `using ClassTag[T]`, and one that needs `typeOf` takes `using KTypeOf[T]`; [limits](unsupported-constructs.md#reified-type-parameter) |

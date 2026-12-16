@@ -11,6 +11,7 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KVariance
+import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.Scala3TypeParam
@@ -67,6 +68,7 @@ internal fun KPropertyDecl.toScala3(
             jvmOwnerIsStatic = jvmOwnerIsStatic,
             isMutable = isMutable,
             isAbstract = isAbstract,
+            isProtected = visibility == KVisibility.PROTECTED,
             jvmGetterName = jvmGetterName,
             jvmFieldName = jvmFieldName,
             // Abstract property: alias to the real JVM accessor name, or overrides go unimplemented.
