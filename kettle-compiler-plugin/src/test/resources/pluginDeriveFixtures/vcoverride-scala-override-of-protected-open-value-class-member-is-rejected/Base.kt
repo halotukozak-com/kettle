@@ -4,5 +4,5 @@ package kettle.sample
 value class Ordinal(val v: Int)
 
 open class Base {
-    open fun next(): Ordinal = Ordinal(1)
+    protected open fun handle(o: Ordinal): String = "base" + o.v
 }

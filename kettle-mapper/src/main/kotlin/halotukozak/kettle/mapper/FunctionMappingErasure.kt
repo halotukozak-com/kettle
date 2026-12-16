@@ -362,7 +362,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         valueClassMangledHost = signature.realHostNameMangled,
         isAbstract = isAbstract,
         isProtected = visibility == KVisibility.PROTECTED,
-        isFinal = refusesScalaOverride(ownerIsValueClass, signature.realHostNameMangled),
+        isFinal = refusesScalaOverride(ownerIsValueClass, signature.realHostNameMangled, bridges),
         jvmMethodName = jvmMethodName,
         targetName = ifOrNull(isPropertyAccessor && !jvmOwnerIsStatic) { jvmMethodName },
         suspendClause = trailingUsingParam?.let { SuspendClause(it, suspendBoxedReturn()) },
@@ -380,14 +380,30 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
 }
 
 /**
- * An open concrete member keeps its real body under the name-mangled host method that Kotlin callers invoke, so a
- * Scala override of the typed method would never be reached by them. It is pickled `final` so the override is a
- * compile error instead of a silent wrong result.
+ * An open concrete member keeps its Kotlin body under the name-mangled host method that Kotlin callers invoke. Where
+ * that method can be made to dispatch to a Scala override of the typed one ([dispatchesToOverride]), the override
+ * works. Otherwise the member is pickled `final`, so the override is a compile error instead of a silent wrong result.
  */
-private fun KFunctionDecl.refusesScalaOverride(ownerIsValueClass: Boolean, hostNameMangled: Boolean): Boolean {
+private fun KFunctionDecl.refusesScalaOverride(
+    ownerIsValueClass: Boolean,
+    hostNameMangled: Boolean,
+    bridges: DirectResultBridges,
+): Boolean {
     if (isFinal || isAbstract || ownerIsValueClass || isPropertyAccessor) {
         return false
     }
-    return hostNameMangled || bridgesReturn(returnType, ownerIsValueClass) ||
+    val kotlinCallsAnotherMethod = hostNameMangled || bridgesReturn(returnType, ownerIsValueClass) ||
         returnType.isNullableBridgedGenericValueClass
+    return kotlinCallsAnotherMethod && !dispatchesToOverride(bridges)
 }
+
+/**
+ * Whether the runtime backing rewrites the host method of this open member: it needs a bridge between the typed and
+ * the host method, public visibility (the dispatch looks both up reflectively), and neither `suspend` nor `vararg`.
+ */
+private fun KFunctionDecl.dispatchesToOverride(bridges: DirectResultBridges): Boolean =
+    visibility == KVisibility.PUBLIC && !isSuspend && valueParameters.none { it.isVararg } &&
+        (
+            bridges.directBridgeReturn || bridges.directBridgeReceiver ||
+                bridges.directBridgeParamIndices.isNotEmpty() || bridges.directBridgeContextIndices.isNotEmpty()
+        )
