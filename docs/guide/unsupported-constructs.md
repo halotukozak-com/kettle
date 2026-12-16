@@ -152,7 +152,7 @@ val ints = list.sumOf((s: String) => s.length)
 val longs = list.sumOf((s: String) => s.length.toLong * 10L)
 ```
 
-An untyped lambda (`list.sumOf(s => ...)`) is an `Ambiguous overload` error, because Scala needs the parameter type before it can type the body. Give the parameter a type. The lambda returns the Scala `Int`, `Long` or `Double`: a boxed `Integer.valueOf(...)` result is not accepted, because Kotlin's `Int` is Scala's `Int` in a function type. The overloads are not reachable under their JVM names (`sumOfInt`, `debounceDuration`) any more.
+An untyped lambda (`list.sumOf(s => ...)`) is an `Ambiguous overload` error, because Scala needs the parameter type before it can type the body. Give the parameter a type. The lambda must return the Scala `Int`, `Long` or `Double`; a boxed result such as `Integer.valueOf(...)` (issue #473's example) does not compile and has no workaround. The parameter is a `kotlin.jvm.functions.Function1[T, Int]` and so on, and Scala adapts the lambda to each overload's function type separately: a lambda returning `Integer` fits none of them. A `Conversion` or `implicit def` from `Function1[A, Integer]` to `Function1[A, Int]` is not consulted either (measured with Scala 3.9.0), and the error names the last overload (`Required: java.math.BigDecimal`). Return a primitive, as in `s.length`. The overloads are not reachable under their JVM names (`sumOfInt`, `debounceDuration`) any more.
 
 ## Class-level applied type-parameter bound
 
