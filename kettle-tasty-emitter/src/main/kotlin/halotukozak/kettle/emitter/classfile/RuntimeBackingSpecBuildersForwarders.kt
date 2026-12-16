@@ -713,7 +713,7 @@ internal fun buildCtorDefaultForwarder(
     val originalParams = (0 until params.size + forward.droppedParams.size).map { i ->
         val param = if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()
         // kotlinc's own constructor takes a bridged generic value class as its erased underlying type
-        genericBridged[i] ?: param.type
+        genericBridged.takeUnless { forward.targetsSecondaryConstructor }?.get(i) ?: param.type
     }
     val fullParamDescriptors = originalParams.joinToString("") { JvmDescriptors.descriptorOf(it, typeParamBounds) }
     val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"

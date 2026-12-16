@@ -367,6 +367,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         valueClassMangledHost = signature.realHostNameMangled,
         isAbstract = isAbstract,
         isProtected = visibility == KVisibility.PROTECTED,
+        isFinal = refusesScalaOverride(ownerIsValueClass, signature.realHostNameMangled),
         jvmMethodName = jvmMethodName,
         targetName = ifOrNull(isPropertyAccessor && !jvmOwnerIsStatic) { jvmMethodName },
         suspendClause = trailingUsingParam?.let { SuspendClause(it, suspendBoxedReturn()) },
@@ -382,4 +383,17 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         reifiedKTypeParams = reifiedKTypeParams,
         nullableReturn = hasUnionNullReturn(signature),
     )
+}
+
+/**
+ * An open concrete member keeps its real body under the name-mangled host method that Kotlin callers invoke, so a
+ * Scala override of the typed method would never be reached by them. It is pickled `final` so the override is a
+ * compile error instead of a silent wrong result.
+ */
+private fun KFunctionDecl.refusesScalaOverride(ownerIsValueClass: Boolean, hostNameMangled: Boolean): Boolean {
+    if (isFinal || isAbstract || ownerIsValueClass || isPropertyAccessor) {
+        return false
+    }
+    return hostNameMangled || bridgesReturn(returnType, ownerIsValueClass) ||
+        returnType.isNullableBridgedGenericValueClass
 }
