@@ -312,7 +312,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
             (varargElementInternalName?.let { " vararg $it" } ?: "") +
             (if (returnNullable) " nullreturn" else "") +
-            (if (paramNullableIndices.isEmpty()) "" else " nullparams ${paramNullableIndices.sorted().joinToString(",")}") +
+            nullParamsSuffix(paramNullableIndices) +
             boxedReturnSuffix(boxedReturn)
     }
     // One line per reduced-arity constructor overload. Descriptors never
@@ -393,3 +393,6 @@ private fun reifiedSuffix(classParams: List<NonEmptyString>, kTypeParams: List<N
         if (names.isEmpty()) "" else " ${tag.token} ${names.joinToString(",")}"
     return suffix(SidecarSuffixTag.REIFIED, classParams) + suffix(SidecarSuffixTag.REIFIED_KTYPE, kTypeParams)
 }
+
+private fun nullParamsSuffix(indices: Set<Int>): String =
+    if (indices.isEmpty()) "" else " nullparams ${indices.sorted().joinToString(",")}"
