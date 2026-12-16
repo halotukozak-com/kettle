@@ -21,9 +21,6 @@ expected kotlin/ranges/OpenEndRange.getStart()Ljava/lang/Object;
 expected kotlin/time/Duration.toString-impl$default(Lkotlin/time/Duration;Lkotlin/time/DurationUnit;IILjava/lang/Object;)Ljava/lang/String;
 kotlin/NumbersKt$package$.fromBits expected kotlin/NumbersKt.fromBits(Lkotlin/Double$Companion;J)D
 kotlin/NumbersKt$package$.fromBits expected kotlin/NumbersKt.fromBits(Lkotlin/Float$Companion;I)F
-kotlin/ranges/CharRange has none of its expected fields or getter methods ([start
-kotlin/ranges/IntRange has none of its expected fields or getter methods ([start
-kotlin/ranges/LongRange has none of its expected fields or getter methods ([start
 kotlin/text/StringsKt$package$.CASE_INSENSITIVE_ORDER expected kotlin/text/StringsKt.getCASE_INSENSITIVE_ORDER(Lkotlin/String$Companion;)Ljava/util/Comparator;
 kotlin/text/StringsKt$package$.format expected kotlin/text/StringsKt.format(Lkotlin/String$Companion;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
 kotlin/text/StringsKt$package$.format expected kotlin/text/StringsKt.format(Lkotlin/String$Companion;Ljava/util/Locale;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
