@@ -16,6 +16,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ReifiedMemberRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
+import halotukozak.kettle.emitter.pickle.isDeferredVar
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
@@ -32,6 +33,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.catchToNull
@@ -174,6 +176,26 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
             }
         }.orEmpty()
 
+    // The write side of [propertyNameBridges] for an abstract `var`: `x_=` and the real `setX` call each other, so a
+    // Scala subclass implements the property under its Kotlin name and Kotlin code still reaches it.
+    val propertySetterNameBridges = classDef
+        ?.values
+        ?.mapNotNull { value ->
+            ifOrNull(value.isDeferredVar && !value.directBridgeGetter) {
+                catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }?.let {
+                    DirectBoxBridge(
+                        name = scalaJvmName(NES("${value.name}_=")),
+                        descriptor = it,
+                        hostInternalName = rootInternalName,
+                        hostName = kotlinSetterName(value.name),
+                        hostDescriptor = it,
+                        returnBridged = false,
+                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    )
+                }
+            }
+        }.orEmpty()
+
     val getterBridges = classDef
         ?.values
         ?.flatMap { value ->
@@ -200,7 +222,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                     host = rootInternalName,
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                 )
-            }.orEmpty() + propertyNameBridges + getterBridges
+            }.orEmpty() + propertyNameBridges + propertySetterNameBridges + getterBridges
     ).toList()
         .takeIf { it.isNotEmpty() }
         ?.let { entries ->

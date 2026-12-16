@@ -212,6 +212,6 @@ The `kotlin.concurrent.atomics` types (`AtomicInt`, `AtomicLong`, `AtomicReferen
 | Construct | State |
 |---|---|
 | Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
-| An abstract Kotlin `var` implemented from Scala | Derived as a concrete `var`, so scalac reports `cannot override a mutable variable` for an `override var` and for a getter and setter pair (issue 532). A Kotlin subclass implements it |
+| An abstract Kotlin `var` implemented from Scala | For a top-level class, declare a `var` or a getter and setter pair without `override`: Scala rejects `override` on whatever implements an abstract `var`. A `var` declared in an interface or in a nested class cannot be implemented |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` and `div("c") { ... }` work on a concrete and on a generic receiver (`T : Tag`, `C : TagConsumer<T>`); a bare receiver (`body { div { ... } }`) does not, see Trailing lambda |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |

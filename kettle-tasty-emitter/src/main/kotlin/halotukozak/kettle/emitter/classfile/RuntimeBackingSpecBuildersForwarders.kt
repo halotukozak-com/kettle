@@ -26,6 +26,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.model.scala3.startsWithIsPrefix
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -36,6 +37,7 @@ import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.replaceFirstChar
+import halotukozak.kettle.util.substring
 import halotukozak.kettle.util.toDescriptor
 
 /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
@@ -727,5 +729,9 @@ internal fun buildCtorDefaultForwarder(
 }
 
 /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
-internal fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =
-    NES("set") + propertyName.replaceFirstChar { it.uppercaseChar() }
+internal fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString = NES("set") +
+    if (startsWithIsPrefix(propertyName)) {
+        propertyName.substring(2)
+    } else {
+        propertyName.replaceFirstChar { it.uppercaseChar() }
+    }
