@@ -10,6 +10,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CaseClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DefaultForward
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridgeRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ErasureOverloadRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
@@ -183,34 +184,11 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
             )
         }.orEmpty()
 
-    val directBoxBridgeSpec = (
-        classDef
-            ?.methods
-            ?.asSequence()
-            // An abstract member is bridged only over a generic value class, where the bridge also turns the real
-            // mangled abstract method into a default over the typed one. A default-argument overload is backed by
-            // its own DefaultForwarder.
-            ?.filterNot {
-                (it.isAbstract && !it.bridgesGenericValueClass()) ||
-                    it.valueClassMemberBridge ||
-                    it.synthesis is Scala3DefaultForward
-            }?.mapNotNull { def ->
-                buildDirectBoxBridge(
-                    def,
-                    host = rootInternalName,
-                    receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                )
-            }.orEmpty() + propertyNameBridges + getterBridges
-    ).toList()
-        .takeIf { it.isNotEmpty() }
-        ?.let { entries ->
-            DirectBoxBridgeRoot(
-                rootInternalName = rootInternalName,
-                moduleInternalName = null,
-                simpleName = unit.rootName,
-                directBoxBridges = entries,
-            )
-        }
+    val directBoxBridgeSpec = directBoxBridgeSpecFor(
+        rootInternalName,
+        unit.rootName,
+        classDef?.let { memberBoxBridges(it, rootInternalName) }.orEmpty() + propertyNameBridges + getterBridges,
+    )
 
     // [ValueClassMemberBridgeRoot]'s own root-direct spec -- one entry per marked member
     // (`def.valueClassMemberBridge`/`value.valueClassMemberBridge`, either shape) of a value
@@ -585,6 +563,40 @@ internal fun kotlinObjectSpec(
     ),
     interfaceInternalNames = [],
 )
+
+/** The bridges of [classDef]'s own methods, landing on [rootInternalName], its real compiled root. */
+internal fun memberBoxBridges(classDef: Scala3ClassDef, rootInternalName: JvmInternalName): List<DirectBoxBridge> =
+    classDef
+        .methods
+        .asSequence()
+        // An abstract member is bridged only over a generic value class, where the bridge also turns the real
+        // mangled abstract method into a default over the typed one. A default-argument overload is backed by
+        // its own DefaultForwarder.
+        .filterNot {
+            (it.isAbstract && !it.bridgesGenericValueClass()) ||
+                it.valueClassMemberBridge ||
+                it.synthesis is Scala3DefaultForward
+        }.mapNotNull { def ->
+            buildDirectBoxBridge(
+                def,
+                host = rootInternalName,
+                receiverSource = DefaultReceiverSource.ALOAD_THIS,
+            )
+        }.toList()
+
+/** The [DirectBoxBridgeRoot] spec of [entries], or null when there are none. */
+internal fun directBoxBridgeSpecFor(
+    rootInternalName: JvmInternalName,
+    simpleName: NonEmptyString,
+    entries: List<DirectBoxBridge>,
+): DirectBoxBridgeRoot? = entries.takeIf { it.isNotEmpty() }?.let {
+    DirectBoxBridgeRoot(
+        rootInternalName = rootInternalName,
+        moduleInternalName = null,
+        simpleName = simpleName,
+        directBoxBridges = it,
+    )
+}
 
 /**
  * The [DefaultForward] spec patching [rootInternalName], a class's real compiled root, with one forwarder per
