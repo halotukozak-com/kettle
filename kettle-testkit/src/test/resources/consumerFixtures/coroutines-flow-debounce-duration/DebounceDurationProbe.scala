@@ -1,7 +1,7 @@
 package kettle.consumer.coroutines
 
 import kotlin.time.{Duration, DurationUnit, toDuration}
-import kotlinx.coroutines.flow.{debounce, debounceDuration, flowOf}
+import kotlinx.coroutines.flow.{debounce, flowOf}
 
 object DebounceDurationProbe:
   def run: String =
@@ -11,5 +11,5 @@ object DebounceDurationProbe:
       debounce(flow)(100L),
       debounce(flow)(timeout),
       debounce(flow)((_: Int) => 5L),
-      debounceDuration(flow)((_: Int) => timeout),
+      debounce(flow)((_: Int) => timeout),
     ).map(_ != null).mkString("|")

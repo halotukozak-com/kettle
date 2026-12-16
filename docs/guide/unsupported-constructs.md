@@ -134,6 +134,19 @@ Scala cannot hold two members with one name and erased signature, so one is skip
 - Two operators that map to one name, such as `get(Int)` and `invoke(Int)`, both `apply(Int)`.
 - A factory function named like its class, when the companion already has that `apply`. An extension function named like its class stays a package-level function.
 
+## Overloads that differ only in a lambda's result type
+
+Kotlin declares one function once per result type of its selector and tells the overloads apart with `@OverloadResolutionByLambdaReturnType` and `@JvmName`: kotlin-stdlib's `sumOf` takes `(T) -> Int`, `(T) -> Long`, `(T) -> Double`, `(T) -> BigDecimal` and the unsigned and `BigInteger` forms, and kotlinx-coroutines' `debounce` takes `(T) -> Long` or `(T) -> Duration`. Every overload is derived under the Kotlin name, the renamed ones carrying `@targetName` with their real JVM name. Scala picks one from the lambda's result type only when the lambda parameter is typed:
+
+```scala
+import kotlin.collections.*
+val list = words()
+val ints = list.sumOf((s: String) => s.length)
+val longs = list.sumOf((s: String) => s.length.toLong * 10L)
+```
+
+An untyped lambda (`list.sumOf(s => ...)`) is an `Ambiguous overload` error, because Scala needs the parameter type before it can type the body. Give the parameter a type. The lambda returns the Scala `Int`, `Long` or `Double`: a boxed `Integer.valueOf(...)` result is not accepted, because Kotlin's `Int` is Scala's `Int` in a function type. The overloads are not reachable under their JVM names (`sumOfInt`, `debounceDuration`) any more.
+
 ## Class-level applied type-parameter bound
 
 A class type parameter with several interface bounds, one of them generic, whose first bound is not the one Scala erases to (`class Ranked<T> where T : Comparable<T>, T : Serializable`). kotlinc compiles the class against the first bound declared. scalac erases the intersection to the interface with the lowest internal name, here `java/io/Serializable`, whatever the order, so a Scala call links against a constructor and members the class does not have and fails with `NoSuchMethodError`. Declare that interface first (`where T : Serializable, T : Comparable<T>`) or list a class bound first, and the class derives.

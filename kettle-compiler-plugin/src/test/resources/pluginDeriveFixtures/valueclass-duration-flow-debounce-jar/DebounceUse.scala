@@ -1,6 +1,6 @@
 package kettle.consumer.flowdebounce
 
-import kettle.sample.{Flow, debounce, debounceDuration}
+import kettle.sample.{Flow, debounce}
 import kotlin.time.{DurationUnit, toDuration}
 
 object DebounceUse:
@@ -11,5 +11,5 @@ object DebounceUse:
       flow.debounce(100L),
       flow.debounce(timeout),
       flow.debounce((_: Int) => 5L),
-      flow.debounceDuration((_: Int) => timeout),
+      flow.debounce((_: Int) => timeout),
     ).mkString("|")
