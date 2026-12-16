@@ -2,7 +2,6 @@
 # Format: <MissCause name>|#<GitHub issue>. A miss whose cause is not listed fails TastyMemberExistenceTest, and so
 # does a listed cause that no longer has a miss: delete the line when its issue is fixed.
 # Procedure: docs/contributing/tasty-member-check.md
-HYPHENATED_VALUE_CLASS_NAME|#507
 DURATION|#508
 UNSIGNED_ARRAY|#509
 RANGE_ACCESSOR|#510
