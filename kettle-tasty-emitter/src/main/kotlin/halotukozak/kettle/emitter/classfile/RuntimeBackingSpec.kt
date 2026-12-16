@@ -83,6 +83,9 @@ public sealed interface RuntimeBackingSpec {
         /** The reduced-arity companion `apply` overloads, each constructing [rootInternalName] through the same
          *  marker+mask `<init>` its matching reduced constructor overload uses. */
         val ctorDefaultApplies: List<CtorDefaultForwarder> = [],
+        /** Set when the primary constructor takes a generic value class: the members Scala sees take and return
+         *  the box class at the bridged positions, while kotlinc's fields and constructor keep the erased type. */
+        val genericCtorBridge: GenericCtorBridge? = null,
     ) : RuntimeBackingSpec
 
     /**

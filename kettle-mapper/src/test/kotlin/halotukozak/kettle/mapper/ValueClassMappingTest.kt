@@ -1551,16 +1551,24 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a generic value class constructor parameter of a data class stays refused`() {
+    fun `a generic value class constructor parameter of a data class with a default keeps its boxed type and is marked bridged`() {
         val holder = KClassDecl(
             packageName = PKG,
             simpleName = NES("Holder"),
             shape = KPlainClass(isData = true),
-            primaryConstructorParams = [KValueParam(NES("b"), boxOfStringRef)],
+            primaryConstructorParams = [
+                KValueParam(NES("b"), boxOfStringRef),
+                KValueParam(NES("label"), KTypeRef.STRING, hasDefault = true),
+            ],
         )
-        mapModuleWithClass(holder)
-            .diagnostics
-            .shouldHaveDiagnosticContaining("Holder", "direct parameter, return, receiver and property")
+        val result = mapModuleWithClass(holder)
+        result.diagnostics.shouldBeEmpty()
+        val classDef = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+        classDef.ctorParams.first().type shouldEqual boxOfStringRef.toScala3()
+        classDef.genericValueClassCtorParams.keys shouldEqual setOf(0)
     }
 
     @Test

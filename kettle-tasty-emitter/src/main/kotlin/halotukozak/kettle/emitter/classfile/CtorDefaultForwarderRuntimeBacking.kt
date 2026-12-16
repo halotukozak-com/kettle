@@ -8,6 +8,7 @@ import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume
@@ -118,16 +119,28 @@ internal object CtorDefaultForwarderRuntimeBacking {
             "ctor-default forwarder: mask ${forwarder.mask} sets ${Integer.bitCount(forwarder.mask)} bits but " +
                 "droppedParamDescriptors has ${forwarder.droppedParamDescriptors.size} entries"
         }
+        val suppliedTypes = Type.getArgumentTypes(forwarder.descriptor)
         var slot = 1
+        var suppliedIndex = 0
         var droppedIndex = 0
         repeat(originalParamCount) { i ->
             if (forwarder.mask and (1 shl i) != 0) {
                 pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
                 droppedIndex++
             } else {
-                val argType = originalArgTypes[i]
-                visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
-                slot += argType.size
+                val suppliedType = suppliedTypes[suppliedIndex++]
+                visitVarInsn(suppliedType.getOpcode(Opcode.ILOAD), slot)
+                slot += suppliedType.size
+                // a generic value class arrives boxed; kotlinc's constructor takes its erased underlying type
+                if (suppliedType != originalArgTypes[i]) {
+                    visitMethodInsn(
+                        Opcode.INVOKEVIRTUAL,
+                        suppliedType.internalName,
+                        NES("unbox-impl"),
+                        Descriptor("()${originalArgTypes[i].descriptor}"),
+                        false,
+                    )
+                }
             }
         }
         visitLdcInsn(forwarder.mask)
