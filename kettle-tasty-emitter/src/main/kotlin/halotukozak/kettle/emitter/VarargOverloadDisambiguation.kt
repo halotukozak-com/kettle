@@ -84,8 +84,9 @@ internal object VarargOverloadDisambiguation {
             facadeBounds,
             moduleSingletons = true,
         )
-        val varargParam = def.params.lastOrNull()?.takeIf { it.isVararg }
-            ?: return ForwarderDescriptors(facadeOwn, host, null)
+        val varargIndex = def.params.indexOfFirst { it.isVararg }
+        if (varargIndex < 0) return ForwarderDescriptors(facadeOwn, host, null)
+        val varargParam = def.params[varargIndex]
 
         val arrayDescriptor = JvmDescriptors.descriptorOf(varargParam.type, typeParamBounds)
         return ifOrNull(
@@ -94,7 +95,9 @@ internal object VarargOverloadDisambiguation {
                 arrayDescriptor.isNestedArrayDescriptor,
         ) {
             val facade = JvmDescriptors.methodDescriptor(
-                leading + own.dropLast(1) + Scala3TypeRef.SCALA_IMMUTABLE_SEQ + trailing + tags,
+                leading +
+                    own.mapIndexed { i, type -> if (i == varargIndex) Scala3TypeRef.SCALA_IMMUTABLE_SEQ else type } +
+                    trailing + tags,
                 effectiveReturn,
                 facadeBounds,
                 moduleSingletons = true,

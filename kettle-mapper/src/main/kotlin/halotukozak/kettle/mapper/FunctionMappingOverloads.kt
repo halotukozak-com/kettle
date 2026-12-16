@@ -6,6 +6,7 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.Scala3TypeMapping.isKotlinFunctionType
 import halotukozak.kettle.model.intermediate.KFunctionDecl
+import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
@@ -115,8 +116,56 @@ internal fun KFunctionDecl.synthesizeDefaultOverloads(
         }
     }
 
-    return forwarders
+    return splitAroundRepeated(forwarders, params, valueParameters, ::forwarderDropping)
 }
+
+/**
+ * [forwarders] with each overload rewritten that drops a defaulted parameter before a repeated one that is not last,
+ * when the repeated element type fits that parameter: `f(x, d, rest*)` and `f(x, rest*)` both take `f(1, 2)`. Such an
+ * overload takes the repeated parameter in a list of its own, `f(x)(rest*)(block)`, and is joined by `f(x)(block)`,
+ * which leaves the repeated parameter out and passes it empty to the host. Measured: with all three, every call
+ * resolves. [dropping] builds the overload that drops the given parameter indices.
+ */
+private fun splitAroundRepeated(
+    forwarders: List<Scala3DefDef>,
+    params: List<Scala3Param>,
+    valueParameters: List<KValueParam>,
+    dropping: (Set<Int>) -> Scala3DefDef,
+): List<Scala3DefDef> {
+    val repeated = params.indexOfFirst { it.isVararg }
+    val element = params
+        .getOrNull(repeated)
+        ?.type
+        ?.typeArguments
+        ?.singleOrNull()
+    if (element == null || repeated == params.lastIndex) return forwarders
+
+    val result = mutableListOf<Scala3DefDef>()
+    for (forwarder in forwarders) {
+        val dropped = droppedIndices(forwarder, params.size)
+        if (dropped.any { clashes(params[it], valueParameters[it], element, it < repeated) }) {
+            val position = repeated - dropped.count { it < repeated }
+            result += forwarder.copy(splitBefore = [position])
+            result += dropping(dropped + repeated).copy(splitBefore = listOfNotNull(position.takeIf { it > 0 }))
+        } else {
+            result += forwarder
+        }
+    }
+    return result
+}
+
+private fun droppedIndices(forwarder: Scala3DefDef, count: Int): Set<Int> {
+    val mask = (forwarder.synthesis as? Scala3DefaultForward)?.mask ?: 0
+    return (0 until count).filterTo(mutableSetOf()) { mask and (1 shl it) != 0 }
+}
+
+/** Whether omitting [value] frees a position that the repeated [element] type would fill. */
+private fun clashes(
+    param: Scala3Param,
+    value: KValueParam,
+    element: Scala3TypeRef,
+    beforeRepeated: Boolean
+): Boolean = beforeRepeated && value.hasDefault && (param.type == element || param.type == Scala3TypeRef.ANY)
 
 /** True for Scala 3's prefix-unary method names (`unary_-`, `unary_!`), declared with no parameter clause. */
 private val NonEmptyString.isUnaryOperatorAliasName: Boolean get() = startsWith("unary_")
@@ -222,8 +271,9 @@ internal fun KFunctionDecl.synthesizeCurriedInline(flat: Scala3DefDef, jvmOwnerI
     // An omitted-default overload may have dropped the lambda itself, leaving another parameter last.
     val endsInLambda = with(Scala3TypeMapping) { trailingKotlin.type.isKotlinFunctionType } &&
         trailing.name == trailingKotlin.name
-    val qualifies = endsInLambda && flat.params.size >= 2 && flat.params.none { it.isVararg } &&
-        (flat.receiverParam == null || jvmOwnerIsStatic) && flat.isPlainForCurrying
+    val qualifies =
+        endsInLambda && flat.params.size >= 2 && flat.params.none { it.isVararg } && flat.splitBefore.isEmpty() &&
+            (flat.receiverParam == null || jvmOwnerIsStatic) && flat.isPlainForCurrying
     return flat.takeIf { qualifies }?.copy(
         params = flat.params.dropLast(1),
         synthesis = Scala3CurriedInline(trailing),

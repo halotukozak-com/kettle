@@ -281,8 +281,9 @@ internal object ModuleFacadeRuntimeBacking {
     private val SCALA_SEQ_INTERNAL_NAME = JvmInternalName("scala/collection/immutable/Seq")
 
     /**
-     * Loads the leading args, then converts the trailing `scala.collection.immutable.Seq` argument into the
-     * real `[L<element>;` array kotlinc's method expects. Branch-free -- javap-measured against real
+     * Loads the args, converting the `scala.collection.immutable.Seq` argument that stands where [hostParams] declares
+     * an array (the last argument when [hostParams] is null) into the real `[L<element>;` array kotlinc's method
+     * expects. Branch-free -- javap-measured against real
      * `scala-library-2.13.x`, `size()I`/`copyToArray(Ljava/lang/Object;)I` both resolve through ordinary
      * superinterface lookup (`scala.collection.IterableOnceOps`'s own `default` methods). A primitive array
      * ([elementInternalName] is its `[B`-style descriptor) is built with `NEWARRAY`; `copyToArray` stores the
@@ -293,19 +294,37 @@ internal object ModuleFacadeRuntimeBacking {
         facadeParams: List<Type>,
         elementInternalName: JvmInternalName,
         firstSlot: Int,
+        hostParams: List<Type>? = null,
     ) {
-        val seqSlot = loadArgs(facadeParams.dropLast(1), firstSlot)
-        emitSeqToArray(seqSlot, elementInternalName)
+        val seqIndex = seqParameterIndex(facadeParams, hostParams)
+        var slot = firstSlot
+        for ([index, type] in facadeParams.withIndex()) {
+            if (index == seqIndex) {
+                emitSeqToArray(slot, elementInternalName)
+            } else {
+                visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+            }
+            slot += type.size
+        }
     }
 
+    /** The index of the repeated parameter of a facade method: where the host takes an array, else the last one. */
+    private fun seqParameterIndex(facadeParams: List<Type>, hostParams: List<Type>?): Int = hostParams?.let { host ->
+        facadeParams.indices.firstOrNull { it < host.size && isSeqOverArray(facadeParams[it], host[it]) }
+    }
+        ?: facadeParams.lastIndex
+
     /**
-     * The op that turns the trailing repeated `Seq` parameter of a facade method into the array the replayed host
-     * body reads from that same local; empty when [forwarder] has no trailing repeated parameter. The `Seq` is the
-     * last host parameter, so its local is the host's parameter slot count (local 0 is the facade's own `this`).
+     * The op that turns the repeated `Seq` parameter of a facade method into the array the replayed host
+     * body reads from that same local; empty when [forwarder] has no repeated parameter. The `Seq` takes the
+     * slot of the host's array parameter (local 0 is the facade's own `this`).
      */
     private fun seqToArrayPrologue(forwarder: RuntimeBackingSpec.Forwarder): List<(MethodVisitor) -> Unit> {
         val element = forwarder.varargElementInternalName ?: return []
-        val seqSlot = Type.getMethodType(forwarder.hostDescriptor).argumentTypes.sumOf { it.size }
+        val hostParams = Type.getMethodType(forwarder.hostDescriptor).argumentTypes
+        val facadeParams = Type.getMethodType(forwarder.descriptor).argumentTypes
+        val seqIndex = seqParameterIndex(facadeParams.take(hostParams.size), hostParams)
+        val seqSlot = 1 + hostParams.take(seqIndex).sumOf { it.size }
         return listOf { visitor ->
             visitor.emitSeqToArray(seqSlot, element)
             visitor.visitVarInsn(Opcode.ASTORE, seqSlot)
@@ -327,6 +346,14 @@ internal object ModuleFacadeRuntimeBacking {
             true,
         ) // arr, count
         visitInsn(Opcode.POP) // arr
+    }
+
+    /** Pushes a new array of length 0 of the type [arrayDescriptor], the host array of a vararg that is left out. */
+    internal fun MethodVisitor.emitEmptyArray(arrayDescriptor: Descriptor) {
+        val array = arrayDescriptor.toString()
+        val element = if (array.startsWith("[L")) array.removePrefix("[L").removeSuffix(";") else array
+        visitInsn(Opcode.ICONST_0)
+        visitNewArray(JvmInternalName(element))
     }
 
     private val NEW_ARRAY_TYPES = mapOf(
@@ -637,6 +664,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     descriptorTpe.argumentTypes,
                                     varargElementInternalName,
                                     firstSlot = 1,
+                                    hostParams = hostParamTpe.argumentTypes,
                                 )
                             } else {
                                 loadArgsBridgingNothing(
@@ -677,6 +705,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     descriptorTpe.argumentTypes,
                                     varargElementInternalName,
                                     firstSlot = 1,
+                                    hostParams = hostParamTpe.argumentTypes,
                                 )
                             } else {
                                 loadArgsBridgingNothing(

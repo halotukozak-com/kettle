@@ -243,6 +243,11 @@ public data class Scala3DefDef(
      */
     val usingLast: Boolean = false,
     val params: List<Scala3Param> = [],
+    /**
+     * Indices into [params] where a further parameter clause starts, besides the one that always follows a
+     * repeated parameter that is not the last: `f(x)(rest*)(block)` is `[1, 2]` over `[x, rest, block]`.
+     */
+    val splitBefore: List<Int> = [],
     val hasParamClause: Boolean = true,
     /** JVM internal name of the real Kotlin class this method forwards to at runtime, or `null` when unknown. */
     val jvmOwnerInternalName: JvmInternalName? = null,
@@ -413,6 +418,17 @@ public data class Scala3DefDef(
                 NES("evidence\$${index + 1}"),
                 evidence.withTypeArguments([Scala3TypeRef.TypeParam(typeParam)]),
             )
+        }
+
+    /** [params] cut into the parameter clauses of the Scala signature; the first is empty for `f()(rest*)`. */
+    val paramClauses: List<List<Scala3Param>>
+        get() {
+            val repeated = params.indexOfFirst { it.isVararg }
+            val afterRepeated = listOfNotNull((repeated + 1).takeIf { repeated >= 0 && it < params.size })
+            val cuts = (splitBefore + afterRepeated).distinct().sorted()
+            val bounds = listOf(0) + cuts.filter { it > 0 } + params.size
+            val clauses = bounds.zipWithNext { from, to -> params.subList(from, to) }
+            return if (0 in cuts) listOf(emptyList<Scala3Param>()) + clauses else clauses
         }
 
     /** True for the synthesized `inline` twins, which leave no JVM method and call their flat sibling on `this`. */
