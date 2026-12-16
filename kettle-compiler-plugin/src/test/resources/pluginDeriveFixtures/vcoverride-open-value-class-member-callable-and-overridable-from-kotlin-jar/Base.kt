@@ -20,3 +20,15 @@ interface Greeter {
 fun drive(g: Greeter): String = g.greet(Ordinal(3)) + "," + g.pick().v
 
 class KotlinGreeter : Greeter
+
+class KotlinBase : Base() {
+    override fun handle(o: Ordinal): String = "kotlin" + o.v
+
+    override fun next(): Ordinal = Ordinal(11)
+}
+
+class KotlinOverridingGreeter : Greeter {
+    override fun greet(o: Ordinal): String = "kgreet" + o.v
+
+    override fun pick(): Ordinal = Ordinal(12)
+}
