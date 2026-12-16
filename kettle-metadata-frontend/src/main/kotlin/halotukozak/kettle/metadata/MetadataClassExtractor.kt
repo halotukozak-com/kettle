@@ -334,7 +334,12 @@ internal class MetadataClassExtractor(
                         )
                     }
                     val extractedProperties = kmClass.properties.map { property ->
-                        members.extractProperty(property, classInternalName, owner = ownerFacts)
+                        members.extractProperty(
+                            property,
+                            classInternalName,
+                            owner = ownerFacts,
+                            hostBytes = { index.bytesOf(classInternalName) },
+                        )
                     }
                     return@DeepRecursiveFunction KClassDecl(
                         packageName = packageName,

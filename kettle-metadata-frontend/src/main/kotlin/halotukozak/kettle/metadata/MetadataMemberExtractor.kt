@@ -191,13 +191,27 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         property: KmProperty,
         ownerInternalName: JvmInternalName,
         owner: OwnerFacts = OwnerFacts.NONE,
+        hostBytes: () -> ByteArray? = { null },
     ): PropertyExtraction {
         if (!isDeclaredAndRepresentable(property, owner)) return PropertyExtraction()
         val receiver = property.receiverParameterType
             ?: return PropertyExtraction(properties = [extractOrdinaryProperty(property, ownerInternalName)])
+        if (getterIsPrivateInClassFile(property, hostBytes)) {
+            diagnostics.skip(NES(property.name), "extension property getter is private in the class file (InlineOnly)")
+            return PropertyExtraction()
+        }
         return PropertyExtraction(
             functions = extractExtensionAccessors(property, receiver, ownerInternalName).orEmpty(),
         )
+    }
+
+    /** True when the class file declares [property]'s getter private, so no caller outside the class can link it. */
+    private fun getterIsPrivateInClassFile(property: KmProperty, hostBytes: () -> ByteArray?): Boolean = holds {
+        val descriptor = property.getterSignature
+            ?.descriptor
+            ?.toDescriptor()
+            .nn()
+        AsmClassFacts.isPrivateMethod(hostBytes().nn(), property.getterName.nn(), descriptor) == true
     }
 
     /** False, with a diagnostic when it is a refusal, for a property that is not a declared member or declares

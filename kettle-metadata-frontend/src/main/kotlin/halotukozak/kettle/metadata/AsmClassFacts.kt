@@ -59,6 +59,23 @@ internal object AsmClassFacts {
     internal fun permittedSubclassesOf(node: ClassNode): List<String> = node.permittedSubclasses.orEmpty()
 
     /**
+     * Whether the method [jvmName]`[descriptor]` in the class [bytes] is private, `null` when it is not in the class.
+     * kotlinc compiles an `@InlineOnly` accessor to a private method although its metadata says public.
+     */
+    internal fun isPrivateMethod(
+        bytes: ByteArray,
+        jvmName: NonEmptyString,
+        descriptor: Descriptor
+    ): Boolean? {
+        val node = ClassNode().also {
+            ClassReader(bytes).accept(it, ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES)
+        }
+        return node.methods
+            .firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
+            ?.let { it.access and Opcodes.ACC_PRIVATE != 0 }
+    }
+
+    /**
      * Whether the host method [jvmName]`[descriptor]` (or any of its `$default` variants) in the class [bytes]
      * calls `Intrinsics.reifiedOperationMarker`, `null` when the method is not in the class. A method that
      * instantiates one of the class's own nested classes counts too: kotlinc regenerates such a class at each
