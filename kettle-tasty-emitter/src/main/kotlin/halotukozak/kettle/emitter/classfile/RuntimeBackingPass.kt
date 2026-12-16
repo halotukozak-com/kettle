@@ -336,6 +336,9 @@ public object RuntimeBackingPass {
                 is BackingResult.Backed -> {
                     store.write(rootClassFile, result.value.rootBytes)
                     backedFiles.add(rootClassFile)
+                    for ([name, bytes] in result.value.companions) {
+                        backedFiles.add(writeModuleClass(name, bytes))
+                    }
                     skippedReasons += result.value.skipped
                 }
 
