@@ -748,6 +748,7 @@ internal class Scala3MemberPickler(
         } + buffer {
             if (value.isAbstract) writeByte(TastyFormat.ABSTRACT())
             if (value.isProtected) writeByte(TastyFormat.PROTECTED())
+            if (value.isFinal) writeByte(TastyFormat.FINAL())
             if (value.isMutable) writeByte(TastyFormat.MUTABLE())
             if (value.role == Scala3ValRole.OBJECT_INSTANCE) writeByte(TastyFormat.CASE())
         } + (value.targetName?.let { targetNameAnnotation(it.toString()) } ?: ByteArray(0)),

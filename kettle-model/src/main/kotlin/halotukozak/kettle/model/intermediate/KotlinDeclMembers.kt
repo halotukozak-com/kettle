@@ -169,6 +169,8 @@ public data class KPropertyDecl(
     val type: KTypeRef,
     val isMutable: Boolean = false,
     val isAbstract: Boolean = false,
+    /** False for an `open` or overriding-open property, whose getter a subclass may replace. */
+    val isFinal: Boolean = true,
     val visibility: KVisibility = KVisibility.PUBLIC,
     val location: KSourceLocation = KSourceLocation.UNKNOWN,
     /**
