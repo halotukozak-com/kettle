@@ -608,7 +608,7 @@ internal fun buildDirectBoxBridge(
         }
         val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
         DirectBoxBridge(
-            name = scalaJvmName(def.name),
+            name = scalaJvmName(def.targetName ?: def.name),
             descriptor = descriptor,
             hostInternalName = host,
             // An operator alias is named by its symbolic Scala name, so its host is the real operator method's name.
