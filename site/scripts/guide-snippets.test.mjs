@@ -18,6 +18,9 @@ const SOURCES = {
     [`${fixtures}/kreflecttype-kfunction0-kfunction1-and-kfunction2-typed-2/ReflectFn.kt`],
     [`${fixtures}/kreflecttype-kfunction0-kfunction1-and-kfunction2-typed-2/FunctionConsumer.scala`],
   ],
+  'unsupported-constructs.md': [
+    [`${fixtures}/stdlib-sumof-result-overloads/Consumer.scala`],
+  ],
   'runtime.md': [
     [`${fixtures}/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/NonZeroArity.scala`],
     [`${consumerFixtures}/coroutines-flow-oneach-suspend-extension/OnEachSuspendProbe.scala`],

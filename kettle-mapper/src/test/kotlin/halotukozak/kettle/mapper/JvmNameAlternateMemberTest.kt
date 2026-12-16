@@ -10,11 +10,9 @@ import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
-import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -154,7 +152,7 @@ class JvmNameAlternateMemberTest {
     }
 
     @Test
-    fun `a JvmName-renamed overload that erases like a plain overload is skipped and stays reachable under its real name`() {
+    fun `overloads that differ only in a function parameter's result type both keep the Kotlin name under targetName`() {
         val flow = KTypeRef(NES("kotlinx.coroutines.flow"), NES("Flow"))
         val duration =
             KTypeRef(NES("kotlin.time"), NES("Duration"), isValueClass = true, valueClassUnderlying = KTypeRef.LONG)
@@ -186,10 +184,9 @@ class JvmNameAlternateMemberTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-        methods.map { it.name.toString() } shouldEqual listOf("debounce", "debounceDuration")
-        val kept = methods.single { it.name == NES("debounce") }
-        kept.params.single().type shouldEqual selector(KTypeRef.LONG).toScala3()
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION
+        methods.map { it.name.toString() } shouldEqual listOf("debounce", "debounce")
+        methods.map { it.targetName?.toString() } shouldEqual listOf(null, "debounceDuration")
+        result.unsupported.shouldBeEmpty()
     }
 
     private fun listType(element: KTypeRef) =
@@ -255,7 +252,7 @@ class JvmNameAlternateMemberTest {
     }
 
     @Test
-    fun `the debounce shape of a function parameter differing only in its result type keeps the skip and alias`() {
+    fun `a JvmName-renamed facade overload whose function parameter differs only in its result type keeps both with a targetName`() {
         val (result, methods) = facadeMethods(
             KFunctionDecl(
                 NES("pick"),
@@ -270,34 +267,8 @@ class JvmNameAlternateMemberTest {
             ),
         )
 
-        methods.map { it.name.toString() } shouldEqual listOf("pick", "pickString")
-        methods.map { it.targetName } shouldEqual listOf(null, null)
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION
-    }
-
-    @Test
-    fun `a renamed overload that differs in a non-function parameter besides the function result is not the debounce shape`() {
-        val (result, methods) = facadeMethods(
-            KFunctionDecl(
-                NES("pick"),
-                KTypeRef.INT,
-                valueParameters = [
-                    KValueParam(NES("items"), listType(KTypeRef.INT)),
-                    KValueParam(NES("selector"), fn1(KTypeRef.INT, KTypeRef.LONG)),
-                ],
-            ),
-            KFunctionDecl(
-                NES("pick"),
-                KTypeRef.INT,
-                valueParameters = [
-                    KValueParam(NES("items"), listType(KTypeRef.STRING)),
-                    KValueParam(NES("selector"), fn1(KTypeRef.INT, KTypeRef.STRING)),
-                ],
-                jvmMethodName = NES("pickString"),
-            ),
-        )
-
         result.unsupported.shouldBeEmpty()
+        methods.map { it.name.toString() } shouldEqual listOf("pick", "pick")
         methods.map { it.targetName?.toString() } shouldEqual listOf(null, "pickString")
     }
 
@@ -347,7 +318,7 @@ class JvmNameAlternateMemberTest {
     }
 
     @Test
-    fun `the debounce shape of a class member stays on the skip and alias path`() {
+    fun `a JvmName-renamed class member whose function parameter differs only in its result type keeps both with a targetName`() {
         fun pick(result: KTypeRef, jvmName: String?) = KFunctionDecl(
             NES("pick"),
             KTypeRef.INT,
@@ -361,9 +332,9 @@ class JvmNameAlternateMemberTest {
             pick(KTypeRef.STRING, "pickString"),
         )
 
-        methods.map { it.name.toString() } shouldEqual listOf("pick", "pickString")
-        methods.map { it.targetName } shouldEqual listOf(null, null)
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.MEMBER_NAME_COLLISION
+        result.unsupported.shouldBeEmpty()
+        methods.map { it.name.toString() } shouldEqual listOf("pick", "pick")
+        methods.map { it.targetName?.toString() } shouldEqual listOf(null, "pickString")
     }
 
     private fun flattenOverload(

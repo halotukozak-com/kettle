@@ -240,7 +240,13 @@ internal object DefaultForwarderRuntimeBacking {
         var suppliedIndex = 0
         repeat(originalParamCount) { i ->
             if (forwarder.mask and (1 shl i) != 0) {
-                pushDummy(forwarder.droppedParamDescriptors[droppedIndex])
+                // A vararg left out has no default, so the host reads the empty array passed here.
+                val dropped = forwarder.droppedParamDescriptors[droppedIndex]
+                if (dropped.toString().startsWith("[")) {
+                    with(ModuleFacadeRuntimeBacking) { emitEmptyArray(dropped) }
+                } else {
+                    pushDummy(dropped)
+                }
                 droppedIndex++
             } else {
                 val hostType = defaultArgTypes[receiverCount + contextCount + i]

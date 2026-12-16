@@ -18,7 +18,7 @@ The author-side plugin reports it as a compiler warning. The label names the kin
 Kotlin inlines a `reified` function at each call site, which Scala cannot trigger. Kettle derives another method where it can:
 
 - A type parameter the body never uses gives an ordinary generic function.
-- A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A trailing `vararg` is a repeated parameter before the evidence clause, and one in the middle of the list is an array, as for any other function. An array of a generic class, such as mockk's `vararg moreInterfaces: KClass<*>`, has a raw element type that Scala cannot spell; pass an array whose type is inferred from the parameter, for example one built by `java.lang.reflect.Array.newInstance` and cast to a generic result type.
+- A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A `vararg` of a top-level function is a repeated parameter, also in the middle of the list: it ends its Scala parameter clause, the parameters after it form the next clause, and the evidence clause stays last. mockk's `mockk<T>(name, relaxed, vararg moreInterfaces, relaxUnitFun, block)` is `mockk[T](name, relaxed, moreInterfaces*)(relaxUnitFun, block)(using ClassTag[T])`, so `mockk[T]()` compiles with no interfaces. When a defaulted parameter before the vararg has the vararg's element type, the overload that omits it would be ambiguous with the full one, so it takes the vararg in a list of its own, `f(x)(rest*)(block)`, and a third overload `f(x)(block)` leaves the vararg out. The vararg stays an array when a function has a value class in its signature.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
 - A body that instantiates a plain object expression whose superclass is generic in the one reified parameter (`object : TypeReference<T>() {}`) takes `using KTypeOf[T]` too, and the derived function gives that object a copy of the class whose generic superclass is the full type; see [Runtime](runtime.md#captured-superclass-types). Kodein's `bindSingleton`, `bindEagerSingleton`, the creator-only `bindSingletonOf` and `instance` derive this way.
 
@@ -65,10 +65,15 @@ A non-null generic value class works as a read-only (`val`) property that is abs
 Refused:
 
 - A generic value class as a constructor parameter of a `data` class, a nested class, an abstract or sealed class, or a class whose constructor has a defaulted parameter or is not public.
+
+A `data` class with a generic value class parameter stays refused because its whole case-class protocol would have to box and unbox. Scala sees the box class (`Wrap`) in `apply`, `copy`, the accessors, `unapply` and `fromProduct`, while kotlinc compiles the field, the private constructor and the marker-and-mask constructor with the erased underlying type (`Object` for `Wrap<T>`, not the `String` of `Wrap<String>`). A defaulted parameter adds the reduced-arity constructors and `copy` overloads on top. The case-class backing derives every descriptor from the real fields, so none of those members would link as it stands. A plain value class parameter does not have this problem, since Scala sees its underlying type directly.
+
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 
-No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala; use `toUInt`.
+No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala. With `import halotukozak.kettle.runtime.*` in scope, a non-negative `Int` or `Long` literal converts to `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles. As in Kotlin only literals convert: a negative literal, an `Int` variable or any other expression is a compile error, and the value is converted explicitly with `kotlin.toUInt(value)()` or `kotlin.toULong(value)()`. The conversions are macros in `kettle-runtime`, so the import is needed; they cannot live in the `UInt` companion, which comes from the derived stdlib that `kettle-runtime` itself depends on.
+
+A Scala class cannot override an abstract or interface member whose parameter is a value class. scalac asks for the underlying type (`def handle(o: Int)`, error E231 for `def handle(o: Ordinal)`), and the override written with it compiles but never receives the call, because the Kotlin host method has a name-mangled JVM name that a Scala method cannot take (`AbstractMethodError` at run time). Kotlin implementors and callers are unaffected, and a generic value class has the typed bridge described above. Implement such a member in Kotlin and call it from Scala.
 
 ## Annotation classes
 
@@ -126,6 +131,8 @@ The overload is derived for top-level functions, extension functions on a top-le
 - A function that is itself `suspend`, or has a context parameter, a `vararg` or a reified parameter, or is abstract.
 - The members of a generic class.
 
+The overload is also checked against the real kotlinx-coroutines-core jar: with the feature on, a consumer compiles and runs `flow.map(_ * 2)` and `flow.filter(_ % 4 == 0)` on a derived `Flow` and collects the result.
+
 It is off by default; set `suspendLambdaOverloads = true` in `kettle { features { } }` or in a `library(...)` block.
 
 ## Member name collision with a synthesized member
@@ -134,6 +141,19 @@ Scala cannot hold two members with one name and erased signature, so one is skip
 
 - Two operators that map to one name, such as `get(Int)` and `invoke(Int)`, both `apply(Int)`.
 - A factory function named like its class, when the companion already has that `apply`. An extension function named like its class stays a package-level function.
+
+## Overloads that differ only in a lambda's result type
+
+Kotlin declares one function once per result type of its selector and tells the overloads apart with `@OverloadResolutionByLambdaReturnType` and `@JvmName`: kotlin-stdlib's `sumOf` takes `(T) -> Int`, `(T) -> Long`, `(T) -> Double`, `(T) -> BigDecimal` and the unsigned and `BigInteger` forms, and kotlinx-coroutines' `debounce` takes `(T) -> Long` or `(T) -> Duration`. Every overload is derived under the Kotlin name, the renamed ones carrying `@targetName` with their real JVM name. Scala picks one from the lambda's result type only when the lambda parameter is typed:
+
+```scala
+import kotlin.collections.*
+val list = words()
+val ints = list.sumOf((s: String) => s.length)
+val longs = list.sumOf((s: String) => s.length.toLong * 10L)
+```
+
+An untyped lambda (`list.sumOf(s => ...)`) is an `Ambiguous overload` error, because Scala needs the parameter type before it can type the body. Give the parameter a type. The lambda returns the Scala `Int`, `Long` or `Double`: a boxed `Integer.valueOf(...)` result is not accepted, because Kotlin's `Int` is Scala's `Int` in a function type. The overloads are not reachable under their JVM names (`sumOfInt`, `debounceDuration`) any more.
 
 ## Class-level applied type-parameter bound
 
