@@ -10,10 +10,11 @@ sealed trait Boxed[T]
 
 object Boxed:
   /**
-   * `null`, typed as `Boxed[B]`, where `B` is `T` with every primitive type argument and wildcard bound replaced by its Java box,
-   * which a generic signature can name (`List[Int]` as `List[Integer]`, not `List[Object]`). Fails to compile when
-   * `T` mentions a type that no signature can name, which would be written as `Object`: an abstract type, an opaque
-   * type, a union other than `X | Null`, an intersection, a match type that does not reduce or a type lambda.
+   * An erased `Boxed[B]`, to be the scrutinee of an `inline match`, where `B` is `T` with every primitive type
+   * argument and wildcard bound replaced by its Java box, which a generic signature can name (`List[Int]` as
+   * `List[Integer]`, not `List[Object]`). Fails to compile when `T` mentions a type that no signature can name, which
+   * would be written as `Object`: an abstract type, an opaque type, a union other than `X | Null`, an intersection,
+   * a match type that does not reduce or a type lambda.
    */
   transparent inline def of[T]: Any = ${ ofImpl[T] }
 
@@ -71,5 +72,5 @@ object Boxed:
       case _ => refuse(s"the type lambda ${lambda.show}")
 
     boxed(TypeRepr.of[T]).asType match
-      case '[b] => '{ null.asInstanceOf[Boxed[b]] }
+      case '[b] => '{ scala.compiletime.erasedValue[Boxed[b]] }
   }
