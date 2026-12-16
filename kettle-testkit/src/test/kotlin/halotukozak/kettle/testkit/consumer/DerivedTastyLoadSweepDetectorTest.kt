@@ -1,7 +1,7 @@
 package halotukozak.kettle.testkit.consumer
 
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
 class DerivedTastyLoadSweepDetectorTest {
@@ -19,13 +19,13 @@ class DerivedTastyLoadSweepDetectorTest {
     @Test
     fun `a thrown exception line is flagged`() {
         val dump = "Names:\n  1: foo\njava.lang.IllegalStateException: boom\n\tat dotty.Foo.bar(Foo.scala:1)"
-        DerivedTastyLoadSweep.brokenReaderLine(dump) shouldBe "java.lang.IllegalStateException: boom"
+        DerivedTastyLoadSweep.brokenReaderLine(dump) shouldEqual "java.lang.IllegalStateException: boom"
     }
 
     @Test
     fun `a stack frame or reader marker is flagged`() {
-        DerivedTastyLoadSweep.brokenReaderLine("x\nat dotty.Foo.bar(Foo.scala:1)") shouldBe
+        DerivedTastyLoadSweep.brokenReaderLine("x\nat dotty.Foo.bar(Foo.scala:1)") shouldEqual
             "at dotty.Foo.bar(Foo.scala:1)"
-        DerivedTastyLoadSweep.brokenReaderLine("file is broken, see below") shouldBe "file is broken, see below"
+        DerivedTastyLoadSweep.brokenReaderLine("file is broken, see below") shouldEqual "file is broken, see below"
     }
 }
