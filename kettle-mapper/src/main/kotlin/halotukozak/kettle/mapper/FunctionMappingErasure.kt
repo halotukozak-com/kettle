@@ -374,6 +374,10 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         valueClassMemberBridge = valueClassMemberBridge,
         reifiedClassParams = reifiedClassParams,
         reifiedKTypeParams = reifiedKTypeParams,
+        reifiedCapturedSuperclass = reifiedCapturedSuperclass?.let { internalName ->
+            val path = internalName.toString()
+            Scala3TypeRef(NES(path.substringBeforeLast('/').replace('/', '.')), NES(path.substringAfterLast('/')))
+        },
         nullableReturn = hasUnionNullReturn(signature),
     )
 }

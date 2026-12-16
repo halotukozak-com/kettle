@@ -11,6 +11,7 @@ import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.Scala3CapturedSuperclassInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
@@ -345,7 +346,7 @@ private fun KFunctionDecl.mapErased(
         // function call site to catch a cross-declaration collision.
         val resolved = (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(ownerFullName)
         // The curried twin is `inline` and leaves no JVM method, so it takes no part in the erasure-collision pass.
-        withCurriedTwins(resolved, jvmOwnerIsStatic)
+        withCurriedTwins(resolved, jvmOwnerIsStatic).withCapturedSuperclassTwins()
     }
 }.orEmpty()
 
@@ -368,6 +369,25 @@ private fun KFunctionDecl.underOperatorName(
             hasParamClause = operatorAlias.hasParamClause,
         )
     }
+}
+
+/**
+ * A function capturing its type in an object expression becomes a flat method taking the object as an extra argument,
+ * and an `inline` method under the Kotlin name that creates it at the call site.
+ */
+private fun List<Scala3DefDef>.withCapturedSuperclassTwins(): List<Scala3DefDef> = flatMap { def ->
+    if (def.reifiedCapturedSuperclass == null || def.contextParams.isNotEmpty()) return@flatMap listOf(def)
+    // The twin selects the flat method by name alone, so overloads must not share one.
+    val shape = (listOfNotNull(def.receiverParam) + def.params).joinToString { it.type.toString() }
+    val flatName = NES("${def.name}\$captured\$${shape.hashCode().toUInt()}")
+    val flat = def.copy(name = flatName, jvmMethodName = def.jvmMethodName ?: def.name)
+    val twin = def.copy(
+        synthesis = Scala3CapturedSuperclassInline(flatName, def.reifiedTagParams.single().type),
+        reifiedClassParams = [],
+        reifiedKTypeParams = [],
+        reifiedCapturedSuperclass = null,
+    )
+    listOf(flat, twin)
 }
 
 private const val MASK_BITS = Int.SIZE_BITS

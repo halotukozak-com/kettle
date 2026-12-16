@@ -264,7 +264,7 @@ private fun applyCollisionPlans(
  * is empty, which after a move would resolve to the wrong class.
  */
 private class FacadeMoves(private val facades: List<Scala3ObjectDef>) {
-    private val methodsByName = facades.map { facade -> facade.methods.groupBy { it.name } }
+    private val methodsByName = facades.map { facade -> facade.methods.groupBy { it.facadeGroupName } }
     private val touched = sortedSetOf<Int>()
     private val ownerBackfilled = List(facades.size) { mutableSetOf<NonEmptyString>() }
     private val leavingMethods = List(facades.size) { mutableSetOf<NonEmptyString>() }
@@ -302,8 +302,8 @@ private class FacadeMoves(private val facades: List<Scala3ObjectDef>) {
         val facade = facades[index]
         facade.copy(
             methods = facade.methods
-                .filter { it.name !in leavingMethods[index] }
-                .map { if (it.name in ownerBackfilled[index]) withOwner(it, facade) else it } +
+                .filter { it.facadeGroupName !in leavingMethods[index] }
+                .map { if (it.facadeGroupName in ownerBackfilled[index]) withOwner(it, facade) else it } +
                 arrivingMethods[index],
             values = facade.values
                 .map { value -> aliasedValues[index][value.name]?.let { value.copy(targetName = it) } ?: value }
@@ -312,6 +312,10 @@ private class FacadeMoves(private val facades: List<Scala3ObjectDef>) {
         )
     }
 }
+
+/** The name a method moves between facades under: the flat method of an inline twin goes wherever the twin goes. */
+private val Scala3DefDef.facadeGroupName: NonEmptyString
+    get() = if ("\$captured\$" in name.toString()) NES(name.toString().substringBefore("\$captured\$")) else name
 
 private fun withOwner(method: Scala3DefDef, facade: Scala3ObjectDef): Scala3DefDef =
     method.copy(jvmOwnerInternalName = method.jvmOwnerInternalName ?: facade.jvmFacadeInternalName)
