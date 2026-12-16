@@ -106,7 +106,8 @@ public class Scala3CurriedInline(public val trailing: Scala3Param) : Scala3DefDe
 
 /**
  * Marks a [Scala3DefDef] as the `inline` face of a reified function that reads its type from the generic superclass of
- * an object expression: the body creates `new <evidence> {}` where the call is written and passes it to [flatName].
+ * an object expression: the body creates that object where the call is written, with primitive type arguments boxed,
+ * and passes it to [flatName].
  */
 public class Scala3CapturedSuperclassInline(public val flatName: NonEmptyString, public val evidence: Scala3TypeRef,) :
     Scala3DefDefSynthesis

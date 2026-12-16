@@ -1,3 +1,5 @@
 kotlin.String
+scala.collection.immutable.List<kotlin.Int>
+scala.collection.immutable.List<kotlin.Long>
 scala.collection.immutable.List<kotlin.String>
 scala.collection.immutable.Map<kotlin.String, scala.collection.immutable.List<kotlin.String>>
