@@ -111,7 +111,7 @@ internal class NameTableWriter {
         it.writeNat(resultRef)
         // A polymorphic method's signature opens with its type-parameter count, written as a negative Int.
         if (typeParamCount > 0) it.writeInt(-typeParamCount)
-        for (ref in paramRefs) it.writeNat(ref)
+        for (ref in paramRefs) it.writeInt(ref)
     }
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
