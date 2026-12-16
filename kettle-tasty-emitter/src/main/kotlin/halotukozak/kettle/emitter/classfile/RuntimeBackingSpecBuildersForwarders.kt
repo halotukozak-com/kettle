@@ -21,6 +21,7 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.kotlinGetterName
@@ -691,19 +692,24 @@ internal fun classMemberSuspendForwarder(def: Scala3DefDef, host: JvmInternalNam
  */
 internal fun buildCtorDefaultForwarder(def: Scala3DefDef): CtorDefaultForwarder? = nullable {
     val forward = (def.synthesis as? Scala3DefaultForward).nn()
-    buildCtorDefaultForwarder(def.params, forward)
+    buildCtorDefaultForwarder(def.params, forward, def.typeParams)
 }
 
 /** [buildCtorDefaultForwarder] for a reduced-arity parameter list [params] and the [forward] that dropped the rest. */
 internal fun buildCtorDefaultForwarder(
     params: List<Scala3Param>,
-    forward: Scala3DefaultForward
+    forward: Scala3DefaultForward,
+    classTypeParams: List<Scala3TypeParam> = [],
 ): CtorDefaultForwarder? = catchToNull {
-    val descriptor = JvmDescriptors.methodDescriptor(params.map { it.type }, Scala3TypeRef.UNIT)
+    val typeParamBounds = classTypeParams.associate { it.name to it.upperBound }
+    val descriptor = JvmDescriptors.methodDescriptor(params.map { it.type }, Scala3TypeRef.UNIT, typeParamBounds)
     val kept = params.iterator()
     val dropped = forward.droppedParams.iterator()
     val fullParamDescriptors = (0 until params.size + forward.droppedParams.size).joinToString("") { i ->
-        JvmDescriptors.descriptorOf((if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()).type)
+        JvmDescriptors.descriptorOf(
+            (if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()).type,
+            typeParamBounds,
+        )
     }
     val defaultCtorDescriptor = "($fullParamDescriptors" + "I$DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR)V"
     CtorDefaultForwarder(
@@ -711,7 +717,7 @@ internal fun buildCtorDefaultForwarder(
         defaultCtorDescriptor = defaultCtorDescriptor.toDescriptor(),
         mask = forward.mask,
         droppedParamDescriptors = forward.droppedParams.map {
-            JvmDescriptors.descriptorOf(it.type)
+            JvmDescriptors.descriptorOf(it.type, typeParamBounds)
         },
     )
 }
