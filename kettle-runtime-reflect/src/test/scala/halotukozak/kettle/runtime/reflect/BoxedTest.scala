@@ -5,7 +5,6 @@ import java.util.{List as JList, Map as JMap}
 import kotlin.jvm.functions.Function1 as KFunction1
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-import scala.annotation.nowarn
 import scala.compiletime.testing.typeCheckErrors
 
 class Meters(val value: Int) extends AnyVal
@@ -15,11 +14,13 @@ object Opaque:
 type EitherString[A] = Either[String, A]
 
 class BoxedTest:
-  // What a derived function creates at the call site.
-  @nowarn("msg=New anonymous class")
+  // What a derived function creates at the call site, as a named local class to keep scalac from warning that an
+  // anonymous one is duplicated at each inline site.
   inline private def captured[T]: String =
     inline Boxed.of[T] match
-      case _: Boxed[x] => new Reference[x] {}.getType.toString
+      case _: Boxed[x] =>
+        final class Captured extends Reference[x]
+        new Captured().getType.toString
 
   private def kotlinc(row: String): String = CapturedTypeFixtureKt.capturedRows().get(row)
 
