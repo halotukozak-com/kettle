@@ -13,7 +13,7 @@ object Consumer {
     val outcome =
       try
         Await.result(
-          Future.fromSuspend(retry[E](new Policy(3))(attempts, failures, error, "ok")),
+          Future.fromSuspend(retry(new Policy(3))[E](attempts, failures, error, "ok")),
           10.seconds
         )
       catch case t: Exception => t.getClass.getSimpleName + ":" + t.getMessage

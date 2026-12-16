@@ -106,12 +106,18 @@ internal class NameTableWriter {
         resultRef: Int,
         paramRefs: List<Int> = [],
         typeParamCount: Int = 0,
-    ): Int = intern(Key.SignedRef(originalRef, resultRef, paramRefs, typeParamCount), SIGNED) {
+        paramsBeforeTypeParams: Int = 0,
+    ): Int = intern(
+        Key.SignedRef(originalRef, resultRef, paramRefs, typeParamCount, paramsBeforeTypeParams),
+        SIGNED,
+    ) {
         it.writeNat(originalRef)
         it.writeNat(resultRef)
-        // A polymorphic method's signature opens with its type-parameter count, written as a negative Int.
+        // Every ParamSig entry is an Int, name references included: a negative one is a type clause.
+        // A type clause is its type-parameter count, written as a negative Int, at its place among the clauses.
+        for (ref in paramRefs.take(paramsBeforeTypeParams)) it.writeInt(ref)
         if (typeParamCount > 0) it.writeInt(-typeParamCount)
-        for (ref in paramRefs) it.writeNat(ref)
+        for (ref in paramRefs.drop(paramsBeforeTypeParams)) it.writeInt(ref)
     }
 
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
@@ -154,6 +160,7 @@ internal class NameTableWriter {
             val result: Int,
             val params: List<Int>,
             val typeParamCount: Int,
+            val paramsBeforeTypeParams: Int,
         ) : Key
     }
 

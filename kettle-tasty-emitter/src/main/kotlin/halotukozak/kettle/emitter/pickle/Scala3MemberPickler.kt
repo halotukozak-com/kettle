@@ -82,6 +82,8 @@ internal class Scala3MemberPickler(
      * A method's OWN declared type parameters (`fun <A> identity(a: A): A`) reuse
      * [constructorLevelTypeParam]'s flag set exactly (no `PRIVATE`/`LOCAL`/variance), unlike
      * [Scala3TypePickler.classLevelTypeParam]'s, and are written FIRST, before the receiver/own-parameter clauses.
+     * An extension whose receiver mentions none of them writes them after the receiver clause instead
+     * ([typeParamsCanFollowReceiver], [namesWithLeadingTypeClause]), with no `SPLITCLAUSE` next to them.
      *
      * Once a method declares its own type parameter, its receiver/parameter/return types can reference
      * that same parameter (`fun <A> A.left(): Either<A, Nothing>`). Such a reference pickles as
@@ -98,6 +100,7 @@ internal class Scala3MemberPickler(
         owner: Scala3ClassDef?,
         targetName: String? = null,
         enclosingThisType: ByteArray? = null,
+        typeClauseFollowsReceiver: Boolean = false,
     ): Picked {
         // Labels are keyed by a STRING unique to this one defDef() call, not by the bare type-parameter
         // name: two independent generic methods sharing the SAME owner (e.g. two sibling members of one
@@ -109,15 +112,33 @@ internal class Scala3MemberPickler(
         val scopeId = patchScopes.next()
         val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
 
+        val typeParamsAfterReceiver = typeClauseFollowsReceiver && def.typeParamsCanFollowReceiver()
         val curried = def.synthesis as? Scala3CurriedInline
         val suspending = def.synthesis as? Scala3SuspendLambdaInline
         val curriedBody = curried?.let {
-            pickleCurriedInline(def, it, owner, inlineThisType(enclosingThisType), scopeId, methodTypeParamLabels)
+            pickleCurriedInline(
+                def,
+                it,
+                owner,
+                inlineThisType(enclosingThisType),
+                scopeId,
+                methodTypeParamLabels,
+                typeParamsAfterReceiver,
+            )
         } ?: suspending?.let {
-            pickleSuspendLambdaInline(def, it, owner, inlineThisType(enclosingThisType), scopeId, methodTypeParamLabels)
+            pickleSuspendLambdaInline(
+                def,
+                it,
+                owner,
+                inlineThisType(enclosingThisType),
+                scopeId,
+                methodTypeParamLabels,
+                typeParamsAfterReceiver,
+            )
         }
 
-        val clauses = curriedBody?.clauses ?: pickleParamClauses(def, owner, methodTypeParamLabels)
+        val clauses = curriedBody?.clauses
+            ?: pickleParamClauses(def, owner, methodTypeParamLabels, typeParamsAfterReceiver)
 
         val rhs = curriedBody?.rhs ?: pickleDefDefRhsPlaceholder(def.isAbstract)
 
@@ -127,6 +148,12 @@ internal class Scala3MemberPickler(
         // at LOCAL offset 0 of its own Picked, so concatPicked's uniform shifting lands it at the right
         // final offset with no separate offset bookkeeping here.
         val typeParams = pickleMethodTypeParams(def.typeParams, owner, methodTypeParamLabels)
+        val receiverEnd = if (curriedBody == null) RECEIVER_CLAUSE_END else 1
+        val typeAndParamClauses = if (typeParamsAfterReceiver) {
+            clausesWithTypeClauseAfterReceiver(typeParams, clauses, receiverEnd)
+        } else {
+            typeParams + clauses
+        }
 
         val jvmName = if (def.usingLast) usingLastJvmName(targetName ?: def.name.toString()) else targetName
 
@@ -146,19 +173,21 @@ internal class Scala3MemberPickler(
         )
 
         val content = concatPicked(
-            listOf(plain(buffer { writeNat(names.utf8(def.name.toString())) })) + typeParams + clauses + listOf(
-                // A suspend-derived DEFDEF's return type pickles as ORtype(<returnType>,
-                // CoroutineSuspended) instead of the bare type -- every other DEFDEF keeps selfAwareTpt's
-                // existing, unchanged path. Evaluated INLINE here, not as an earlier `val` -- this
-                // DEFDEF's own name must intern BEFORE its return type (the golden name-table order
-                // every other slot in this list already preserves; hoisting this into a val declared
-                // before `content` would intern the return type FIRST instead, shifting every later
-                // name-table index for every DEFDEF, suspend or not).
-                pickleDefDefReturnType(def, owner, methodTypeParamLabels),
-                rhs,
-                flags,
-                annotations,
-            ),
+            listOf(plain(buffer { writeNat(names.utf8(def.name.toString())) })) +
+                typeAndParamClauses +
+                listOf(
+                    // A suspend-derived DEFDEF's return type pickles as ORtype(<returnType>,
+                    // CoroutineSuspended) instead of the bare type -- every other DEFDEF keeps selfAwareTpt's
+                    // existing, unchanged path. Evaluated INLINE here, not as an earlier `val` -- this
+                    // DEFDEF's own name must intern BEFORE its return type (the golden name-table order
+                    // every other slot in this list already preserves; hoisting this into a val declared
+                    // before `content` would intern the return type FIRST instead, shifting every later
+                    // name-table index for every DEFDEF, suspend or not).
+                    pickleDefDefReturnType(def, owner, methodTypeParamLabels),
+                    rhs,
+                    flags,
+                    annotations,
+                ),
         )
         // Deliberately NOT resolved here: this DEFDEF's own byte-0 is not yet "the start of the ASTs
         // section" (it still needs to be embedded in a TEMPLATE, a TYPEDEF, and a PACKAGE) — resolving now
@@ -175,6 +204,7 @@ internal class Scala3MemberPickler(
         def: Scala3DefDef,
         owner: Scala3ClassDef?,
         methodTypeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
     ): List<Picked> {
         // Each clause below is a separate `val`, evaluated top to bottom in this exact order, because that
         // order fixes name-table intern order -- it must match real scalac's own clause order (context
@@ -194,7 +224,7 @@ internal class Scala3MemberPickler(
         val receiverClause = pickleReceiverClause(def.receiverParam, owner, methodTypeParamLabels)
 
         val splitClause = pickleSplitClauseIfBothNonEmpty(
-            leftNonEmpty = def.receiverParam != null,
+            leftNonEmpty = def.receiverParam != null && !typeParamsAfterReceiver,
             rightNonEmpty = def.params.isNotEmpty(),
         )
 
@@ -435,6 +465,7 @@ internal class Scala3MemberPickler(
         enclosingThisType: ByteArray,
         scopeId: Int,
         typeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
     ): CurriedInlinePicked {
         val receiver = def.receiverParam
         val all = listOfNotNull(receiver) + def.params + curried.trailing
@@ -455,7 +486,9 @@ internal class Scala3MemberPickler(
         fun split(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
 
         val receiverCount = if (receiver != null) 1 else 0
-        val receiverClause = if (receiver != null) listOf(param(0, isInline = false), split()) else emptyList()
+        val receiverClause = receiver
+            ?.let { receiverParamClauses(param(0, isInline = false), split(), typeParamsAfterReceiver) }
+            .orEmpty()
         val leading = def.params.indices.map { param(receiverCount + it, isInline = false) }
         val clauses = receiverClause + leading + split() + param(all.lastIndex, isInline = true)
 
@@ -464,6 +497,7 @@ internal class Scala3MemberPickler(
             names.qualified(def.erasedName(def.returnType)),
             all.map { names.qualified(def.erasedName(it.type)) },
             def.typeParams.size,
+            paramsBeforeTypeParams = if (typeParamsAfterReceiver) 1 else 0,
         )
         val select = plain(
             buffer {
@@ -473,24 +507,19 @@ internal class Scala3MemberPickler(
             } +
                 enclosingThisType,
         )
-        // A generic flat method is applied to its own type parameters, as scalac pickles an inferred call.
-        val callee = if (def.typeParams.isEmpty()) {
-            select
-        } else {
-            val typeArguments = def.typeParams.map { typeParamRef(typeParamLabels.getValue(it.name)) }
-            lengthFramedPicked(TastyFormat.TYPEAPPLY(), concatPicked([select] + typeArguments))
-        }
 
         fun argument(label: String) = Picked(
             buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
             patches = [Patch(1, label)],
         )
 
-        val receiverApplied = if (receiver != null) {
-            lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, argument(labels.first())]))
-        } else {
-            callee
-        }
+        val receiverApplied = applyToFlatSibling(
+            def,
+            select,
+            receiver?.let { argument(labels.first()) },
+            typeParamLabels,
+            typeParamsAfterReceiver,
+        )
         val call = lengthFramedPicked(
             TastyFormat.APPLY(),
             concatPicked([receiverApplied] + labels.drop(receiverCount).map(::argument)),
@@ -515,6 +544,7 @@ internal class Scala3MemberPickler(
         enclosingThisType: ByteArray,
         scopeId: Int,
         typeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
     ): CurriedInlinePicked {
         val receiver = def.receiverParam
         val all = listOfNotNull(receiver) + def.params
@@ -535,7 +565,9 @@ internal class Scala3MemberPickler(
         fun split(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
 
         val receiverCount = if (receiver != null) 1 else 0
-        val receiverClause = if (receiver != null) listOf(param(0), split()) else emptyList()
+        val receiverClause = receiver
+            ?.let { receiverParamClauses(param(0), split(), typeParamsAfterReceiver) }
+            .orEmpty()
         val clauses = receiverClause + def.params.indices.map { param(receiverCount + it) }
 
         val signedName = names.signedRef(
@@ -543,6 +575,7 @@ internal class Scala3MemberPickler(
             names.qualified(def.erasedName(def.returnType)),
             flatAll.map { names.qualified(def.erasedName(it.type)) },
             def.typeParams.size,
+            paramsBeforeTypeParams = if (typeParamsAfterReceiver) 1 else 0,
         )
         val select = plain(
             buffer {
@@ -552,12 +585,6 @@ internal class Scala3MemberPickler(
             } +
                 enclosingThisType,
         )
-        val callee = if (def.typeParams.isEmpty()) {
-            select
-        } else {
-            val typeArguments = def.typeParams.map { typeParamRef(typeParamLabels.getValue(it.name)) }
-            lengthFramedPicked(TastyFormat.TYPEAPPLY(), concatPicked([select] + typeArguments))
-        }
 
         fun argument(label: String) = Picked(
             buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
@@ -588,11 +615,13 @@ internal class Scala3MemberPickler(
             val label = labels[receiverCount + index]
             twin.adapters.firstOrNull { it.paramIndex == index }?.let { wrapped(it, label) } ?: argument(label)
         }
-        val receiverApplied = if (receiver != null) {
-            lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, argument(labels.first())]))
-        } else {
-            callee
-        }
+        val receiverApplied = applyToFlatSibling(
+            def,
+            select,
+            receiver?.let { argument(labels.first()) },
+            typeParamLabels,
+            typeParamsAfterReceiver,
+        )
         val call = lengthFramedPicked(TastyFormat.APPLY(), concatPicked([receiverApplied] + arguments))
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
@@ -615,6 +644,51 @@ internal class Scala3MemberPickler(
             typeParams.firstOrNull { ref.isTypeParamRef && it.name == ref.simpleName } ?: return ref.dottedName
         val bound = typeParam.scalaErasure ?: typeParam.upperBound
         return if (bound == Scala3TypeRef.ANY) Scala3TypeRef.OBJECT.dottedName else erasedName(bound)
+    }
+
+    /**
+     * `def f(self: R)[T](p: P)`: the own type parameters sit right after the receiver clause, so that
+     * `recv.f[T](p)` applies them (an extension's leading type clause takes them only as `f[T](recv)`).
+     */
+    private fun clausesWithTypeClauseAfterReceiver(
+        typeParams: List<Picked>,
+        clauses: List<Picked>,
+        receiverEnd: Int,
+    ): List<Picked> = clauses.take(receiverEnd) + typeParams + clauses.drop(receiverEnd)
+
+    /** A forwarder's receiver clause. No split follows it when the type clause does. */
+    private fun receiverParamClauses(
+        receiver: Picked,
+        split: Picked,
+        typeParamsAfterReceiver: Boolean,
+    ): List<Picked> = if (typeParamsAfterReceiver) listOf(receiver) else listOf(receiver, split)
+
+    /**
+     * [select] applied to its type parameters, as scalac pickles an inferred call, and to [receiver], in the
+     * flat method's own clause order.
+     */
+    private fun applyToFlatSibling(
+        def: Scala3DefDef,
+        select: Picked,
+        receiver: Picked?,
+        typeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
+    ): Picked {
+        fun applyReceiver(callee: Picked) =
+            receiver?.let { lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, it])) } ?: callee
+
+        fun applyTypes(callee: Picked) = if (def.typeParams.isEmpty()) {
+            callee
+        } else {
+            val typeArguments = def.typeParams.map { typeParamRef(typeParamLabels.getValue(it.name)) }
+            lengthFramedPicked(TastyFormat.TYPEAPPLY(), concatPicked([callee] + typeArguments))
+        }
+
+        return if (typeParamsAfterReceiver) {
+            applyTypes(applyReceiver(select))
+        } else {
+            applyReceiver(applyTypes(select))
+        }
     }
 
     private fun pickleMethodTypeParams(
@@ -737,3 +811,30 @@ internal class Scala3MemberPickler(
 private const val SUSPEND_MODULE: String = "suspend\$package"
 private val RUNTIME_PACKAGE: NonEmptyString = NES("halotukozak.kettle.runtime")
 private const val CURRIED_COMPILE_TIME_ONLY_MESSAGE: String = "inline only: the call is expanded where it is written"
+
+/** Index just past the receiver clause in [Scala3MemberPickler]'s clause list (context, its split, receiver). */
+private const val RECEIVER_CLAUSE_END = 3
+
+/**
+ * The names whose overloads all keep their type clause first. Scala resolves an overload on the receiver clause
+ * alone, so `recv.f[T]` cannot choose between a generic `f` whose type clause follows the receiver and one that
+ * has none there.
+ */
+internal fun namesWithLeadingTypeClause(overloads: List<Scala3DefDef>): Set<NonEmptyString> =
+    overloads.filterNot { it.typeParamsCanFollowReceiver() }.mapTo(mutableSetOf()) { it.name }
+
+/**
+ * True when nothing before this extension's own parameters mentions its type parameters, so they can follow the
+ * receiver: `recv.f[T](p)`, as Scala's `extension (recv: R) def f[T]`.
+ */
+private fun Scala3DefDef.typeParamsCanFollowReceiver(): Boolean {
+    val receiver = receiverParam ?: return false
+    if (typeParams.isEmpty() || (!usingLast && contextParams.isNotEmpty())) return false
+    val names = typeParams.mapTo(mutableSetOf()) { it.name }
+    return !receiver.type.mentionsTypeParam(names)
+}
+
+private fun Scala3TypeRef.mentionsTypeParam(names: Set<NonEmptyString>): Boolean = when (this) {
+    is Scala3TypeRef.BoundedWildcard -> upperBound.mentionsTypeParam(names) || lowerBound.mentionsTypeParam(names)
+    else -> (isTypeParamRef && simpleName in names) || typeArguments.any { it.mentionsTypeParam(names) }
+}

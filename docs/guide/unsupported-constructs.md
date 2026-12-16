@@ -21,14 +21,17 @@ Kotlin inlines a `reified` function at each call site, which Scala cannot trigge
 - A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A `vararg` of a top-level function is a repeated parameter, also in the middle of the list: it ends its Scala parameter clause, the parameters after it form the next clause, and the evidence clause stays last. mockk's `mockk<T>(name, relaxed, vararg moreInterfaces, relaxUnitFun, block)` is `mockk[T](name, relaxed, moreInterfaces*)(relaxUnitFun, block)(using ClassTag[T])`, so `mockk[T]()` compiles with no interfaces. When a defaulted parameter before the vararg has the vararg's element type, the overload that omits it would be ambiguous with the full one, so it takes the vararg in a list of its own, `f(x)(rest*)(block)`, and a third overload `f(x)(block)` leaves the vararg out. The vararg stays an array when a function has a value class in its signature.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
 
-For an extension function, the type parameters sit on the extension clause (`extension [R](i: Int) def f(p: Int)(using ClassTag[R])`), so the receiver-first call with explicit type arguments does not compile:
+For a generic extension function whose receiver type mentions none of its type parameters, and whose overloads in the same file facade, class or object all are such extensions, the type parameters follow the receiver, as in Scala's `extension (i: Int) def f[R](p: Int)`. Type arguments go after the receiver:
 
 | Call | Result |
 | --- | --- |
-| `7.f[String](1)` | Error: `No ClassTag available for R`. The type argument is read as applying to the method, which has none, so `R` stays unresolved. An ordinary generic extension rejects this call too. |
-| `f[String](7)(1)` or `K.f[String](7)(1)` | Compiles. Type arguments go on the function name, ahead of the receiver. |
-| `7.f(1)(using summon[ClassTag[String]])` | Compiles. Passes the evidence explicitly. |
-| `7.f(1)` | Compiles only when `R` is inferable from the other arguments or the expected type; otherwise the same `No ClassTag` error. |
+| `7.f[String](1)` | Compiles. |
+| `f(7)[String](1)` or `K.f(7)[String](1)` | Compiles. |
+| `f[String](7)(1)` | Does not compile: the type arguments are not on the function name. |
+
+The type parameters stay on the function name when the receiver type mentions one of them (`fun <T> List<T>.f()`), when a `using` clause precedes the receiver (a context parameter outside the trailing-clause layout of [Default argument](#default-argument)), and when an overload of the same name cannot move them: multiplatform-settings declares `Settings.set(key, value: Int)` next to a reified `set`, and Scala resolves an overload on the receiver clause before it sees type arguments. Explicit type arguments then go ahead of the receiver, `f[String](list)`, and `list.f[String]` does not compile. With a `reified` parameter that the other arguments do not determine, it fails with `No ClassTag available`.
+
+A reified function that tests a primitive receiver itself (`(this as Any) is R` in `fun <reified R : Any> Int.f()`) is not derived: the emitter reports that a reified marker is not directly followed by its operation.
 
 Checked with Scala 3.9.0.
 

@@ -128,7 +128,9 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
             if (cls.isKotlinObject) VarargOverloadDisambiguation.targetNames(cls.methods) else emptyMap()
         // A curried inline overload calls the flat method on `this`, whose type this pickler does not spell for a
         // generic class, so such a class gets no curried overloads.
-        val methods = (cls.methods + cls.repeatedOverloads)
+        val overloads = cls.methods + cls.repeatedOverloads
+        val leadingTypeClauseNames = namesWithLeadingTypeClause(overloads)
+        val methods = overloads
             .filterNot { it.isInlineTwin && cls.typeParams.isNotEmpty() }
             .map {
                 memberPickler.defDef(
@@ -136,6 +138,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
                     cls,
                     it.targetName?.toString() ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(it)],
                     enclosingThisType = types.thisType(cls).takeIf { _ -> it.isInlineTwin },
+                    typeClauseFollowsReceiver = it.name !in leadingTypeClauseNames,
                 )
             }
         return methods + cls.values.flatMap { value ->
@@ -467,6 +470,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
             val nested = nestedObjectMembersFunction.callRecursive(Pair(obj, owner))
             // Shared with RuntimeBackingSpec's forwarder via VarargOverloadDisambiguation so they always agree.
             val varargTargetNames = VarargOverloadDisambiguation.targetNames(obj.methods)
+            val leadingTypeClauseNames = namesWithLeadingTypeClause(obj.methods)
             val members = buildList {
                 for (enumCase in obj.enumCases) {
                     add(plain(enumCaseValDef(enumCase)))
@@ -480,6 +484,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
                                 defDef.targetName?.toString()
                                     ?: varargTargetNames[VarargOverloadDisambiguation.keyOf(defDef)],
                             enclosingThisType = moduleClassTypeRef(obj, owner).takeIf { defDef.isInlineTwin },
+                            typeClauseFollowsReceiver = defDef.name !in leadingTypeClauseNames,
                         ),
                     )
                 }
