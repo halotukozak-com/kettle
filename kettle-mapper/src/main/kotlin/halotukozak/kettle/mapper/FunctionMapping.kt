@@ -60,7 +60,7 @@ internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Bo
  * without a vararg.
  */
 private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean =
-    (!isAbstract && genericValueClassBridgeable(ownerIsValueClass)) ||
+    genericValueClassBridgeable(ownerIsValueClass) ||
         if (ownerIsValueClass) {
             !isSuspend && !isAbstract && valueParameters.none { it.isVararg }
         } else {
