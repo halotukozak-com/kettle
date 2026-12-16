@@ -106,7 +106,9 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                 // needed.
                 val takenNames = fn.valueParameters.map { it.name } + fn.contextParameters.map { it.name }
                 val returnType = fn.returnType.toKotlin().let { rt ->
-                    if (fn.kind == MemberKind.DELEGATION && returnsOwnBox(fn.returnType, fn.erasedDescriptor)) {
+                    // A plain function returns its primitive as a primitive, so a box return descriptor means it
+                    // overrides a generic `T` member (`IntIterator.next`), whether declared or delegated.
+                    if (returnsOwnBox(fn.returnType, fn.erasedDescriptor)) {
                         rt.copy(overridesPrimitiveGenericSupertypeMember = true)
                     } else {
                         rt
