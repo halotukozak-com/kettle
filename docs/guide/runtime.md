@@ -42,7 +42,7 @@ Kotlin passes a `Result` argument to a Scala implementation of an abstract membe
 import halotukozak.kettle.runtime.boxResult
 
 feed { (raw: Object) =>
-  val result: kotlin.Result[Integer] = boxResult[Integer](raw)
+  val result = boxResult[Integer](raw)
 }
 ```
 
