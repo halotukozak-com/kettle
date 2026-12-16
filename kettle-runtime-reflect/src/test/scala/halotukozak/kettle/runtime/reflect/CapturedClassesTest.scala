@@ -2,6 +2,7 @@ package halotukozak.kettle.runtime.reflect
 
 import java.lang.reflect.ParameterizedType
 
+import kotlin.reflect.{KClassifier, KType, KTypeProjection}
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -13,10 +14,24 @@ abstract class Reference[T]:
 
 final class Anonymous[T] extends Reference[T]
 
+// Long and double constants take two constant-pool slots each, which the class-file reader has to step over.
+final class WideConstants[T] extends Reference[T]:
+  def wide: Array[Any] = Array(123456789012345L, 9.87654321e100, -42L, 2.5e-300, "tail")
+
+// Several class attributes (InnerClasses, EnclosingMethod of the nested classes, and so on) before and after Signature.
+final class ManyAttributes[T] extends Reference[T]:
+  class Inner
+  def local: AnyRef =
+    class Local
+    new Local
+  def anonymous: AnyRef = new Object {}
+  def lambda: () => Long = () => 987654321098765L
+
 class CapturedClassesTest:
-  private def captured[T](using tpe: KTypeOf[T]): String =
-    val copy = CapturedClasses.instantiate(tpe, classOf[Anonymous[?]]).asInstanceOf[Reference[?]]
-    copy.captured.toString
+  private def captured[T](using tpe: KTypeOf[T]): String = capturedBy(classOf[Anonymous[?]], tpe)
+
+  private def capturedBy(original: Class[? <: Reference[?]], tpe: KType): String =
+    CapturedClasses.instantiate[Reference[?]](tpe, original).captured.toString
 
   @Test
   def `a concrete type is captured whole, not erased`(): Unit =
@@ -50,6 +65,33 @@ class CapturedClassesTest:
   @Test
   def `one hidden class is defined for each captured type`(): Unit =
     val tpe = summon[KTypeOf[List[String]]]
-    val first = CapturedClasses.instantiate(tpe, classOf[Anonymous[?]])
-    val second = CapturedClasses.instantiate(tpe, classOf[Anonymous[?]])
+    val first = CapturedClasses.instantiate[Reference[?]](tpe, classOf[Anonymous[?]])
+    val second = CapturedClasses.instantiate[Reference[?]](tpe, classOf[Anonymous[?]])
     assertSame(first.getClass, second.getClass)
+
+  @Test
+  def `a class file with long and double constants is read past their two-slot entries`(): Unit =
+    assertEquals(
+      "scala.collection.immutable.List<java.lang.String>",
+      capturedBy(classOf[WideConstants[?]], summon[KTypeOf[List[String]]]),
+    )
+
+  @Test
+  def `a class file with several class attributes keeps its Signature attribute patched`(): Unit =
+    assertEquals(
+      "scala.collection.immutable.Map<java.lang.String, java.lang.Long>",
+      capturedBy(classOf[ManyAttributes[?]], summon[KTypeOf[Map[String, Long]]]),
+    )
+
+  @Test
+  def `a classifier that is not a class is refused`(): Unit =
+    val parameter = new KClassifier {
+      override def toString = "type parameter T"
+    }
+    val tpe = new KType:
+      def getClassifier: KClassifier = parameter
+      def getArguments: java.util.List[KTypeProjection] = java.util.List.of()
+      def isMarkedNullable: Boolean = false
+      def getAnnotations: java.util.List[java.lang.annotation.Annotation] = java.util.List.of()
+    val error = assertThrows(classOf[IllegalStateException], () => CapturedClasses.signatureOf(tpe))
+    assertEquals("cannot capture a type whose classifier is not a class: type parameter T", error.getMessage)

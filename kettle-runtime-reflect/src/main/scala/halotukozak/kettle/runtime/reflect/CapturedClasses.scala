@@ -21,12 +21,13 @@ object CapturedClasses:
   /**
    * An instance of a copy of [[original]], an anonymous `object : Super<T>() {}` with a no-argument constructor,
    * whose generic superclass is `Super<` + [[tpe]] + `>`. The copy is a hidden class in the package of
-   * [[original]], defined once for each type.
+   * [[original]], defined once for each type. The copy is not an instance of [[original]] but of its superclass, so
+   * `S` is that superclass or a supertype of it, never [[original]] itself.
    */
-  def instantiate(tpe: KType, original: Class[?]): AnyRef =
+  def instantiate[S <: AnyRef](tpe: KType, original: Class[? <: S]): S =
     val signature = signatureOf(tpe)
     val copy = defined.computeIfAbsent((original, signature), _ => define(original, signature))
-    copy.getDeclaredConstructor().newInstance().asInstanceOf[AnyRef]
+    copy.getDeclaredConstructor().newInstance().asInstanceOf[S]
 
   private def define(original: Class[?], argument: String): Class[?] =
     val superName = original.getSuperclass.getName.replace('.', '/')
@@ -47,7 +48,9 @@ object CapturedClasses:
    */
   private[reflect] def signatureOf(tpe: KType): String =
     val arguments = tpe.getArguments.asScala.toList
-    val cls = JvmClassMappingKt.getJavaClass(tpe.getClassifier.asInstanceOf[KClass[?]])
+    val cls = tpe.getClassifier match
+      case kClass: KClass[?] => JvmClassMappingKt.getJavaClass(kClass)
+      case other => throw new IllegalStateException(s"cannot capture a type whose classifier is not a class: $other")
     if cls.isArray then
       "[" + arguments.headOption.fold(cls.getComponentType.descriptorString)(a => signatureOf(a.getType))
     else
