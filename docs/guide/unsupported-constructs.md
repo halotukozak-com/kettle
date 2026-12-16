@@ -70,7 +70,6 @@ Refused:
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
 - A generic value class with an upper bound other than `Any` (`Box<T : CharSequence>`): `Box("a")` links to an `apply(CharSequence)` the class does not declare, and a nullable `Box<String>?` parameter is called with `Box` where the host takes `CharSequence` (issue 530).
-- A secondary constructor of a class whose primary constructor takes a generic value class: it is not offered to Scala, and a defaulted parameter on it leaves a forwarder that fails with `NoSuchMethodError` (issue 531).
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala. With `import halotukozak.kettle.runtime.*` in scope, a non-negative `Int` or `Long` literal converts to `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles. As in Kotlin only literals convert: a negative literal, an `Int` variable or any other expression is a compile error, and the value is converted explicitly with `kotlin.toUInt(value)()` or `kotlin.toULong(value)()`. The conversions are macros in `kettle-runtime`, so the import is needed; they cannot live in the `UInt` companion, which comes from the derived stdlib that `kettle-runtime` itself depends on.
 
@@ -90,7 +89,7 @@ Limits of how a Kotlin `object`, a companion and a class constructor are derived
 - A `typealias` nested in an `object` is not exposed; members that mention it are typed with the aliased type.
 - A companion of an `enum class`: its declared members are callable as `Op.parse(...)`, but the bare enum name is not the companion instance.
 - A companion that declares `@JvmStatic`, `const` or `@JvmField` members, or a class that hosts nested declarations, data, value and sealed classes: the bare owner name is a Scala companion module, not Kotlin's own companion instance.
-- A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor derives only when it has a defaulted parameter, as in the secondary-constructor rule below.
+- A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor of a top-level class derives, with its defaulted parameters, as in the secondary-constructor rule below.
 
 ## Default argument
 
@@ -112,7 +111,7 @@ Other contextual functions keep the `using` clause first, `f(using c)(x)`, and e
 
 Overloads inherited from a supertype are not checked: when a supertype declares a contextual `f` and the class adds another `f` with defaults, Scala may find no overload for a call.
 
-Secondary constructors without defaults are not derived.
+A public secondary constructor of a top-level class derives with or without defaults, also next to a primary constructor that takes a generic value class. One in a nested or value class, or with a value-class or unrepresentable parameter type, is not derived.
 
 ## Trailing lambda
 

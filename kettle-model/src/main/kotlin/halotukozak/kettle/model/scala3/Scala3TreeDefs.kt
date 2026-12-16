@@ -92,6 +92,11 @@ public class Scala3DefaultForward(
      * non-nullable `kotlin.Result`: kotlinc compiles those positions of `<name>$default` as bare `Object`.
      */
     public val droppedDirectResultIndices: Set<Int> = [],
+    /**
+     * True for a constructor overload that forwards to a secondary constructor: its real marker-and-mask
+     * `<init>` takes the declared parameter types, not the erased types of a bridged primary constructor.
+     */
+    public val targetsSecondaryConstructor: Boolean = false,
 ) : Scala3DefDefSynthesis
 
 /**
