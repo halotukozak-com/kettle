@@ -15,6 +15,7 @@ import halotukozak.kettle.testkit.FixtureKnownGap
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.ScalaVersions
 import halotukozak.kettle.testkit.SetupProperties
+import halotukozak.kettle.testkit.TastyMemberExistence
 import io.kotest.assertions.fail
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -26,7 +27,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.Properties
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
 import kotlin.io.path.extension
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.name
 import kotlin.io.path.readText
 
@@ -696,6 +700,37 @@ object PluginDeriveFixtureRunner {
         }
     }
 
+    /** Each miss is a member a Scala caller compiles against and then fails on with `NoSuchMethodError`. */
+    private fun missingMembers(
+        derived: Path,
+        consumer: List<Path>,
+        tmp: Path
+    ): List<String> {
+        val jar = if (Files.isDirectory(derived)) jarOf(derived, tmp.resolve("derived-members.jar")) else derived
+        // The derived stdlib goes before the real one: tasty-query cannot read the generic signatures of some real
+        // stdlib classes, such as kotlin.Result.
+        val stdlib = pathsOfProperty("kettle.runtime.derivedStdlibJar").plusElement(ConsumerJarOracle.kotlinStdlibJar)
+        val classpath = (consumer + stdlib).distinct() + ScalaOracle.classpathEntries
+        return TastyMemberExistence
+            .check(jar, classpath)
+            .misses
+            .map { it.id }
+            .distinct()
+    }
+
+    private fun jarOf(dir: Path, jar: Path): Path {
+        JarOutputStream(Files.newOutputStream(jar)).use { out ->
+            Files.walk(dir).use { paths ->
+                for (file in paths.filter { Files.isRegularFile(it) }) {
+                    out.putNextEntry(JarEntry(dir.relativize(file).invariantSeparatorsPathString))
+                    Files.copy(file, out)
+                    out.closeEntry()
+                }
+            }
+        }
+        return jar
+    }
+
     /** Compiles the library stage; the failure message, or null when it compiled. */
     private fun compileScalaLibrary(
         libraryDir: Path,
@@ -743,7 +778,7 @@ object PluginDeriveFixtureRunner {
         // for a fixture whose consumer reaches the members of a derived stdlib class.
         val consumer = consumerJars(spec.consumerClasspath)
         val classpath = if (spec.derivedStdlibFirst) {
-            listOf(derivedMain) + consumer + ConsumerJarOracle.kotlinStdlibJar
+            (listOf(derivedMain) + consumer).plusElement(ConsumerJarOracle.kotlinStdlibJar)
         } else {
             listOf(derivedMain, ConsumerJarOracle.kotlinStdlibJar) + consumer
         }
@@ -760,6 +795,11 @@ object PluginDeriveFixtureRunner {
         fun fail(message: String) = PluginDeriveFixtureResult(false, message, diagnostics.toString())
 
         fun pass() = PluginDeriveFixtureResult(true, "", diagnostics.toString())
+
+        val missing = if (spec.arrowCore) [] else missingMembers(derivedMain, consumer, tmp)
+        if (missing.isNotEmpty()) {
+            return fail("the TASTy declares members that no class file provides:\n" + missing.joinToString("\n"))
+        }
 
         if (emitViolations.isNotEmpty()) {
             return fail("emit-time checks failed:\n" + emitViolations.joinToString("\n"))
