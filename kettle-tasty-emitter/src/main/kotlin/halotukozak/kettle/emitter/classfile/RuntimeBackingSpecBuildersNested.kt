@@ -216,6 +216,7 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
             out += ownSpecs
             if (!cls.isKotlinObject && !cls.isKotlinCompanion) {
                 out += listOfNotNull(defaultForwardSpecFor(cls, nestedRootInternalName, cls.simpleName))
+                out += listOfNotNull(operatorAliasRootSpecFor(cls, nestedRootInternalName, cls.simpleName))
                 if (!cls.isCase && !cls.isEnum && !cls.isValueClass) {
                     val bridges = memberBoxBridges(cls, nestedRootInternalName)
                     out += listOfNotNull(directBoxBridgeSpecFor(nestedRootInternalName, cls.simpleName, bridges))

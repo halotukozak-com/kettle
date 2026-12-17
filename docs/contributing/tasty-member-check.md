@@ -47,6 +47,9 @@ silently. The reasons in use:
   runs on a daemon thread with a timeout.
 - `type parameter with an intersection bound`: tasty-query erases `C <: Array[?] & R` to `[Object`, scalac to
   `Object` (measured with scalac 3.9.0), so the descriptor cannot be trusted.
+- `private class`: a class declared private, such as the stand-in the derived TASTy hosts for a private implementor of
+  a sealed type. A Scala caller cannot name it, so it is neither checked nor walked, and it needs no class file of
+  its own (the real class keeps its Kotlin name).
 - `type reference unresolvable by tasty-query`, `array or compound type over an unresolvable type reference`:
   the signature names a type that is neither on the classpath nor a class type parameter.
 

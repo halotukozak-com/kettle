@@ -199,8 +199,19 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 val [boxedReturn, allTokens] = splitBoxedReturn(
                     line.removePrefix("directboxbridge ").split(" ").map { it.toNonEmpty() },
                 )
-                val returnNullable = allTokens.last() == NES("nullreturn")
-                val tokens = if (returnNullable) allTokens.dropLast(1) else allTokens
+                val hasNullParams = allTokens.size >= 2 && allTokens[allTokens.size - 2] == NES("nullparams")
+                val paramNullableIndices = if (hasNullParams) {
+                    allTokens
+                        .last()
+                        .split(",")
+                        .map { it.toInt() }
+                        .toSet()
+                } else {
+                    emptySet()
+                }
+                val withoutNullParams = if (hasNullParams) allTokens.dropLast(2) else allTokens
+                val returnNullable = withoutNullParams.last() == NES("nullreturn")
+                val tokens = if (returnNullable) withoutNullParams.dropLast(1) else withoutNullParams
                 val hasVararg = tokens.size >= 2 && tokens[tokens.size - 2] == NES("vararg")
                 val withoutVararg = if (hasVararg) tokens.dropLast(2) else tokens
                 val kTypes = trailingNames(withoutVararg, SidecarSuffixTag.REIFIED_KTYPE)
@@ -244,6 +255,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                     reifiedClassParams = reified,
                     reifiedKTypeParams = kTypes,
                     boxedReturn = boxedReturn,
+                    paramNullableIndices = paramNullableIndices,
                 )
             }
 

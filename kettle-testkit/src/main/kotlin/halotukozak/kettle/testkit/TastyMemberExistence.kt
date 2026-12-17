@@ -137,7 +137,13 @@ private class MemberWalker(private val context: Contexts.Context, private val un
             if (term.isPrivate() || term.isModuleVal()) continue
             walkTerm(cls, owner, term)
         }
-        for (nested in declarations.filter { it.isClass() }.map { it.asClass() }) walkClass(nested)
+        for (nested in declarations.filter { it.isClass() }.map { it.asClass() }) {
+            if (nested.isPrivate()) {
+                skips += TastyMemberExistence.Skip("private class", internalName(nested))
+            } else {
+                walkClass(nested)
+            }
+        }
     }
 
     private fun checkClass(owner: String) {

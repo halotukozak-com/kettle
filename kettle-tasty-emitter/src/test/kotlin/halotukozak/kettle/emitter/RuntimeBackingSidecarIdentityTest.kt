@@ -77,6 +77,14 @@ class RuntimeBackingSidecarIdentityTest {
             "Money",
             "directboxbridge scale (D)Lkettle/sample/Money; kettle/sample/MoneyKt scale-abc (D)D 1 - none",
         ),
+        "direct box bridge with a nullable parameter" to sidecar(
+            "direct_box_bridge",
+            "kettle/sample/Box",
+            "kettle/sample/Box$",
+            "Box",
+            "directboxbridge show (Lkettle/sample/Box;)Ljava/lang/String; kettle/sample/BoxKt show-abc " +
+                "(Ljava/lang/CharSequence;)Ljava/lang/String; 0 0 none nullparams 0",
+        ),
         "value class member bridge" to sidecar(
             "value_class_member_bridge",
             "kettle/sample/Id",

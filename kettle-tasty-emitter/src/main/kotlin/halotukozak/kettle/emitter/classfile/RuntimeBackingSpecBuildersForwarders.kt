@@ -26,6 +26,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.model.scala3.startsWithIsPrefix
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -36,6 +37,7 @@ import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.replaceFirstChar
+import halotukozak.kettle.util.substring
 import halotukozak.kettle.util.toDescriptor
 
 /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
@@ -315,7 +317,10 @@ private fun operatorAliasDescriptor(def: Scala3DefDef): Descriptor? = nullable {
     if (def.receiverParam != null || def.suspendClause != null) {
         VarargOverloadDisambiguation.descriptorsOf(def).nn().host
     } else {
-        JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
+        // A type parameter erases to its bound, so `fun <E : Element> get(key: Key<E>): E` is `(Key)Element`; where
+        // the Scala and Kotlin erasures differ the plain descriptor below is kept.
+        VarargOverloadDisambiguation.descriptorsOf(def)?.takeIf { it.facade == it.host }?.host
+            ?: JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
     }
 }
 
@@ -608,7 +613,7 @@ internal fun buildDirectBoxBridge(
         }
         val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
         DirectBoxBridge(
-            name = scalaJvmName(def.name),
+            name = scalaJvmName(def.targetName ?: def.name),
             descriptor = descriptor,
             hostInternalName = host,
             // An operator alias is named by its symbolic Scala name, so its host is the real operator method's name.
@@ -625,11 +630,19 @@ internal fun buildDirectBoxBridge(
             companionFieldName = companionFieldName,
             varargElementInternalName = varargDescriptors?.varargElementInternalName,
             returnNullable = def.directBridgeReturnNullable,
+            paramNullableIndices = def.directBridgeNullableParamIndices.map { it + leading.size }.toSet(),
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
             boxedReturn = def.boxedReturn(),
         )
     }
+}
+
+/** The box step of a suspend member returning a non-null `kotlin.Result`, whose host returns the raw value. */
+internal fun Scala3DefDef.boxedResultReturn(): BoxedReturn? = ifOrNull(
+    suspendClause != null && valueClassMangledHost && directBridgeReturn && returnType.isKotlinResult(),
+) {
+    BoxedReturn(JvmInternalName("kotlin/Result"), Descriptor("Ljava/lang/Object;"), false)
 }
 
 private fun Scala3TypeRef.isKotlinResult(): Boolean = packageName == NES("kotlin") && simpleName == NES("Result")
@@ -727,5 +740,9 @@ internal fun buildCtorDefaultForwarder(
 }
 
 /** Kotlin's own JavaBean-style setter-method convention for a property named [propertyName]. */
-internal fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =
-    NES("set") + propertyName.replaceFirstChar { it.uppercaseChar() }
+internal fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString = NES("set") +
+    if (startsWithIsPrefix(propertyName)) {
+        propertyName.substring(2)
+    } else {
+        propertyName.replaceFirstChar { it.uppercaseChar() }
+    }

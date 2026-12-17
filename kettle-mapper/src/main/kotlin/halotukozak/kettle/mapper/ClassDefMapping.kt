@@ -31,6 +31,7 @@ import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
+import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.plus
@@ -79,6 +80,7 @@ internal fun KClassDecl.mapClassDef(
                     eraseValueClass = !isValueClass,
                     // Only a top-level class's own unit gets the emitter's property-name bridge.
                     abstractAccessorBridged = !isTrait && !nested,
+                    isConstructorProperty = primaryConstructorParams.any { param -> param.name == it.name },
                 )
             }.toList()
             .aliasGettersClashingWith(methods)
@@ -465,15 +467,26 @@ context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
 private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boolean): List<Scala3DefDef> = functions
     .asSequence()
     .filter { it.visibility.isInheritedByScalaSubclass }
-    .map { it.openIfMayOverride(this) }
-    .flatMap { function ->
-        val mapped = function.toScala3(
+    .flatMap { declared ->
+        val function = declared.openIfMayOverride(this)
+        if (kind == KDeclKind.INTERFACE && function.isSuspend && function.returnType.isResult) {
+            mapper.refuse(
+                UnsupportedConstruct.VALUE_CLASS,
+                "function",
+                fullName dot function.name,
+                "a suspend member of an interface returning kotlin.Result has no bridge to its name-mangled JVM method",
+            )
+            return@flatMap []
+        }
+        var mapped = function.toScala3(
             fullName,
             jvmOwnerIsStatic = false,
             ownerIsValueClass = isValueClass,
             seqForwarded = false,
             memberOwner = if (kind == KDeclKind.INTERFACE || nested) MemberOwner.OTHER else MemberOwner.CLASS,
         )
+        // The clause layout may treat a final function as open, which must not make it overridable.
+        if (declared.isFinal && !declared.isAbstract) mapped = mapped.map { it.copy(isFinal = true) }
         if (function.hasRepeatedTwinIn(this, nested)) mapped.map { it.markedForRepeatedTwin() } else mapped
     }.toList()
     .resolveOperatorAliasCollisions(fullName)
