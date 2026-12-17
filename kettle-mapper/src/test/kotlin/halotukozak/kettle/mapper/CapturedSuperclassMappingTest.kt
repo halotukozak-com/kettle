@@ -1,0 +1,75 @@
+package halotukozak.kettle.mapper
+
+import halotukozak.kettle.model.intermediate.KFileDecl
+import halotukozak.kettle.model.intermediate.KFunctionDecl
+import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KTypeParam
+import halotukozak.kettle.model.intermediate.KTypeRef
+import halotukozak.kettle.model.intermediate.KValueParam
+import halotukozak.kettle.model.scala3.Scala3CapturedSuperclassInline
+import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.util.NES
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import org.junit.jupiter.api.Test
+
+class CapturedSuperclassMappingTest {
+    private val pkg = NES("kettle.sample")
+
+    private fun captured() = KFunctionDecl(
+        NES("bind"),
+        KTypeRef.UNIT,
+        typeParameters = [KTypeParam(NES("T"), isReified = true)],
+        valueParameters = [KValueParam(NES("value"), KTypeRef.STRING)],
+        hostHoldsReifiedMarker = true,
+        reifiedMarkersAreSimple = true,
+        reifiedKTypeParameterNames = [NES("T")],
+        reifiedCapturedSuperclass = NES("kettle/sample/Reference"),
+    )
+
+    private fun methods(vararg functions: KFunctionDecl): List<Scala3DefDef> =
+        KModule([KFileDecl(pkg, NES("Dsl.kt"), topLevelFunctions = functions.toList())])
+            .mapped()
+            .units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+
+    @Test
+    fun `a captured function is a flat method taking the object and an inline twin under the Kotlin name`() {
+        val mapped = methods(captured())
+        val flat = mapped.single { it.synthesis == null }
+        val twin = mapped.single { it.synthesis != null }
+
+        twin.name.toString() shouldEqual "bind"
+        flat.name.toString().startsWith("bind\$captured\$") shouldEqual true
+        flat.jvmMethodName.shouldNotBeNull().toString() shouldEqual "bind"
+        flat.reifiedCapturedSuperclass
+            .shouldNotBeNull()
+            .simpleName
+            .toString() shouldEqual "Reference"
+        flat.reifiedTagParams
+            .single()
+            .type.simpleName
+            .toString() shouldEqual "Reference"
+
+        val synthesis = twin.synthesis as Scala3CapturedSuperclassInline
+        synthesis.flatName shouldEqual flat.name
+        twin.reifiedCapturedSuperclass.shouldBeNull()
+        twin.reifiedTagParams.shouldBeEmpty()
+        twin.isInlineTwin shouldEqual true
+    }
+
+    @Test
+    fun `overloads that differ in their parameters get different flat names`() {
+        val byInt = captured().copy(valueParameters = [KValueParam(NES("n"), KTypeRef.INT)])
+        val flats = methods(captured(), byInt)
+            .filter { it.synthesis == null }
+            .map { it.name }
+
+        flats.distinct().size shouldEqual 2
+    }
+}

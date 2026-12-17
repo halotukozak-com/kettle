@@ -110,6 +110,14 @@ public class Scala3DefaultForward(
 public class Scala3CurriedInline(public val trailing: Scala3Param) : Scala3DefDefSynthesis
 
 /**
+ * Marks a [Scala3DefDef] as the `inline` face of a reified function that reads its type from the generic superclass of
+ * an object expression: the body creates that object where the call is written, with primitive type arguments boxed,
+ * and passes it to [flatName].
+ */
+public class Scala3CapturedSuperclassInline(public val flatName: NonEmptyString, public val evidence: Scala3TypeRef,) :
+    Scala3DefDefSynthesis
+
+/**
  * One parameter of a flat method that kotlinc compiled from a `suspend (A) -> R` function type, which Scala sees as
  * `Function2[A, Continuation[R], Object]`. The twin takes `A => Suspend[R]` there instead and wraps it with
  * `halotukozak.kettle.runtime.<adapter>[<typeArguments>]` before the flat call.
@@ -369,6 +377,11 @@ public data class Scala3DefDef(
      */
     val reifiedKTypeParams: List<NonEmptyString> = [],
     /**
+     * The superclass of the object expression (`object : Super<T>() {}`) whose instance replaces the evidence of the
+     * one reified parameter: the call site creates it and passes it in.
+     */
+    val reifiedCapturedSuperclass: Scala3TypeRef? = null,
+    /**
      * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
      * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
      * the compiled method itself stays public.
@@ -437,7 +450,8 @@ public data class Scala3DefDef(
      */
     val reifiedTagParams: List<Scala3Param>
         get() = reifiedClassParams.mapIndexed { index, typeParam ->
-            val evidence = if (typeParam in reifiedKTypeParams) KTYPE_OF else CLASS_TAG
+            val evidence = reifiedCapturedSuperclass
+                ?: if (typeParam in reifiedKTypeParams) KTYPE_OF else CLASS_TAG
             Scala3Param(
                 NES("evidence\$${index + 1}"),
                 evidence.withTypeArguments([Scala3TypeRef.TypeParam(typeParam)]),
@@ -456,7 +470,8 @@ public data class Scala3DefDef(
         }
 
     /** True for the synthesized `inline` twins, which leave no JVM method and call their flat sibling on `this`. */
-    val isInlineTwin: Boolean get() = synthesis is Scala3CurriedInline || synthesis is Scala3SuspendLambdaInline
+    val isInlineTwin: Boolean get() = synthesis is Scala3CurriedInline || synthesis is Scala3SuspendLambdaInline ||
+        synthesis is Scala3CapturedSuperclassInline
 
     init {
         require(reifiedClassParams.containsAll(reifiedKTypeParams)) {
