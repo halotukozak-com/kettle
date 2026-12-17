@@ -14,8 +14,6 @@ expected kotlin/collections/unsigned/UArraysKt.sort$default([BIIILjava/lang/Obje
 expected kotlin/collections/unsigned/UArraysKt.sort$default([IIIILjava/lang/Object;)V
 expected kotlin/collections/unsigned/UArraysKt.sort$default([JIIILjava/lang/Object;)V
 expected kotlin/collections/unsigned/UArraysKt.sort$default([SIIILjava/lang/Object;)V
-expected kotlin/coroutines/ContinuationInterceptor.get(Lkotlin/coroutines/CoroutineContext$Key;)Ljava/lang/Object;
-expected kotlin/coroutines/EmptyCoroutineContext.get(Lkotlin/coroutines/CoroutineContext$Key;)Ljava/lang/Object;
 expected kotlin/ranges/ClosedRange.getStart()Ljava/lang/Object;
 expected kotlin/ranges/OpenEndRange.getStart()Ljava/lang/Object;
 expected kotlin/time/Duration.toString-impl$default(Lkotlin/time/Duration;Lkotlin/time/DurationUnit;IILjava/lang/Object;)Ljava/lang/String;
