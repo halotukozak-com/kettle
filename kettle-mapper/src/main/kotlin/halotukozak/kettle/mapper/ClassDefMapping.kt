@@ -69,21 +69,7 @@ internal fun KClassDecl.mapClassDef(
         // already owns the root class itself; jvmOwnerIsStatic is irrelevant here.
         val methods = mapMemberFunctions(fullName, nested).toMutableList()
 
-        val values = properties
-            .asSequence()
-            .filter { it.visibility.isInheritedByScalaSubclass }
-            .mapNotNull {
-                it.toScala3(
-                    fullName,
-                    jvmOwnerIsStatic = false,
-                    ownerIsValueClass = isValueClass,
-                    eraseValueClass = !isValueClass,
-                    // Only a top-level class's own unit gets the emitter's property-name bridge.
-                    abstractAccessorBridged = !isTrait && !nested,
-                    isConstructorProperty = primaryConstructorParams.any { param -> param.name == it.name },
-                )
-            }.toList()
-            .aliasGettersClashingWith(methods)
+        val values = mapMemberProperties(isTrait, nested).aliasGettersClashingWith(methods)
 
         methods += synthesizeCtorDefaultOverloads(ctorParams.mapped, typeParams, nested)
 
@@ -463,6 +449,29 @@ private fun List<Scala3ValDef>.aliasGettersClashingWith(methods: List<Scala3DefD
 /** Scala sees a public member and a `protected` one; the latter only from a subclass. */
 private val KVisibility.isInheritedByScalaSubclass: Boolean
     get() = this == KVisibility.PUBLIC || this == KVisibility.PROTECTED
+
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+private fun KClassDecl.mapMemberProperties(isTrait: Boolean, nested: Boolean): List<Scala3ValDef> {
+    val ctorPropertyNames = primaryConstructorParams.map { it.name }.toSet()
+    return properties
+        .asSequence()
+        .filter { it.visibility.isInheritedByScalaSubclass }
+        .mapNotNull {
+            it.toScala3(
+                fullName,
+                jvmOwnerIsStatic = false,
+                ownerIsValueClass = isValueClass,
+                eraseValueClass = !isValueClass,
+                // Only a top-level class's own unit gets the emitter's property-name bridge.
+                abstractAccessorBridged = !isTrait && !nested,
+                isConstructorProperty = it.name in ctorPropertyNames,
+            )
+        }
+        // A data class is final, so nothing overrides its constructor properties; a target name on one would add a
+        // second member next to the case accessor and make a Scala caller see an ambiguous overload.
+        .map { if (isData && it.name in ctorPropertyNames) it.copy(targetName = null) else it }
+        .toList()
+}
 
 /** The public and protected member functions of this class, with their synthesized overloads and aliases. */
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)

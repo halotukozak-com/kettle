@@ -14,8 +14,8 @@ import sure.*
   val field = ValidationError.Field("user.name", blank)
   assert(field.toString == "user.name: must not be blank")
   assert(ValidationError.Element("tags", 2, blank).toString == "tags[2]: must not be blank")
-  val root: ValidationError = ValidationError.Root(blank)
-  assert(root.message == blank)
+  assert(ValidationError.Root(blank).message == blank)
+  assert(ValidationError.Field("user.name", blank).message == blank)
 
   val invalid = ValidationResult.Invalid(java.util.List.of(field: ValidationError))
   assert(invalid.errors == java.util.List.of(field: ValidationError))
