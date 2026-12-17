@@ -39,7 +39,7 @@ Checked with Scala 3.9.0.
 Refused:
 
 - A member of a class that asks for `typeOf` (kotlinx-serialization `Json.encodeToString`) or has a value class in its signature, or a member of a nested class or a value class. Members of an `object` or companion, and other members of a top-level class (Koin's `Module.single`), derive.
-- An object expression whose superclass is generic in the type parameter when it has state, an interface or constructor arguments, when the function has more than one reified type parameter , or when the function is a `suspend` function (with a context parameter only the flat method, taking the object as a last `using` argument, is derived). A member of a class is refused for the reason in the first item. With the author-side plugin it is refused whatever its shape.
+- An object expression whose superclass is generic in the type parameter when it has state, an interface or constructor arguments, when the function has more than one reified type parameter , or when the function is a `suspend` function. A member of a nested class or of an interface is not derived. With the author-side plugin it is refused whatever its shape.
 - A `suspend` function that uses the result of a suspend call, or calls one inside `try`. Deriving one would take a coroutine state machine of its own for each variant, so Arrow's `RespondOrRaise.respondOrRaise` (`arrow-raise-ktor-server`), which does both, stays refused.
 - With the author-side plugin, delegation to a reified function of another module, and a lambda passed to a `crossinline` parameter of another function.
 
@@ -114,6 +114,19 @@ Other contextual functions keep the `using` clause first, `f(using c)(x)`, and e
 Overloads inherited from a supertype are not checked: when a supertype declares a contextual `f` and the class adds another `f` with defaults, Scala may find no overload for a call.
 
 A public secondary constructor of a top-level class derives with or without defaults, also next to a primary constructor that takes a generic value class. One in a nested or value class, or with a value-class or unrepresentable parameter type, is not derived.
+
+A secondary constructor is called with `new` in Scala. A bare call such as `Invalid(a, b, c)` only works for the primary constructor, as for any Scala 3 class, whose universal `apply` is created for the primary constructor only; Kettle adds no companion `apply` for a secondary one. A `vararg` last parameter of a secondary constructor is a repeated parameter in Scala:
+
+```kotlin
+data class Invalid(val errors: List<ValidationError>) {
+    constructor(head: ValidationError, vararg t: ValidationError) : this(listOf(head, *t))
+}
+```
+
+```scala
+new Invalid(a, b, Missing("c"))
+new Invalid(a, more*)
+```
 
 ## Trailing lambda
 

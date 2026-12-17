@@ -19,6 +19,8 @@ const SOURCES = {
     [`${fixtures}/kreflecttype-kfunction0-kfunction1-and-kfunction2-typed-2/FunctionConsumer.scala`],
   ],
   'unsupported-constructs.md': [
+    [`${fixtures}/secondary-constructor-vararg/Errors.kt`],
+    [`${fixtures}/secondary-constructor-vararg/Use.scala`],
     [`${fixtures}/stdlib-sumof-result-overloads/Consumer.scala`],
   ],
   'runtime.md': [

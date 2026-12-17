@@ -100,9 +100,26 @@ class CapturedSuperclassMappingTest {
     }
 
     @Test
-    fun `a captured member of a class that also takes a context parameter keeps only the flat method`() {
+    fun `a captured member of a class keeps a context parameter on both methods`() {
         val withContext = captured().copy(contextParameters = [KValueParam(NES("ctx"), KTypeRef.STRING)])
+        val mapped = classMethods(withContext)
 
-        classMethods(withContext).single().synthesis.shouldBeNull()
+        mapped.size shouldEqual 2
+        mapped.forEach {
+            it.contextParams.map { param -> param.name.toString() } shouldEqual listOf("ctx")
+            it.usingLast shouldEqual false
+        }
+    }
+
+    @Test
+    fun `a context parameter is kept by both methods with its clause first`() {
+        val contextual = captured().copy(contextParameters = [KValueParam(NES("logger"), KTypeRef.STRING)])
+        val mapped = methods(contextual)
+
+        mapped.size shouldEqual 2
+        mapped.forEach {
+            it.contextParams.map { param -> param.name.toString() } shouldEqual listOf("logger")
+            it.usingLast shouldEqual false
+        }
     }
 }

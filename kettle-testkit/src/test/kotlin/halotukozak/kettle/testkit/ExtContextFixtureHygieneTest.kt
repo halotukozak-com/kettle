@@ -67,7 +67,7 @@ class ExtContextFixtureHygieneTest {
     }
 
     @Test
-    fun `the exact class-entry set is present -- Point, PointKt, WeighingKt, Logger, no companion`() {
+    fun `the exact class-entry set is present -- Point, PointKt, WeighingKt, Logger, CapturedTypes, no companion`() {
         ZipFile(extContextFixtureJarPath.toFile()).use { zip ->
             val names = zip.classFiles().names
             val expected = setOf(
@@ -75,6 +75,14 @@ class ExtContextFixtureHygieneTest {
                 "kettle/extctx/PointKt.class",
                 "kettle/extctx/WeighingKt.class",
                 "kettle/extctx/Logger.class",
+                "kettle/extctx/TypeToken.class",
+                "kettle/extctx/Describer.class",
+                $$"kettle/extctx/Describer$describeMember$1.class",
+                "kettle/extctx/CapturedTypesKt.class",
+                $$"kettle/extctx/CapturedTypesKt$describe$1.class",
+                $$"kettle/extctx/CapturedTypesKt$describeAnonymous$1.class",
+                $$"kettle/extctx/CapturedTypesKt$describeAt$1.class",
+                $$"kettle/extctx/CapturedTypesKt$describeValue$1.class",
             )
             names shouldContainAll expected
             names shouldNotContain $$"kettle/extctx/Point$Companion.class"

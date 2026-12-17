@@ -5,6 +5,7 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import kotlin.metadata.ClassKind
@@ -45,6 +46,19 @@ class OverrideBoxingMetadataExtractionTest {
 
         val of = decl.functions.single { it.name == NES("of") }
         of.returnType.shouldOverridePrimitiveGenericSupertypeMember()
+    }
+
+    @Test
+    fun `real kotlin IntIterator next(), a declared function boxed by kotlinc, is flagged`() {
+        val resolved = index.resolve(
+            JvmInternalName("kotlin/collections/IntIterator"),
+        ) as ResolvedClassifier.KotlinAuthored
+        val decl = extractor.extractClass(resolved.classFile, resolved.kmClass).shouldNotBeNull()
+
+        val next = decl.functions.single { it.name == NES("next") }
+        next.returnType.shouldOverridePrimitiveGenericSupertypeMember()
+        val nextInt = decl.functions.single { it.name == NES("nextInt") }
+        nextInt.returnType.overridesPrimitiveGenericSupertypeMember shouldEqual false
     }
 
     /** `interfaceKm.of(): T`, `T` at index 0 -- mirrors `kettle.reach.GRepo<T>`'s own real shape. */
