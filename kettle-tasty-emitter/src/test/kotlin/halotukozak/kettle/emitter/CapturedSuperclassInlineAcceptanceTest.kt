@@ -147,10 +147,9 @@ class CapturedSuperclassInlineAcceptanceTest {
                 .toURI(),
         )
         private val runtimeJar: Path = Paths.get(
-            Class
-                .forName("halotukozak.kettle.runtime.CoroutineSuspended\$package\$")
-                .protectionDomain.codeSource.location
-                .toURI(),
+            requireNotNull(System.getProperty("kettle.kettleRuntime.jar")) {
+                "kettle.kettleRuntime.jar is not set -- the test task must inject the kettle-runtime jar"
+            },
         )
         private val PKG = NES("kettle.sample")
         private val T = Scala3TypeRef.typeParam(NES("T"))
