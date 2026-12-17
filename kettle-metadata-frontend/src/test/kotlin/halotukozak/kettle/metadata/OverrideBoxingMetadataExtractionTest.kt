@@ -6,7 +6,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import org.junit.jupiter.api.Test
 import kotlin.metadata.ClassKind
 import kotlin.metadata.KmClass
@@ -58,7 +58,7 @@ class OverrideBoxingMetadataExtractionTest {
         val next = decl.functions.single { it.name == NES("next") }
         next.returnType.shouldOverridePrimitiveGenericSupertypeMember()
         val nextInt = decl.functions.single { it.name == NES("nextInt") }
-        nextInt.returnType.overridesPrimitiveGenericSupertypeMember shouldBe false
+        nextInt.returnType.overridesPrimitiveGenericSupertypeMember shouldEqual false
     }
 
     /** `interfaceKm.of(): T`, `T` at index 0 -- mirrors `kettle.reach.GRepo<T>`'s own real shape. */
