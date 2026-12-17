@@ -69,6 +69,9 @@ internal fun KClassDecl.mapClassDef(
         // already owns the root class itself; jvmOwnerIsStatic is irrelevant here.
         val methods = mapMemberFunctions(fullName, nested).toMutableList()
 
+        // A data class is final, so nothing overrides its constructor properties; a target name on one would add a
+        // second member next to the case accessor and make a Scala caller see an ambiguous overload.
+        val ctorPropertyNames = primaryConstructorParams.map { it.name }.toSet()
         val values = properties
             .asSequence()
             .filter { it.visibility.isInheritedByScalaSubclass }
@@ -83,6 +86,7 @@ internal fun KClassDecl.mapClassDef(
                     isConstructorProperty = primaryConstructorParams.any { param -> param.name == it.name },
                 )
             }.toList()
+            .map { if (isData && it.name in ctorPropertyNames) it.copy(targetName = null) else it }
             .aliasGettersClashingWith(methods)
 
         methods += synthesizeCtorDefaultOverloads(ctorParams.mapped, typeParams, nested)
