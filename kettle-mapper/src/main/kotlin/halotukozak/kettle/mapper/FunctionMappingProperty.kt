@@ -18,6 +18,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.Scala3Variance
+import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -37,6 +38,25 @@ private fun KPropertyDecl.ownsAccessor(ownerIsValueClass: Boolean): Boolean = !o
 private fun KPropertyDecl.refusesScalaOverride(callsMangledGetter: Boolean): Boolean =
     !isAbstract && (isFinal || callsMangledGetter)
 
+/**
+ * kotlinc mangles the getter of a `Result` member and erases its type to `Object`. A constructor property is left
+ * alone: its constructor stores the box Scala passes, which a bridged getter would box a second time.
+ */
+private fun KPropertyDecl.hasMangledResultGetter(ownerIsValueClass: Boolean, isConstructorProperty: Boolean): Boolean =
+    !ownerIsValueClass && !isConstructorProperty && jvmGetterName != null && type.isDirectResult
+
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KPropertyDecl.refuseAbstractNullableResult(fullName: NonEmptyString, ownerIsValueClass: Boolean) {
+    if (!ownerIsValueClass && isAbstract && type.isResult && type.isNullable) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.VALUE_CLASS,
+            "property",
+            fullName,
+            "an abstract property of a nullable kotlin.Result has no bridge to its name-mangled JVM getter",
+        )
+    }
+}
+
 context(mapper: KotlinToScala3Mapper)
 internal fun KPropertyDecl.toScala3(
     ownerFullName: NonEmptyString,
@@ -44,6 +64,7 @@ internal fun KPropertyDecl.toScala3(
     ownerIsValueClass: Boolean = false,
     eraseValueClass: Boolean = false,
     abstractAccessorBridged: Boolean = false,
+    isConstructorProperty: Boolean = false,
 ): Scala3ValDef? = nullable {
     context(location) {
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
@@ -51,7 +72,9 @@ internal fun KPropertyDecl.toScala3(
         val hasOwnAccessor = erased == null && ownsAccessor(ownerIsValueClass)
         // kotlinc's accessors of a value class property take and return the underlying type.
         val underlying = ifOrNull(hasOwnAccessor && type.isBridgedNonGenericValueClass) { type.bridgedUnderlying }
-        val bridgedGetter = underlying != null || (hasOwnAccessor && type.isBridgedGenericValueClass)
+        val bridgedGetter = underlying != null || hasMangledResultGetter(ownerIsValueClass, isConstructorProperty) ||
+            (hasOwnAccessor && type.isBridgedGenericValueClass)
+        refuseAbstractNullableResult(ownerFullName dot name, ownerIsValueClass)
         if (erased == null) {
             val boxedGetter =
                 !isMutable && !isAbstract && !isOverride && !ownerIsValueClass && type.isBoxedGenericValueClass

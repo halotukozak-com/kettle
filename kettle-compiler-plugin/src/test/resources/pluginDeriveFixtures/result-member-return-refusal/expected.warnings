@@ -1,0 +1,5 @@
+kettle.sample.Source.pending
+returns a nullable kotlin.Result has no bridge to its name-mangled JVM method
+
+kettle.sample.Source.fetch
+a suspend member of an interface returning kotlin.Result has no bridge to its name-mangled JVM method

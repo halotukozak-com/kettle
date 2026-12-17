@@ -24,7 +24,8 @@ import halotukozak.kettle.util.nullable
 
 internal val KOTLIN_RESULT_DOTTED_NAME: NonEmptyString = NES("kotlin.Result")
 
-internal val KTypeRef.isDirectResult: Boolean get() = dottedName == KOTLIN_RESULT_DOTTED_NAME && !isNullable
+internal val KTypeRef.isResult: Boolean get() = dottedName == KOTLIN_RESULT_DOTTED_NAME
+internal val KTypeRef.isDirectResult: Boolean get() = isResult && !isNullable
 
 /**
  * A non-null generic `@JvmInline value class` (`Box<String>`) other than `kotlin.Result`: kotlinc compiles
@@ -64,7 +65,7 @@ private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Bool
         if (ownerIsValueClass) {
             !isSuspend && !isAbstract && valueParameters.none { it.isVararg }
         } else {
-            !isAbstract && (!isSuspend || bridgeableSuspendShape || valueParameters.none { it.isVararg })
+            !isSuspend || (!isAbstract && (bridgeableSuspendShape || valueParameters.none { it.isVararg }))
         }
 
 private val KFunctionDecl.bridgeableSuspendShape: Boolean
@@ -83,9 +84,23 @@ internal fun KFunctionDecl.bridgesReturn(type: KTypeRef, ownerIsValueClass: Bool
  * array wrapper (`UInt` varargs arrive as `UIntArray`), which is not a bridgeable position: it keeps erasing to
  * the underlying array as before.
  */
-internal fun KFunctionDecl.bridgesParameter(param: KValueParam, ownerIsValueClass: Boolean): Boolean =
+internal fun KFunctionDecl.bridgesParameter(param: KValueParam, ownerIsValueClass: Boolean): Boolean = (
     bridgesPosition(param.type, ownerIsValueClass) &&
         !(param.isVararg && param.type.isBridgedNonGenericValueClass)
+) || bridgesNullableParameter(param.type, ownerIsValueClass, param.isVararg)
+
+/**
+ * A nullable generic value class over a non-null reference type (`Box<String>?` with `Box<T : CharSequence>`) as a
+ * parameter: kotlinc passes the underlying value or null, so the bridge unboxes a non-null argument and forwards a
+ * null one unchanged. An abstract member, a member of a value class and a function with defaulted parameters keep
+ * refusing it.
+ */
+private fun KFunctionDecl.bridgesNullableParameter(
+    type: KTypeRef,
+    ownerIsValueClass: Boolean,
+    isVararg: Boolean,
+): Boolean = type.isNullableBridgedGenericValueClass && !isVararg && !ownerIsValueClass && !isAbstract &&
+    genericValueClassBridgeable(false) && valueParameters.none { it.hasDefault }
 
 /** [Scala3TypeMapping.tableStakesValueClassUnderlying] except where this function bridges [type]. */
 internal fun KFunctionDecl.erasedUnderlying(type: KTypeRef, ownerIsValueClass: Boolean): Scala3TypeRef? =
@@ -165,7 +180,8 @@ internal fun KFunctionDecl.representsGenericValueClass(type: KTypeRef, ownerIsVa
  */
 internal fun KFunctionDecl.representsGenericValueClassParameter(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
     representsGenericValueClass(type, ownerIsValueClass) ||
-        (!type.isNullable && suspendGenericValueClassParameterBridgeable(ownerIsValueClass))
+        (!type.isNullable && suspendGenericValueClassParameterBridgeable(ownerIsValueClass)) ||
+        bridgesNullableParameter(type, ownerIsValueClass, isVararg = false)
 
 private fun KFunctionDecl.suspendGenericValueClassParameterBridgeable(ownerIsValueClass: Boolean): Boolean =
     isSuspend && !ownerIsValueClass && !isAbstract && extensionReceiver == null && contextParameters.isEmpty() &&
@@ -294,7 +310,14 @@ private fun KFunctionDecl.mapErased(
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded, reifiedClassParams)
 
         val signature =
-            erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic, ownerIsValueClass, reifiedClassParams)
+            erasePrimarySignature(
+                fullName,
+                seqForwarded,
+                jvmOwnerIsStatic,
+                ownerIsValueClass,
+                reifiedClassParams,
+                memberOwner,
+            )
 
         val bridges = computeDirectResultBridges(ownerIsValueClass)
 

@@ -326,6 +326,12 @@ public data class Scala3DefDef(
      */
     val directBridgeParamIndices: Set<Int> = [],
     /**
+     * The subset of [directBridgeParamIndices] that is a NULLABLE generic value class over a non-null reference type:
+     * kotlinc passes the bare underlying value or null, so `DIRECT_BOX_BRIDGE` forwards a null argument unchanged and
+     * unboxes only a box.
+     */
+    val directBridgeNullableParamIndices: Set<Int> = [],
+    /**
      * True only when [receiverParam] is a DIRECT, non-nullable `kotlin.Result<T>` reference -- the
      * receiver-position sibling of [directBridgeReturn]/[directBridgeParamIndices]. kotlinc compiles this
      * position to a bare `java.lang.Object` too, so `DIRECT_BOX_BRIDGE` unboxes it before the real host call
@@ -472,6 +478,10 @@ public data class Scala3DefDef(
         }
         require(directBridgeParamIndices.all { it in params.indices }) {
             "$name: directBridgeParamIndices $directBridgeParamIndices must all index into params (size ${params.size})"
+        }
+        require(directBridgeNullableParamIndices.all { it in directBridgeParamIndices }) {
+            "$name: directBridgeNullableParamIndices $directBridgeNullableParamIndices must all be bridged " +
+                "parameters $directBridgeParamIndices"
         }
         require(directBridgeContextIndices.all { it in contextParams.indices }) {
             "$name: directBridgeContextIndices $directBridgeContextIndices must all index into contextParams " +

@@ -130,16 +130,32 @@ class GeneralValueClassBridgeTest {
         }
 
     @TestFactory
-    fun `an abstract shape with a defaulted parameter keeps erasing to the underlying type`() =
+    fun `an abstract shape with a defaulted parameter keeps its own type in the primary and its default overload`() =
         BRIDGED_FAMILIES.map { (label, type) ->
             DynamicTest.dynamicTest(label) {
-                val def = mapAll(fn(type, isAbstract = true, hasDefault = true)).single { it.synthesis == null }
-                def.params.single().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
-                def.directBridgeParamIndices shouldEqual emptySet()
-                def.directBridgeReceiver.shouldBeFalse()
-                def.directBridgeReturn.shouldBeFalse()
+                val methods = mapAll(fn(type, isAbstract = true, hasDefault = true))
+                val primary = methods.single { it.synthesis == null }
+                primary.isAbstract.shouldBeTrue()
+                primary.params.single().type shouldEqual type.toScala3()
+                primary.directBridgeParamIndices shouldEqual setOf(0)
+                primary.directBridgeReceiver.shouldBeTrue()
+                primary.directBridgeReturn.shouldBeTrue()
+                val sibling = methods.single { it.synthesis is Scala3DefaultForward }
+                sibling.isAbstract.shouldBeFalse()
+                sibling.receiverParam?.type shouldEqual type.toScala3()
+                sibling.returnType shouldEqual type.toScala3()
             }
         }
+
+    @TestFactory
+    fun `an abstract suspend shape keeps erasing to the underlying type`() = BRIDGED_FAMILIES.map { (label, type) ->
+        DynamicTest.dynamicTest(label) {
+            val def = map(fn(type, isSuspend = true, isAbstract = true))
+            def.params.single().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
+            def.directBridgeParamIndices shouldEqual emptySet()
+            def.directBridgeReceiver.shouldBeFalse()
+        }
+    }
 
     @TestFactory
     fun `a suspend function with a defaulted parameter keeps the value class at its parameter and receiver`() =
