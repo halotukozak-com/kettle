@@ -90,8 +90,8 @@ dependencies {
     // clone rows serve real requests through the rewritten hosts.
     testImplementation("io.arrow-kt:arrow-raise-ktor-server-jvm:$kettleArrowRelease")
     testImplementation("io.arrow-kt:arrow-raise-ktor-server-resources-jvm:$kettleArrowRelease")
-    testImplementation("io.ktor:ktor-server-test-host-jvm:3.6.2")
-    testImplementation("io.ktor:ktor-server-resources-jvm:3.6.2")
+    testImplementation("io.ktor:ktor-server-test-host-jvm:3.6.3")
+    testImplementation("io.ktor:ktor-server-resources-jvm:3.6.3")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0")
     testImplementation(libs.kotlinx.coroutines.core.jvm)
 
