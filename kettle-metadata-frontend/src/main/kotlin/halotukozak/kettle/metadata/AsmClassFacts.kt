@@ -95,7 +95,7 @@ internal object AsmClassFacts {
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor,
-        capturableSuperclass: Boolean = false,
+        capturableTypeVariables: Set<String> = emptySet(),
         classBytes: (JvmInternalName) -> ByteArray? = { null },
     ): Boolean {
         val node = readNode(bytes)
@@ -105,7 +105,7 @@ internal object AsmClassFacts {
         val methods = listOf(host) + defaultSiblings(node, jvmName, host)
         return methods.all { method ->
             method.instructions.all { insn ->
-                insn.isCapturedNew(JvmInternalName(node.name), classBytes, capturableSuperclass) ||
+                insn.isCapturedNew(JvmInternalName(node.name), classBytes, capturableTypeVariables) ||
                     insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes)
             }
         } && (!host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || methods.all { it.suspendCallsOnlyInTailPosition() })
@@ -138,10 +138,10 @@ internal object AsmClassFacts {
     }
 
     /**
-     * The reified type parameter whose type the host method [jvmName]`[descriptor]` (or its `$default` sibling)
-     * reads back from the generic superclass of an object expression it instantiates (`object : TypeReference<T>()
-     * {}`), as a list of one name; empty unless the function has exactly one reified parameter, [reified], and the
-     * class is a plain one that a copy with another generic superclass can replace.
+     * The superclass of the object expression that captures each reified type parameter of the host method
+     * [jvmName]`[descriptor]` (or its `$default` sibling): the host reads the type back from the generic superclass
+     * (`object : TypeReference<T>() {}`) of a plain class of its own that it instantiates. Empty unless every
+     * parameter in [reified] is captured by such a class, and by classes of one superclass only.
      */
     internal fun reifiedCaptureParameters(
         bytes: ByteArray,
@@ -149,18 +149,24 @@ internal object AsmClassFacts {
         descriptor: Descriptor,
         reified: List<NonEmptyString>,
         classBytes: (JvmInternalName) -> ByteArray?,
-    ): NonEmptyString? {
+    ): Map<NonEmptyString, NonEmptyString> {
         val node = readNode(bytes)
         val host =
             node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
-                ?: return null
+                ?: return emptyMap()
         val owner = JvmInternalName(node.name)
-        val captured = (listOf(host) + defaultSiblings(node, jvmName, host))
+        val capturable = reified.mapTo(mutableSetOf()) { it.toString() }
+        val superclasses = (listOf(host) + defaultSiblings(node, jvmName, host))
             .flatMap { method -> method.instructions.toList() }
-            .firstOrNull { it.isCapturedNew(owner, classBytes, capturableSuperclass = true) }
-            ?: return null
-        val superName = classBytes(JvmInternalName((captured as TypeInsnNode).desc))?.let(::readNode)?.superName
-        return superName?.takeIf { reified.size == 1 }?.let { NES(it) }
+            .filter { it.isCapturedNew(owner, classBytes, capturable) }
+            .mapNotNull { classBytes(JvmInternalName((it as TypeInsnNode).desc))?.let(::readNode) }
+            .groupBy({ capturedTypeVariable(it) }, { it.superName })
+            .mapValues { (_, names) -> names.distinct() }
+        val unambiguous = superclasses
+            .mapNotNull { (variable, names) ->
+                names.singleOrNull()?.let { NES(checkNotNull(variable)) to NES(it) }
+            }.toMap()
+        return if (unambiguous.keys.map { it.toString() }.toSet() == capturable) unambiguous else emptyMap()
     }
 
     /**
@@ -183,14 +189,15 @@ internal object AsmClassFacts {
         return matching.ifEmpty { named }
     }
 
-    /** A `new` of a class of the host's own that [isCapturedClass] accepts, where the function has one reified parameter. */
+    /** A `new` of a class of the host's own that [isCapturedClass] accepts for one of [capturableTypeVariables]. */
     private fun AbstractInsnNode.isCapturedNew(
         owner: JvmInternalName,
         classBytes: (JvmInternalName) -> ByteArray?,
-        capturableSuperclass: Boolean,
-    ): Boolean = capturableSuperclass && this is TypeInsnNode && opcode == Opcodes.NEW &&
-        desc.startsWith("$owner\$") &&
-        classBytes(JvmInternalName(desc))?.let(::readNode)?.let(::isCapturedClass) == true
+        capturableTypeVariables: Set<String>,
+    ): Boolean = this is TypeInsnNode && opcode == Opcodes.NEW && desc.startsWith("$owner\$") &&
+        classBytes(JvmInternalName(desc))?.let(::readNode)?.let { node ->
+            isCapturedClass(node) && capturedTypeVariable(node) in capturableTypeVariables
+        } == true
 
     /**
      * A class with no fields, no interfaces and one no-argument constructor, whose generic superclass is the
@@ -199,6 +206,10 @@ internal object AsmClassFacts {
     private fun isCapturedClass(node: ClassNode): Boolean = node.interfaces.isEmpty() && node.fields.isEmpty() &&
         node.methods.all { it.name == "<init>" && it.desc == "()V" } &&
         node.signature?.let { CAPTURED_SIGNATURE.matchEntire(it)?.groupValues?.get(1) } == node.superName
+
+    /** The type variable the generic superclass of [node] is applied to, or null for a class that is not captured. */
+    private fun capturedTypeVariable(node: ClassNode): String? =
+        node.signature?.let { CAPTURED_SIGNATURE.matchEntire(it)?.groupValues?.get(2) }
 
     private fun typeOfNames(methods: List<MethodNode>): List<NonEmptyString> = methods
         .flatMap { method -> method.instructions.filterIsInstance<MethodInsnNode>() }
@@ -487,7 +498,7 @@ internal object AsmClassFacts {
     private const val SUSPEND_LAMBDA = "kotlin/coroutines/jvm/internal/SuspendLambda"
     private const val UNIT_OWNER = "kotlin/Unit"
 
-    private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T[^;<>]+;>;""")
+    private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")
 
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
     private const val TYPE_OF_MARKER_KIND = 6

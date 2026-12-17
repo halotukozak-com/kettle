@@ -21,12 +21,16 @@ import halotukozak.kettle.util.NonEmptyString
  * the type is known, and the `new` of this class is replaced by that argument.
  */
 internal object CapturedSuperclass {
-    private val SIGNATURE = Regex("""L([^<;>]+)<T[^;<>]+;>;""")
+    private val SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")
     private val CONSTRUCTOR = NES("<init>")
 
-    /** The superclass of the class in [bytes] when it has that shape, else null. */
-    fun of(bytes: ByteArray): JvmInternalName? {
+    /** The superclass of a class of that shape and the name of the type variable it is applied to. */
+    data class Captured(val superclass: JvmInternalName, val typeVariable: NonEmptyString)
+
+    /** The superclass of the class in [bytes] and its type variable when it has that shape, else null. */
+    fun of(bytes: ByteArray): Captured? {
         var fromSignature: String? = null
+        var typeVariable: String? = null
         var declared: JvmInternalName? = null
         var plain = true
         ClassReader(bytes).accept(
@@ -39,7 +43,9 @@ internal object CapturedSuperclass {
                     superName: JvmInternalName?,
                     interfaces: List<JvmInternalName>,
                 ) {
-                    fromSignature = signature?.let { SIGNATURE.matchEntire(it)?.groupValues?.get(1) }
+                    val match = signature?.let { SIGNATURE.matchEntire(it) }
+                    fromSignature = match?.groupValues?.get(1)
+                    typeVariable = match?.groupValues?.get(2)
                     declared = superName
                     if (interfaces.isNotEmpty()) plain = false
                 }
@@ -68,6 +74,7 @@ internal object CapturedSuperclass {
             },
             ParsingOptions.SKIP_DEBUG or ParsingOptions.SKIP_FRAMES,
         )
-        return declared?.takeIf { plain && it.toString() == fromSignature }
+        val superclass = declared?.takeIf { plain && it.toString() == fromSignature } ?: return null
+        return typeVariable?.let { Captured(superclass, NES(it)) }
     }
 }

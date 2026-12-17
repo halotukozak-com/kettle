@@ -661,6 +661,7 @@ internal class Scala3MemberPickler(
      * `inline def name(<params>): R = inline Boxed.of[T] match case _: Boxed[x] => flatName(<params>)(new Super[x]
      * {}.asInstanceOf[Super[T]])`, pickled as scalac pickles it. The macro names primitives by their Java boxes and
      * refuses an abstract `T`; the match binds that type for the object expression.
+     * A function with several reified parameters nests one match for each, and passes one object for each.
      */
     private fun pickleCapturedInline(
         def: Scala3DefDef,
@@ -674,7 +675,6 @@ internal class Scala3MemberPickler(
         val receiver = def.receiverParam
         val all = listOfNotNull(receiver) + def.params
         val labels = all.indices.map { "captured$scopeId:$it" }
-        val anonLabel = "captured$scopeId:anon"
 
         fun param(index: Int): Picked {
             val inner = concatPicked(
@@ -731,16 +731,23 @@ internal class Scala3MemberPickler(
         } else {
             receiverApplied
         }
-        val bindLabel = "captured$scopeId:bind"
-        val boundLabels = typeParamLabels + (BOUND_TYPE_NAME to bindLabel)
-        val boundSuperclass =
-            twin.evidence.withTypeArguments([Scala3TypeRef.TypeParam(BOUND_TYPE_NAME)])
-        val instance = anonymousInstance(boundSuperclass, anonLabel, owner, boundLabels)
-        val call = apply(ownApplied, [cast(instance, twin.evidence, owner, typeParamLabels)])
-        val captured = twin.evidence.typeArguments
-            .single()
-            .simpleName
-        val match = boxedMatch(captured, call, bindLabel, typeParamLabels)
+        val bindings = twin.evidence.indices.map { index ->
+            CapturedBinding(boundTypeName(index), "captured$scopeId:bind$index", "captured$scopeId:anon$index")
+        }
+        val instances = twin.evidence.mapIndexed { index, evidence ->
+            val binding = bindings[index]
+            val boundSuperclass = evidence.withTypeArguments([Scala3TypeRef.TypeParam(binding.name)])
+            val boundLabels = typeParamLabels + (binding.name to binding.bindLabel)
+            val instance = anonymousInstance(boundSuperclass, binding.anonLabel, owner, boundLabels)
+            cast(instance, evidence, owner, typeParamLabels)
+        }
+        val match = twin.evidence.indices.reversed().fold(apply(ownApplied, instances)) { body, index ->
+            val captured = twin.evidence[index]
+                .typeArguments
+                .single()
+                .simpleName
+            boxedMatch(captured, body, bindings[index], typeParamLabels)
+        }
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
             concatPicked([match, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
@@ -772,13 +779,15 @@ internal class Scala3MemberPickler(
         )
     }
 
-    /** `inline Boxed.of[typeParam] match case _: Boxed[x] => body`, where `x` is labelled [bindLabel]. */
+    /** `inline Boxed.of[typeParam] match case _: Boxed[x] => body`, where `x` is [binding]. */
     private fun boxedMatch(
         typeParam: NonEmptyString,
         body: Picked,
-        bindLabel: String,
+        binding: CapturedBinding,
         typeParamLabels: Map<NonEmptyString, String>,
     ): Picked {
+        val bindLabel = binding.bindLabel
+
         fun packageRef(): ByteArray = buffer {
             writeByte(TastyFormat.TERMREFpkg())
             writeNat(names.qualified(REFLECT_PACKAGE))
@@ -835,7 +844,7 @@ internal class Scala3MemberPickler(
             TastyFormat.BIND(),
             concatPicked(
                 [
-                    plain(buffer { writeNat(names.utf8(BOUND_TYPE_NAME.toString())) }),
+                    plain(buffer { writeNat(names.utf8(binding.name.toString())) }),
                     bounds(),
                     wildcard(bounds()),
                 ],
@@ -1162,7 +1171,16 @@ internal class Scala3MemberPickler(
 
 private const val ANONYMOUS_CLASS: String = "\$anon"
 private const val BOXED: String = "Boxed"
-private val BOUND_TYPE_NAME: NonEmptyString = NES("captured\$x")
+
+/** The type a `Boxed` match binds for one reified parameter, the label of its binder and of the anonymous class. */
+private class CapturedBinding(
+    val name: NonEmptyString,
+    val bindLabel: String,
+    val anonLabel: String
+)
+
+private fun boundTypeName(index: Int): NonEmptyString = NES("captured\$x$index")
+
 private val OBJECT_NAME: NonEmptyString = Scala3TypeRef.OBJECT.dottedName
 private val REFLECT_PACKAGE: NonEmptyString = NES("halotukozak.kettle.runtime.reflect")
 private const val SUSPEND_MODULE: String = "suspend\$package"

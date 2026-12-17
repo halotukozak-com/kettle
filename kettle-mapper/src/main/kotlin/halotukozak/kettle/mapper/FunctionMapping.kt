@@ -400,16 +400,16 @@ private fun KFunctionDecl.underOperatorName(
  * and an `inline` method under the Kotlin name that creates it at the call site.
  */
 private fun List<Scala3DefDef>.withCapturedSuperclassTwins(): List<Scala3DefDef> = flatMap { def ->
-    if (def.reifiedCapturedSuperclass == null || def.contextParams.isNotEmpty()) return@flatMap listOf(def)
+    if (def.reifiedCapturedSuperclasses.isEmpty() || def.contextParams.isNotEmpty()) return@flatMap listOf(def)
     // The twin selects the flat method by name alone, so overloads must not share one.
     val shape = (listOfNotNull(def.receiverParam) + def.params).joinToString { it.type.toString() }
     val flatName = NES("${def.name}\$captured\$${shape.hashCode().toUInt()}")
     val flat = def.copy(name = flatName, jvmMethodName = def.jvmMethodName ?: def.name)
     val twin = def.copy(
-        synthesis = Scala3CapturedSuperclassInline(flatName, def.reifiedTagParams.single().type),
+        synthesis = Scala3CapturedSuperclassInline(flatName, def.reifiedTagParams.map { it.type }),
         reifiedClassParams = [],
         reifiedKTypeParams = [],
-        reifiedCapturedSuperclass = null,
+        reifiedCapturedSuperclasses = emptyMap(),
     )
     listOf(flat, twin)
 }
