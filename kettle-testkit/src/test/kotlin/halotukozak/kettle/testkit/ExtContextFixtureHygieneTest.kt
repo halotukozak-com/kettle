@@ -80,6 +80,8 @@ class ExtContextFixtureHygieneTest {
                 $$"kettle/extctx/CapturedTypesKt$describe$1.class",
                 $$"kettle/extctx/CapturedTypesKt$describeAnonymous$1.class",
                 $$"kettle/extctx/CapturedTypesKt$describeAt$1.class",
+                $$"kettle/extctx/CapturedTypesKt$describePair$1.class",
+                $$"kettle/extctx/CapturedTypesKt$describePair$2.class",
                 $$"kettle/extctx/CapturedTypesKt$describeValue$1.class",
             )
             names shouldContainAll expected

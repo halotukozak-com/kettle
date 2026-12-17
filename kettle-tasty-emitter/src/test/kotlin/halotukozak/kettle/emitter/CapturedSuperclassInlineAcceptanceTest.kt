@@ -38,7 +38,7 @@ class CapturedSuperclassInlineAcceptanceTest {
         val inspector = TastyInspector.open(listOf(dep, library(tmp), reflectJar) + ScalaOracle.classpathEntries)
         val names = inspector.declaredNames(inspector.moduleClass($$"kettle.sample.Probe$package"))
 
-        names shouldContainAll ["bind", FLAT_NAME, "load", SUSPEND_FLAT_NAME]
+        names shouldContainAll ["bind", FLAT_NAME, "load", SUSPEND_FLAT_NAME, "pair", PAIR_FLAT_NAME]
         inspector.signedNamesOf(inspector.moduleClass($$"kettle.sample.Probe$package"), "bind").size shouldEqual 1
     }
 
@@ -97,6 +97,29 @@ class CapturedSuperclassInlineAcceptanceTest {
     }
 
     @Test
+    fun `a consumer expands a twin of two reified parameters with the type of each`(
+        @TempDir tmp: Path,
+    ) {
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            import kettle.sample.*
+
+            object Use {
+              def run(): String = pair[List[Int], Map[String, Long]]("p")
+            }
+        """.trimIndent()
+
+        ScalaOracle
+            .compile(
+                mapOf("Use.scala" to consumer),
+                tmp.resolve("out"),
+                extraClasspath = [dependency(tmp), library(tmp), reflectJar],
+            ).shouldCompile()
+    }
+
+    @Test
     fun `a plain generic caller is a compile error, because its type argument is abstract`(
         @TempDir tmp: Path,
     ) {
@@ -130,6 +153,8 @@ class CapturedSuperclassInlineAcceptanceTest {
             package kettle.sample
 
             abstract class Reference[T]
+
+            abstract class OtherReference[T]
         """.trimIndent()
         val out = tmp.resolve("lib")
         ScalaOracle.compile(mapOf("Reference.scala" to source), out).shouldCompile()
@@ -159,16 +184,41 @@ class CapturedSuperclassInlineAcceptanceTest {
             typeParams = [Scala3TypeParam(NES("T"))],
             params = [Scala3Param(NES("value"), Scala3TypeRef.STRING)],
             reifiedClassParams = [NES("T")],
-            reifiedCapturedSuperclass = REFERENCE,
+            reifiedCapturedSuperclasses = mapOf(NES("T") to REFERENCE),
             jvmMethodName = NES("bind"),
         )
 
         private val TWIN = FLAT.copy(
             name = NES("bind"),
             jvmMethodName = null,
-            synthesis = Scala3CapturedSuperclassInline(NES(FLAT_NAME), REFERENCE.withTypeArguments([T])),
+            synthesis = Scala3CapturedSuperclassInline(NES(FLAT_NAME), [REFERENCE.withTypeArguments([T])]),
             reifiedClassParams = [],
-            reifiedCapturedSuperclass = null,
+            reifiedCapturedSuperclasses = emptyMap(),
+        )
+
+        private val U = Scala3TypeRef.typeParam(NES("U"))
+        private val OTHER_REFERENCE = Scala3TypeRef(PKG, NES("OtherReference"))
+        private const val PAIR_FLAT_NAME = "pair\$captured\$1"
+
+        private val PAIR_FLAT = Scala3DefDef(
+            name = NES(PAIR_FLAT_NAME),
+            returnType = Scala3TypeRef.STRING,
+            typeParams = [Scala3TypeParam(NES("T")), Scala3TypeParam(NES("U"))],
+            params = [Scala3Param(NES("value"), Scala3TypeRef.STRING)],
+            reifiedClassParams = [NES("T"), NES("U")],
+            reifiedCapturedSuperclasses = mapOf(NES("T") to REFERENCE, NES("U") to OTHER_REFERENCE),
+            jvmMethodName = NES("pair"),
+        )
+
+        private val PAIR_TWIN = PAIR_FLAT.copy(
+            name = NES("pair"),
+            jvmMethodName = null,
+            synthesis = Scala3CapturedSuperclassInline(
+                NES(PAIR_FLAT_NAME),
+                [REFERENCE.withTypeArguments([T]), OTHER_REFERENCE.withTypeArguments([U])],
+            ),
+            reifiedClassParams = [],
+            reifiedCapturedSuperclasses = emptyMap(),
         )
 
         private val SUSPEND_FLAT_NAME = "load\$captured\$2"
@@ -182,7 +232,7 @@ class CapturedSuperclassInlineAcceptanceTest {
 
         private val SUSPEND_TWIN = TWIN.copy(
             name = NES("load"),
-            synthesis = Scala3CapturedSuperclassInline(NES(SUSPEND_FLAT_NAME), REFERENCE.withTypeArguments([T])),
+            synthesis = Scala3CapturedSuperclassInline(NES(SUSPEND_FLAT_NAME), [REFERENCE.withTypeArguments([T])]),
             suspendClause = SuspendClause(COMPLETION, null),
         )
 
@@ -193,7 +243,7 @@ class CapturedSuperclassInlineAcceptanceTest {
                 packageName = PKG,
                 simpleName = NES("Probe\$package"),
                 isSynthetic = true,
-                methods = [FLAT, TWIN, SUSPEND_FLAT, SUSPEND_TWIN],
+                methods = [FLAT, TWIN, SUSPEND_FLAT, SUSPEND_TWIN, PAIR_FLAT, PAIR_TWIN],
             ),
         )
     }

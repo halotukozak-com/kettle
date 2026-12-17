@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.emitSeqToArray
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.isSeqOverArray
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.assume
@@ -85,7 +86,11 @@ internal object ErasureOverloadRuntimeBacking {
             slot += type.size
         }
         visitMethodInsn(
-            if (hostIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
+            when {
+                overload.hostName == CONSTRUCTOR_NAME -> Opcode.INVOKESPECIAL
+                hostIsInterface -> Opcode.INVOKEINTERFACE
+                else -> Opcode.INVOKEVIRTUAL
+            },
             root,
             overload.hostName,
             overload.hostDescriptor,
