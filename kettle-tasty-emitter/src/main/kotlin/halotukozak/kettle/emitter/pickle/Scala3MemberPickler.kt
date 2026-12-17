@@ -674,6 +674,7 @@ internal class Scala3MemberPickler(
         val receiver = def.receiverParam
         val all = listOfNotNull(receiver) + def.params
         val labels = all.indices.map { "captured$scopeId:$it" }
+        val contextLabels = def.contextParams.indices.map { "captured$scopeId:context$it" }
         val anonLabel = "captured$scopeId:anon"
 
         fun param(index: Int): Picked {
@@ -687,8 +688,26 @@ internal class Scala3MemberPickler(
             return framed.copy(labels = framed.labels + (labels[index] to 0))
         }
 
+        fun contextParam(index: Int): Picked {
+            val inner = concatPicked(
+                [
+                    plain(buffer { writeNat(names.utf8(def.contextParams[index].name.toString())) }),
+                    types.selfAwareTpt(def.contextParams[index].type, owner, typeParamLabels),
+                    plain(buffer { writeByte(TastyFormat.GIVEN()) }),
+                ],
+            )
+            val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
+            return framed.copy(labels = framed.labels + (contextLabels[index] to 0))
+        }
+
         fun split(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
 
+        val contextClause = def.contextParams.indices.map(::contextParam)
+        val contextSplit = if (contextClause.isNotEmpty() && (receiver != null || def.params.isNotEmpty())) {
+            listOf(split())
+        } else {
+            emptyList()
+        }
         val receiverCount = if (receiver != null) 1 else 0
         val receiverClause = receiver
             ?.let { receiverParamClauses(param(0), split(), typeParamsAfterReceiver) }
@@ -699,7 +718,7 @@ internal class Scala3MemberPickler(
         } else {
             emptyList()
         }
-        val clauses = receiverClause + ownClause + emptyClause
+        val clauses = contextClause + contextSplit + receiverClause + ownClause + emptyClause
 
         val flatName = names.utf8(twin.flatName.toString())
         val select = plain(
@@ -725,6 +744,7 @@ internal class Scala3MemberPickler(
             receiver?.let { argument(labels.first()) },
             typeParamLabels,
             typeParamsAfterReceiver,
+            leading = contextLabels.map(::argument),
         )
         val ownApplied = if (def.params.isNotEmpty() || def.hasParamClause) {
             apply(receiverApplied, labels.drop(receiverCount).map(::argument))
@@ -1024,7 +1044,11 @@ internal class Scala3MemberPickler(
         receiver: Picked?,
         typeParamLabels: Map<NonEmptyString, String>,
         typeParamsAfterReceiver: Boolean,
+        leading: List<Picked> = emptyList(),
     ): Picked {
+        fun applyLeading(callee: Picked) =
+            if (leading.isEmpty()) callee else lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee] + leading))
+
         fun applyReceiver(callee: Picked) =
             receiver?.let { lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, it])) } ?: callee
 
@@ -1038,7 +1062,7 @@ internal class Scala3MemberPickler(
         return if (typeParamsAfterReceiver) {
             applyTypes(applyReceiver(select))
         } else {
-            applyReceiver(applyTypes(select))
+            applyReceiver(applyLeading(applyTypes(select)))
         }
     }
 
