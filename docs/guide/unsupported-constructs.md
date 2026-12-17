@@ -72,6 +72,7 @@ Refused:
 - A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
+- A `kotlin.Result` parameter of a class's primary constructor, `data class` included. The class is not derived, because kotlinc types the parameter as `Object`.
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala. With `import halotukozak.kettle.runtime.*` in scope, a non-negative `Int` or `Long` literal converts to `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles. As in Kotlin only literals convert: a negative literal, an `Int` variable or any other expression is a compile error, and the value is converted explicitly with `kotlin.toUInt(value)()` or `kotlin.toULong(value)()`. The conversions are macros in `kettle-runtime`, so the import is needed; they cannot live in the `UInt` companion, which comes from the derived stdlib that `kettle-runtime` itself depends on.
 
