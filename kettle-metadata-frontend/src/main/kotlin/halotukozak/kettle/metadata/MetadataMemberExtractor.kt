@@ -248,6 +248,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                 getterJvmName = getterName,
                 setterJvmName = setterName,
                 isAbstract = property.modality == Modality.ABSTRACT,
+                isFinal = property.modality == Modality.FINAL,
                 visibility = property.visibility.toKotlin(),
                 location = location,
                 jvmOwnerInternalName = ownerInternalName,

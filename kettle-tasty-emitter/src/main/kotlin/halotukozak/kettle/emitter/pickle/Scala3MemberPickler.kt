@@ -801,6 +801,7 @@ internal class Scala3MemberPickler(
             // full mechanism this placeholder exists for).
             buffer { writeByte(TastyFormat.UNITconst()) } + buffer {
                 if (value.isProtected) writeByte(TastyFormat.PROTECTED())
+                if (value.isFinal) writeByte(TastyFormat.FINAL())
                 writeByte(TastyFormat.MUTABLE())
                 writeByte(TastyFormat.FIELDaccessor())
             }
