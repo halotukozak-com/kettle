@@ -18,3 +18,8 @@ suspend inline fun <reified T> describe(label: String): String = load(label, obj
 
 suspend inline fun <reified T> String.describeWith(suffix: String): String =
     load(this + suffix, object : Reference<T>() {})
+
+class Prefix(val value: String)
+
+context(prefix: Prefix)
+suspend inline fun <reified T> describeIn(label: String): String = load(prefix.value + label, object : Reference<T>() {})

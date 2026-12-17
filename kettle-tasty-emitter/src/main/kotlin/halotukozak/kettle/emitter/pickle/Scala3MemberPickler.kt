@@ -695,36 +695,12 @@ internal class Scala3MemberPickler(
         typeParamsAfterReceiver: Boolean,
     ): CurriedInlinePicked {
         val receiver = def.receiverParam
-        val all = listOfNotNull(receiver) + def.params
-        val labels = all.indices.map { "captured$scopeId:$it" }
-        val anonLabel = "captured$scopeId:anon"
-
-        fun param(index: Int): Picked {
-            val inner = concatPicked(
-                [
-                    plain(buffer { writeNat(names.utf8(all[index].name.toString())) }),
-                    types.selfAwareTpt(all[index].type, owner, typeParamLabels),
-                ],
-            )
-            val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
-            return framed.copy(labels = framed.labels + (labels[index] to 0))
-        }
-
-        fun split(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
-
-        val receiverCount = if (receiver != null) 1 else 0
-        val receiverClause = receiver
-            ?.let { receiverParamClauses(param(0), split(), typeParamsAfterReceiver) }
-            .orEmpty()
-        val ownClause = def.params.indices.map { param(receiverCount + it) }
-        val emptyClause = if (def.params.isEmpty() && def.hasParamClause) {
-            listOf(plain(buffer { writeByte(TastyFormat.EMPTYCLAUSE()) }))
-        } else {
-            emptyList()
-        }
+        val labels = (listOfNotNull(receiver) + def.params).indices.map { "captured$scopeId:$it" }
+        val contextLabels = def.contextParams.indices.map { "captured$scopeId:context$it" }
         val completionLabel = "captured$scopeId:completion"
-        val completionClause = completionClause(def, owner, completionLabel, typeParamLabels)
-        val clauses = receiverClause + ownClause + emptyClause + listOfNotNull(completionClause)
+        val clauses =
+            capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, contextLabels) +
+                listOfNotNull(completionClause(def, owner, completionLabel, typeParamLabels))
 
         val flatName = names.utf8(twin.flatName.toString())
         val select = plain(
@@ -735,24 +711,17 @@ internal class Scala3MemberPickler(
             } +
                 enclosingThisType,
         )
-
-        fun argument(label: String) = Picked(
-            buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
-            patches = [Patch(1, label)],
-        )
-
-        fun apply(function: Picked, arguments: List<Picked>) =
-            lengthFramedPicked(TastyFormat.APPLY(), concatPicked([function] + arguments))
-
         val receiverApplied = applyToFlatSibling(
             def,
             select,
-            receiver?.let { argument(labels.first()) },
+            receiver?.let { capturedArgument(labels.first()) },
             typeParamLabels,
             typeParamsAfterReceiver,
+            leading = contextLabels.map(::capturedArgument),
         )
+        val receiverCount = if (receiver != null) 1 else 0
         val ownApplied = if (def.params.isNotEmpty() || def.hasParamClause) {
-            apply(receiverApplied, labels.drop(receiverCount).map(::argument))
+            capturedApply(receiverApplied, labels.drop(receiverCount).map(::capturedArgument))
         } else {
             receiverApplied
         }
@@ -760,9 +729,10 @@ internal class Scala3MemberPickler(
         val boundLabels = typeParamLabels + (BOUND_TYPE_NAME to bindLabel)
         val boundSuperclass =
             twin.evidence.withTypeArguments([Scala3TypeRef.TypeParam(BOUND_TYPE_NAME)])
-        val instance = anonymousInstance(boundSuperclass, anonLabel, owner, boundLabels)
-        val completion = def.suspendClause?.let { argument(completionLabel) }
-        val call = apply(ownApplied, listOfNotNull(completion) + cast(instance, twin.evidence, owner, typeParamLabels))
+        val instance = anonymousInstance(boundSuperclass, "captured$scopeId:anon", owner, boundLabels)
+        val completion = def.suspendClause?.let { capturedArgument(completionLabel) }
+        val evidence = cast(instance, twin.evidence, owner, typeParamLabels)
+        val call = capturedApply(ownApplied, listOfNotNull(completion) + evidence)
         val captured = twin.evidence.typeArguments
             .single()
             .simpleName
@@ -773,6 +743,69 @@ internal class Scala3MemberPickler(
         )
         return CurriedInlinePicked(clauses, typed)
     }
+
+    private fun capturedInlineClauses(
+        def: Scala3DefDef,
+        owner: Scala3ClassDef?,
+        typeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
+        labels: List<String>,
+        contextLabels: List<String>,
+    ): List<Picked> {
+        val receiver = def.receiverParam
+        val all = listOfNotNull(receiver) + def.params
+        val receiverCount = if (receiver != null) 1 else 0
+        val contextClause = def.contextParams.indices.map { index ->
+            capturedParam(def.contextParams[index], owner, typeParamLabels, contextLabels[index], given = true)
+        }
+        val contextSplit = if (contextClause.isNotEmpty() && all.isNotEmpty()) listOf(capturedSplit()) else emptyList()
+        val receiverClause = receiver
+            ?.let {
+                val param = capturedParam(all[0], owner, typeParamLabels, labels[0], given = false)
+                receiverParamClauses(param, capturedSplit(), typeParamsAfterReceiver)
+            }.orEmpty()
+        val ownClause = def.params.indices.map {
+            capturedParam(all[receiverCount + it], owner, typeParamLabels, labels[receiverCount + it], given = false)
+        }
+        val emptyClause = if (def.params.isEmpty() && def.hasParamClause) {
+            listOf(plain(buffer { writeByte(TastyFormat.EMPTYCLAUSE()) }))
+        } else {
+            emptyList()
+        }
+        return contextClause + contextSplit + receiverClause + ownClause + emptyClause
+    }
+
+    private fun capturedParam(
+        param: Scala3Param,
+        owner: Scala3ClassDef?,
+        typeParamLabels: Map<NonEmptyString, String>,
+        label: String,
+        given: Boolean,
+    ): Picked {
+        val parts = [
+            plain(buffer { writeNat(names.utf8(param.name.toString())) }),
+            types.selfAwareTpt(param.type, owner, typeParamLabels),
+        ]
+        val inner = if (given) {
+            concatPicked(parts + plain(buffer { writeByte(TastyFormat.GIVEN()) }))
+        } else {
+            concatPicked(
+                parts,
+            )
+        }
+        val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
+        return framed.copy(labels = framed.labels + (label to 0))
+    }
+
+    private fun capturedSplit(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
+
+    private fun capturedArgument(label: String) = Picked(
+        buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
+        patches = [Patch(1, label)],
+    )
+
+    private fun capturedApply(function: Picked, arguments: List<Picked>) =
+        lengthFramedPicked(TastyFormat.APPLY(), concatPicked([function] + arguments))
 
     /** `instance.asInstanceOf[target]`. */
     private fun cast(
@@ -1050,7 +1083,11 @@ internal class Scala3MemberPickler(
         receiver: Picked?,
         typeParamLabels: Map<NonEmptyString, String>,
         typeParamsAfterReceiver: Boolean,
+        leading: List<Picked> = emptyList(),
     ): Picked {
+        fun applyLeading(callee: Picked) =
+            if (leading.isEmpty()) callee else lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee] + leading))
+
         fun applyReceiver(callee: Picked) =
             receiver?.let { lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, it])) } ?: callee
 
@@ -1064,7 +1101,7 @@ internal class Scala3MemberPickler(
         return if (typeParamsAfterReceiver) {
             applyTypes(applyReceiver(select))
         } else {
-            applyReceiver(applyTypes(select))
+            applyReceiver(applyLeading(applyTypes(select)))
         }
     }
 
