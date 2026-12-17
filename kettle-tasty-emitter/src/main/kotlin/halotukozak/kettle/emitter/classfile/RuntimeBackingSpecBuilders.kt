@@ -394,12 +394,14 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
             .nn()
         // The synthesized apply's own param already carries the root type box-impl takes.
         val underlying = constructionMethod.params.single()
+        // A bounded type parameter (`T : CharSequence`) erases to its bound in kotlinc's box-impl and in scalac's apply.
+        val bounds = constructionMethod.typeParams.associate { it.name to it.upperBound }
         ValueClass(
             rootInternalName = rootInternalName,
             moduleInternalName = moduleInternalName,
             simpleName = unit.rootName,
             accessors = [
-                Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type)),
+                Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type, bounds)),
             ],
         )
     }
