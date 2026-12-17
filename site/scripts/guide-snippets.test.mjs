@@ -26,6 +26,7 @@ const SOURCES = {
     [`${consumerFixtures}/coroutines-delay-suspend-call/DelayProbe.scala`],
     [`${consumerFixtures}/coroutines-flow-oneach-suspend-extension/OnEachSuspendProbe.scala`],
     [`${fixtures}/duration-from-finite-duration/Consumer.scala`],
+    [`${consumerFixtures}/kodein-di-bind-singleton-captured-type/BindProbe.scala`],
     ['examples/coroutines-showcase/build.sbt'],
   ],
   'usage.md': [

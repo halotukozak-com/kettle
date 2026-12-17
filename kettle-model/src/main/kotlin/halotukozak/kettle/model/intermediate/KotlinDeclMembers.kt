@@ -125,6 +125,8 @@ public data class KFunctionDecl(
      * host whose markers are all is-checks, casts and class literals, and when the front end could not tell.
      */
     val reifiedKTypeParameterNames: List<NonEmptyString> = [],
+    /** The internal name of the superclass of an object expression that captures the reified type, if any. */
+    val reifiedCapturedSuperclass: NonEmptyString? = null,
     /**
      * True for the getter or setter an extension property lowers to ([extensionPropertyAccessors]). Its
      * [jvmMethodName] is the accessor's compiled name (`getValue`), which is not an author-chosen alternate

@@ -21,9 +21,9 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
         classBytes(owner)?.let { ClassReader(it).access.isPublic } ?: false
 
     /**
-     * The owner is a public class and the first class up its superclass chain that declares the member
-     * declares it public, which is how the JVM resolves the reference. A class whose bytes are unknown
-     * ends the walk as refused.
+     * The owner is a public class and the first class or interface up its superclass chain and its superinterfaces
+     * that declares the member declares it public, which is how the JVM resolves the reference. A class whose bytes
+     * are unknown ends the walk as refused.
      */
     fun isPublicMember(
         owner: JvmInternalName,
@@ -32,13 +32,19 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
         isField: Boolean,
     ): Boolean {
         if (!isPublicClass(owner)) return false
-        var declaring: JvmInternalName = owner
-        while (true) {
+        val pending = ArrayDeque(listOf(owner))
+        val seen = mutableSetOf<JvmInternalName>()
+        while (pending.isNotEmpty()) {
+            val declaring = pending.removeFirst()
+            if (!seen.add(declaring)) continue
             val bytes = bytesOf(declaring) ?: return false
             declaredAccess(bytes, name, descriptor, isField)?.let { return it.isPublic }
-            if (declaring == OBJECT) return false
-            declaring = ClassReader(bytes).superName
+            if (declaring == OBJECT) continue
+            val reader = ClassReader(bytes)
+            pending += reader.superName
+            pending += reader.interfaces
         }
+        return false
     }
 
     private fun bytesOf(name: JvmInternalName): ByteArray? = classBytes(name) ?: platformBytesOf(name)
