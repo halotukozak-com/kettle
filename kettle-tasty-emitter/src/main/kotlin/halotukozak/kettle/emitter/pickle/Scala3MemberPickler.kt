@@ -800,6 +800,7 @@ internal class Scala3MemberPickler(
             // subclass implementing the property (see [pickleDefDefRhsPlaceholder]).
             buffer { if (!value.isDeferredVar) writeByte(TastyFormat.UNITconst()) } + buffer {
                 if (value.isProtected) writeByte(TastyFormat.PROTECTED())
+                if (value.isFinal) writeByte(TastyFormat.FINAL())
                 writeByte(TastyFormat.MUTABLE())
                 writeByte(TastyFormat.FIELDaccessor())
             }

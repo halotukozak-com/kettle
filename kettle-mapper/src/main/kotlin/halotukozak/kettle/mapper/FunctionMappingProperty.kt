@@ -34,6 +34,10 @@ private fun KPropertyDecl.ownsAccessor(ownerIsValueClass: Boolean): Boolean = !o
     (jvmGetterName != null || jvmFieldName == null) &&
     ((!isAbstract && !isOverride) || (!isMutable && type.isBridgedGenericValueClass))
 
+/** Kotlin callers of an open value-class-typed property read a mangled getter a Scala override cannot replace. */
+private fun KPropertyDecl.refusesScalaOverride(callsMangledGetter: Boolean): Boolean =
+    !isAbstract && (isFinal || callsMangledGetter)
+
 /**
  * kotlinc mangles the getter of a `Result` member and erases its type to `Object`. A constructor property is left
  * alone: its constructor stores the box Scala passes, which a bridged getter would box a second time.
@@ -92,7 +96,7 @@ internal fun KPropertyDecl.toScala3(
             isMutable = isMutable,
             isAbstract = isAbstract,
             isProtected = visibility == KVisibility.PROTECTED,
-            isFinal = !isFinal && !isAbstract && (bridgedGetter || erased != null),
+            isFinal = refusesScalaOverride(callsMangledGetter = bridgedGetter || erased != null),
             jvmGetterName = jvmGetterName,
             jvmFieldName = jvmFieldName,
             // Abstract property: alias to the real JVM accessor name, or overrides go unimplemented.

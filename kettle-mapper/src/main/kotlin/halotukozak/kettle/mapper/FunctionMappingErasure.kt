@@ -387,7 +387,8 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         valueClassMangledHost = signature.realHostNameMangled,
         isAbstract = isAbstract,
         isProtected = visibility == KVisibility.PROTECTED,
-        isFinal = refusesScalaOverride(ownerIsValueClass, signature.realHostNameMangled, bridges),
+        isFinal = (isFinal && !isAbstract) ||
+            refusesScalaOverride(ownerIsValueClass, signature.realHostNameMangled, bridges),
         jvmMethodName = jvmMethodName,
         targetName = ifOrNull(isPropertyAccessor && !jvmOwnerIsStatic) { jvmMethodName },
         suspendClause = trailingUsingParam?.let { SuspendClause(it, suspendBoxedReturn()) },

@@ -467,8 +467,8 @@ context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
 private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boolean): List<Scala3DefDef> = functions
     .asSequence()
     .filter { it.visibility.isInheritedByScalaSubclass }
-    .map { it.openIfMayOverride(this) }
-    .flatMap { function ->
+    .flatMap { declared ->
+        val function = declared.openIfMayOverride(this)
         if (kind == KDeclKind.INTERFACE && function.isSuspend && function.returnType.isResult) {
             mapper.refuse(
                 UnsupportedConstruct.VALUE_CLASS,
@@ -478,13 +478,15 @@ private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Bool
             )
             return@flatMap []
         }
-        val mapped = function.toScala3(
+        var mapped = function.toScala3(
             fullName,
             jvmOwnerIsStatic = false,
             ownerIsValueClass = isValueClass,
             seqForwarded = false,
             memberOwner = if (kind == KDeclKind.INTERFACE || nested) MemberOwner.OTHER else MemberOwner.CLASS,
         )
+        // The clause layout may treat a final function as open, which must not make it overridable.
+        if (declared.isFinal && !declared.isAbstract) mapped = mapped.map { it.copy(isFinal = true) }
         if (function.hasRepeatedTwinIn(this, nested)) mapped.map { it.markedForRepeatedTwin() } else mapped
     }.toList()
     .resolveOperatorAliasCollisions(fullName)

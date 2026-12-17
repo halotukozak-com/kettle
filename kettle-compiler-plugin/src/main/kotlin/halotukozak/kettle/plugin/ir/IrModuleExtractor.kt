@@ -569,6 +569,7 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             getterJvmName = (getter.jvmNameAnnotation ?: JvmAbi.getterName(name)).toNonEmpty(),
             setterJvmName = setter?.let { (it.jvmNameAnnotation ?: JvmAbi.setterName(name)).toNonEmpty() },
             isAbstract = property.modality == Modality.ABSTRACT,
+            isFinal = property.modality == Modality.FINAL,
             visibility = property.visibility.toKVisibility(),
             location = property.locationIn(file),
             jvmOwnerInternalName = null,
