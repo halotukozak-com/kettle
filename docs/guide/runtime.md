@@ -97,6 +97,8 @@ The bindings are keyed `kotlin.String`, `scala.collection.immutable.List<kotlin.
 
 Because the type is fixed where the call is written, a method that passes on its own type parameter has to be `inline` too. A plain generic method is a compile error that names the type (`cannot capture the abstract type T`), and an `inline` one passes its concrete type on (fixture `kodein-di-bind-singleton-inline-generic-caller`).
 
+A function with several reified type parameters works the same when each one is captured by its own object expression, as in Kodein's `bindFactory[A, T]`: the flat method takes one object for each parameter, in the order of the type parameters, and the `inline` one nests a `Boxed` match for each (fixture `kodein-di-bind-factory-two-captured-types`). Every reified parameter has to be captured this way.
+
 `kettle-runtime-reflect` has to be on the compile classpath of the code that calls such a function, because the `inline` method expands a macro from it. The expansion does not use it at run time.
 
 Limits of the captured type:
@@ -104,7 +106,7 @@ Limits of the captured type:
 - A type that no generic signature can name is a compile error: an abstract type or type constructor (`T`, `F[Int]`, `Higher[F]`), also as a type argument, a wildcard bound or an array element; a union other than `X | Null` and an intersection, also when only one member is abstract; an opaque type; a match type that does not reduce; a type lambda that is not a class. An opaque type is refused rather than written as `Object`, because every opaque type would then key the same, where a Kotlin value class is a type of its own. Use a class or a Scala value class (`extends AnyVal`), which keeps its own class.
 - Nullability has no generic signature and is dropped, so `T | Null` and `T` capture the same type.
 - Compared with kotlinc: a primitive type, an array (`IntArray` is `Array[Int]`, `Array<Int>` is `Array[Integer]`) and a wildcard of a Java type are written as kotlinc writes them. A Kotlin interface carries its declaration-site variance into the signature (`List<Int>` is `List<? extends Integer>`, `(Int) -> Int` is `Function1<? super Integer, ? extends Integer>`), which scalac does not write: `Function1[Int, Int]` is `Function1<Integer, Integer>`, and a final upper bound loses its `? extends`. A library that keys on the exact `Type` sees a different key from the one Kotlin code makes for the same type.
-- The class must be plain: no state, no interfaces, one constructor without arguments. A function with more than one reified type parameter, and a `suspend` function are not derived this way. A context parameter is kept by both methods and comes first, `f[T](using c)(x)`; the flat method's last `using` argument is the object.
+- The class must be plain: no state, no interfaces, one constructor without arguments. A function with several reified type parameters is derived this way only when each is captured by its own object expression, and one object expression whose superclass is generic in two of them, and a `suspend` function, are not. A context parameter is kept by both methods and comes first, `f[T](using c)(x)`; the flat method's last `using` arguments are the objects.
 
 Limits of `KClassOf`:
 

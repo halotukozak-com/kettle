@@ -53,7 +53,7 @@ class CapturedSuperclassTest {
 
     @Test
     fun `an object expression of a generic superclass in a type variable is recognized`() {
-        CapturedSuperclass.of(anonymous()) shouldEqual superclass
+        CapturedSuperclass.of(anonymous()) shouldEqual CapturedSuperclass.Captured(superclass, NES("T"))
     }
 
     @Test

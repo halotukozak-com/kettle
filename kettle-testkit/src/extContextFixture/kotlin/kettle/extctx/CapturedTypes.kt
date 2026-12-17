@@ -19,3 +19,7 @@ inline fun <reified T> describeAnonymous(): String = object : TypeToken<T>() {}.
 context(logger: Logger)
 inline fun <reified T> Point.describeAt(value: T): String =
     "${logger.tag()} $x,$y $value ${object : TypeToken<T>() {}.type}"
+
+context(logger: Logger)
+inline fun <reified A, reified B> describePair(): String =
+    "${logger.tag()} ${object : TypeToken<A>() {}.type} ${object : TypeToken<B>() {}.type}"
