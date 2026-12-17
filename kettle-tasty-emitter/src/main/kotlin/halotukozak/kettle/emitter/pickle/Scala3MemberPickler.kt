@@ -657,6 +657,29 @@ internal class Scala3MemberPickler(
         return CurriedInlinePicked(clauses, typed)
     }
 
+    private fun completionClause(
+        def: Scala3DefDef,
+        owner: Scala3ClassDef?,
+        completionLabel: String,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): Picked? {
+        val continuation = def.suspendClause?.param ?: return null
+        val inner = concatPicked(
+            [
+                plain(buffer { writeNat(names.utf8(continuation.name.toString())) }),
+                types.selfAwareTpt(continuation.type, owner, typeParamLabels),
+                plain(buffer { writeByte(TastyFormat.GIVEN()) }),
+            ],
+        )
+        val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
+        val separator = if (def.params.isNotEmpty()) {
+            plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
+        } else {
+            plain(ByteArray(0))
+        }
+        return concatPicked([separator, framed.copy(labels = framed.labels + (completionLabel to 0))])
+    }
+
     /**
      * `inline def name(<params>): R = inline Boxed.of[T] match case _: Boxed[x] => flatName(<params>)(new Super[x]
      * {}.asInstanceOf[Super[T]])`, pickled as scalac pickles it. The macro names primitives by their Java boxes and
@@ -675,7 +698,10 @@ internal class Scala3MemberPickler(
         val receiver = def.receiverParam
         val labels = (listOfNotNull(receiver) + def.params).indices.map { "captured$scopeId:$it" }
         val contextLabels = def.contextParams.indices.map { "captured$scopeId:context$it" }
-        val clauses = capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, contextLabels)
+        val completionLabel = "captured$scopeId:completion"
+        val clauses =
+            capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, contextLabels) +
+                listOfNotNull(completionClause(def, owner, completionLabel, typeParamLabels))
 
         val flatName = names.utf8(twin.flatName.toString())
         val select = plain(
@@ -710,7 +736,9 @@ internal class Scala3MemberPickler(
             val instance = anonymousInstance(boundSuperclass, binding.anonLabel, owner, boundLabels)
             cast(instance, evidence, owner, typeParamLabels)
         }
-        val match = twin.evidence.indices.reversed().fold(capturedApply(ownApplied, instances)) { body, index ->
+        val completion = def.suspendClause?.let { capturedArgument(completionLabel) }
+        val call = capturedApply(ownApplied, listOfNotNull(completion) + instances)
+        val match = twin.evidence.indices.reversed().fold(call) { body, index ->
             val captured = twin.evidence[index]
                 .typeArguments
                 .single()
@@ -719,7 +747,7 @@ internal class Scala3MemberPickler(
         }
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
-            concatPicked([match, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
+            concatPicked([match, pickleDefDefReturnType(def, owner, typeParamLabels)]),
         )
         return CurriedInlinePicked(clauses, typed)
     }

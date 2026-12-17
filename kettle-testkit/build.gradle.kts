@@ -702,6 +702,24 @@ val dataObjectFixtureElements = configurations.create("dataObjectFixtureElements
 }
 artifacts.add(dataObjectFixtureElements.name, dataObjectFixtureJar)
 
+// A plain-kotlinc fixture (`kettle.capturedsuspend`): a `suspend inline` function with a reified type parameter
+// that reads the type back from the generic superclass of an object expression, the shape a coroutine-based
+// serialization or injection library has.
+val capturedSuspendFixture: SourceSet = sourceSets.create("capturedSuspendFixture")
+
+val capturedSuspendFixtureJar = tasks.register<Jar>("capturedSuspendFixtureJar") {
+    group = "build"
+    description = "Packages the plain-kotlinc captured-superclass suspend fixture (kettle.capturedsuspend.*)."
+    archiveClassifier.set("captured-suspend-fixture")
+    from(capturedSuspendFixture.output)
+}
+
+val capturedSuspendFixtureElements = configurations.create("capturedSuspendFixtureElements") {
+    isCanBeConsumed = true
+    isCanBeResolved = false
+}
+artifacts.add(capturedSuspendFixtureElements.name, capturedSuspendFixtureJar)
+
 // The companion-surface fixture (`kettle.companion.*`) — a @JvmField-hoisted
 // companion constant and an @JvmName("create")-renamed `operator fun invoke`, each with its own
 // non-diverging negative control. Same non-purity-scanned, plain-kotlinc shape as every fixture above.
@@ -1171,6 +1189,7 @@ dependencies {
     "reachFixtureImplementation"(kotlin("stdlib"))
     "corruptFixtureImplementation"(kotlin("stdlib"))
     "dataObjectFixtureImplementation"(kotlin("stdlib"))
+    "capturedSuspendFixtureImplementation"(kotlin("stdlib"))
     "companionFixtureImplementation"(kotlin("stdlib"))
     "defaultBridgeFixtureImplementation"(kotlin("stdlib"))
     "varargFixtureImplementation"(kotlin("stdlib"))
@@ -1371,6 +1390,7 @@ tasks.test {
     inputs.files(corruptFixtureJar).withPropertyName("corruptFixtureJar")
     inputs.files(okhttpProbe).withPropertyName("okhttpProbeFiles")
     inputs.files(dataObjectFixtureJar).withPropertyName("dataObjectFixtureJar")
+    inputs.files(capturedSuspendFixtureJar).withPropertyName("capturedSuspendFixtureJar")
     inputs.files(companionFixtureJar).withPropertyName("companionFixtureJar")
     inputs.files(defaultBridgeFixtureJar).withPropertyName("defaultBridgeFixtureJar")
     inputs.files(varargFixtureJar).withPropertyName("varargFixtureJar")
@@ -1463,6 +1483,7 @@ tasks.test {
     val corruptFixtureJarFile = corruptFixtureJar.flatMap { it.archiveFile }
     val okhttpProbeFiles = files(okhttpProbe)
     val dataObjectFixtureJarFile = dataObjectFixtureJar.flatMap { it.archiveFile }
+    val capturedSuspendFixtureJarFile = capturedSuspendFixtureJar.flatMap { it.archiveFile }
     val http4kProbeFiles = files(http4kProbe)
     val http4kFormatJacksonProbeFiles = files(http4kFormatJacksonProbe)
     val requestBodyFixtureJarFile = requestBodyFixtureJar.flatMap { it.archiveFile }
@@ -1589,6 +1610,8 @@ tasks.test {
                 "-Dkettle.corruptEvidence.dir=$corruptEvidencePath",
                 "-Dkettle.dataObjectFixture.jar=" +
                     dataObjectFixtureJarFile.get().asFile.absolutePath,
+                "-Dkettle.capturedSuspendFixture.jar=" +
+                    capturedSuspendFixtureJarFile.get().asFile.absolutePath,
                 "-Dkettle.http4kJvm.files=${http4kProbeFiles.asPath}",
                 "-Dkettle.http4kFormatJackson.files=${http4kFormatJacksonProbeFiles.asPath}",
                 "-Dkettle.dataObjectEvidence.dir=$dataObjectEvidencePath",

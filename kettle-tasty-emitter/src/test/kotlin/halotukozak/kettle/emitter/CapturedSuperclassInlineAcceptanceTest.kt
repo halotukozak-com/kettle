@@ -9,6 +9,7 @@ import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.SuspendClause
 import halotukozak.kettle.runtime.reflect.Boxed
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.TastyInspector
@@ -16,6 +17,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -36,7 +38,7 @@ class CapturedSuperclassInlineAcceptanceTest {
         val inspector = TastyInspector.open(listOf(dep, library(tmp), reflectJar) + ScalaOracle.classpathEntries)
         val names = inspector.declaredNames(inspector.moduleClass($$"kettle.sample.Probe$package"))
 
-        names shouldContainAll ["bind", FLAT_NAME, "pair", PAIR_FLAT_NAME]
+        names shouldContainAll ["bind", FLAT_NAME, "load", SUSPEND_FLAT_NAME, "pair", PAIR_FLAT_NAME]
         inspector.signedNamesOf(inspector.moduleClass($$"kettle.sample.Probe$package"), "bind").size shouldEqual 1
     }
 
@@ -65,6 +67,32 @@ class CapturedSuperclassInlineAcceptanceTest {
                 mapOf("Use.scala" to consumer),
                 tmp.resolve("out"),
                 extraClasspath = [dependency(tmp), library(tmp), reflectJar],
+            ).shouldCompile()
+    }
+
+    @Test
+    fun `a consumer expands the suspend twin and passes its continuation on`(
+        @TempDir tmp: Path,
+    ) {
+        //language=Scala
+        val consumer = """
+            package kettle.consumer
+
+            import kettle.sample.*
+            import kotlin.coroutines.Continuation
+
+            object Use {
+              def list(using Continuation[String]): Any = load[List[Int]]("a")
+              def long(using Continuation[String]): Any = load[Long]("b")
+              def map(using Continuation[String]): Any = load[Map[String, Array[Int]]]("c")
+            }
+        """.trimIndent()
+
+        ScalaOracle
+            .compile(
+                mapOf("Use.scala" to consumer),
+                tmp.resolve("out"),
+                extraClasspath = [dependency(tmp), library(tmp), reflectJar, kotlinStdlibJar, runtimeJar],
             ).shouldCompile()
     }
 
@@ -138,6 +166,13 @@ class CapturedSuperclassInlineAcceptanceTest {
             Boxed::class.java.protectionDomain.codeSource.location
                 .toURI(),
         )
+        private val kotlinStdlibJar: Path = Paths.get(
+            Class
+                .forName("kotlin.jvm.internal.Intrinsics")
+                .protectionDomain.codeSource.location
+                .toURI(),
+        )
+        private val runtimeJar: Path = Paths.get(System.getProperty("kettle.kettleRuntime.jar").shouldNotBeNull())
         private val PKG = NES("kettle.sample")
         private val T = Scala3TypeRef.typeParam(NES("T"))
         private val REFERENCE = Scala3TypeRef(PKG, NES("Reference"))
@@ -186,6 +221,21 @@ class CapturedSuperclassInlineAcceptanceTest {
             reifiedCapturedSuperclasses = emptyMap(),
         )
 
+        private val SUSPEND_FLAT_NAME = "load\$captured\$2"
+        private val COMPLETION = Scala3Param(NES("\$completion"), Scala3TypeRef.continuation(Scala3TypeRef.STRING))
+
+        private val SUSPEND_FLAT = FLAT.copy(
+            name = NES(SUSPEND_FLAT_NAME),
+            jvmMethodName = NES("load"),
+            suspendClause = SuspendClause(COMPLETION, null),
+        )
+
+        private val SUSPEND_TWIN = TWIN.copy(
+            name = NES("load"),
+            synthesis = Scala3CapturedSuperclassInline(NES(SUSPEND_FLAT_NAME), [REFERENCE.withTypeArguments([T])]),
+            suspendClause = SuspendClause(COMPLETION, null),
+        )
+
         private val UNIT = Scala3ObjectUnit(
             packageName = PKG,
             rootName = NES("Probe\$package"),
@@ -193,7 +243,7 @@ class CapturedSuperclassInlineAcceptanceTest {
                 packageName = PKG,
                 simpleName = NES("Probe\$package"),
                 isSynthetic = true,
-                methods = [FLAT, TWIN, PAIR_FLAT, PAIR_TWIN],
+                methods = [FLAT, TWIN, SUSPEND_FLAT, SUSPEND_TWIN, PAIR_FLAT, PAIR_TWIN],
             ),
         )
     }

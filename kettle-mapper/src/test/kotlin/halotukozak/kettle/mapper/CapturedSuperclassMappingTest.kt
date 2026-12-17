@@ -63,6 +63,18 @@ class CapturedSuperclassMappingTest {
     }
 
     @Test
+    fun `a suspend captured function keeps its continuation clause on both methods`() {
+        val mapped = methods(captured().copy(isSuspend = true))
+        val flat = mapped.single { it.synthesis == null }
+        val twin = mapped.single { it.synthesis != null }
+
+        flat.suspendClause.shouldNotBeNull()
+        twin.suspendClause shouldEqual flat.suspendClause
+        flat.reifiedTagParams.size shouldEqual 1
+        twin.reifiedTagParams.shouldBeEmpty()
+    }
+
+    @Test
     fun `a function capturing two reified types takes one object for each, in declaration order`() {
         val pair = captured().copy(
             name = NES("pair"),

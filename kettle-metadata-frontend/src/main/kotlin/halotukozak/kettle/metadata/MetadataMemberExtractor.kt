@@ -192,13 +192,13 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
     /**
      * The superclass of the object expression, by reified parameter, that the host reads the type back from
      * (`object : TypeReference<T>() {}`). Each such parameter takes `KTypeOf` evidence like a `typeOf` parameter.
-     * Empty for a suspend function, unless every reified parameter is captured, and when the host bytes cannot be read.
+     * Empty unless every reified parameter is captured, and when the host bytes cannot be read.
      */
     private fun KmFunction.reifiedCapturedSuperclasses(
         hostBytes: () -> ByteArray?,
         classBytes: (JvmInternalName) -> ByteArray?,
     ): Map<NonEmptyString, NonEmptyString> = nullable {
-        assume(typeParameters.any { it.isReified } && !isSuspend)
+        assume(typeParameters.any { it.isReified })
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
