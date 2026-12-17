@@ -272,6 +272,15 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
     val bridgeable = bridgesGenericCtorParams(nested)
     val bridged = mutableMapOf<Int, Scala3TypeRef>()
     val mappedCtorParams = primaryConstructorParams.mapIndexed { index, (name, type) ->
+        // kotlinc types such a parameter as Object, and no bridge unboxes the Result a Scala caller passes.
+        if (!isValueClass && type.isResult) {
+            mapper.refuseAndAbort(
+                UnsupportedConstruct.VALUE_CLASS,
+                "class",
+                fullName,
+                "a primary constructor parameter of type kotlin.Result has no bridge to its erased JVM type",
+            )
+        }
         val genericBridged = bridgeable && type.isBridgedGenericValueClass
         val erased = if (isValueClass ||
             genericBridged

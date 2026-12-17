@@ -1,0 +1,5 @@
+kettle.sample.Box
+a primary constructor parameter of type kotlin.Result has no bridge to its erased JVM type
+
+kettle.sample.Handler
+a primary constructor parameter of type kotlin.Result has no bridge to its erased JVM type
