@@ -445,7 +445,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             linkedName = { it.forwarderName(varargTargetNames) },
             facadeName = { def ->
                 if (def.hasDirectBridge && def.synthesis !is Scala3DefaultForward) {
-                    def.name.toString()
+                    def.targetName?.toString() ?: def.name.toString()
                 } else {
                     def.forwarderName(varargTargetNames)
                 }

@@ -598,6 +598,7 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             },
             isMutable = property.isVar,
             isAbstract = property.modality == Modality.ABSTRACT,
+            isFinal = property.modality == Modality.FINAL,
             visibility = property.visibility.toKVisibility(),
             location = property.locationIn(file),
             // Pre-JVM-lowering IR names a getter `<get-x>`; the real compiled name follows kotlinc's
@@ -789,7 +790,7 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
                         ?.regularParameters
                         ?.singleOrNull()
                         ?.type
-                        ?.let { callRecursive(it) }
+                        ?.let { callRecursive(it.erasedToNonNullBound()) }
                 },
                 // A value class implementing an interface (`Ordinal : Comparable<Ordinal>`) is kept refused.
                 // `classSymbol.owner.superTypes` is an ordinary, always-populated IrClass property already read
@@ -799,6 +800,16 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             )
         }
     }.asExtension()
+
+    /**
+     * A type parameter with a non-null class bound (`T : CharSequence`) stands for that bound where a value class
+     * reads its underlying type: kotlinc erases the value class to it, so a nullable use of the class is the bare
+     * bound or null, never a box. Every other type is returned unchanged.
+     */
+    private fun IrType.erasedToNonNullBound(): IrType {
+        val parameter = classifierOrNull as? IrTypeParameterSymbol ?: return this
+        return parameter.owner.superTypes.firstOrNull { it.classOrNull != null && !it.isNullable } ?: this
+    }
 
     /**
      * True when [this] refers to `kotlin.Any` — used by [toKotlin] to decide whether a `@JvmInline value

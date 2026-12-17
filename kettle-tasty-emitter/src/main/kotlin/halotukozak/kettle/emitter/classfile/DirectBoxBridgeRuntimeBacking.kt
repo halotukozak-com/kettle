@@ -79,8 +79,23 @@ internal object DirectBoxBridgeRuntimeBacking {
      */
     private fun MethodVisitor.emitUnboxAt(bridge: RuntimeBackingSpec.DirectBoxBridge, index: Int) {
         val box = Type.getArgumentTypes(bridge.descriptor)[index].internalName
-        val unboxed = Type.getArgumentTypes(bridge.hostDescriptor)[index].descriptor
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, box, JvmNames.UNBOX_IMPL, Descriptor("()$unboxed"), false)
+        val unboxed = Type.getArgumentTypes(bridge.hostDescriptor)[index]
+        val unboxImpl = Descriptor("()${unboxed.descriptor}")
+        if (index !in bridge.paramNullableIndices) {
+            visitMethodInsn(Opcode.INVOKEVIRTUAL, box, JvmNames.UNBOX_IMPL, unboxImpl, false)
+            return
+        }
+        // A nullable generic value class arrives as null and the host takes null itself, so only a box is unboxed.
+        val isNull = Label()
+        val done = Label()
+        visitInsn(Opcode.DUP)
+        visitJumpInsn(Opcode.IFNULL, isNull)
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, box, JvmNames.UNBOX_IMPL, unboxImpl, false)
+        visitJumpInsn(Opcode.GOTO, done)
+        visitLabel(isNull)
+        visitInsn(Opcode.POP)
+        visitInsn(Opcode.ACONST_NULL)
+        visitLabel(done)
     }
 
     /**

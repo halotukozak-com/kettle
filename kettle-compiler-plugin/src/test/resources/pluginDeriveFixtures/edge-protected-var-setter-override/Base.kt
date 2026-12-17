@@ -12,3 +12,15 @@ abstract class Base {
 class KotlinBase : Base() {
     override var level: Int = 1
 }
+
+abstract class Named {
+    abstract var label: String
+    abstract var isOpen: Boolean
+
+    fun describe(): String = "$label:$isOpen"
+}
+
+class KotlinNamed : Named() {
+    override var label: String = "kotlin"
+    override var isOpen: Boolean = false
+}
