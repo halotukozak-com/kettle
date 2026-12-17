@@ -32,6 +32,7 @@ class TastyMemberExistenceTest {
                 "misses=${report.misses.size} skips=${report.skipCounts}",
         )
         assertOnlyKnownCausesMiss(report, knownCauses())
+        report.skipCounts.keys shouldContain "private class"
     }
 
     @Test
@@ -52,7 +53,6 @@ class TastyMemberExistenceTest {
 
         println("[TastyMemberExistenceTest] surface fixture: checked=${report.checked} misses=${report.misses.size}")
         assertOnlyKnownCausesMiss(report, emptySet())
-        report.skipCounts.keys shouldContain "private class"
     }
 
     @Test
