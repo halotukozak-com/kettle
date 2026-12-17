@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter
 
+import halotukozak.kettle.emitter.pickle.namesWithLeadingTypeClause
 import halotukozak.kettle.emitter.support.EmittedDependency
 import halotukozak.kettle.emitter.testing.shouldCompile
 import halotukozak.kettle.model.scala3.Scala3CapturedSuperclassInline
@@ -14,7 +15,9 @@ import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.TastyInspector
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -91,6 +94,19 @@ class CapturedSuperclassInlineAcceptanceTest {
 
         result.success.shouldBeFalse()
         result.output shouldContain "cannot capture the abstract type T"
+    }
+
+    @Test
+    fun `the flat method keeps the type clause layout of its twin when the name is overloaded`() {
+        val receiver = Scala3Param(NES("self"), Scala3TypeRef.STRING)
+        val overload = Scala3DefDef(name = NES("bind"), returnType = Scala3TypeRef.STRING, receiverParam = receiver)
+        val flat = FLAT.copy(receiverParam = receiver)
+        val twin = TWIN.copy(receiverParam = receiver)
+
+        val names = namesWithLeadingTypeClause([flat, twin, overload])
+
+        names shouldContain NES(FLAT_NAME)
+        namesWithLeadingTypeClause([flat, twin]) shouldNotContain NES(FLAT_NAME)
     }
 
     private fun dependency(tmp: Path): Path = EmittedDependency.write([UNIT], tmp.resolve("dep"))

@@ -225,7 +225,8 @@ private val KFunctionDecl.hasValueClassInSignature: Boolean
  * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
  * extend. A member of an ordinary class is replayed on the class itself, as an added method (Kotlin allows `inline` only on
  * final members); it stays refused when a value class occurs in its signature, or when it needs a `KTypeOf`: that overload would put
- * `kettle-runtime-reflect` on the classpath of every caller of the name. A context parameter is a leading
+ * `kettle-runtime-reflect` on the classpath of every caller of the name. A member that captures its type in an
+ * object expression is the exception: its callers need that artifact for the inline method anyway. A context parameter is a leading
  * parameter of the host descriptor and stays a leading `using` clause ahead of the evidence. Everything that would
  * change the host descriptor (suspend, value classes) stays refused. A trailing `vararg` is accepted: the facade takes
  * a `Seq` there and the variant copies it into the array the host body reads. A defaulted parameter is accepted: its
@@ -240,7 +241,7 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
     val hostIsReachable = jvmOwnerIsStatic || (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
         (
             memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature &&
-                reifiedKTypeParameterNames.isEmpty()
+                (reifiedKTypeParameterNames.isEmpty() || reifiedCapturedSuperclass != null)
         )
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract

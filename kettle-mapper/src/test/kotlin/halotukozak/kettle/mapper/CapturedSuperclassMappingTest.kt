@@ -1,8 +1,11 @@
 package halotukozak.kettle.mapper
 
+import halotukozak.kettle.model.intermediate.KClassDecl
+import halotukozak.kettle.model.intermediate.KClassShape
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
+import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
@@ -71,5 +74,36 @@ class CapturedSuperclassMappingTest {
             .map { it.name }
 
         flats.distinct().size shouldEqual 2
+    }
+
+    private fun classMethods(function: KFunctionDecl, shape: KClassShape = KPlainClass()): List<Scala3DefDef> =
+        KModule(
+            [KFileDecl(pkg, NES("Dsl.kt"), classes = [KClassDecl(pkg, NES("Host"), shape, functions = [function])])],
+        ).mapped()
+            .units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+
+    @Test
+    fun `a captured member of a class is a flat method taking the object and an inline twin`() {
+        val mapped = classMethods(captured())
+        val flat = mapped.single { it.synthesis == null }
+        val twin = mapped.single { it.synthesis != null }
+
+        flat.name.toString().startsWith("bind\$captured\$") shouldEqual true
+        flat.reifiedCapturedSuperclass.shouldNotBeNull()
+        flat.reifiedClassParams shouldEqual [NES("T")]
+        (twin.synthesis as Scala3CapturedSuperclassInline).flatName shouldEqual flat.name
+        twin.name.toString() shouldEqual "bind"
+        twin.reifiedClassParams.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a captured member of a class that also takes a context parameter keeps only the flat method`() {
+        val withContext = captured().copy(contextParameters = [KValueParam(NES("ctx"), KTypeRef.STRING)])
+
+        classMethods(withContext).single().synthesis.shouldBeNull()
     }
 }

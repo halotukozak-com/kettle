@@ -105,6 +105,7 @@ Limits of the captured type:
 - Nullability has no generic signature and is dropped, so `T | Null` and `T` capture the same type.
 - Compared with kotlinc: a primitive type, an array (`IntArray` is `Array[Int]`, `Array<Int>` is `Array[Integer]`) and a wildcard of a Java type are written as kotlinc writes them. A Kotlin interface carries its declaration-site variance into the signature (`List<Int>` is `List<? extends Integer>`, `(Int) -> Int` is `Function1<? super Integer, ? extends Integer>`), which scalac does not write: `Function1[Int, Int]` is `Function1<Integer, Integer>`, and a final upper bound loses its `? extends`. A library that keys on the exact `Type` sees a different key from the one Kotlin code makes for the same type.
 - The class must be plain: no state, no interfaces, one constructor without arguments. A function with more than one reified type parameter, and a `suspend` function are not derived this way. With a context parameter only the flat method is derived, whose last `using` argument is the object.
+- A member of a top-level class, an extension member included, derives like a top-level function: the flat method is added to the class and the `inline` method calls it on `this` (fixture `http4k-format-jackson-as-a-captured-member`, Jackson's `asA`). A member of a nested class or of an interface is not derived.
 
 Limits of `KClassOf`:
 
