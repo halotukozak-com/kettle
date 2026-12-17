@@ -80,6 +80,7 @@ internal fun KClassDecl.mapClassDef(
                     eraseValueClass = !isValueClass,
                     // Only a top-level class's own unit gets the emitter's property-name bridge.
                     abstractAccessorBridged = !isTrait && !nested,
+                    isConstructorProperty = primaryConstructorParams.any { param -> param.name == it.name },
                 )
             }.toList()
             .aliasGettersClashingWith(methods)

@@ -34,9 +34,12 @@ private fun KPropertyDecl.ownsAccessor(ownerIsValueClass: Boolean): Boolean = !o
     (jvmGetterName != null || jvmFieldName == null) &&
     ((!isAbstract && !isOverride) || (!isMutable && type.isBridgedGenericValueClass))
 
-/** kotlinc mangles the getter of a `Result` member and erases its type to `Object`. */
-private fun KPropertyDecl.hasMangledResultGetter(ownerIsValueClass: Boolean): Boolean =
-    !ownerIsValueClass && jvmGetterName != null && type.isDirectResult
+/**
+ * kotlinc mangles the getter of a `Result` member and erases its type to `Object`. A constructor property is left
+ * alone: its constructor stores the box Scala passes, which a bridged getter would box a second time.
+ */
+private fun KPropertyDecl.hasMangledResultGetter(ownerIsValueClass: Boolean, isConstructorProperty: Boolean): Boolean =
+    !ownerIsValueClass && !isConstructorProperty && jvmGetterName != null && type.isDirectResult
 
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KPropertyDecl.refuseAbstractNullableResult(fullName: NonEmptyString, ownerIsValueClass: Boolean) {
@@ -57,6 +60,7 @@ internal fun KPropertyDecl.toScala3(
     ownerIsValueClass: Boolean = false,
     eraseValueClass: Boolean = false,
     abstractAccessorBridged: Boolean = false,
+    isConstructorProperty: Boolean = false,
 ): Scala3ValDef? = nullable {
     context(location) {
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
@@ -64,7 +68,7 @@ internal fun KPropertyDecl.toScala3(
         val hasOwnAccessor = erased == null && ownsAccessor(ownerIsValueClass)
         // kotlinc's accessors of a value class property take and return the underlying type.
         val underlying = ifOrNull(hasOwnAccessor && type.isBridgedNonGenericValueClass) { type.bridgedUnderlying }
-        val bridgedGetter = underlying != null || hasMangledResultGetter(ownerIsValueClass) ||
+        val bridgedGetter = underlying != null || hasMangledResultGetter(ownerIsValueClass, isConstructorProperty) ||
             (hasOwnAccessor && type.isBridgedGenericValueClass)
         refuseAbstractNullableResult(ownerFullName dot name, ownerIsValueClass)
         if (erased == null) {

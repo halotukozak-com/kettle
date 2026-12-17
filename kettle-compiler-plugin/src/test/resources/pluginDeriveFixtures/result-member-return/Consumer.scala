@@ -1,7 +1,7 @@
 package kettle.consumer.resultmember
 
 import halotukozak.kettle.runtime.fromSuspend
-import kettle.sample.{Base, Holder, Later, Level, Registry, Source, Wrapper, drain, fixedSource}
+import kettle.sample.{Base, Holder, Child, Later, Level, Ops, Parent, ResultProducer, Registry, Source, Wrapper, drain, fixedSource}
 import kotlin.Result
 import scala.concurrent.{Await, Future}
 import scala.concurrent.duration.DurationInt
@@ -44,7 +44,12 @@ object Consumer {
       Level.LOW.rank(),
       Await.result(Future.fromSuspend(Later().fetch()), 10.seconds),
       Await.result(Future.fromSuspend(Later().fail()), 10.seconds).toString.startsWith("Failure"),
-      Await.result(Future.fromSuspend(Registry.load()), 10.seconds)
+      Await.result(Future.fromSuspend(Registry.load()), 10.seconds),
+      Child().value(),
+      (Child(): Parent).value(),
+      Ops(1).sum(1, 2),
+      Ops(1).get(4),
+      ResultProducer().produce()
     ).mkString("|")
   }
 }

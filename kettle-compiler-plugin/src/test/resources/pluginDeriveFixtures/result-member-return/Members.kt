@@ -60,3 +60,25 @@ class Later {
     suspend fun fetch(): Result<Int> = Result.success(9)
     suspend fun fail(): Result<Int> = Result.failure(IllegalStateException("late"))
 }
+
+open class Parent {
+    open fun value(): Result<Int> = Result.success(1)
+}
+
+class Child : Parent() {
+    override fun value(): Result<Int> = Result.success(2)
+}
+
+class Ops(private val base: Int) {
+    fun sum(vararg xs: Int): Result<Int> = Result.success(base + xs.sum())
+    fun String.sized(): Result<Int> = Result.success(length)
+    operator fun get(i: Int): Result<Int> = Result.success(base + i)
+}
+
+interface Producer<T> {
+    fun produce(): T
+}
+
+class ResultProducer : Producer<Result<Int>> {
+    override fun produce(): Result<Int> = Result.success(3)
+}
