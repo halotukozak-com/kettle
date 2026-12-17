@@ -114,6 +114,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                         rt
                     }
                 }
+                val capturedSuperclasses = fn.reifiedCapturedSuperclasses(hostBytes, classBytes)
                 KFunctionDecl(
                     name = NES(fn.name),
                     returnType = returnType,
@@ -142,15 +143,8 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
                     reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes, classBytes),
                     reifiedKTypeParameterNames =
-                        (
-                            fn.reifiedTypeOfParameters(hostBytes, classBytes) +
-                                listOfNotNull(
-                                    fn.typeParameters.firstOrNull { it.isReified }?.name?.toNonEmpty()?.takeIf {
-                                        fn.reifiedCapturedSuperclass(hostBytes, classBytes) != null
-                                    },
-                                )
-                        ).distinct(),
-                    reifiedCapturedSuperclass = fn.reifiedCapturedSuperclass(hostBytes, classBytes),
+                        (fn.reifiedTypeOfParameters(hostBytes, classBytes) + capturedSuperclasses.keys).distinct(),
+                    reifiedCapturedSuperclasses = capturedSuperclasses,
                 )
             }
         }
@@ -190,27 +184,27 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
             bytes,
             name,
             descriptor,
-            capturableSuperclass = typeParameters.count { it.isReified } == 1,
+            capturableTypeVariables = typeParameters.filter { it.isReified }.mapTo(mutableSetOf()) { it.name },
             classBytes = classBytes,
         )
     } ?: false
 
     /**
-     * The reified parameter whose type the host reads back from the generic superclass of an object expression
-     * (`object : TypeReference<T>() {}`). It takes `KTypeOf` evidence like a `typeOf` parameter. Empty for a suspend
-     * function and when the host bytes cannot be read.
+     * The superclass of the object expression, by reified parameter, that the host reads the type back from
+     * (`object : TypeReference<T>() {}`). Each such parameter takes `KTypeOf` evidence like a `typeOf` parameter.
+     * Empty for a suspend function, unless every reified parameter is captured, and when the host bytes cannot be read.
      */
-    private fun KmFunction.reifiedCapturedSuperclass(
+    private fun KmFunction.reifiedCapturedSuperclasses(
         hostBytes: () -> ByteArray?,
         classBytes: (JvmInternalName) -> ByteArray?,
-    ): NonEmptyString? = nullable {
+    ): Map<NonEmptyString, NonEmptyString> = nullable {
         assume(typeParameters.any { it.isReified } && !isSuspend)
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
         val reified = typeParameters.filter { it.isReified }.map { it.name.toNonEmpty() }
-        AsmClassFacts.reifiedCaptureParameters(bytes, name, descriptor, reified, classBytes).nn()
-    }
+        AsmClassFacts.reifiedCaptureParameters(bytes, name, descriptor, reified, classBytes)
+    }.orEmpty()
 
     /**
      * An ordinary property becomes a [KPropertyDecl]; an extension property becomes the accessor functions it

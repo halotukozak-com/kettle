@@ -323,6 +323,9 @@ internal object ReifiedClassVariantRewriter {
 
         /** The classes whose `new` was replaced by an instantiation of a copy with the captured type, by superclass. */
         private val capturedSuperclasses = mutableMapOf<JvmInternalName, JvmInternalName>()
+
+        /** The superclass of the object that stands for each reified parameter, by parameter index. */
+        private val capturedParameterSuperclasses = mutableMapOf<Int, JvmInternalName>()
         private var capturedState = CapturedNew.NONE
         private var capturedClass: JvmInternalName? = null
 
@@ -335,7 +338,7 @@ internal object ReifiedClassVariantRewriter {
         /** [typeOfParameters] and the parameter whose `KType` a `new` of a captured class reads. */
         val kTypeParametersReached: List<NonEmptyString>
             get() = reified.filterIndexed { i, name ->
-                name in typeOfParameters || (i == 0 && reified.size == 1 && capturedSuperclasses.isNotEmpty())
+                name in typeOfParameters || i in capturedParameterSuperclasses
             }
 
         val reifiedConstructCount: Int get() = markerCount + clonedCount
@@ -418,7 +421,7 @@ internal object ReifiedClassVariantRewriter {
             val op: (MethodVisitor) -> Unit = { visitor ->
                 visitor.visitVarInsn(Opcode.ALOAD, raw)
                 // A captured parameter's evidence is the object itself, which also carries `T`'s class.
-                if (capturedSuperclasses.isNotEmpty()) {
+                if (i in capturedParameterSuperclasses) {
                     visitor.visitInsn(Opcode.DUP)
                     visitor.visitVarInsn(Opcode.ASTORE, kTypeSlot(i))
                     visitor.visitMethodInsn(
@@ -600,7 +603,7 @@ internal object ReifiedClassVariantRewriter {
                     ops += { it.safeCast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
-                opcode == Opcode.NEW && capturedSuperclassOf(typeName) != null -> replayCapturedNew(typeName)
+                opcode == Opcode.NEW && capturedClassOf(typeName) != null -> replayCapturedNew(typeName)
 
                 opcode == Opcode.NEW && needsClone(typeName) -> {
                     if (cloner.clone(typeName)) {
@@ -631,20 +634,24 @@ internal object ReifiedClassVariantRewriter {
             }
         }
 
-        /** The superclass of [name] when the host instantiates it as a captured class of its one reified parameter. */
-        private fun capturedSuperclassOf(name: JvmInternalName): JvmInternalName? =
-            if (reified.size == 1 && hasKType[0] && name.startsWith("$hostOwner\$")) {
-                hostClassBytes(name)?.let(CapturedSuperclass::of)
-            } else {
-                null
-            }
+        /** The captured class [name] of the host, with the index of the reified parameter it captures. */
+        private fun capturedClassOf(name: JvmInternalName): Pair<CapturedSuperclass.Captured, Int>? {
+            if (!name.startsWith("$hostOwner\$")) return null
+            val captured = hostClassBytes(name)?.let(CapturedSuperclass::of) ?: return null
+            val index = reified.indexOf(captured.typeVariable)
+            return if (index >= 0 && hasKType[index]) captured to index else null
+        }
 
         /**
          * `new X; dup; invokespecial X.<init>()V` becomes the object the call site passed in, cast to the superclass of
          * `X`: it is not an `X`, so later uses of `X` read the superclass.
          */
         private fun replayCapturedNew(name: JvmInternalName) {
-            val superName = checkNotNull(capturedSuperclassOf(name))
+            val (captured, index) = checkNotNull(capturedClassOf(name))
+            val superName = captured.superclass
+            if (capturedParameterSuperclasses.getOrPut(index) { superName } != superName) {
+                reject("the type ${reified[index]} is captured by classes of different superclasses")
+            }
             if (!access.isTrusted(superName) && !access.isPublicClass(superName)) {
                 reject(
                     "the captured class $name extends $superName, which is neither a platform or stdlib class nor a public class",
@@ -656,7 +663,7 @@ internal object ReifiedClassVariantRewriter {
             capturedState = CapturedNew.AWAIT_DUP
             clonedCount++
             add {
-                it.visitVarInsn(Opcode.ALOAD, kTypeSlot(0))
+                it.visitVarInsn(Opcode.ALOAD, kTypeSlot(index))
                 it.visitTypeInsn(Opcode.CHECKCAST, superName)
             }
         }

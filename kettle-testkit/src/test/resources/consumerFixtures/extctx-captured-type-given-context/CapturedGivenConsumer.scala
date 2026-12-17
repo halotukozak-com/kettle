@@ -1,6 +1,6 @@
 package kettle.consumer
 
-import kettle.extctx.{describe, describeValue, Logger}
+import kettle.extctx.{describe, describePair, describeValue, Logger}
 
 object CapturedGivenConsumer {
   given Logger with {
@@ -8,5 +8,5 @@ object CapturedGivenConsumer {
   }
 
   def run(): String =
-    List(describe[List[String]](), describeValue[List[Int]](List(1)), describe[String]()).mkString("\n")
+    List(describe[List[String]](), describeValue[List[Int]](List(1)), describe[String](), describePair[List[String], Int]()).mkString("\n")
 }

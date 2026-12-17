@@ -14,7 +14,6 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.equals.shouldEqual
-import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 
@@ -29,7 +28,7 @@ class CapturedSuperclassMappingTest {
         hostHoldsReifiedMarker = true,
         reifiedMarkersAreSimple = true,
         reifiedKTypeParameterNames = [NES("T")],
-        reifiedCapturedSuperclass = NES("kettle/sample/Reference"),
+        reifiedCapturedSuperclasses = mapOf(NES("T") to NES("kettle/sample/Reference")),
     )
 
     private fun methods(vararg functions: KFunctionDecl): List<Scala3DefDef> =
@@ -50,8 +49,8 @@ class CapturedSuperclassMappingTest {
         twin.name.toString() shouldEqual "bind"
         flat.name.toString().startsWith("bind\$captured\$") shouldEqual true
         flat.jvmMethodName.shouldNotBeNull().toString() shouldEqual "bind"
-        flat.reifiedCapturedSuperclass
-            .shouldNotBeNull()
+        flat.reifiedCapturedSuperclasses
+            .getValue(NES("T"))
             .simpleName
             .toString() shouldEqual "Reference"
         flat.reifiedTagParams
@@ -61,9 +60,31 @@ class CapturedSuperclassMappingTest {
 
         val synthesis = twin.synthesis as Scala3CapturedSuperclassInline
         synthesis.flatName shouldEqual flat.name
-        twin.reifiedCapturedSuperclass.shouldBeNull()
+        twin.reifiedCapturedSuperclasses shouldEqual emptyMap()
         twin.reifiedTagParams.shouldBeEmpty()
         twin.isInlineTwin shouldEqual true
+    }
+
+    @Test
+    fun `a function capturing two reified types takes one object for each, in declaration order`() {
+        val pair = captured().copy(
+            name = NES("pair"),
+            typeParameters = [KTypeParam(NES("A"), isReified = true), KTypeParam(NES("B"), isReified = true)],
+            reifiedKTypeParameterNames = [NES("A"), NES("B")],
+            reifiedCapturedSuperclasses = mapOf(
+                NES("A") to NES("kettle/sample/Reference"),
+                NES("B") to NES("kettle/sample/Other"),
+            ),
+        )
+        val mapped = methods(pair)
+        val flat = mapped.single { it.synthesis == null }
+        val twin = mapped.single { it.synthesis != null }
+
+        flat.reifiedTagParams.map { it.type.simpleName.toString() } shouldEqual listOf("Reference", "Other")
+        (twin.synthesis as Scala3CapturedSuperclassInline).evidence.map {
+            it.simpleName.toString() + it.typeArguments.single().simpleName
+        } shouldEqual listOf("ReferenceA", "OtherB")
+        twin.reifiedTagParams.shouldBeEmpty()
     }
 
     @Test
@@ -92,7 +113,7 @@ class CapturedSuperclassMappingTest {
         val twin = mapped.single { it.synthesis != null }
 
         flat.name.toString().startsWith("bind\$captured\$") shouldEqual true
-        flat.reifiedCapturedSuperclass.shouldNotBeNull()
+        flat.reifiedCapturedSuperclasses.keys shouldEqual setOf(NES("T"))
         flat.reifiedClassParams shouldEqual [NES("T")]
         (twin.synthesis as Scala3CapturedSuperclassInline).flatName shouldEqual flat.name
         twin.name.toString() shouldEqual "bind"

@@ -238,7 +238,9 @@ internal fun KFunctionDecl.synthesizeOperatorAlias(
 // itself already resolves and executes correctly.
 internal fun KFunctionDecl.synthesizeJvmNameAlias(primary: Scala3DefDef, realHostNameMangled: Boolean): Scala3DefDef? =
     ifOrNull(!isAbstract && !isPropertyAccessor && !primary.valueClassMemberBridge && !realHostNameMangled) {
-        jvmMethodName?.let { realJvmName -> primary.copy(name = realJvmName) }
+        // A hyphen is kotlinc's own value-class mangle (`toString-impl`, `getDays-UwyO8pc`): the static helper has a
+        // different descriptor than the member, so an alias under that name would declare a method no class file has.
+        jvmMethodName?.takeUnless { '-' in it }?.let { realJvmName -> primary.copy(name = realJvmName) }
     }
 
 /**

@@ -241,7 +241,7 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
     val hostIsReachable = jvmOwnerIsStatic || (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
         (
             memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature &&
-                (reifiedKTypeParameterNames.isEmpty() || reifiedCapturedSuperclass != null)
+                (reifiedKTypeParameterNames.isEmpty() || reifiedCapturedSuperclasses.isNotEmpty())
         )
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract
@@ -403,7 +403,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         valueClassMemberBridge = valueClassMemberBridge,
         reifiedClassParams = reifiedClassParams,
         reifiedKTypeParams = reifiedKTypeParams,
-        reifiedCapturedSuperclass = reifiedCapturedSuperclass?.let { internalName ->
+        reifiedCapturedSuperclasses = reifiedCapturedSuperclasses.mapValues { (_, internalName) ->
             val path = internalName.toString()
             Scala3TypeRef(NES(path.substringBeforeLast('/').replace('/', '.')), NES(path.substringAfterLast('/')))
         },

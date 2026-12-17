@@ -112,10 +112,13 @@ public class Scala3CurriedInline(public val trailing: Scala3Param) : Scala3DefDe
 /**
  * Marks a [Scala3DefDef] as the `inline` face of a reified function that reads its type from the generic superclass of
  * an object expression: the body creates that object where the call is written, with primitive type arguments boxed,
- * and passes it to [flatName].
+ * and passes it to [flatName]. [evidence] holds the superclass of each reified parameter, in declaration order, each
+ * applied to its type parameter; one object is created for each, inside a nested match on that type.
  */
-public class Scala3CapturedSuperclassInline(public val flatName: NonEmptyString, public val evidence: Scala3TypeRef,) :
-    Scala3DefDefSynthesis
+public class Scala3CapturedSuperclassInline(
+    public val flatName: NonEmptyString,
+    public val evidence: List<Scala3TypeRef>,
+) : Scala3DefDefSynthesis
 
 /**
  * One parameter of a flat method that kotlinc compiled from a `suspend (A) -> R` function type, which Scala sees as
@@ -377,10 +380,10 @@ public data class Scala3DefDef(
      */
     val reifiedKTypeParams: List<NonEmptyString> = [],
     /**
-     * The superclass of the object expression (`object : Super<T>() {}`) whose instance replaces the evidence of the
-     * one reified parameter: the call site creates it and passes it in.
+     * The superclass of the object expression (`object : Super<T>() {}`) whose instance replaces the evidence of each
+     * reified parameter it names: the call site creates it and passes it in.
      */
-    val reifiedCapturedSuperclass: Scala3TypeRef? = null,
+    val reifiedCapturedSuperclasses: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
     /**
      * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
      * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
@@ -450,7 +453,7 @@ public data class Scala3DefDef(
      */
     val reifiedTagParams: List<Scala3Param>
         get() = reifiedClassParams.mapIndexed { index, typeParam ->
-            val evidence = reifiedCapturedSuperclass
+            val evidence = reifiedCapturedSuperclasses[typeParam]
                 ?: if (typeParam in reifiedKTypeParams) KTYPE_OF else CLASS_TAG
             Scala3Param(
                 NES("evidence\$${index + 1}"),
