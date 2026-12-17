@@ -1,5 +1,3 @@
-expected kotlin/coroutines/ContinuationInterceptor.get(Lkotlin/coroutines/CoroutineContext$Key;)Ljava/lang/Object;
-expected kotlin/coroutines/EmptyCoroutineContext.get(Lkotlin/coroutines/CoroutineContext$Key;)Ljava/lang/Object;
 expected kotlin/ranges/ClosedRange.getStart()Ljava/lang/Object;
 expected kotlin/ranges/OpenEndRange.getStart()Ljava/lang/Object;
 expected kotlin/time/Duration.toString-impl$default(Lkotlin/time/Duration;Lkotlin/time/DurationUnit;IILjava/lang/Object;)Ljava/lang/String;

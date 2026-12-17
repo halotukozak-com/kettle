@@ -120,25 +120,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // (`classDef.methods`) likewise get NO module-class forwarder at all, called straight through
     // TASTY onto their real root class. Its own OperatorAliasRoot spec, independent of `ownSpec`'s
     // branch, patches [rootInternalName] DIRECTLY.
-    val operatorAliasSpec = classDef
-        ?.methods
-        // A usingLast alias is reached through its adapter, which calls the aliased method itself.
-        ?.filterNot { it.usingLast }
-        ?.mapNotNull { def ->
-            buildOperatorAlias(
-                def,
-                host = rootInternalName,
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-            )
-        }?.takeIf { it.isNotEmpty() }
-        ?.let { entries ->
-            OperatorAliasRoot(
-                rootInternalName = rootInternalName,
-                moduleInternalName = null,
-                simpleName = unit.rootName,
-                operatorAliases = entries,
-            )
-        }
+    val operatorAliasSpec = classDef?.let { operatorAliasRootSpecFor(it, rootInternalName, unit.rootName) }
 
     // [DirectBoxBridgeRoot]'s own root-direct spec, parallel to [operatorAliasSpec] above (ALOAD_THIS).
     // Its sibling case: an ABSTRACT property whose real compiled JVM getter name differs from the
@@ -654,5 +636,32 @@ internal fun defaultForwardSpecFor(
             moduleInternalName = null,
             simpleName = simpleName,
             defaultForwarders = entries,
+        )
+    }
+
+/**
+ * The [OperatorAliasRoot] spec for the operator members of [classDef], patched straight onto its real class
+ * [rootInternalName], or null when it has none. Shared by a top-level class and a class nested in a companion.
+ */
+internal fun operatorAliasRootSpecFor(
+    classDef: Scala3ClassDef,
+    rootInternalName: JvmInternalName,
+    simpleName: NonEmptyString,
+): RuntimeBackingSpec? = classDef.methods
+    // A usingLast alias is reached through its adapter, which calls the aliased method itself.
+    .filterNot { it.usingLast }
+    .mapNotNull { def ->
+        buildOperatorAlias(
+            def,
+            host = rootInternalName,
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
+    }.takeIf { it.isNotEmpty() }
+    ?.let { entries ->
+        RuntimeBackingSpec.OperatorAliasRoot(
+            rootInternalName = rootInternalName,
+            moduleInternalName = null,
+            simpleName = simpleName,
+            operatorAliases = entries,
         )
     }
