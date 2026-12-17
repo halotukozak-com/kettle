@@ -90,8 +90,8 @@ dependencies {
     // clone rows serve real requests through the rewritten hosts.
     testImplementation("io.arrow-kt:arrow-raise-ktor-server-jvm:$kettleArrowRelease")
     testImplementation("io.arrow-kt:arrow-raise-ktor-server-resources-jvm:$kettleArrowRelease")
-    testImplementation("io.ktor:ktor-server-test-host-jvm:3.6.2")
-    testImplementation("io.ktor:ktor-server-resources-jvm:3.6.2")
+    testImplementation("io.ktor:ktor-server-test-host-jvm:3.6.3")
+    testImplementation("io.ktor:ktor-server-resources-jvm:3.6.3")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0")
     testImplementation(libs.kotlinx.coroutines.core.jvm)
 
@@ -104,7 +104,11 @@ dependencies {
 // kettle-consumer's own identically-named configuration already uses.
 val extContextFixture = detachedJarProbe("extContextFixture")
 
+// kettle-runtime's jar alone, as a FILE: it names scala-library, which must stay off the test classpath.
+val kettleRuntimeJar = detachedJarProbe("kettleRuntimeJar")
+
 dependencies {
+    add("kettleRuntimeJar", project(":kettle-runtime"))
     add(
         "extContextFixture",
         project(mapOf("path" to ":kettle-testkit", "configuration" to "extContextFixtureElements")),
@@ -118,6 +122,7 @@ tasks.test {
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     inputs.files(arrowRaiseKtorServerProbe).withPropertyName("arrowRaiseKtorServerClasspath")
     inputs.files(kotlinReflectProbe).withPropertyName("kotlinReflectJar")
+    inputs.files(kettleRuntimeJar).withPropertyName("kettleRuntimeJarFile")
     // Captured at configuration time as FileCollections, not as resolved paths: a
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes, and reading
     // script-level vals from inside it drags the build-script object along. A raw Configuration is itself
@@ -128,6 +133,7 @@ tasks.test {
     val extContextFixtureFiles = files(extContextFixture)
     val arrowRaiseKtorServerFiles = files(arrowRaiseKtorServerProbe)
     val kotlinReflectFiles = files(kotlinReflectProbe)
+    val kettleRuntimeFiles = files(kettleRuntimeJar)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(
@@ -136,6 +142,7 @@ tasks.test {
                 "-Dkettle.extContextFixture.jar=${extContextFixtureFiles.asPath}",
                 "-Dkettle.arrowRaiseKtorServer.classpath=${arrowRaiseKtorServerFiles.asPath}",
                 "-Dkettle.kotlinReflect.jar=${kotlinReflectFiles.asPath}",
+                "-Dkettle.kettleRuntime.jar=${kettleRuntimeFiles.asPath}",
             )
         },
     )
