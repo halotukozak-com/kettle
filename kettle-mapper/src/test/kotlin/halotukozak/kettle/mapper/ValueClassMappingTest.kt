@@ -1522,16 +1522,22 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a nullable generic value class over a non-null reference type stays refused in parameter and receiver positions`() {
-        val asParameter = mapTopLevel(
+    fun `a nullable generic value class over a non-null reference type is bridged as a parameter with a null pass-through`() {
+        val result = mapTopLevel(
             KFunctionDecl(
                 NES("takeList"),
                 KTypeRef.STRING,
                 valueParameters = [KValueParam(NES("b"), nullableListBoxRef)],
             ),
         )
-        asParameter.diagnostics
-            .shouldHaveDiagnosticContaining("takeList", "direct parameter, return, receiver and property")
+        result.diagnostics.shouldBeEmpty()
+        val fn = topLevelMethod(result, "takeList")
+        fn.directBridgeParamIndices shouldEqual setOf(0)
+        fn.directBridgeNullableParamIndices shouldEqual setOf(0)
+    }
+
+    @Test
+    fun `a nullable generic value class over a non-null reference type stays refused as a receiver`() {
         val asReceiver = mapTopLevel(
             KFunctionDecl(
                 NES("onList"),

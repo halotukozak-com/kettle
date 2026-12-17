@@ -285,6 +285,7 @@ internal fun KFunctionDecl.synthesizeCurriedInline(flat: Scala3DefDef, jvmOwnerI
         synthesis = Scala3CurriedInline(trailing),
         targetName = NES(flat.name.toString() + CURRIED_TARGET_NAME_SUFFIX),
         directBridgeParamIndices = emptySet(),
+        directBridgeNullableParamIndices = emptySet(),
         directBridgeReturn = false,
         directBridgeReceiver = false,
         directBridgeContextIndices = emptySet(),
