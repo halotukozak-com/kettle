@@ -796,10 +796,9 @@ internal class Scala3MemberPickler(
             buffer { writeNat(paramNameRef) } + types.typeRef(value.type, owner),
         )
         val content = buffer { writeNat(nameRef) } + param + types.typeRef(Scala3TypeRef.UNIT, owner = null) +
-            // Unconditional placeholder rhs -- this synthetic setter is
-            // Kettle-synthesized and never abstract by construction (see [defDef]'s own KDoc for the
-            // full mechanism this placeholder exists for).
-            buffer { writeByte(TastyFormat.UNITconst()) } + buffer {
+            // No placeholder rhs for a deferred `var`: a setter with a body is concrete, and scalac then refuses any
+            // subclass implementing the property (see [pickleDefDefRhsPlaceholder]).
+            buffer { if (!value.isDeferredVar) writeByte(TastyFormat.UNITconst()) } + buffer {
                 if (value.isProtected) writeByte(TastyFormat.PROTECTED())
                 writeByte(TastyFormat.MUTABLE())
                 writeByte(TastyFormat.FIELDaccessor())
@@ -840,3 +839,10 @@ private fun Scala3TypeRef.mentionsTypeParam(names: Set<NonEmptyString>): Boolean
     is Scala3TypeRef.BoundedWildcard -> upperBound.mentionsTypeParam(names) || lowerBound.mentionsTypeParam(names)
     else -> (isTypeParamRef && simpleName in names) || typeArguments.any { it.mentionsTypeParam(names) }
 }
+
+/**
+ * An abstract `var` a Scala subclass implements under its own name, so both accessors stay without a body. An aliased
+ * one keeps a concrete setter and so stays refused: scalac gives an aliased `var` of a subclass a setter that does
+ * nothing.
+ */
+internal val Scala3ValDef.isDeferredVar: Boolean get() = isMutable && isAbstract && targetName == null
