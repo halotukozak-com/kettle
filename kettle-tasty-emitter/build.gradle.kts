@@ -75,6 +75,8 @@ dependencies {
     testImplementation(project(":kettle-consumer"))
     // The inline twin of a captured-superclass function names `Boxed` of this module, which the consumer must see.
     testImplementation(project(":kettle-runtime-reflect"))
+    // The inline twin of a suspend captured-superclass function names kettle-runtime's CoroutineSuspended.
+    testImplementation(project(":kettle-runtime"))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.kotest.assertions.core)
     testImplementation(testFixtures(project(":kettle-model")))

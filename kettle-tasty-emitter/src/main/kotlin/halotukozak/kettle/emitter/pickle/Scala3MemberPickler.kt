@@ -699,7 +699,20 @@ internal class Scala3MemberPickler(
         } else {
             emptyList()
         }
-        val clauses = receiverClause + ownClause + emptyClause
+        val completionLabel = "captured$scopeId:completion"
+        val completionClause = def.suspendClause?.param?.let { continuation ->
+            val inner = concatPicked(
+                [
+                    plain(buffer { writeNat(names.utf8(continuation.name.toString())) }),
+                    types.selfAwareTpt(continuation.type, owner, typeParamLabels),
+                    plain(buffer { writeByte(TastyFormat.GIVEN()) }),
+                ],
+            )
+            val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
+            val separator = if (def.params.isNotEmpty()) split() else plain(ByteArray(0))
+            concatPicked([separator, framed.copy(labels = framed.labels + (completionLabel to 0))])
+        }
+        val clauses = receiverClause + ownClause + emptyClause + listOfNotNull(completionClause)
 
         val flatName = names.utf8(twin.flatName.toString())
         val select = plain(
@@ -736,14 +749,15 @@ internal class Scala3MemberPickler(
         val boundSuperclass =
             twin.evidence.withTypeArguments([Scala3TypeRef.TypeParam(BOUND_TYPE_NAME)])
         val instance = anonymousInstance(boundSuperclass, anonLabel, owner, boundLabels)
-        val call = apply(ownApplied, [cast(instance, twin.evidence, owner, typeParamLabels)])
+        val completion = def.suspendClause?.let { argument(completionLabel) }
+        val call = apply(ownApplied, listOfNotNull(completion) + cast(instance, twin.evidence, owner, typeParamLabels))
         val captured = twin.evidence.typeArguments
             .single()
             .simpleName
         val match = boxedMatch(captured, call, bindLabel, typeParamLabels)
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
-            concatPicked([match, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
+            concatPicked([match, pickleDefDefReturnType(def, owner, typeParamLabels)]),
         )
         return CurriedInlinePicked(clauses, typed)
     }

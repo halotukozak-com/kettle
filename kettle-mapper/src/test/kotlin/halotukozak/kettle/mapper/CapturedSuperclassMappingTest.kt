@@ -64,6 +64,18 @@ class CapturedSuperclassMappingTest {
     }
 
     @Test
+    fun `a suspend captured function keeps its continuation clause on both methods`() {
+        val mapped = methods(captured().copy(isSuspend = true))
+        val flat = mapped.single { it.synthesis == null }
+        val twin = mapped.single { it.synthesis != null }
+
+        flat.suspendClause.shouldNotBeNull()
+        twin.suspendClause shouldEqual flat.suspendClause
+        flat.reifiedTagParams.size shouldEqual 1
+        twin.reifiedTagParams.shouldBeEmpty()
+    }
+
+    @Test
     fun `overloads that differ in their parameters get different flat names`() {
         val byInt = captured().copy(valueParameters = [KValueParam(NES("n"), KTypeRef.INT)])
         val flats = methods(captured(), byInt)

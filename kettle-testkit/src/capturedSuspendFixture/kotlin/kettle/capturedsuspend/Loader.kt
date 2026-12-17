@@ -1,0 +1,20 @@
+package kettle.capturedsuspend
+
+import java.lang.reflect.ParameterizedType
+import java.lang.reflect.Type
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+
+abstract class Reference<T> {
+    val type: Type = (javaClass.genericSuperclass as ParameterizedType).actualTypeArguments.single()
+}
+
+suspend fun load(label: String, reference: Reference<*>): String {
+    suspendCoroutine { it.resume(Unit) }
+    return "$label: ${reference.type.typeName}"
+}
+
+suspend inline fun <reified T> describe(label: String): String = load(label, object : Reference<T>() {})
+
+suspend inline fun <reified T> String.describeWith(suffix: String): String =
+    load(this + suffix, object : Reference<T>() {})
