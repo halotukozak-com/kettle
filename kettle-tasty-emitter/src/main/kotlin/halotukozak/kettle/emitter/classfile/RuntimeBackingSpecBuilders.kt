@@ -245,7 +245,8 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         ?.asSequence()
         ?.filter { d ->
             d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract &&
-                !d.bridgesGenericValueClass() && d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
+                !d.bridgesGenericValueClass() && (!d.directBridgeReturn || d.suspendClause != null) &&
+                d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
                 d.receiverParam == null
         }?.mapNotNull { d ->
@@ -261,7 +262,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                     },
                     rootInternalName,
                     d.name,
-                    d.boxedReturn(),
+                    d.boxedReturn() ?: d.boxedResultReturn(),
                 )
             }
         }.orEmpty()
@@ -569,11 +570,13 @@ internal fun memberBoxBridges(classDef: Scala3ClassDef, rootInternalName: JvmInt
     classDef
         .methods
         .asSequence()
-        // An abstract member is bridged only over a generic value class, where the bridge also turns the real
-        // mangled abstract method into a default over the typed one. A default-argument overload is backed by
-        // its own DefaultForwarder.
+        // An abstract member is bridged only over a generic value class or a `Result` return, where the bridge
+        // also turns the real mangled abstract method into a default over the typed one. A default-argument overload
+        // is backed by its own DefaultForwarder.
         .filterNot {
-            (it.isAbstract && !it.bridgesGenericValueClass()) ||
+            (it.isAbstract && !it.bridgesGenericValueClass() && !it.directBridgeReturn) ||
+                // A suspend member is backed by its erasure forwarder, which boxes only after a real return.
+                (it.suspendClause != null && it.boxedResultReturn() != null) ||
                 it.valueClassMemberBridge ||
                 it.synthesis is Scala3DefaultForward
         }.mapNotNull { def ->

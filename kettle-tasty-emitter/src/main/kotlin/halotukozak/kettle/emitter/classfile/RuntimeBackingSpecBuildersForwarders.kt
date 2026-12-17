@@ -608,7 +608,7 @@ internal fun buildDirectBoxBridge(
         }
         val hostDescriptor = "(${hostParamDescriptors.joinToString("")})$hostReturnDescriptor"
         DirectBoxBridge(
-            name = scalaJvmName(def.name),
+            name = scalaJvmName(def.targetName ?: def.name),
             descriptor = descriptor,
             hostInternalName = host,
             // An operator alias is named by its symbolic Scala name, so its host is the real operator method's name.
@@ -630,6 +630,13 @@ internal fun buildDirectBoxBridge(
             boxedReturn = def.boxedReturn(),
         )
     }
+}
+
+/** The box step of a suspend member returning a non-null `kotlin.Result`, whose host returns the raw value. */
+internal fun Scala3DefDef.boxedResultReturn(): BoxedReturn? = ifOrNull(
+    suspendClause != null && valueClassMangledHost && directBridgeReturn && returnType.isKotlinResult(),
+) {
+    BoxedReturn(JvmInternalName("kotlin/Result"), Descriptor("Ljava/lang/Object;"), false)
 }
 
 private fun Scala3TypeRef.isKotlinResult(): Boolean = packageName == NES("kotlin") && simpleName == NES("Result")
