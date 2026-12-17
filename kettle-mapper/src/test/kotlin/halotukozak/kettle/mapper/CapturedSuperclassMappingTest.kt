@@ -72,4 +72,16 @@ class CapturedSuperclassMappingTest {
 
         flats.distinct().size shouldEqual 2
     }
+
+    @Test
+    fun `a context parameter is kept by both methods with its clause first`() {
+        val contextual = captured().copy(contextParameters = [KValueParam(NES("logger"), KTypeRef.STRING)])
+        val mapped = methods(contextual)
+
+        mapped.size shouldEqual 2
+        mapped.forEach {
+            it.contextParams.map { param -> param.name.toString() } shouldEqual listOf("logger")
+            it.usingLast shouldEqual false
+        }
+    }
 }

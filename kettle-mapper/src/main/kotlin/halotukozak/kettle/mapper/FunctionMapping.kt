@@ -344,7 +344,7 @@ private fun KFunctionDecl.mapErased(
             val reason =
                 usingClauseStaysLeadingReason(jvmOwnerIsStatic, ownerIsValueClass, memberOwner, primary, bridges)
             primary = primary.copy(usingLast = reason == null)
-            if (keepsOnlyPrimary(fullName, reason)) return [primary]
+            if (keepsOnlyPrimary(fullName, reason)) return [primary].withCapturedSuperclassTwins()
         }
         val aliases = if (reifiedClassParams.isEmpty()) {
             listOfNotNull(
@@ -400,12 +400,14 @@ private fun KFunctionDecl.underOperatorName(
  * and an `inline` method under the Kotlin name that creates it at the call site.
  */
 private fun List<Scala3DefDef>.withCapturedSuperclassTwins(): List<Scala3DefDef> = flatMap { def ->
-    if (def.reifiedCapturedSuperclass == null || def.contextParams.isNotEmpty()) return@flatMap listOf(def)
+    if (def.reifiedCapturedSuperclass == null) return@flatMap listOf(def)
     // The twin selects the flat method by name alone, so overloads must not share one.
     val shape = (listOfNotNull(def.receiverParam) + def.params).joinToString { it.type.toString() }
     val flatName = NES("${def.name}\$captured\$${shape.hashCode().toUInt()}")
-    val flat = def.copy(name = flatName, jvmMethodName = def.jvmMethodName ?: def.name)
-    val twin = def.copy(
+    // The twin calls the flat method with the context arguments in the clause position they have in the host.
+    val leading = def.copy(usingLast = false)
+    val flat = leading.copy(name = flatName, jvmMethodName = def.jvmMethodName ?: def.name)
+    val twin = leading.copy(
         synthesis = Scala3CapturedSuperclassInline(flatName, def.reifiedTagParams.single().type),
         reifiedClassParams = [],
         reifiedKTypeParams = [],
