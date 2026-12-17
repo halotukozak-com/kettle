@@ -598,6 +598,7 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             },
             isMutable = property.isVar,
             isAbstract = property.modality == Modality.ABSTRACT,
+            isFinal = property.modality == Modality.FINAL,
             visibility = property.visibility.toKVisibility(),
             location = property.locationIn(file),
             // Pre-JVM-lowering IR names a getter `<get-x>`; the real compiled name follows kotlinc's

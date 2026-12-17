@@ -23,6 +23,7 @@ const SOURCES = {
   ],
   'runtime.md': [
     [`${fixtures}/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/NonZeroArity.scala`],
+    [`${consumerFixtures}/coroutines-delay-suspend-call/DelayProbe.scala`],
     [`${consumerFixtures}/coroutines-flow-oneach-suspend-extension/OnEachSuspendProbe.scala`],
     ['examples/coroutines-showcase/build.sbt'],
   ],
