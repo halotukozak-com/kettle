@@ -3,3 +3,4 @@ map: scala.collection.immutable.Map<java.lang.String, java.lang.Long>
 string: java.lang.String
 receiver!: java.lang.Boolean
 context strings: scala.collection.immutable.List<java.lang.String>
+both: scala.collection.immutable.List<java.lang.Integer>, java.lang.String

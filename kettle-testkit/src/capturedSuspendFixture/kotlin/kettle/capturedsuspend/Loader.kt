@@ -14,6 +14,18 @@ suspend fun load(label: String, reference: Reference<*>): String {
     return "$label: ${reference.type.typeName}"
 }
 
+suspend fun loadBoth(
+    label: String,
+    first: Reference<*>,
+    second: Reference<*>
+): String {
+    suspendCoroutine { it.resume(Unit) }
+    return "$label: ${first.type.typeName}, ${second.type.typeName}"
+}
+
+suspend inline fun <reified A, reified B> describeBoth(label: String): String =
+    loadBoth(label, object : Reference<A>() {}, object : Reference<B>() {})
+
 suspend inline fun <reified T> describe(label: String): String = load(label, object : Reference<T>() {})
 
 suspend inline fun <reified T> String.describeWith(suffix: String): String =

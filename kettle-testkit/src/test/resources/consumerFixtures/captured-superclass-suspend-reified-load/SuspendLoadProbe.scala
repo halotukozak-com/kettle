@@ -15,6 +15,7 @@ object SuspendLoadProbe:
       Future.fromSuspend[String](describe[Map[String, Long]]("map")),
       Future.fromSuspend[String](describe[String]("string")),
       Future.fromSuspend[String]("receiver".describeWith[Boolean]("!")),
-      Future.fromSuspend[String](describeIn[List[String]]("strings"))
+      Future.fromSuspend[String](describeIn[List[String]]("strings")),
+      Future.fromSuspend[String](describeBoth[List[Int], String]("both"))
     )
     answers.map(Await.result(_, 5.seconds)).mkString("\n")
