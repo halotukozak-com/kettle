@@ -53,6 +53,31 @@ private fun KFunctionDecl.receiverParam(
     Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
 }
 
+/**
+ * kotlinc mangles the name of every member returning a `Result`; only a top-level function keeps the plain name. An
+ * abstract member has a bridge for the non-null, non-suspend shape only, so the others are refused.
+ */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KFunctionDecl.isMangledByResultReturn(
+    fullName: NonEmptyString,
+    jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
+    memberOwner: MemberOwner,
+): Boolean {
+    val mangled = returnType.isResult && !ownerIsValueClass &&
+        (!jvmOwnerIsStatic || memberOwner != MemberOwner.OTHER)
+    if (mangled && isAbstract && (returnType.isNullable || isSuspend)) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.VALUE_CLASS,
+            "function",
+            fullName,
+            "an abstract member that is suspend or returns a nullable kotlin.Result has no bridge to its " +
+                "name-mangled JVM method",
+        )
+    }
+    return mangled
+}
+
 /** Maps the return type, context parameters, receiver and value parameters, erasing direct value-class positions. */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 internal fun KFunctionDecl.erasePrimarySignature(
@@ -61,6 +86,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
     jvmOwnerIsStatic: Boolean,
     ownerIsValueClass: Boolean,
     reifiedClassParams: List<NonEmptyString>,
+    memberOwner: MemberOwner,
 ): ErasedPrimarySignature {
     // A table-stakes `@JvmInline value class` at a DIRECT non-nullable return
     // position erases to its underlying primitive/String; every other value-class shape (generic,
@@ -123,7 +149,8 @@ internal fun KFunctionDecl.erasePrimarySignature(
     val defaultedBridgedReturn = returnType.isBridgedGenericValueClass && !jvmOwnerIsStatic &&
         valueParameters.any { it.hasDefault }
     val bridgedContext = contextParameters.any { (_, type) -> bridgesContextParameter(type, ownerIsValueClass) }
-    var realHostNameMangled = erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
+    var realHostNameMangled = isMangledByResultReturn(fullName, jvmOwnerIsStatic, ownerIsValueClass, memberOwner) ||
+        erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
         nullableValueClassReturn || defaultedBridgedReturn || bridgedContext ||
         (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
     val params = valueParameters.map { vp ->
@@ -242,9 +269,9 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
     // Result position (kotlinc already boxes those itself) deliberately stays unmarked. Result
     // is always excluded from tableStakesValueClassUnderlying (erasedReturn/erased above are
     // always null for it), so no interaction with the value-class erase path exists here.
-    // An abstract member is bridged only at a generic value class position; `Result` has no forwarder there.
-    val directBridgeReturn = bridgesReturn(returnType, ownerIsValueClass) ||
-        (!isAbstract && (returnType.isDirectResult || returnType.isNullableBridgedGenericValueClass))
+    // An abstract member is bridged only at a generic value class position or a `Result` return.
+    val directBridgeReturn = bridgesReturn(returnType, ownerIsValueClass) || returnType.isDirectResult ||
+        (!isAbstract && returnType.isNullableBridgedGenericValueClass)
     val directBridgeReturnNullable = directBridgeReturn && returnType.isNullableBridgedGenericValueClass
     val directBridgeParamIndices = valueParameters
         .asSequence()
@@ -349,14 +376,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
 
     return Scala3DefDef(
         name = name,
-        returnType = signature.erasedReturn
-            ?: (
-                if (isAbstract && returnType.isDirectResult) {
-                    Scala3TypeRef.OBJECT
-                } else {
-                    returnType.toScala3()
-                }
-            ),
+        returnType = signature.erasedReturn ?: returnType.toScala3(),
         typeParams = mappedTypeParams,
         receiverParam = signature.receiverParam,
         contextParams = signature.contextParams,

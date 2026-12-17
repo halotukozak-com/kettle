@@ -635,6 +635,13 @@ internal fun buildDirectBoxBridge(
     }
 }
 
+/** The box step of a suspend member returning a non-null `kotlin.Result`, whose host returns the raw value. */
+internal fun Scala3DefDef.boxedResultReturn(): BoxedReturn? = ifOrNull(
+    suspendClause != null && valueClassMangledHost && directBridgeReturn && returnType.isKotlinResult(),
+) {
+    BoxedReturn(JvmInternalName("kotlin/Result"), Descriptor("Ljava/lang/Object;"), false)
+}
+
 private fun Scala3TypeRef.isKotlinResult(): Boolean = packageName == NES("kotlin") && simpleName == NES("Result")
 
 /**

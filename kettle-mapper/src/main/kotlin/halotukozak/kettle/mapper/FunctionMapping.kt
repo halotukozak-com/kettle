@@ -24,7 +24,8 @@ import halotukozak.kettle.util.nullable
 
 internal val KOTLIN_RESULT_DOTTED_NAME: NonEmptyString = NES("kotlin.Result")
 
-internal val KTypeRef.isDirectResult: Boolean get() = dottedName == KOTLIN_RESULT_DOTTED_NAME && !isNullable
+internal val KTypeRef.isResult: Boolean get() = dottedName == KOTLIN_RESULT_DOTTED_NAME
+internal val KTypeRef.isDirectResult: Boolean get() = isResult && !isNullable
 
 /**
  * A non-null generic `@JvmInline value class` (`Box<String>`) other than `kotlin.Result`: kotlinc compiles
@@ -309,7 +310,14 @@ private fun KFunctionDecl.mapErased(
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded, reifiedClassParams)
 
         val signature =
-            erasePrimarySignature(fullName, seqForwarded, jvmOwnerIsStatic, ownerIsValueClass, reifiedClassParams)
+            erasePrimarySignature(
+                fullName,
+                seqForwarded,
+                jvmOwnerIsStatic,
+                ownerIsValueClass,
+                reifiedClassParams,
+                memberOwner,
+            )
 
         val bridges = computeDirectResultBridges(ownerIsValueClass)
 

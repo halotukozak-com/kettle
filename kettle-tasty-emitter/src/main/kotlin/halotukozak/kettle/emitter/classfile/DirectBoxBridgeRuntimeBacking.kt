@@ -173,13 +173,14 @@ internal object DirectBoxBridgeRuntimeBacking {
     ): BackingResult<RuntimeBackingSpec.DirectBoxBridge> {
         val exact = verify(bridge, hostClassBytes, inheritedHosts)
         val shadowed = exact == null && isShadowedByPlainOverload(bridge)
-        if (hostClassBytes == null || !bridgesGenericValueClass(bridge) || (exact == null && !shadowed)) {
+        val mangledByReturn = isMangledByResultReturn(bridge, exact != null)
+        if (hostClassBytes == null || !needsScan(bridge, mangledByReturn, exact != null, shadowed)) {
             return exact?.let { BackingResult.Skipped(it) } ?: BackingResult.Backed(bridge)
         }
         val candidates = scanCandidates(bridge, hostClassBytes, inheritedHosts)
         val preferred =
             candidates.filter { it.first.contains('-') }.takeIf {
-                bridge.paramBridgedIndices.isNotEmpty() && it.isNotEmpty()
+                (mangledByReturn || bridge.paramBridgedIndices.isNotEmpty()) && it.isNotEmpty()
             }
                 ?: candidates
         return when (preferred.size) {
@@ -205,6 +206,26 @@ internal object DirectBoxBridgeRuntimeBacking {
             )
         }
     }
+
+    /** True when the exact name of [bridge] may not be its real host, so the class is searched for it. */
+    private fun needsScan(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        mangledByReturn: Boolean,
+        missingPlainName: Boolean,
+        shadowed: Boolean,
+    ): Boolean = mangledByReturn || (bridgesGenericValueClass(bridge) && (missingPlainName || shadowed))
+
+    /**
+     * A member returning `kotlin.Result` is compiled as `<name>-<hash>`; a plain `<name>` beside it is kotlinc's
+     * generic bridge, which already returns the box. A static host is a top-level function, which keeps the plain
+     * name, unless that name does not exist (`@JvmStatic`).
+     */
+    private fun isMangledByResultReturn(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        missingPlainName: Boolean,
+    ): Boolean = bridge.returnBridged && '-' !in "${bridge.hostName}" &&
+        (missingPlainName || bridge.receiverSource != DefaultReceiverSource.NONE) &&
+        Type.getReturnType(bridge.descriptor).internalName == RESULT_INTERNAL_NAME
 
     /**
      * A bridged parameter always name-mangles the real host, so a plain name that exists with the same descriptor

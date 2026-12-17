@@ -31,6 +31,7 @@ import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
+import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.plus
@@ -79,6 +80,7 @@ internal fun KClassDecl.mapClassDef(
                     eraseValueClass = !isValueClass,
                     // Only a top-level class's own unit gets the emitter's property-name bridge.
                     abstractAccessorBridged = !isTrait && !nested,
+                    isConstructorProperty = primaryConstructorParams.any { param -> param.name == it.name },
                 )
             }.toList()
             .aliasGettersClashingWith(methods)
@@ -467,6 +469,15 @@ private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Bool
     .filter { it.visibility.isInheritedByScalaSubclass }
     .map { it.openIfMayOverride(this) }
     .flatMap { function ->
+        if (kind == KDeclKind.INTERFACE && function.isSuspend && function.returnType.isResult) {
+            mapper.refuse(
+                UnsupportedConstruct.VALUE_CLASS,
+                "function",
+                fullName dot function.name,
+                "a suspend member of an interface returning kotlin.Result has no bridge to its name-mangled JVM method",
+            )
+            return@flatMap []
+        }
         val mapped = function.toScala3(
             fullName,
             jvmOwnerIsStatic = false,
