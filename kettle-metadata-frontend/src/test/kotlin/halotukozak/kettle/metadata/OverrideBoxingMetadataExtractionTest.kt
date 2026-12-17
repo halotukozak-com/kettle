@@ -5,8 +5,8 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import kotlin.metadata.ClassKind
 import kotlin.metadata.KmClass
