@@ -76,15 +76,14 @@ class CapturedSuperclassMappingTest {
         flats.distinct().size shouldEqual 2
     }
 
-    private fun classMethods(function: KFunctionDecl, shape: KClassShape = KPlainClass()): List<Scala3DefDef> =
-        KModule(
-            [KFileDecl(pkg, NES("Dsl.kt"), classes = [KClassDecl(pkg, NES("Host"), shape, functions = [function])])],
-        ).mapped()
-            .units
-            .single()
-            .unit.classDef
-            .shouldNotBeNull()
-            .methods
+    private fun classMethods(function: KFunctionDecl, shape: KClassShape = KPlainClass()): List<Scala3DefDef> = KModule(
+        [KFileDecl(pkg, NES("Dsl.kt"), classes = [KClassDecl(pkg, NES("Host"), shape, functions = [function])])],
+    ).mapped()
+        .units
+        .single()
+        .unit.classDef
+        .shouldNotBeNull()
+        .methods
 
     @Test
     fun `a captured member of a class is a flat method taking the object and an inline twin`() {
