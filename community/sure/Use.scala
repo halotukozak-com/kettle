@@ -9,7 +9,7 @@ import sure.*
   assert(blank.render(null) == "must not be blank")
   val custom = Message("validation.custom", java.util.List.of("a"), "custom text")
   assert(custom.args == java.util.List.of("a"))
-  assert(custom.render(key => if key == "validation.custom" then "translated" else null) == "translated")
+  assert(custom.render((key, _) => if key == "validation.custom" then "translated" else null) == "translated")
 
   val field = ValidationError.Field("user.name", blank)
   assert(field.toString == "user.name: must not be blank")
@@ -17,7 +17,7 @@ import sure.*
   val root: ValidationError = ValidationError.Root(blank)
   assert(root.message == blank)
 
-  val invalid = ValidationResult.Invalid(field, Array.empty[ValidationError]*)
+  val invalid = ValidationResult.Invalid(java.util.List.of(field: ValidationError))
   assert(invalid.errors == java.util.List.of(field: ValidationError))
   assert(invalid != ValidationResult.Valid)
 
