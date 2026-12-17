@@ -202,6 +202,8 @@ public data class KPropertyDecl(
      * Boolean`), giving `false` here.
      */
     val hasDispatchableTwin: Boolean = true,
+    /** False for an `open` or overriding-open property, whose getter a subclass may replace. */
+    val isFinal: Boolean = true,
 )
 
 /**

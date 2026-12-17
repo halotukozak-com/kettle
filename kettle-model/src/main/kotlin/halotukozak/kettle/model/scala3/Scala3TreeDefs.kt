@@ -554,6 +554,11 @@ public data class Scala3ValDef(
      * worked correctly here).
      */
     val isAbstract: Boolean = false,
+    /**
+     * Pickled `final`, so a Scala override is a compile error. Set for an open property of a value class type whose
+     * getter Kotlin callers reach under a name a Scala override of the typed property would not replace.
+     */
+    val isFinal: Boolean = false,
     val role: Scala3ValRole = Scala3ValRole.MEMBER,
     /** Mirrors [halotukozak.kettle.model.intermediate.KPropertyDecl.jvmGetterName] — null means kotlinc compiled NO
      *  getter (the `@JvmField`-hoisted shape). Read by `RuntimeBackingSpec` to decide whether this value's
