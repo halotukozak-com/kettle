@@ -657,6 +657,29 @@ internal class Scala3MemberPickler(
         return CurriedInlinePicked(clauses, typed)
     }
 
+    private fun completionClause(
+        def: Scala3DefDef,
+        owner: Scala3ClassDef?,
+        completionLabel: String,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): Picked? {
+        val continuation = def.suspendClause?.param ?: return null
+        val inner = concatPicked(
+            [
+                plain(buffer { writeNat(names.utf8(continuation.name.toString())) }),
+                types.selfAwareTpt(continuation.type, owner, typeParamLabels),
+                plain(buffer { writeByte(TastyFormat.GIVEN()) }),
+            ],
+        )
+        val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
+        val separator = if (def.params.isNotEmpty()) {
+            plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
+        } else {
+            plain(ByteArray(0))
+        }
+        return concatPicked([separator, framed.copy(labels = framed.labels + (completionLabel to 0))])
+    }
+
     /**
      * `inline def name(<params>): R = inline Boxed.of[T] match case _: Boxed[x] => flatName(<params>)(new Super[x]
      * {}.asInstanceOf[Super[T]])`, pickled as scalac pickles it. The macro names primitives by their Java boxes and
@@ -700,18 +723,7 @@ internal class Scala3MemberPickler(
             emptyList()
         }
         val completionLabel = "captured$scopeId:completion"
-        val completionClause = def.suspendClause?.param?.let { continuation ->
-            val inner = concatPicked(
-                [
-                    plain(buffer { writeNat(names.utf8(continuation.name.toString())) }),
-                    types.selfAwareTpt(continuation.type, owner, typeParamLabels),
-                    plain(buffer { writeByte(TastyFormat.GIVEN()) }),
-                ],
-            )
-            val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
-            val separator = if (def.params.isNotEmpty()) split() else plain(ByteArray(0))
-            concatPicked([separator, framed.copy(labels = framed.labels + (completionLabel to 0))])
-        }
+        val completionClause = completionClause(def, owner, completionLabel, typeParamLabels)
         val clauses = receiverClause + ownClause + emptyClause + listOfNotNull(completionClause)
 
         val flatName = names.utf8(twin.flatName.toString())
