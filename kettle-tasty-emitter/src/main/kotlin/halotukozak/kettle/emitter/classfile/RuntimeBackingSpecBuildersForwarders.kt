@@ -382,7 +382,11 @@ internal fun buildRepeatedOverload(def: Scala3DefDef): RuntimeBackingSpec.Erasur
     val arrayTwin = def.copy(params = def.params.dropLast(1) + last.copy(isVararg = false))
     val array = catchToNull { VarargOverloadDisambiguation.descriptorsOf(arrayTwin) }.nn()
     val declared = def.targetName?.toString() ?: def.name.toString()
-    val name = scalaJvmName(NES(if (def.usingLast) usingLastJvmName(declared) else declared))
+    val name = if (def.name == CONSTRUCTOR_NAME) {
+        CONSTRUCTOR_NAME
+    } else {
+        scalaJvmName(NES(if (def.usingLast) usingLastJvmName(declared) else declared))
+    }
     val valueCount = def.params.size + if (def.receiverParam != null) 1 else 0
 
     fun linked(descriptor: Descriptor) =

@@ -344,7 +344,9 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
             )
         }) {
             val mapped = secondary.params.map { Scala3Param(it.name, it.type.toScala3()) }
-            this += ctorDefDef(mapped, classTypeParams)
+            val hasRepeatedTwin =
+                secondary.params.lastOrNull()?.isVararg == true && secondary.params.none { it.hasDefault }
+            this += ctorDefDef(mapped, classTypeParams).copy(hasRepeatedTwin = hasRepeatedTwin)
             addAll(ctorDefDef(mapped, classTypeParams).defaultOverloads(secondary.params, mapped, secondary = true))
         }
     }
