@@ -146,7 +146,7 @@ private enum class MissCause(val label: String) {
                 owner.endsWith("Iterator") -> PRIMITIVE_ITERATOR
                 CODE_POINT_MINUS.containsMatchIn(id) -> VALUE_CLASS_OPERATOR
                 HYPHENATED_NAME.containsMatchIn(id) -> HYPHENATED_VALUE_CLASS_NAME
-                owner.startsWith("kotlin/collections/unsigned/") || id.contains(".sumOfU") -> UNSIGNED_ARRAY
+                id.contains(".sumOfU") -> UNSIGNED_ARRAY
                 id.contains(".apply(") -> OPERATOR_NAMED
                 else -> OTHER
             }

@@ -2,8 +2,6 @@ package kettle.consumer.unsignedarrays
 
 import kettle.sample.*
 import kotlin.collections.*
-import kotlin.collections.unsigned.*
-import kotlin.sequences.*
 
 object Consumer:
   def search: String =
@@ -31,7 +29,10 @@ object Consumer:
   def sums: String =
     scala.List(
       bytes().sum(),
-      shorts().sum(),
+      {
+        import kotlin.sequences.*
+        shorts().sum()
+      },
       words().sumOf((s: String) => length(s))
     ).mkString(" ")
 
