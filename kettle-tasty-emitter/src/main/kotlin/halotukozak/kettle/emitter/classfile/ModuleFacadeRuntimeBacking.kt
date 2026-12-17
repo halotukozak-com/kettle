@@ -435,6 +435,10 @@ internal object ModuleFacadeRuntimeBacking {
         val copy: PrivateStaticCopyRuntimeBacking.Result.Ok? = null,
     )
 
+    private class PackageAccessor(val host: JvmInternalName) {
+        val methods = linkedSetOf<Pair<NonEmptyString, Descriptor>>()
+    }
+
     /**
      * Builds [spec]'s module class with a real `MODULE$` plus one forwarding method per member in
      * `spec.facade.forwarders`, verified against the real host class bytes [hostClassBytes] supplies.
@@ -465,6 +469,19 @@ internal object ModuleFacadeRuntimeBacking {
         val skippedMembers = mutableListOf<String>()
         val refusedReifiedHosts = mutableListOf<RuntimeBackingPass.RefusedReifiedHost>()
         val extraClasses = linkedMapOf<JvmInternalName, ByteArray>()
+        val accessors = linkedMapOf<JvmInternalName, PackageAccessor>()
+
+        // A $default of a private inline function is package-private, and @JvmPackageName puts its host in a JVM
+        // package other than this module's, so the call has to go through a public class in the host's package.
+        fun defaultInvokeOwner(forwarder: RuntimeBackingSpec.DefaultForwarder): JvmInternalName {
+            val host = forwarder.hostInternalName
+            val bridge = NES($$"$${forwarder.hostName}$default")
+            val access = shapeOf(host)?.get(NES("$bridge${forwarder.defaultMethodDescriptor}"))
+            if (access == null || access.isPublic || host.packagePath == moduleInternalName.packagePath) return host
+            val owner = JvmInternalName("$host$$${moduleInternalName.simpleName}")
+            accessors.getOrPut(owner) { PackageAccessor(host) }.methods += bridge to forwarder.defaultMethodDescriptor
+            return owner
+        }
 
         context(_: BreakContext)
         fun skip(reason: String): Nothing {
@@ -904,8 +921,11 @@ internal object ModuleFacadeRuntimeBacking {
                         }
                     }
 
-                    else -> method(forwarder.name, forwarder.descriptor) {
-                        emitBody(forwarder)
+                    else -> {
+                        val invokeOwner = defaultInvokeOwner(forwarder)
+                        method(forwarder.name, forwarder.descriptor) {
+                            emitBody(forwarder, invokeOwner = invokeOwner)
+                        }
                     }
                 }
             }
@@ -1071,6 +1091,10 @@ internal object ModuleFacadeRuntimeBacking {
                 interfaces = spec.interfaceInternalNames.map { it },
                 build = build,
             )
+        }
+
+        for ([owner, accessor] in accessors) {
+            extraClasses[owner] = ClassFileEditor.staticBridges(owner, accessor.host, accessor.methods)
         }
 
         return BackingResult.Backed(

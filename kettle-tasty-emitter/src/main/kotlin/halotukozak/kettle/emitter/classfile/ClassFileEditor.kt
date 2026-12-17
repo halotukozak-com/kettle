@@ -274,6 +274,38 @@ internal object ClassFileEditor {
         }
     }
 
+    /** A `public final` class whose public static [methods] each call the same method of [target]. */
+    internal fun staticBridges(
+        internalName: JvmInternalName,
+        target: JvmInternalName,
+        methods: Collection<Pair<NonEmptyString, Descriptor>>,
+    ): ByteArray = with(NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+        visit(
+            CLASS_VERSION,
+            AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.SYNTHETIC,
+            internalName,
+            null,
+            OBJECT_INTERNAL_NAME,
+            [],
+        )
+        for ([name, descriptor] in methods) {
+            visitMethod(AccessFlag.PUBLIC or AccessFlag.STATIC, name, descriptor)?.run {
+                visitCode()
+                var slot = 0
+                for (type in Type.getArgumentTypes(descriptor)) {
+                    visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
+                    slot += type.size
+                }
+                visitMethodInsn(Opcode.INVOKESTATIC, target, name, descriptor, false)
+                visitInsn(Type.getReturnType(descriptor).getOpcode(Opcode.IRETURN))
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+        }
+        visitEnd()
+        toByteArray()
+    }
+
     private fun ClassWriter.declareModuleShell(
         internalName: JvmInternalName,
         interfaces: List<JvmInternalName>,

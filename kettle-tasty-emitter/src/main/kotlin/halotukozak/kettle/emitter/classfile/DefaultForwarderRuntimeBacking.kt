@@ -154,6 +154,7 @@ internal object DefaultForwarderRuntimeBacking {
         forwarder: RuntimeBackingSpec.DefaultForwarder,
         hostIsInterface: Boolean = false,
         reifiedBridgeOwner: JvmInternalName? = null,
+        invokeOwner: JvmInternalName = forwarder.hostInternalName,
     ) {
         val defaultArgTypes = Type.getArgumentTypes(forwarder.defaultMethodDescriptor)
         val reified = forwarder.reifiedClassParams.isNotEmpty()
@@ -282,7 +283,7 @@ internal object DefaultForwarderRuntimeBacking {
         } else {
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                forwarder.hostInternalName,
+                invokeOwner,
                 NES($$"$${forwarder.hostName}$default"),
                 forwarder.defaultMethodDescriptor,
                 hostIsInterface,
