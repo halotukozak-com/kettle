@@ -64,7 +64,7 @@ private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Bool
         if (ownerIsValueClass) {
             !isSuspend && !isAbstract && valueParameters.none { it.isVararg }
         } else {
-            !isAbstract && (!isSuspend || bridgeableSuspendShape || valueParameters.none { it.isVararg })
+            !isSuspend || (!isAbstract && (bridgeableSuspendShape || valueParameters.none { it.isVararg }))
         }
 
 private val KFunctionDecl.bridgeableSuspendShape: Boolean
