@@ -17,6 +17,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -146,11 +147,7 @@ class CapturedSuperclassInlineAcceptanceTest {
                 .protectionDomain.codeSource.location
                 .toURI(),
         )
-        private val runtimeJar: Path = Paths.get(
-            requireNotNull(System.getProperty("kettle.kettleRuntime.jar")) {
-                "kettle.kettleRuntime.jar is not set -- the test task must inject the kettle-runtime jar"
-            },
-        )
+        private val runtimeJar: Path = Paths.get(System.getProperty("kettle.kettleRuntime.jar").shouldNotBeNull())
         private val PKG = NES("kettle.sample")
         private val T = Scala3TypeRef.typeParam(NES("T"))
         private val REFERENCE = Scala3TypeRef(PKG, NES("Reference"))
