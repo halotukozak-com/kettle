@@ -36,21 +36,26 @@ internal object DefaultForwarderRuntimeBacking {
     /**
      * Returns [forwarder] with [RuntimeBackingSpec.DefaultForwarder.hostName] replaced by the real
      * `<name>-<hash>` of kotlinc's value-class-mangled `$default`, found in [hostClassBytes] by the shared
-     * [ClassMemberTable.mangledCandidates] scan (the hash is never computed). An exact forwarder, a missing host
+     * [ClassMemberTable.mangledCandidates] scan (the hash is never computed). [inheritedHostBytes] are scanned too,
+     * for a multi-file facade that only inherits its statics. An exact forwarder, a missing host
      * and an ambiguous or absent candidate are returned unchanged, so [verify] reports them.
      */
     fun resolve(
         forwarder: RuntimeBackingSpec.DefaultForwarder,
         hostClassBytes: ByteArray?,
+        inheritedHostBytes: List<ByteArray> = [],
     ): RuntimeBackingSpec.DefaultForwarder {
         if (forwarder.hostNameResolution != RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED ||
             hostClassBytes == null
         ) {
             return forwarder
         }
-        val candidates = ClassMemberTable
-            .read(hostClassBytes)
-            .mangledCandidates(forwarder.hostName, forwarder.defaultMethodDescriptor, static = true)
+        val candidates = (listOf(hostClassBytes) + inheritedHostBytes)
+            .flatMap {
+                ClassMemberTable
+                    .read(it)
+                    .mangledCandidates(forwarder.hostName, forwarder.defaultMethodDescriptor, static = true)
+            }.distinct()
             .filter { it.endsWith($$"$default") }
         val resolved = candidates.singleOrNull() ?: return forwarder
         return forwarder.copy(

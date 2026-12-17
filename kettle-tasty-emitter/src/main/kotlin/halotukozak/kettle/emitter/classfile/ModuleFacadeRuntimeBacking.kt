@@ -862,8 +862,8 @@ internal object ModuleFacadeRuntimeBacking {
                 mutableMapOf<Pair<NonEmptyString, Descriptor>, ReifiedClassVariantRewriter.Result>()
             for (declared in spec.facade.defaultForwarders) {
                 val hostBytes = hostClassBytes(declared.hostInternalName)
-                val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes)
                 val inheritedHosts = hostBytes?.let { superclassChainBytes(it, hostClassBytes) }.orEmpty()
+                val forwarder = DefaultForwarderRuntimeBacking.resolve(declared, hostBytes, inheritedHosts)
                 val reason = DefaultForwarderRuntimeBacking.verify(forwarder, hostBytes, inheritedHosts)
                 when {
                     reason != null -> skippedMembers += reason

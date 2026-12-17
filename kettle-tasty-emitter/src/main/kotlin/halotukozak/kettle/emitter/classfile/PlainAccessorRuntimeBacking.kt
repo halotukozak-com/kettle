@@ -3,16 +3,11 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
-import halotukozak.kettle.emitter.classfile.PlainAccessorRuntimeBacking.kotlinSetterName
 import halotukozak.kettle.model.scala3.kotlinGetterName
-import halotukozak.kettle.model.scala3.startsWithIsPrefix
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
-import halotukozak.kettle.util.plus
-import halotukozak.kettle.util.replaceFirstChar
-import halotukozak.kettle.util.substring
 
 /**
  * Generates real, executable JVM bytecode for a PLAIN (non-case, non-enum) Kotlin class's own constructor
@@ -39,15 +34,6 @@ import halotukozak.kettle.util.substring
  * `RuntimeBackingSpecTest` documents ("of returns null only for a plain class with a companion").
  */
 internal object PlainAccessorRuntimeBacking {
-    /** Kotlin's own JavaBean-style SETTER-method convention for a property named [propertyName] -- the
-     *  write-side mirror of [kotlinGetterName]. `isValid`'s setter is `setValid`, dropping the `is`. */
-    private fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString =
-        NES("set") + if (startsWithIsPrefix(propertyName)) {
-            propertyName.substring(2)
-        } else {
-            propertyName.replaceFirstChar { it.uppercaseChar() }
-        }
-
     private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
 
     /** A box class descriptor -> its primitive descriptor and the `<primitive>Value` unboxing method. */

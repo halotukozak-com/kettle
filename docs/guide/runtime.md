@@ -20,6 +20,15 @@ val answer: Future[Int] = Future.fromSuspend(triple(7))
 
 `Future.fromSuspend` runs the call and completes the `Future` when the Kotlin coroutine resumes, in the same thread or later.
 
+A derived signature types a `Unit` type argument as `scala.Unit`, so its continuation is `Continuation[Unit]`. A Kotlin class that Scala reads from the class file, such as `DelayKt`, asks for `Continuation[? >: kotlin.Unit]` instead. With `import halotukozak.kettle.runtime.*`, a `Continuation[Unit]` in scope is also a `Continuation[kotlin.Unit]`:
+
+```scala
+Future.fromSuspend[Unit]:
+  DelayKt.delay(30L, summon[Continuation[kotlin.Unit]]).asInstanceOf[Unit | CoroutineSuspended]
+```
+
+The reverse does not hold: a derived signature does not accept a `Continuation[kotlin.Unit]`.
+
 Where Kotlin expects a suspend lambda, `suspend` turns a Scala function into one:
 
 ```scala
@@ -35,6 +44,17 @@ val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>
 ```
 
 The same artifact holds three more things. The unsigned conversions turn a non-negative `Int` or `Long` literal into `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles; a variable or a negative literal is rejected, as in Kotlin. The `Unit` conversions let a Scala function that returns `()` stand in for one that returns `kotlin.Unit`. And the derived Kotlin standard library lets Scala see extension functions such as `map` and `toList` on `kotlin.sequences.Sequence`, after `import kotlin.sequences.{map, toList}`.
+
+Against the plain `kotlin-stdlib`, Scala has no way to build a `kotlin.time.Duration`. `toKotlinDuration` makes one from a `FiniteDuration`:
+
+```scala
+import halotukozak.kettle.runtime.toKotlinDuration
+import scala.concurrent.duration.*
+
+millis(1500.millis.toKotlinDuration)
+```
+
+The conversion goes through nanoseconds and allocates nothing beyond the value.
 
 ## kettle-runtime-reflect
 

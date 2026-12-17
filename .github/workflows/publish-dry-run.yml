@@ -63,7 +63,7 @@ jobs:
           seed="$RUNNER_TEMP/mill-seed"
           python3 -I .github/scripts/prefetch_pins.py fetch \
             --manifest .github/tool-pins/mill-dist.tsv \
-            --base https://repo1.maven.org/maven2 \
+            --base https://cache-redirector.jetbrains.com/maven-central \
             --dest "$seed" \
             --arch "$RUNNER_ARCH"
           dist="$seed/com/lihaoyi/mill-dist/1.1.10"

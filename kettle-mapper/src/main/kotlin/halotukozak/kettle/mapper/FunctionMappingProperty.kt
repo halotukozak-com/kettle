@@ -69,6 +69,7 @@ internal fun KPropertyDecl.toScala3(
             isMutable = isMutable,
             isAbstract = isAbstract,
             isProtected = visibility == KVisibility.PROTECTED,
+            isFinal = !isFinal && !isAbstract && (bridgedGetter || erased != null),
             jvmGetterName = jvmGetterName,
             jvmFieldName = jvmFieldName,
             // Abstract property: alias to the real JVM accessor name, or overrides go unimplemented.
