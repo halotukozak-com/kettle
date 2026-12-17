@@ -19,12 +19,17 @@ const SOURCES = {
     [`${fixtures}/kreflecttype-kfunction0-kfunction1-and-kfunction2-typed-2/FunctionConsumer.scala`],
   ],
   'unsupported-constructs.md': [
+    [`${fixtures}/secondary-constructor-vararg/Errors.kt`],
+    [`${fixtures}/secondary-constructor-vararg/Use.scala`],
     [`${fixtures}/stdlib-sumof-result-overloads/Consumer.scala`],
   ],
   'runtime.md': [
     [`${fixtures}/suspendabi-suspend-fun-triple-x-composes-correctly-with-a/NonZeroArity.scala`],
+    [`${consumerFixtures}/coroutines-delay-suspend-call/DelayProbe.scala`],
     [`${consumerFixtures}/coroutines-flow-oneach-suspend-extension/OnEachSuspendProbe.scala`],
     [`${fixtures}/result-raw-sam-param/Consumer.scala`],
+    [`${fixtures}/duration-from-finite-duration/Consumer.scala`],
+    [`${consumerFixtures}/kodein-di-bind-singleton-captured-type/BindProbe.scala`],
     ['examples/coroutines-showcase/build.sbt'],
   ],
   'usage.md': [

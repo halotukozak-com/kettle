@@ -33,6 +33,7 @@ class ExtensionPropertyMappingTest {
         getterJvmName = NES("getValue"),
         setterJvmName = if (isVar) NES("setValue") else null,
         isAbstract = false,
+        isFinal = true,
         visibility = KVisibility.PUBLIC,
         location = KSourceLocation(NES("Ext.kt"), 1),
         jvmOwnerInternalName = JvmInternalName("kettle/sample/ExtKt"),

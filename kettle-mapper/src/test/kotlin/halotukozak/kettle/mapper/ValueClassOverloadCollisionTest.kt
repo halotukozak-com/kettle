@@ -47,8 +47,8 @@ private data class OverloadPair(
     val returnType: KTypeRef = KTypeRef.UNIT,
     val isAbstract: Boolean = false,
 ) {
-    /** Whether a Duration parameter of this shape keeps its own Scala type: all but an abstract one with a default. */
-    val bridgeable: Boolean get() = !isAbstract || defaulted.isEmpty()
+    /** Whether a Duration parameter of this shape keeps its own Scala type: all but an abstract suspend one. */
+    val bridgeable: Boolean get() = !isAbstract || !suspend
 
     fun decl(time: KTypeRef): KFunctionDecl {
         val types = leading + time + trailing
@@ -103,6 +103,14 @@ private val KNOWN_PAIRS = listOf(
         Owner.INTERFACE_MEMBER,
         trailing = [BLOCK],
         defaulted = setOf(1),
+        isAbstract = true,
+    ),
+    OverloadPair(
+        "abstract suspend member",
+        "onTimeout",
+        Owner.INTERFACE_MEMBER,
+        trailing = [BLOCK],
+        suspend = true,
         isAbstract = true,
     ),
     OverloadPair("kotest eventually", "eventually", trailing = [BLOCK], suspend = true),

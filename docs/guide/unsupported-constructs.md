@@ -20,6 +20,7 @@ Kotlin inlines a `reified` function at each call site, which Scala cannot trigge
 - A type parameter the body never uses gives an ordinary generic function.
 - A body that needs only the class (`is`, `as`, `T::class.java`) takes `using ClassTag[T]`. It works with default-valued parameters, context parameters, a `vararg` parameter, multi-file facades and `try`/`catch`. A `vararg` of a top-level function is a repeated parameter, also in the middle of the list: it ends its Scala parameter clause, the parameters after it form the next clause, and the evidence clause stays last. mockk's `mockk<T>(name, relaxed, vararg moreInterfaces, relaxUnitFun, block)` is `mockk[T](name, relaxed, moreInterfaces*)(relaxUnitFun, block)(using ClassTag[T])`, so `mockk[T]()` compiles with no interfaces. When a defaulted parameter before the vararg has the vararg's element type, the overload that omits it would be ambiguous with the full one, so it takes the vararg in a list of its own, `f(x)(rest*)(block)`, and a third overload `f(x)(block)` leaves the vararg out. The same holds when the vararg is last: for `fun f(x: String, d: Int = 2, vararg rest: Int)`, `f("a", 3)` passes `d`, while omitting `d` is `f("a")` or `f("a")(1, 2)`, not `f("a", rest = xs*)`. Every positional call Kotlin accepts works, also with several such parameters. A named call is limited when two omissions leave the same Scala parameter types: of `fun f(x: String, a: Int = 1, b: Int = 2, vararg rest: Int)` only the overload keeping `a` exists, so `f("a", a = 3)` compiles and `f("a", b = 3)` does not. The vararg stays an array when a function has a value class in its signature.
 - A body that asks for `typeOf` takes `using KTypeOf[T]` from `kettle-runtime-reflect`; see [Runtime](runtime.md).
+- A body that instantiates a plain object expression whose superclass is generic in the one reified parameter (`object : TypeReference<T>() {}`) derives as an `inline` method that creates that object at the call site, so the caller's concrete type reaches the generic superclass; see [Runtime](runtime.md#captured-superclass-types). It needs `kettle-runtime-reflect` on the compile classpath, and a caller whose type argument is abstract is a compile error. Kodein's `bindSingleton`, `bindEagerSingleton`, the creator-only `bindSingletonOf` and `instance` derive this way.
 
 For a generic extension function whose receiver type mentions none of its type parameters, and whose overloads in the same file facade, class or object all are such extensions, the type parameters follow the receiver, as in Scala's `extension (i: Int) def f[R](p: Int)`. Type arguments go after the receiver:
 
@@ -38,7 +39,7 @@ Checked with Scala 3.9.0.
 Refused:
 
 - A member of a class that asks for `typeOf` (kotlinx-serialization `Json.encodeToString`) or has a value class in its signature, or a member of a nested class or a value class. Members of an `object` or companion, and other members of a top-level class (Koin's `Module.single`), derive.
-- An object expression whose superclass is generic in the type parameter, such as Jackson's `TypeReference<T>`. The type is read back from the class's own generic superclass, so a copy cannot carry a runtime type; Kodein's `bindSingleton`, `bindEagerSingleton`, `bindSingletonOf` and `instance` fall here, because each builds a `TypeReference<T>` object.
+- An object expression whose superclass is generic in the type parameter when it has state, an interface or constructor arguments, when the function has more than one reified type parameter , or when the function is a `suspend` function. A member of a class is refused for the reason in the first item. With the author-side plugin it is refused whatever its shape.
 - A `suspend` function that uses the result of a suspend call, or calls one inside `try`. Deriving one would take a coroutine state machine of its own for each variant, so Arrow's `RespondOrRaise.respondOrRaise` (`arrow-raise-ktor-server`), which does both, stays refused.
 - With the author-side plugin, delegation to a reified function of another module, and a lambda passed to a `crossinline` parameter of another function.
 
@@ -58,6 +59,8 @@ A generic value class as a type argument of a supertype derives. Kotlin itself r
 
 A non-null generic value class works as a primary-constructor parameter of an ordinary or `data` top-level class, including one other classes extend and one whose constructor has defaulted parameters. Scala passes the boxed value class, and the class gets a constructor of that shape that unboxes it into the real one. For a `data` class, `apply`, `copy`, the accessors, `_N`, `unapply`, `fromProduct` and `productElement` all use the box class, boxing and unboxing around kotlinc's erased field and constructor.
 
+A generic value class with an upper bound other than `Any` (`Box<T : CharSequence>`) can be constructed (`Box("a")`) and passed as a top-level parameter, also as a nullable one (`Box<String>?`): the bridge hands the host its underlying `CharSequence`, or null.
+
 A non-null value class, generic or not, works as a context parameter (`context(b: Box<String>)`, `context(b: Box)`) of a top-level function or a class member, and as the receiver or a context parameter of an abstract function. Scala sees the value class itself in the `using` clause or the receiver position; Kotlin implementors and Scala implementors of an abstract member both work.
 
 A non-null generic value class works as a parameter of a plain `suspend` function, top-level or a class member. A `suspend` function that also has a receiver, context parameters, default arguments or a `vararg`, or is abstract, still refuses it.
@@ -69,11 +72,10 @@ Refused:
 - A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
-- A generic value class with an upper bound other than `Any` (`Box<T : CharSequence>`): `Box("a")` links to an `apply(CharSequence)` the class does not declare, and a nullable `Box<String>?` parameter is called with `Box` where the host takes `CharSequence` (issue 530).
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala. With `import halotukozak.kettle.runtime.*` in scope, a non-negative `Int` or `Long` literal converts to `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles. As in Kotlin only literals convert: a negative literal, an `Int` variable or any other expression is a compile error, and the value is converted explicitly with `kotlin.toUInt(value)()` or `kotlin.toULong(value)()`. The conversions are macros in `kettle-runtime`, so the import is needed; they cannot live in the `UInt` companion, which comes from the derived stdlib that `kettle-runtime` itself depends on.
 
-A Scala class can implement an abstract member of an interface or abstract class that takes or returns a value class and write the value class itself (`def handle(o: Ordinal)`). The Kotlin type keeps the typed member, adds a mangled `handle-<hash>` method that boxes its argument and calls it for Kotlin callers of a Scala implementor, and a typed default over the mangled one for Scala callers of a Kotlin implementor. This holds for a plain member; one with a defaulted parameter or a `vararg` is not bridged and keeps the erased underlying type. A Scala class can also override an `open` member with a body, or an interface default method, that takes or returns a value class, and Kotlin callers of the member reach the override. In the derived class file the Kotlin body moves to a private method and the mangled method calls the typed override when there is one; a `super` call from Scala or Kotlin still runs the inherited body. Finding the override uses reflection on each call from a subclass or implementor, which costs time on a hot path. The override stays a compile error (`cannot override final member`) for a `protected`, `internal`, `suspend` or `vararg` member and for a member the Kotlin type has no typed bridge for. A Scala override of the typed method is not reached by Kotlin callers when the class extends a Kotlin class, compiled without Kettle, that itself overrides the member. Properties are not covered: an `open val` of a value class is typed as the underlying type in Scala, and a Scala override of it is not reached by Kotlin code.
+A Scala class can implement an abstract member of an interface or abstract class that takes or returns a value class and write the value class itself (`def handle(o: Ordinal)`). The Kotlin type keeps the typed member, adds a mangled `handle-<hash>` method that boxes its argument and calls it for Kotlin callers of a Scala implementor, and a typed default over the mangled one for Scala callers of a Kotlin implementor. This also holds for a member with a defaulted parameter, whose overloads that leave it out take the value class too, and for one with a `vararg` of another type next to the value class. An abstract `suspend` member is not bridged and keeps the erased underlying type, and so does a `vararg` of a non-generic value class itself. A Scala class can also override an `open` member with a body, or an interface default method, that takes or returns a value class, and Kotlin callers of the member reach the override. In the derived class file the Kotlin body moves to a private method and the mangled method calls the typed override when there is one; a `super` call from Scala or Kotlin still runs the inherited body. Finding the override uses reflection on each call from a subclass or implementor, which costs time on a hot path. The override stays a compile error (`cannot override final member`) for a `protected`, `internal`, `suspend` or `vararg` member and for a member the Kotlin type has no typed bridge for. A Scala override of the typed method is not reached by Kotlin callers when the class extends a Kotlin class, compiled without Kettle, that itself overrides the member. An `open` property of a value class type is typed as the underlying type in Scala and is emitted `final`, so a Scala override is a compile error (`cannot override final member`) instead of a silent miss by Kotlin callers; override it in Kotlin.
 
 ## Annotation classes
 
@@ -112,6 +114,19 @@ Other contextual functions keep the `using` clause first, `f(using c)(x)`, and e
 Overloads inherited from a supertype are not checked: when a supertype declares a contextual `f` and the class adds another `f` with defaults, Scala may find no overload for a call.
 
 A public secondary constructor of a top-level class derives with or without defaults, also next to a primary constructor that takes a generic value class. One in a nested or value class, or with a value-class or unrepresentable parameter type, is not derived.
+
+A secondary constructor is called with `new` in Scala. A bare call such as `Invalid(a, b, c)` only works for the primary constructor, as for any Scala 3 class, whose universal `apply` is created for the primary constructor only; Kettle adds no companion `apply` for a secondary one. A `vararg` last parameter of a secondary constructor is a repeated parameter in Scala:
+
+```kotlin
+data class Invalid(val errors: List<ValidationError>) {
+    constructor(head: ValidationError, vararg t: ValidationError) : this(listOf(head, *t))
+}
+```
+
+```scala
+new Invalid(a, b, Missing("c"))
+new Invalid(a, more*)
+```
 
 ## Trailing lambda
 
@@ -188,8 +203,9 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 | Data class `copy` | Not every combination of omitted fields is offered |
 | Default package | Only Scala code in the empty package can name the classes |
 | A `protected` member of a Kotlin class | Pickled as Scala `protected`: a subclass calls and overrides it. The JVM also lets code in the same package reach a `protected` member, but Scala does not, so a non-subclass in that package cannot call it. A `protected` member of a Kotlin object is not derived |
+| A final member of a Kotlin class | Pickled `final`: a Scala override is a compile error (`cannot override final member`), as in Kotlin |
 | A Kotlin `Array<T>` | Takes a reference array: pass `Array[Integer](1, 2)`, not `Array(1, 2)` |
-| An extension declared for both `Collection<T>` and `Iterable<T>` with one name, beside an overload that takes a collection (`plus(element)` and `plus(elements)` on a list) | scalac 3.9 reports `Ambiguous overload` on `list.plus(x)`, although the `Collection` receiver is the more specific one. Type the receiver as `Iterable[T]` to pick that overload: `(list: java.lang.Iterable[String]).plus(x)` |
+| An extension declared for both `Collection<T>` (or `Set<T>`) and `Iterable<T>` with one name, beside an overload that takes a collection (`plus(element)` and `plus(elements)` on a list, `plus(element)` and `minus(element)` on a set) | scalac reports `Ambiguous overload` on `list.plus(x)`, `set.plus(x)` and `set.minus(x)`, although the `Collection` or `Set` receiver is the more specific one. When the more specific receiver has two or more overloads of the name, scalac passes every applicable alternative to the next step instead of the narrowed ones, so the `Collection`/`Set` and `Iterable` extensions tie (reproduced in plain Scala 3.9.0 and a nightly, outside Kettle). Call `words.plusElement("c")`, or type the receiver as `Iterable[T]`: `(words: java.lang.Iterable[String]).plus("c")` |
 | A top-level function named like a sibling package (`resource` in `arrow-fx-coroutines`) | The dotted path names the package. Call it through the file facade: ``arrow.fx.coroutines.`Resource$package`.resource(...)`` |
 | A function type with more than 22 parameters, the continuation included (`partially22Effect` in `arrow-core`) | Typed `kotlin.jvm.functions.FunctionN[R]`, without the parameter types, so a Scala lambda cannot be passed |
 
@@ -212,6 +228,6 @@ The `kotlin.concurrent.atomics` types (`AtomicInt`, `AtomicLong`, `AtomicReferen
 | Construct | State |
 |---|---|
 | Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
-| An abstract Kotlin `var` implemented from Scala | Derived as a concrete `var`, so scalac reports `cannot override a mutable variable` for an `override var` and for a getter and setter pair (issue 532). A Kotlin subclass implements it |
+| An abstract Kotlin `var` implemented from Scala | For a top-level class, declare a `var` or a getter and setter pair without `override`: Scala rejects `override` on whatever implements an abstract `var`. A `var` declared in an interface or in a nested class cannot be implemented |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` and `div("c") { ... }` work on a concrete and on a generic receiver (`T : Tag`, `C : TagConsumer<T>`); a bare receiver (`body { div { ... } }`) does not, see Trailing lambda |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |

@@ -110,6 +110,14 @@ public class Scala3DefaultForward(
 public class Scala3CurriedInline(public val trailing: Scala3Param) : Scala3DefDefSynthesis
 
 /**
+ * Marks a [Scala3DefDef] as the `inline` face of a reified function that reads its type from the generic superclass of
+ * an object expression: the body creates that object where the call is written, with primitive type arguments boxed,
+ * and passes it to [flatName].
+ */
+public class Scala3CapturedSuperclassInline(public val flatName: NonEmptyString, public val evidence: Scala3TypeRef,) :
+    Scala3DefDefSynthesis
+
+/**
  * One parameter of a flat method that kotlinc compiled from a `suspend (A) -> R` function type, which Scala sees as
  * `Function2[A, Continuation[R], Object]`. The twin takes `A => Suspend[R]` there instead and wraps it with
  * `halotukozak.kettle.runtime.<adapter>[<typeArguments>]` before the flat call.
@@ -326,6 +334,12 @@ public data class Scala3DefDef(
      */
     val directBridgeParamIndices: Set<Int> = [],
     /**
+     * The subset of [directBridgeParamIndices] that is a NULLABLE generic value class over a non-null reference type:
+     * kotlinc passes the bare underlying value or null, so `DIRECT_BOX_BRIDGE` forwards a null argument unchanged and
+     * unboxes only a box.
+     */
+    val directBridgeNullableParamIndices: Set<Int> = [],
+    /**
      * True only when [receiverParam] is a DIRECT, non-nullable `kotlin.Result<T>` reference -- the
      * receiver-position sibling of [directBridgeReturn]/[directBridgeParamIndices]. kotlinc compiles this
      * position to a bare `java.lang.Object` too, so `DIRECT_BOX_BRIDGE` unboxes it before the real host call
@@ -362,6 +376,11 @@ public data class Scala3DefDef(
      * [reifiedTagParams] as a `ClassTag` would.
      */
     val reifiedKTypeParams: List<NonEmptyString> = [],
+    /**
+     * The superclass of the object expression (`object : Super<T>() {}`) whose instance replaces the evidence of the
+     * one reified parameter: the call site creates it and passes it in.
+     */
+    val reifiedCapturedSuperclass: Scala3TypeRef? = null,
     /**
      * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
      * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
@@ -431,7 +450,8 @@ public data class Scala3DefDef(
      */
     val reifiedTagParams: List<Scala3Param>
         get() = reifiedClassParams.mapIndexed { index, typeParam ->
-            val evidence = if (typeParam in reifiedKTypeParams) KTYPE_OF else CLASS_TAG
+            val evidence = reifiedCapturedSuperclass
+                ?: if (typeParam in reifiedKTypeParams) KTYPE_OF else CLASS_TAG
             Scala3Param(
                 NES("evidence\$${index + 1}"),
                 evidence.withTypeArguments([Scala3TypeRef.TypeParam(typeParam)]),
@@ -450,7 +470,8 @@ public data class Scala3DefDef(
         }
 
     /** True for the synthesized `inline` twins, which leave no JVM method and call their flat sibling on `this`. */
-    val isInlineTwin: Boolean get() = synthesis is Scala3CurriedInline || synthesis is Scala3SuspendLambdaInline
+    val isInlineTwin: Boolean get() = synthesis is Scala3CurriedInline || synthesis is Scala3SuspendLambdaInline ||
+        synthesis is Scala3CapturedSuperclassInline
 
     init {
         require(reifiedClassParams.containsAll(reifiedKTypeParams)) {
@@ -472,6 +493,10 @@ public data class Scala3DefDef(
         }
         require(directBridgeParamIndices.all { it in params.indices }) {
             "$name: directBridgeParamIndices $directBridgeParamIndices must all index into params (size ${params.size})"
+        }
+        require(directBridgeNullableParamIndices.all { it in directBridgeParamIndices }) {
+            "$name: directBridgeNullableParamIndices $directBridgeNullableParamIndices must all be bridged " +
+                "parameters $directBridgeParamIndices"
         }
         require(directBridgeContextIndices.all { it in contextParams.indices }) {
             "$name: directBridgeContextIndices $directBridgeContextIndices must all index into contextParams " +
@@ -554,6 +579,11 @@ public data class Scala3ValDef(
      * worked correctly here).
      */
     val isAbstract: Boolean = false,
+    /**
+     * Pickled `final`, so a Scala override is a compile error. Set for an open property of a value class type whose
+     * getter Kotlin callers reach under a name a Scala override of the typed property would not replace.
+     */
+    val isFinal: Boolean = false,
     val role: Scala3ValRole = Scala3ValRole.MEMBER,
     /** Mirrors [halotukozak.kettle.model.intermediate.KPropertyDecl.jvmGetterName] — null means kotlinc compiled NO
      *  getter (the `@JvmField`-hoisted shape). Read by `RuntimeBackingSpec` to decide whether this value's

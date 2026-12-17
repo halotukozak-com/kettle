@@ -17,6 +17,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ReifiedMemberRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
+import halotukozak.kettle.emitter.pickle.isDeferredVar
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
@@ -33,6 +34,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.catchToNull
@@ -118,25 +120,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // (`classDef.methods`) likewise get NO module-class forwarder at all, called straight through
     // TASTY onto their real root class. Its own OperatorAliasRoot spec, independent of `ownSpec`'s
     // branch, patches [rootInternalName] DIRECTLY.
-    val operatorAliasSpec = classDef
-        ?.methods
-        // A usingLast alias is reached through its adapter, which calls the aliased method itself.
-        ?.filterNot { it.usingLast }
-        ?.mapNotNull { def ->
-            buildOperatorAlias(
-                def,
-                host = rootInternalName,
-                receiverSource = DefaultReceiverSource.ALOAD_THIS,
-            )
-        }?.takeIf { it.isNotEmpty() }
-        ?.let { entries ->
-            OperatorAliasRoot(
-                rootInternalName = rootInternalName,
-                moduleInternalName = null,
-                simpleName = unit.rootName,
-                operatorAliases = entries,
-            )
-        }
+    val operatorAliasSpec = classDef?.let { operatorAliasRootSpecFor(it, rootInternalName, unit.rootName) }
 
     // [DirectBoxBridgeRoot]'s own root-direct spec, parallel to [operatorAliasSpec] above (ALOAD_THIS).
     // Its sibling case: an ABSTRACT property whose real compiled JVM getter name differs from the
@@ -175,6 +159,26 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
             }
         }.orEmpty()
 
+    // The write side of [propertyNameBridges] for an abstract `var`: `x_=` and the real `setX` call each other, so a
+    // Scala subclass implements the property under its Kotlin name and Kotlin code still reaches it.
+    val propertySetterNameBridges = classDef
+        ?.values
+        ?.mapNotNull { value ->
+            ifOrNull(value.isDeferredVar && !value.directBridgeGetter) {
+                catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }?.let {
+                    DirectBoxBridge(
+                        name = scalaJvmName(NES("${value.name}_=")),
+                        descriptor = it,
+                        hostInternalName = rootInternalName,
+                        hostName = kotlinSetterName(value.name),
+                        hostDescriptor = it,
+                        returnBridged = false,
+                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    )
+                }
+            }
+        }.orEmpty()
+
     val getterBridges = classDef
         ?.values
         ?.flatMap { value ->
@@ -187,7 +191,8 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     val directBoxBridgeSpec = directBoxBridgeSpecFor(
         rootInternalName,
         unit.rootName,
-        classDef?.let { memberBoxBridges(it, rootInternalName) }.orEmpty() + propertyNameBridges + getterBridges,
+        classDef?.let { memberBoxBridges(it, rootInternalName) }.orEmpty() +
+            propertyNameBridges + propertySetterNameBridges + getterBridges,
     )
 
     // [ValueClassMemberBridgeRoot]'s own root-direct spec -- one entry per marked member
@@ -245,7 +250,8 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         ?.asSequence()
         ?.filter { d ->
             d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract &&
-                !d.bridgesGenericValueClass() && d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
+                !d.bridgesGenericValueClass() && (!d.directBridgeReturn || d.suspendClause != null) &&
+                d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
                 d.receiverParam == null
         }?.mapNotNull { d ->
@@ -261,7 +267,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                     },
                     rootInternalName,
                     d.name,
-                    d.boxedReturn(),
+                    d.boxedReturn() ?: d.boxedResultReturn(),
                 )
             }
         }.orEmpty()
@@ -371,12 +377,14 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
             .nn()
         // The synthesized apply's own param already carries the root type box-impl takes.
         val underlying = constructionMethod.params.single()
+        // A bounded type parameter (`T : CharSequence`) erases to its bound in kotlinc's box-impl and in scalac's apply.
+        val bounds = constructionMethod.typeParams.associate { it.name to it.upperBound }
         ValueClass(
             rootInternalName = rootInternalName,
             moduleInternalName = moduleInternalName,
             simpleName = unit.rootName,
             accessors = [
-                Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type)),
+                Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type, bounds)),
             ],
         )
     }
@@ -569,11 +577,13 @@ internal fun memberBoxBridges(classDef: Scala3ClassDef, rootInternalName: JvmInt
     classDef
         .methods
         .asSequence()
-        // An abstract member is bridged only over a generic value class, where the bridge also turns the real
-        // mangled abstract method into a default over the typed one. A default-argument overload is backed by
-        // its own DefaultForwarder.
+        // An abstract member is bridged only over a generic value class or a `Result` return, where the bridge
+        // also turns the real mangled abstract method into a default over the typed one. A default-argument overload
+        // is backed by its own DefaultForwarder.
         .filterNot {
-            (it.isAbstract && !it.bridgesGenericValueClass()) ||
+            (it.isAbstract && !it.bridgesGenericValueClass() && !it.directBridgeReturn) ||
+                // A suspend member is backed by its erasure forwarder, which boxes only after a real return.
+                (it.suspendClause != null && it.boxedResultReturn() != null) ||
                 it.valueClassMemberBridge ||
                 it.synthesis is Scala3DefaultForward
         }.mapNotNull { def ->
@@ -626,5 +636,32 @@ internal fun defaultForwardSpecFor(
             moduleInternalName = null,
             simpleName = simpleName,
             defaultForwarders = entries,
+        )
+    }
+
+/**
+ * The [OperatorAliasRoot] spec for the operator members of [classDef], patched straight onto its real class
+ * [rootInternalName], or null when it has none. Shared by a top-level class and a class nested in a companion.
+ */
+internal fun operatorAliasRootSpecFor(
+    classDef: Scala3ClassDef,
+    rootInternalName: JvmInternalName,
+    simpleName: NonEmptyString,
+): RuntimeBackingSpec? = classDef.methods
+    // A usingLast alias is reached through its adapter, which calls the aliased method itself.
+    .filterNot { it.usingLast }
+    .mapNotNull { def ->
+        buildOperatorAlias(
+            def,
+            host = rootInternalName,
+            receiverSource = DefaultReceiverSource.ALOAD_THIS,
+        )
+    }.takeIf { it.isNotEmpty() }
+    ?.let { entries ->
+        RuntimeBackingSpec.OperatorAliasRoot(
+            rootInternalName = rootInternalName,
+            moduleInternalName = null,
+            simpleName = simpleName,
+            operatorAliases = entries,
         )
     }

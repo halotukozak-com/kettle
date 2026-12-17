@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.pickle
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.emitter.classfile.usingLastJvmName
+import halotukozak.kettle.model.scala3.Scala3CapturedSuperclassInline
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -113,29 +114,14 @@ internal class Scala3MemberPickler(
         val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
 
         val typeParamsAfterReceiver = typeClauseFollowsReceiver && def.typeParamsCanFollowReceiver()
-        val curried = def.synthesis as? Scala3CurriedInline
-        val suspending = def.synthesis as? Scala3SuspendLambdaInline
-        val curriedBody = curried?.let {
-            pickleCurriedInline(
-                def,
-                it,
-                owner,
-                inlineThisType(enclosingThisType),
-                scopeId,
-                methodTypeParamLabels,
-                typeParamsAfterReceiver,
-            )
-        } ?: suspending?.let {
-            pickleSuspendLambdaInline(
-                def,
-                it,
-                owner,
-                inlineThisType(enclosingThisType),
-                scopeId,
-                methodTypeParamLabels,
-                typeParamsAfterReceiver,
-            )
-        }
+        val curriedBody = pickleInlineTwin(
+            def,
+            owner,
+            enclosingThisType,
+            scopeId,
+            methodTypeParamLabels,
+            typeParamsAfterReceiver,
+        )
 
         val clauses = curriedBody?.clauses
             ?: pickleParamClauses(def, owner, methodTypeParamLabels, typeParamsAfterReceiver)
@@ -161,9 +147,7 @@ internal class Scala3MemberPickler(
         // intern first, matching real scalac's own flags-then-annotations order (mirroring pickleClass).
         val annotations = plain(
             (
-                if (curriedBody !=
-                    null
-                ) {
+                if (def.synthesis is Scala3CurriedInline || def.synthesis is Scala3SuspendLambdaInline) {
                     stringAnnotation(NES("compileTimeOnly"), CURRIED_COMPILE_TIME_ONLY_MESSAGE)
                 } else {
                     ByteArray(0)
@@ -450,6 +434,48 @@ internal class Scala3MemberPickler(
     /** The parameter clauses and call body of a [Scala3CurriedInline] def. */
     private class CurriedInlinePicked(val clauses: List<Picked>, val rhs: Picked)
 
+    /** The clauses and body of the `inline` twin [def] is, or null for an ordinary method. */
+    private fun pickleInlineTwin(
+        def: Scala3DefDef,
+        owner: Scala3ClassDef?,
+        enclosingThisType: ByteArray?,
+        scopeId: Int,
+        typeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
+    ): CurriedInlinePicked? = when (val synthesis = def.synthesis) {
+        is Scala3CurriedInline -> pickleCurriedInline(
+            def,
+            synthesis,
+            owner,
+            inlineThisType(enclosingThisType),
+            scopeId,
+            typeParamLabels,
+            typeParamsAfterReceiver,
+        )
+
+        is Scala3SuspendLambdaInline -> pickleSuspendLambdaInline(
+            def,
+            synthesis,
+            owner,
+            inlineThisType(enclosingThisType),
+            scopeId,
+            typeParamLabels,
+            typeParamsAfterReceiver,
+        )
+
+        is Scala3CapturedSuperclassInline -> pickleCapturedInline(
+            def,
+            synthesis,
+            owner,
+            inlineThisType(enclosingThisType),
+            scopeId,
+            typeParamLabels,
+            typeParamsAfterReceiver,
+        )
+
+        else -> null
+    }
+
     /**
      * `def name(<leading>)(inline <trailing>): R = name(<leading>, <trailing>)`, or, for an extension,
      * `extension (r: R) inline def name(<leading>)(inline <trailing>): T = r.name(<leading>, <trailing>)`: the receiver
@@ -631,6 +657,361 @@ internal class Scala3MemberPickler(
         return CurriedInlinePicked(clauses, typed)
     }
 
+    /**
+     * `inline def name(<params>): R = inline Boxed.of[T] match case _: Boxed[x] => flatName(<params>)(new Super[x]
+     * {}.asInstanceOf[Super[T]])`, pickled as scalac pickles it. The macro names primitives by their Java boxes and
+     * refuses an abstract `T`; the match binds that type for the object expression.
+     */
+    private fun pickleCapturedInline(
+        def: Scala3DefDef,
+        twin: Scala3CapturedSuperclassInline,
+        owner: Scala3ClassDef?,
+        enclosingThisType: ByteArray,
+        scopeId: Int,
+        typeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
+    ): CurriedInlinePicked {
+        val receiver = def.receiverParam
+        val labels = (listOfNotNull(receiver) + def.params).indices.map { "captured$scopeId:$it" }
+        val contextLabels = def.contextParams.indices.map { "captured$scopeId:context$it" }
+        val clauses = capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, contextLabels)
+
+        val flatName = names.utf8(twin.flatName.toString())
+        val select = plain(
+            buffer {
+                writeByte(TastyFormat.SELECT())
+                writeNat(flatName)
+                writeByte(TastyFormat.THIS())
+            } +
+                enclosingThisType,
+        )
+        val receiverApplied = applyToFlatSibling(
+            def,
+            select,
+            receiver?.let { capturedArgument(labels.first()) },
+            typeParamLabels,
+            typeParamsAfterReceiver,
+            leading = contextLabels.map(::capturedArgument),
+        )
+        val receiverCount = if (receiver != null) 1 else 0
+        val ownApplied = if (def.params.isNotEmpty() || def.hasParamClause) {
+            capturedApply(receiverApplied, labels.drop(receiverCount).map(::capturedArgument))
+        } else {
+            receiverApplied
+        }
+        val bindLabel = "captured$scopeId:bind"
+        val boundLabels = typeParamLabels + (BOUND_TYPE_NAME to bindLabel)
+        val boundSuperclass =
+            twin.evidence.withTypeArguments([Scala3TypeRef.TypeParam(BOUND_TYPE_NAME)])
+        val instance = anonymousInstance(boundSuperclass, "captured$scopeId:anon", owner, boundLabels)
+        val call = capturedApply(ownApplied, [cast(instance, twin.evidence, owner, typeParamLabels)])
+        val captured = twin.evidence.typeArguments
+            .single()
+            .simpleName
+        val match = boxedMatch(captured, call, bindLabel, typeParamLabels)
+        val typed = lengthFramedPicked(
+            TastyFormat.TYPED(),
+            concatPicked([match, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
+        )
+        return CurriedInlinePicked(clauses, typed)
+    }
+
+    private fun capturedInlineClauses(
+        def: Scala3DefDef,
+        owner: Scala3ClassDef?,
+        typeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
+        labels: List<String>,
+        contextLabels: List<String>,
+    ): List<Picked> {
+        val receiver = def.receiverParam
+        val all = listOfNotNull(receiver) + def.params
+        val receiverCount = if (receiver != null) 1 else 0
+        val contextClause = def.contextParams.indices.map { index ->
+            capturedParam(def.contextParams[index], owner, typeParamLabels, contextLabels[index], given = true)
+        }
+        val contextSplit = if (contextClause.isNotEmpty() && all.isNotEmpty()) listOf(capturedSplit()) else emptyList()
+        val receiverClause = receiver
+            ?.let {
+                val param = capturedParam(all[0], owner, typeParamLabels, labels[0], given = false)
+                receiverParamClauses(param, capturedSplit(), typeParamsAfterReceiver)
+            }.orEmpty()
+        val ownClause = def.params.indices.map {
+            capturedParam(all[receiverCount + it], owner, typeParamLabels, labels[receiverCount + it], given = false)
+        }
+        val emptyClause = if (def.params.isEmpty() && def.hasParamClause) {
+            listOf(plain(buffer { writeByte(TastyFormat.EMPTYCLAUSE()) }))
+        } else {
+            emptyList()
+        }
+        return contextClause + contextSplit + receiverClause + ownClause + emptyClause
+    }
+
+    private fun capturedParam(
+        param: Scala3Param,
+        owner: Scala3ClassDef?,
+        typeParamLabels: Map<NonEmptyString, String>,
+        label: String,
+        given: Boolean,
+    ): Picked {
+        val parts = [
+            plain(buffer { writeNat(names.utf8(param.name.toString())) }),
+            types.selfAwareTpt(param.type, owner, typeParamLabels),
+        ]
+        val inner = if (given) {
+            concatPicked(parts + plain(buffer { writeByte(TastyFormat.GIVEN()) }))
+        } else {
+            concatPicked(
+                parts,
+            )
+        }
+        val framed = lengthFramedPicked(TastyFormat.PARAM(), inner)
+        return framed.copy(labels = framed.labels + (label to 0))
+    }
+
+    private fun capturedSplit(): Picked = plain(buffer { writeByte(TastyFormat.SPLITCLAUSE()) })
+
+    private fun capturedArgument(label: String) = Picked(
+        buffer { writeByte(TastyFormat.TERMREFdirect()) } + addrPlaceholder(),
+        patches = [Patch(1, label)],
+    )
+
+    private fun capturedApply(function: Picked, arguments: List<Picked>) =
+        lengthFramedPicked(TastyFormat.APPLY(), concatPicked([function] + arguments))
+
+    /** `instance.asInstanceOf[target]`. */
+    private fun cast(
+        instance: Picked,
+        target: Scala3TypeRef,
+        owner: Scala3ClassDef?,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): Picked {
+        val signedName = names.signedRef(names.utf8("asInstanceOf"), names.qualified(OBJECT_NAME), emptyList(), 1)
+        val select = lengthFramedPicked(
+            TastyFormat.SELECTin(),
+            concatPicked(
+                [
+                    plain(buffer { writeNat(signedName) }),
+                    instance,
+                    plain(types.typeRef(Scala3TypeRef.ANY, owner = null)),
+                ],
+            ),
+        )
+        return lengthFramedPicked(
+            TastyFormat.TYPEAPPLY(),
+            concatPicked([select, types.selfAwareTpt(target, owner, typeParamLabels)]),
+        )
+    }
+
+    /** `inline Boxed.of[typeParam] match case _: Boxed[x] => body`, where `x` is labelled [bindLabel]. */
+    private fun boxedMatch(
+        typeParam: NonEmptyString,
+        body: Picked,
+        bindLabel: String,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): Picked {
+        fun packageRef(): ByteArray = buffer {
+            writeByte(TastyFormat.TERMREFpkg())
+            writeNat(names.qualified(REFLECT_PACKAGE))
+        }
+
+        fun memberRef(tag: Int, nameRef: Int) = plain(
+            buffer {
+                writeByte(tag)
+                writeNat(nameRef)
+            } + packageRef(),
+        )
+
+        fun boxedClass() = memberRef(TastyFormat.TYPEREF(), names.utf8(BOXED))
+
+        fun bounds() = lengthFramedPicked(
+            TastyFormat.TYPEBOUNDS(),
+            concatPicked(
+                [
+                    plain(types.typeRef(Scala3TypeRef.NOTHING, owner = null)),
+                    plain(types.typeRef(Scala3TypeRef.ANY, owner = null)),
+                ],
+            ),
+        )
+
+        fun wildcard(type: Picked) = concatPicked(
+            [
+                plain(
+                    buffer {
+                        writeByte(TastyFormat.IDENT())
+                        writeNat(names.utf8("_"))
+                    },
+                ),
+                type,
+            ],
+        )
+
+        val ofName = names.signedRef(names.utf8("of"), names.qualified(OBJECT_NAME), emptyList(), 1)
+        val of = lengthFramedPicked(
+            TastyFormat.SELECTin(),
+            concatPicked(
+                [
+                    plain(buffer { writeNat(ofName) }),
+                    memberRef(TastyFormat.TERMREF(), names.utf8(BOXED)),
+                    memberRef(TastyFormat.TYPEREF(), names.objectClass(names.utf8(BOXED))),
+                ],
+            ),
+        )
+        val scrutinee = lengthFramedPicked(
+            TastyFormat.TYPEAPPLY(),
+            concatPicked([of, typeParamRef(typeParamLabels.getValue(typeParam))]),
+        )
+
+        val binder = lengthFramedPicked(
+            TastyFormat.BIND(),
+            concatPicked(
+                [
+                    plain(buffer { writeNat(names.utf8(BOUND_TYPE_NAME.toString())) }),
+                    bounds(),
+                    wildcard(bounds()),
+                ],
+            ),
+        ).let { it.copy(labels = it.labels + (bindLabel to 0)) }
+        val patternType = lengthFramedPicked(
+            TastyFormat.APPLIEDtype(),
+            concatPicked([boxedClass(), typeParamRef(bindLabel)]),
+        )
+        val patternTree = lengthFramedPicked(
+            TastyFormat.APPLIEDtpt(),
+            concatPicked(
+                [
+                    concatPicked(
+                        [
+                            plain(
+                                buffer {
+                                    writeByte(TastyFormat.IDENTtpt())
+                                    writeNat(names.utf8(BOXED))
+                                },
+                            ),
+                            boxedClass(),
+                        ],
+                    ),
+                    binder,
+                ],
+            ),
+        )
+        val pattern = lengthFramedPicked(TastyFormat.TYPED(), concatPicked([wildcard(patternType), patternTree]))
+        val case = lengthFramedPicked(TastyFormat.CASEDEF(), concatPicked([pattern, body]))
+        return lengthFramedPicked(
+            TastyFormat.MATCH(),
+            concatPicked([plain(buffer { writeByte(TastyFormat.INLINE()) }), scrutinee, case]),
+        )
+    }
+
+    private fun anonymousInstance(
+        superclass: Scala3TypeRef,
+        anonLabel: String,
+        owner: Scala3ClassDef?,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): Picked {
+        val raw = superclass.withTypeArguments(emptyList())
+
+        fun anonRef() = Picked(
+            buffer { writeByte(TastyFormat.TYPEREFdirect()) } + addrPlaceholder(),
+            patches = [Patch(1, anonLabel)],
+        )
+
+        fun constructorOf(
+            instance: Picked,
+            signedName: Int,
+            ownerType: Picked
+        ) = lengthFramedPicked(
+            TastyFormat.SELECTin(),
+            concatPicked(
+                [
+                    plain(buffer { writeNat(signedName) }),
+                    concatPicked([plain(buffer { writeByte(TastyFormat.NEW()) }), instance]),
+                    ownerType,
+                ],
+            ),
+        )
+        val anonName = names.utf8(ANONYMOUS_CLASS)
+        val anonTpt = concatPicked(
+            [
+                plain(
+                    buffer {
+                        writeByte(TastyFormat.IDENTtpt())
+                        writeNat(anonName)
+                    },
+                ), anonRef(),
+            ],
+        )
+        val anonConstructor = concatPicked(
+            [
+                plain(
+                    buffer {
+                        writeByte(TastyFormat.SELECT())
+                        writeNat(names.utf8("<init>"))
+                        writeByte(TastyFormat.NEW())
+                    },
+                ),
+                anonTpt,
+            ],
+        )
+        val instantiation = lengthFramedPicked(TastyFormat.APPLY(), anonConstructor)
+        val typed = lengthFramedPicked(
+            TastyFormat.TYPED(),
+            concatPicked([instantiation, types.selfAwareTpt(superclass, owner, typeParamLabels)]),
+        )
+
+        val superConstructor = names.signedRef(
+            names.utf8("<init>"),
+            names.qualified(raw.dottedName),
+            emptyList(),
+            superclass.typeArguments.size,
+        )
+        val parent = lengthFramedPicked(
+            TastyFormat.APPLY(),
+            lengthFramedPicked(
+                TastyFormat.TYPEAPPLY(),
+                concatPicked(
+                    [
+                        constructorOf(
+                            types.selfAwareTpt(superclass, owner, typeParamLabels),
+                            superConstructor,
+                            plain(types.typeRef(raw, owner)),
+                        ),
+                    ] + superclass.typeArguments.map { typeParamRef(typeParamLabels.getValue(it.simpleName)) },
+                ),
+            ),
+        )
+        val labelled = anonymousTypeDef(anonName, parent).let { it.copy(labels = it.labels + (anonLabel to 0)) }
+        return lengthFramedPicked(TastyFormat.BLOCK(), concatPicked([typed, labelled]))
+    }
+
+    /** `final synthetic class $anon extends <parent> { def <init>(): Unit }`. */
+    private fun anonymousTypeDef(anonName: Int, parent: Picked): Picked {
+        val constructor = lengthFramedPicked(
+            TastyFormat.DEFDEF(),
+            plain(
+                buffer {
+                    writeNat(names.utf8("<init>"))
+                    writeByte(TastyFormat.EMPTYCLAUSE())
+                } + types.typeRef(Scala3TypeRef.UNIT, owner = null),
+            ),
+        )
+        return lengthFramedPicked(
+            TastyFormat.TYPEDEF(),
+            concatPicked(
+                [
+                    plain(buffer { writeNat(anonName) }),
+                    lengthFramedPicked(TastyFormat.TEMPLATE(), concatPicked([parent, constructor])),
+                    plain(
+                        buffer {
+                            writeByte(TastyFormat.FINAL())
+                            writeByte(TastyFormat.SYNTHETIC())
+                        },
+                    ),
+                ],
+            ),
+        )
+    }
+
     private fun typeParamRef(label: String): Picked = Picked(
         buffer { writeByte(TastyFormat.TYPEREFdirect()) } + addrPlaceholder(),
         patches = [Patch(1, label)],
@@ -674,7 +1055,11 @@ internal class Scala3MemberPickler(
         receiver: Picked?,
         typeParamLabels: Map<NonEmptyString, String>,
         typeParamsAfterReceiver: Boolean,
+        leading: List<Picked> = emptyList(),
     ): Picked {
+        fun applyLeading(callee: Picked) =
+            if (leading.isEmpty()) callee else lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee] + leading))
+
         fun applyReceiver(callee: Picked) =
             receiver?.let { lengthFramedPicked(TastyFormat.APPLY(), concatPicked([callee, it])) } ?: callee
 
@@ -688,7 +1073,7 @@ internal class Scala3MemberPickler(
         return if (typeParamsAfterReceiver) {
             applyTypes(applyReceiver(select))
         } else {
-            applyReceiver(applyTypes(select))
+            applyReceiver(applyLeading(applyTypes(select)))
         }
     }
 
@@ -748,6 +1133,7 @@ internal class Scala3MemberPickler(
         } + buffer {
             if (value.isAbstract) writeByte(TastyFormat.ABSTRACT())
             if (value.isProtected) writeByte(TastyFormat.PROTECTED())
+            if (value.isFinal) writeByte(TastyFormat.FINAL())
             if (value.isMutable) writeByte(TastyFormat.MUTABLE())
             if (value.role == Scala3ValRole.OBJECT_INSTANCE) writeByte(TastyFormat.CASE())
         } + (value.targetName?.let { targetNameAnnotation(it.toString()) } ?: ByteArray(0)),
@@ -795,11 +1181,11 @@ internal class Scala3MemberPickler(
             buffer { writeNat(paramNameRef) } + types.typeRef(value.type, owner),
         )
         val content = buffer { writeNat(nameRef) } + param + types.typeRef(Scala3TypeRef.UNIT, owner = null) +
-            // Unconditional placeholder rhs -- this synthetic setter is
-            // Kettle-synthesized and never abstract by construction (see [defDef]'s own KDoc for the
-            // full mechanism this placeholder exists for).
-            buffer { writeByte(TastyFormat.UNITconst()) } + buffer {
+            // No placeholder rhs for a deferred `var`: a setter with a body is concrete, and scalac then refuses any
+            // subclass implementing the property (see [pickleDefDefRhsPlaceholder]).
+            buffer { if (!value.isDeferredVar) writeByte(TastyFormat.UNITconst()) } + buffer {
                 if (value.isProtected) writeByte(TastyFormat.PROTECTED())
+                if (value.isFinal) writeByte(TastyFormat.FINAL())
                 writeByte(TastyFormat.MUTABLE())
                 writeByte(TastyFormat.FIELDaccessor())
             }
@@ -809,6 +1195,11 @@ internal class Scala3MemberPickler(
     // ---- objects and modules --------------------------------------------------------------------
 }
 
+private const val ANONYMOUS_CLASS: String = "\$anon"
+private const val BOXED: String = "Boxed"
+private val BOUND_TYPE_NAME: NonEmptyString = NES("captured\$x")
+private val OBJECT_NAME: NonEmptyString = Scala3TypeRef.OBJECT.dottedName
+private val REFLECT_PACKAGE: NonEmptyString = NES("halotukozak.kettle.runtime.reflect")
 private const val SUSPEND_MODULE: String = "suspend\$package"
 private val RUNTIME_PACKAGE: NonEmptyString = NES("halotukozak.kettle.runtime")
 private const val CURRIED_COMPILE_TIME_ONLY_MESSAGE: String = "inline only: the call is expanded where it is written"
@@ -839,3 +1230,10 @@ private fun Scala3TypeRef.mentionsTypeParam(names: Set<NonEmptyString>): Boolean
     is Scala3TypeRef.BoundedWildcard -> upperBound.mentionsTypeParam(names) || lowerBound.mentionsTypeParam(names)
     else -> (isTypeParamRef && simpleName in names) || typeArguments.any { it.mentionsTypeParam(names) }
 }
+
+/**
+ * An abstract `var` a Scala subclass implements under its own name, so both accessors stay without a body. An aliased
+ * one keeps a concrete setter and so stays refused: scalac gives an aliased `var` of a subclass a setter that does
+ * nothing.
+ */
+internal val Scala3ValDef.isDeferredVar: Boolean get() = isMutable && isAbstract && targetName == null

@@ -106,7 +106,9 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                 // needed.
                 val takenNames = fn.valueParameters.map { it.name } + fn.contextParameters.map { it.name }
                 val returnType = fn.returnType.toKotlin().let { rt ->
-                    if (fn.kind == MemberKind.DELEGATION && returnsOwnBox(fn.returnType, fn.erasedDescriptor)) {
+                    // A plain function returns its primitive as a primitive, so a box return descriptor means it
+                    // overrides a generic `T` member (`IntIterator.next`), whether declared or delegated.
+                    if (returnsOwnBox(fn.returnType, fn.erasedDescriptor)) {
                         rt.copy(overridesPrimitiveGenericSupertypeMember = true)
                     } else {
                         rt
@@ -139,7 +141,16 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                     jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
                     reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes, classBytes),
-                    reifiedKTypeParameterNames = fn.reifiedTypeOfParameters(hostBytes, classBytes),
+                    reifiedKTypeParameterNames =
+                        (
+                            fn.reifiedTypeOfParameters(hostBytes, classBytes) +
+                                listOfNotNull(
+                                    fn.typeParameters.firstOrNull { it.isReified }?.name?.toNonEmpty()?.takeIf {
+                                        fn.reifiedCapturedSuperclass(hostBytes, classBytes) != null
+                                    },
+                                )
+                        ).distinct(),
+                    reifiedCapturedSuperclass = fn.reifiedCapturedSuperclass(hostBytes, classBytes),
                 )
             }
         }
@@ -175,8 +186,31 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         val bytes = hostBytes().nn()
         val name = jvmName.nn()
         val descriptor = erasedDescriptor.nn()
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, name, descriptor, classBytes)
+        AsmClassFacts.reifiedMarkersAreSimple(
+            bytes,
+            name,
+            descriptor,
+            capturableSuperclass = typeParameters.count { it.isReified } == 1,
+            classBytes = classBytes,
+        )
     } ?: false
+
+    /**
+     * The reified parameter whose type the host reads back from the generic superclass of an object expression
+     * (`object : TypeReference<T>() {}`). It takes `KTypeOf` evidence like a `typeOf` parameter. Empty for a suspend
+     * function and when the host bytes cannot be read.
+     */
+    private fun KmFunction.reifiedCapturedSuperclass(
+        hostBytes: () -> ByteArray?,
+        classBytes: (JvmInternalName) -> ByteArray?,
+    ): NonEmptyString? = nullable {
+        assume(typeParameters.any { it.isReified } && !isSuspend)
+        val bytes = hostBytes().nn()
+        val name = jvmName.nn()
+        val descriptor = erasedDescriptor.nn()
+        val reified = typeParameters.filter { it.isReified }.map { it.name.toNonEmpty() }
+        AsmClassFacts.reifiedCaptureParameters(bytes, name, descriptor, reified, classBytes).nn()
+    }
 
     /**
      * An ordinary property becomes a [KPropertyDecl]; an extension property becomes the accessor functions it
@@ -248,6 +282,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                 getterJvmName = getterName,
                 setterJvmName = setterName,
                 isAbstract = property.modality == Modality.ABSTRACT,
+                isFinal = property.modality == Modality.FINAL,
                 visibility = property.visibility.toKotlin(),
                 location = location,
                 jvmOwnerInternalName = ownerInternalName,
@@ -268,6 +303,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
             type = type,
             isMutable = property.isVar,
             isAbstract = property.modality == Modality.ABSTRACT,
+            isFinal = property.modality == Modality.FINAL,
             visibility = property.visibility.toKotlin(),
             location = location,
             jvmOwnerInternalName = ownerInternalName,

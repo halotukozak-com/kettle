@@ -448,11 +448,22 @@ internal class MetadataTypeMapperImpl(
                 val ownScope = TypeParameterScope.EMPTY.push(kmClass.typeParameters)
                 return@DeepRecursiveFunction callRecursive(
                     toKotlinFunction,
-                    param.type,
+                    param.type.erasedToNonNullBound(kmClass),
                     TypeMappingContext(location, ownScope),
                 )
             }
         }
+
+    /**
+     * A type parameter of [kmClass] with a non-null class bound (`T : CharSequence`) stands for that bound where a
+     * value class reads its underlying type: kotlinc erases the value class to it, so a nullable use of the class is
+     * the bare bound or null, never a box. Every other type is returned unchanged.
+     */
+    private fun KmType.erasedToNonNullBound(kmClass: KmClass): KmType {
+        val classifier = classifier as? KmClassifier.TypeParameter ?: return this
+        val parameter = kmClass.typeParameters.firstOrNull { it.id == classifier.id } ?: return this
+        return parameter.upperBounds.firstOrNull { it.classifier is KmClassifier.Class && !it.isNullable } ?: this
+    }
 
     /** True when [this] type's classifier is exactly `kotlin/Any` — used by [classifierRefFunction] to decide
      * whether a value class declares an EXTRA supertype (an interface), mirroring
