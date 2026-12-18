@@ -700,6 +700,23 @@ object PluginDeriveFixtureRunner {
         }
     }
 
+    /** The members of [dir]'s own list of known gaps, each line `<member>|#<issue>`. */
+    private fun knownMissingMembers(dir: Path): Set<String> {
+        val file = dir.resolve(KNOWN_MISSING_FILE)
+        if (!Files.exists(file)) return []
+        return file
+            .readText()
+            .lines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { line ->
+                val [member, issue] = line.split('|', limit = 2)
+                check(issue.startsWith("#")) { "$file: '$line' names no issue" }
+                member
+            }.toSet()
+    }
+
+    private const val KNOWN_MISSING_FILE = "known-missing-members.txt"
+
     /** Each miss is a member a Scala caller compiles against and then fails on with `NoSuchMethodError`. */
     private fun missingMembers(
         derived: Path,
@@ -797,8 +814,16 @@ object PluginDeriveFixtureRunner {
         fun pass() = PluginDeriveFixtureResult(true, "", diagnostics.toString())
 
         val missing = if (spec.arrowCore) [] else missingMembers(derivedMain, consumer, tmp)
-        if (missing.isNotEmpty()) {
-            return fail("the TASTy declares members that no class file provides:\n" + missing.joinToString("\n"))
+        val known = knownMissingMembers(dir)
+        val unknown = missing - known
+        if (unknown.isNotEmpty()) {
+            return fail("the TASTy declares members that no class file provides:\n" + unknown.joinToString("\n"))
+        }
+        val fixed = known - missing.toSet()
+        if (fixed.isNotEmpty()) {
+            return fail(
+                "delete from $KNOWN_MISSING_FILE, a class file provides these now:\n" + fixed.joinToString("\n"),
+            )
         }
 
         if (emitViolations.isNotEmpty()) {

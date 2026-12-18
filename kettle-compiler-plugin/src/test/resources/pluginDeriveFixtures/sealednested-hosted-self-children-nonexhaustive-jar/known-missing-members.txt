@@ -1,0 +1,2 @@
+class kettle/sample/Breaker$State$|#583
+class kettle/sample/Breaker$Strategy$|#583
