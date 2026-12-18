@@ -53,6 +53,17 @@ jars=()
 for pattern in $(prop consumerJars); do
   for jar in "$work/src"/$pattern; do jars+=(--jar "$jar"); done
 done
+# Every member the derived TASTy declares must have a class file member, whether or not Use.scala calls it. A gap that is
+# known goes in <library>/known-missing-members.txt as `<member>|#<issue>`.
+classpath="$(scala-cli compile "$dir/Use.scala" --server=false -S "$scala" "${jars[@]}" \
+  --dep "org.jetbrains.kotlin:kotlin-stdlib:$kotlin" --print-classpath)"
+known="-"
+[ -f "$dir/known-missing-members.txt" ] && known="$dir/known-missing-members.txt"
+for jar in "${jars[@]}"; do
+  [ "$jar" = --jar ] && continue
+  (cd "$root" && ./gradlew --no-daemon --console=plain :kettle-testkit:checkTastyMembers \
+    -Pjar="$jar" -PknownGaps="$known" -Pclasspath="$classpath")
+done
 scala-cli run "$dir/Use.scala" --server=false -S "$scala" "${jars[@]}" \
   --dep "org.jetbrains.kotlin:kotlin-stdlib:$kotlin" -O -Werror
 echo "== $library: ok"
