@@ -1523,6 +1523,8 @@ tasks.test {
     val arrowCensusProbeFiles = arrowCensusFiles.toMap()
     val arrowCensusProbeUnresolved = arrowCensusUnresolved.toMap()
     val arrowCensusRelease = kettleArrowRelease
+    val arrowRatchetFile = layout.projectDirectory.file("src/test/resources/arrow-surface-ratchet.txt").asFile.absolutePath
+    val arrowRatchetEnabled = providers.gradleProperty("kettle.arrowRatchet").getOrElse("false")
     val arrowCensusFile = layout.projectDirectory.file("arrow-census-modules.txt").asFile.absolutePath
     val kotlinxIoCoreProbeFiles = files(kotlinxIoCoreProbe)
     val cliktProbeFiles = files(cliktProbe)
@@ -1672,6 +1674,8 @@ tasks.test {
                 "-Dkettle.sqldelightRuntimeJvm.files=${sqldelightRuntimeProbeFiles.asPath}",
                 "-Dkettle.arrowFxCoroutinesJvm.files=${arrowFxCoroutinesProbeFiles.asPath}",
                 "-Dkettle.arrowCensus.release=$arrowCensusRelease",
+                "-Dkettle.arrowRatchet=$arrowRatchetEnabled",
+                "-Dkettle.arrowRatchet.file=$arrowRatchetFile",
                 "-Dkettle.arrowCensus.file=$arrowCensusFile",
                 "-Dkettle.arrowCensus.modules=${arrowCensusProbeFiles.keys.joinToString(",")}",
             ) + arrowCensusProbeFiles.map { (artifact, probeFiles) ->

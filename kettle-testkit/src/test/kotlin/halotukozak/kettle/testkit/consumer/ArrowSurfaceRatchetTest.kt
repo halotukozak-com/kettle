@@ -1,0 +1,79 @@
+package halotukozak.kettle.testkit.consumer
+
+import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.testkit.DerivedSurfaceScalac
+import halotukozak.kettle.testkit.TastyMemberExistence
+import io.kotest.matchers.equals.shouldEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
+
+/**
+ * Pins how many public members of the derived Arrow census jars still fail: members scalac cannot reference plus
+ * members TASTy declares without a class-file counterpart. The count lives in `arrow-surface-ratchet.txt`; it fails
+ * when the measured count rises or drops without the file being lowered, so a fix has to claim its progress.
+ * Runs only with `-Pkettle.arrowRatchet=true`, from the community workflow.
+ */
+class ArrowSurfaceRatchetTest {
+    private val kettleRuntimeJar: Path = Path.of(
+        Class
+            .forName("halotukozak.kettle.runtime.FutureContinuation")
+            .protectionDomain.codeSource.location
+            .toURI(),
+    )
+
+    private val pinned: Int = File(System.getProperty("kettle.arrowRatchet.file").shouldNotBeNull())
+        .readText()
+        .trim()
+        .toInt()
+
+    private fun censusJars(): Map<String, List<Path>> {
+        val candidates = File(System.getProperty("kettle.arrowCensus.file").shouldNotBeNull())
+            .readLines()
+            .map { it.trim().split(' ') }
+            .filter { it.size == 3 && !it[2].startsWith("excluded") && !it[2].startsWith("informational") }
+            .map { it[0] }
+        return candidates.associateWith { artifact ->
+            System
+                .getProperty("kettle.arrowCensus.$artifact.files")
+                .orEmpty()
+                .split(File.pathSeparatorChar)
+                .filter { it.isNotBlank() }
+                .map { Path.of(it) }
+        }
+    }
+
+    @Test
+    @Timeout(120, unit = TimeUnit.MINUTES)
+    fun `the number of failing derived Arrow members matches the pinned count`(
+        @TempDir tmp: Path,
+    ) {
+        assumeTrue(System.getProperty("kettle.arrowRatchet") == "true")
+        var measured = 0
+        for ((artifact, files) in censusJars()) {
+            val plain =
+                files.singleOrNull {
+                    Regex("${Regex.escape(artifact)}(-jvm)?-\\d[^/]*\\.jar").matches(it.fileName.toString())
+                }
+                    ?: continue
+            val classpath = files - plain + listOf(kettleRuntimeJar)
+            val derived = DerivedJarAssembler
+                .assemble(plain, classpath, tmp.resolve("$artifact-work"), tmp.resolve("$artifact-derived.jar"))
+                .jar
+            val members = DerivedSurfaceScalac.listMembers(derived, classpath)
+            val failedToReference = DerivedSurfaceScalac
+                .check(members, listOf(derived) + classpath, tmp.resolve("$artifact-check"))
+                .failed.size
+            val missing = TastyMemberExistence.check(derived, classpath).misses.size
+            println("[ArrowSurfaceRatchetTest] $artifact failed=$failedToReference missing=$missing")
+            measured += failedToReference + missing
+        }
+        println("[ArrowSurfaceRatchetTest] measured=$measured pinned=$pinned")
+        measured shouldEqual pinned
+    }
+}
