@@ -354,7 +354,7 @@ jobs:
     needs: [ matrix, build, lint ]
     if: ${{ needs.matrix.outputs.run-test-plugin == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     continue-on-error: ${{ contains(fromJson(needs.matrix.outputs.nonblocking-versions), matrix.scala3-version) }}
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' }}

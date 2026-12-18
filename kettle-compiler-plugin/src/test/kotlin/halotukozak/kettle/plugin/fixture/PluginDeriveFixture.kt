@@ -717,6 +717,9 @@ object PluginDeriveFixtureRunner {
 
     private const val KNOWN_MISSING_FILE = "known-missing-members.txt"
 
+    // The per-line testKt<line> tasks derive the same output against an older compiler; the default task checks it once.
+    private val MEMBER_CHECK_ENABLED: Boolean = System.getProperty("kettle.kotlinLine") == null
+
     /** Each miss is a member a Scala caller compiles against and then fails on with `NoSuchMethodError`. */
     private fun missingMembers(
         derived: Path,
@@ -813,7 +816,7 @@ object PluginDeriveFixtureRunner {
 
         fun pass() = PluginDeriveFixtureResult(true, "", diagnostics.toString())
 
-        val missing = if (spec.arrowCore) [] else missingMembers(derivedMain, consumer, tmp)
+        val missing = if (spec.arrowCore || !MEMBER_CHECK_ENABLED) [] else missingMembers(derivedMain, consumer, tmp)
         val known = knownMissingMembers(dir)
         val unknown = missing - known
         if (unknown.isNotEmpty()) {
