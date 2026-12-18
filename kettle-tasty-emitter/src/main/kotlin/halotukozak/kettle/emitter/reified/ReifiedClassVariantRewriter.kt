@@ -532,56 +532,66 @@ internal object ReifiedClassVariantRewriter {
         }
 
         override fun visitInsn(opcode: Opcode) {
+            when {
+                capturedState == CapturedNew.AWAIT_DUP -> expectDupAfterCapturedNew(opcode)
+                pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> replaceTypeOfPlaceholder()
+                isPopOfSuspendCall(opcode) -> keepPopOfSuspendCall(opcode)
+                isReturnOfDroppedUnit(opcode) -> returnCalleeResult(opcode)
+                opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> addReturn(opcode)
+                else -> addPlainInsn(opcode)
+            }
+        }
+
+        private fun expectDupAfterCapturedNew(opcode: Opcode) {
+            if (opcode == Opcode.DUP) {
+                capturedState = CapturedNew.AWAIT_INIT
+            } else {
+                reject("the new of the captured class $capturedClass is not followed by dup and its constructor")
+                capturedState = CapturedNew.NONE
+            }
+        }
+
+        private fun replaceTypeOfPlaceholder() {
+            pendingKind = null
+            val i = pendingParameter
+            val nullable = pendingNullable
+            ops += { it.typeOfValue(nullable) { visitVarInsn(Opcode.ALOAD, kTypeSlot(i)) } }
+        }
+
+        private fun isPopOfSuspendCall(opcode: Opcode): Boolean =
+            opcode == Opcode.POP && suspendCallIndex == ops.lastIndex && suspendCallIndex >= 0
+
+        private fun keepPopOfSuspendCall(opcode: Opcode) {
+            add { it.visitInsn(opcode) }
+            poppedSuspendResultIndex = ops.lastIndex
+        }
+
+        private fun isReturnOfDroppedUnit(opcode: Opcode): Boolean =
+            opcode == Opcode.ARETURN && unitAfterPopIndex == ops.lastIndex && unitAfterPopIndex >= 0
+
+        /**
+         * kotlinc drops a `Unit` callee's result, COROUTINE_SUSPENDED included, and returns `Unit`; the variant
+         * returns the callee's result instead, which is `Unit` whenever the callee did not suspend.
+         */
+        private fun returnCalleeResult(opcode: Opcode) {
+            ops.removeAt(unitAfterPopIndex)
+            ops.removeAt(poppedSuspendResultIndex)
+            unitAfterPopIndex = -1
+            poppedSuspendResultIndex = -1
+            addReturn(opcode)
+        }
+
+        private fun addReturn(opcode: Opcode) {
+            add { it.visitInsn(opcode) }
+            lastReturnIndex = ops.lastIndex
+        }
+
+        private fun addPlainInsn(opcode: Opcode) {
+            add { it.visitInsn(opcode) }
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             when {
-                capturedState == CapturedNew.AWAIT_DUP -> {
-                    if (opcode == Opcode.DUP) {
-                        capturedState = CapturedNew.AWAIT_INIT
-                    } else {
-                        reject(
-                            "the new of the captured class $capturedClass is not followed by dup and its constructor",
-                        )
-                        capturedState = CapturedNew.NONE
-                    }
-                }
-
-                pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> {
-                    pendingKind = null
-                    val i = pendingParameter
-                    val nullable = pendingNullable
-                    ops += { it.typeOfValue(nullable) { visitVarInsn(Opcode.ALOAD, kTypeSlot(i)) } }
-                }
-
-                opcode == Opcode.POP && suspendCallIndex == ops.lastIndex && suspendCallIndex >= 0 -> {
-                    add { it.visitInsn(opcode) }
-                    poppedSuspendResultIndex = ops.lastIndex
-                }
-
-                opcode == Opcode.ARETURN && unitAfterPopIndex == ops.lastIndex && unitAfterPopIndex >= 0 -> {
-                    // kotlinc drops a `Unit` callee's result, COROUTINE_SUSPENDED included, and returns `Unit`; the
-                    // variant returns the callee's result instead, which is `Unit` whenever the callee did not suspend.
-                    ops.removeAt(unitAfterPopIndex)
-                    ops.removeAt(poppedSuspendResultIndex)
-                    unitAfterPopIndex = -1
-                    poppedSuspendResultIndex = -1
-                    add { it.visitInsn(opcode) }
-                    lastReturnIndex = ops.lastIndex
-                }
-
-                opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> {
-                    add { it.visitInsn(opcode) }
-                    lastReturnIndex = ops.lastIndex
-                }
-
-                value in 0..5 -> {
-                    add { it.visitInsn(opcode) }
-                    lastConst = value to ops.lastIndex
-                }
-
-                else -> {
-                    add { it.visitInsn(opcode) }
-                    if (opcode == Opcode.ACONST_NULL) nullConstantIndex = ops.lastIndex
-                }
+                value in 0..5 -> lastConst = value to ops.lastIndex
+                opcode == Opcode.ACONST_NULL -> nullConstantIndex = ops.lastIndex
             }
         }
 
