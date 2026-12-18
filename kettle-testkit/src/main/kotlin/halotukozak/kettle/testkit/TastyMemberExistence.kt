@@ -161,8 +161,14 @@ private class MemberWalker(private val context: Contexts.Context, private val un
         try {
             when {
                 rawName == "<init>" -> checkConstructor(cls, owner, term)
+
                 isJavaEnumConstant(cls, term) -> checkEnumConstant(cls, owner, term)
+
                 term.isMacro() -> skips += TastyMemberExistence.Skip("macro", id)
+
+                // scalac expands an inline method at the call site, so no class file needs to provide it.
+                term.isInline() -> skips += TastyMemberExistence.Skip("inline", id)
+
                 else -> checkMethodLike(cls, owner, term)
             }
         } catch (e: Unmodelled) {
@@ -223,7 +229,8 @@ private class MemberWalker(private val context: Contexts.Context, private val un
         val (params, result) = erasedSignature(cls, term)
         expectMethod(owner, name, "(${params.joinToString("")})$result")
         if (term.kind().toString() == "Var") {
-            expectMethod(owner, "${name}_\$eq", "($result)V")
+            // A setter is called by the Scala name: scalac does not carry @targetName over to it.
+            expectMethod(owner, "${encode(term.name().toString())}_\$eq", "($result)V")
         }
     }
 
@@ -411,7 +418,7 @@ private fun encode(name: String): String {
             val operator = OPERATOR_NAMES[char]
             when {
                 operator != null -> append('$').append(operator)
-                (char.isLetterOrDigit() && char.code < 128) || char == '_' || char == '$' -> append(char)
+                Character.isJavaIdentifierPart(char) && !char.isIdentifierIgnorable() -> append(char)
                 else -> append("\$u%04X".format(char.code))
             }
         }

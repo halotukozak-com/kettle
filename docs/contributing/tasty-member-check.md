@@ -6,6 +6,8 @@ one a Scala caller compiles against and then fails on at run time with `NoSuchMe
 
 `TastyMemberExistenceTest` runs it over the derived `kotlin-stdlib` jar and over the derived surface fixture.
 
+The plugin derive fixtures run it too, over their own derived output (not the Arrow ones): a fixture fails when the TASTy declares a member no class file provides, whether or not its Scala consumer calls it. A known gap goes in the fixture's `known-missing-members.txt`, one `<member id>|#<issue>` per line, and the fixture fails when a listed member is provided after all, so the line is deleted with the fix.
+
 ## What it checks
 
 For each `.tasty` entry the check walks the declarations with tasty-query and, for every non-private term:
@@ -15,7 +17,7 @@ For each `.tasty` entry the check walks the declarations with tasty-query and, f
   (`+` becomes `$plus`, `-` becomes `$minus`, `@targetName` is honoured);
 - looks `owner.name+descriptor` up in the jar's class files, following superclasses and interfaces into the
   classpath (the real `kotlin-stdlib`, the Scala library, the JDK);
-- checks a `var` setter (`name_$eq`), a constructor (`<init>`), and the static field of a Java or Scala enum constant;
+- checks a `var` setter (`name_$eq`, under the Scala name: scalac does not carry `@targetName` over to it), a constructor (`<init>`), and the static field of a Java or Scala enum constant;
 - checks that every class the TASTy declares has a class file.
 
 ## Reading a miss
@@ -47,6 +49,7 @@ silently. The reasons in use:
   runs on a daemon thread with a timeout.
 - `type parameter with an intersection bound`: tasty-query erases `C <: Array[?] & R` to `[Object`, scalac to
   `Object` (measured with scalac 3.9.0), so the descriptor cannot be trusted.
+- `inline`: scalac expands the method at the call site, so no class file has to provide it.
 - `private class`: a class declared private, such as the stand-in the derived TASTy hosts for a private implementor of
   a sealed type. A Scala caller cannot name it, so it is neither checked nor walked, and it needs no class file of
   its own (the real class keeps its Kotlin name).
