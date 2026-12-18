@@ -72,6 +72,10 @@ internal val FORWARDER_REIFIED = NES("reified")
  *  names of the reified parameters whose evidence is a `KType` -- see [Forwarder.reifiedKTypeParams]. */
 internal val FORWARDER_KTYPE = NES("ktype")
 
+/** The optional `suspendforwarder` sidecar token (right after [FORWARDER_KTYPE]'s pair) introducing the descriptor
+ *  of the overload a reified variant delegates to -- see [Forwarder.reifiedDelegateDescriptor]. */
+internal val FORWARDER_DELEGATE = NES("delegate")
+
 /** The optional, always-last `forwarder`/`suspendforwarder`/`valueclasserasureforwarder` sidecar token introducing
  *  a [RuntimeBackingSpec.BoxedReturn] as `boxreturn <boxInternalName> <rootDescriptor> <0|1>`. */
 internal val BOXED_RETURN = NES("boxreturn")
@@ -237,6 +241,10 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
         " $FORWARDER_KTYPE ${forwarder.reifiedKTypeParams.joinToString(",")}"
     } else {
         ""
+    } + if (forwarder.reifiedDelegateDescriptor != null) {
+        " $FORWARDER_DELEGATE ${forwarder.reifiedDelegateDescriptor}"
+    } else {
+        ""
     }
     return "$directive ${name.escapeSidecarName()} ${hostName.escapeSidecarName()} $descriptor $hostInternalName " +
         (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
@@ -248,9 +256,12 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
  *  byte-identical; [originalLine] is only for error messages. */
 internal fun parseForwarder(originalLine: String, body: String): Forwarder {
     val [boxedReturn, allParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
-    val hasKType = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_KTYPE
-    val reifiedKTypeParams = if (hasKType) allParts.last().split(",").map { it.toNonEmpty() } else []
-    val withoutKType = if (hasKType) allParts.dropLast(2) else allParts
+    val hasDelegate = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_DELEGATE
+    val reifiedDelegateDescriptor = ifOrNull(hasDelegate) { allParts.last().toDescriptor() }
+    val withoutDelegate = if (hasDelegate) allParts.dropLast(2) else allParts
+    val hasKType = withoutDelegate.size >= 2 && withoutDelegate[withoutDelegate.size - 2] == FORWARDER_KTYPE
+    val reifiedKTypeParams = if (hasKType) withoutDelegate.last().split(",").map { it.toNonEmpty() } else []
+    val withoutKType = if (hasKType) withoutDelegate.dropLast(2) else withoutDelegate
     val hasReified = withoutKType.size >= 2 && withoutKType[withoutKType.size - 2] == FORWARDER_REIFIED
     val reifiedClassParams = if (hasReified) withoutKType.last().split(",").map { it.toNonEmpty() } else []
     val rawParts = if (hasReified) withoutKType.dropLast(2) else withoutKType
@@ -314,5 +325,6 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         reifiedClassParams = reifiedClassParams,
         boxedReturn = boxedReturn,
         reifiedKTypeParams = reifiedKTypeParams,
+        reifiedDelegateDescriptor = reifiedDelegateDescriptor,
     )
 }

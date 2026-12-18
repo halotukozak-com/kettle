@@ -133,6 +133,7 @@ internal object ReifiedClassVariantRewriter {
         externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
         kTypeParameters: Set<NonEmptyString> = emptySet(),
         hostInstance: ((MethodVisitor) -> Unit)? = null,
+        prologueOnly: Boolean = false,
     ): Result = rewrite(
         hostBytes,
         hostName,
@@ -142,7 +143,8 @@ internal object ReifiedClassVariantRewriter {
         externalClassBytes,
         kTypeParameters,
         hostInstance,
-        followStub = true,
+        followStub = !prologueOnly,
+        prologueOnly = prologueOnly,
     )
 
     private fun rewrite(
@@ -155,6 +157,7 @@ internal object ReifiedClassVariantRewriter {
         kTypeParameters: Set<NonEmptyString>,
         hostInstance: ((MethodVisitor) -> Unit)?,
         followStub: Boolean,
+        prologueOnly: Boolean = false,
     ): Result {
         var captured: Capture? = null
         val hostParameterTypes = Type.getArgumentTypes(hostDescriptor)
@@ -183,6 +186,7 @@ internal object ReifiedClassVariantRewriter {
                         isStatic = access.isStatic,
                         hostInstance = hostInstance,
                         hostOwner = ClassReader(hostBytes).className,
+                        prologueOnly = prologueOnly,
                     )
                     captured = capture
                     return capture
@@ -210,7 +214,7 @@ internal object ReifiedClassVariantRewriter {
                 "kettle: cannot rewrite reified $hostName$hostDescriptor -- ${capture.rejected ?: "the host holds no reified marker, so replaying it would call an unrewritten method"}; skipped",
             )
         }
-        capture.rejected?.let {
+        capture.unreplayable?.let {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
         return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.kTypeParametersReached)
@@ -287,6 +291,7 @@ internal object ReifiedClassVariantRewriter {
         private val isStatic: Boolean,
         private val hostInstance: ((MethodVisitor) -> Unit)?,
         private val hostOwner: JvmInternalName,
+        private val prologueOnly: Boolean = false,
     ) : MethodVisitor(APIVersion.ASM9) {
         private val access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) }
         private val cloner = AnonymousClassCloner(reified, kTypeParameters, hostClassBytes, access)
@@ -301,6 +306,15 @@ internal object ReifiedClassVariantRewriter {
         private var pendingParameter = 0
         private var pendingNullable = false
         private var lastReturnIndex = -1
+
+        /** Set once a prologue-only replay has seen the constructor call that ends it; later instructions are dropped. */
+        private var prologueEnd = -1
+
+        private val sealed: Boolean get() = prologueEnd >= 0
+
+        /** Why the replay cannot be used: a rejected instruction, or a prologue that never built its object. */
+        val unreplayable: String?
+            get() = rejected ?: "it builds no object from its reified markers".takeIf { prologueOnly && !sealed }
 
         /** The ops index of the last suspend call, of a `pop` of its result, and of a `Unit` pushed after that pop. */
         private var suspendCallIndex = -1
@@ -352,6 +366,7 @@ internal object ReifiedClassVariantRewriter {
          * end-of-scope labels after the return are dropped unless an exception-table entry refers to one.
          */
         fun finishedOps(): List<(MethodVisitor) -> Unit> {
+            if (prologueOnly) return ops.subList(0, prologueEnd)
             val onlyLabelsAfterReturn = (lastReturnIndex + 1 until ops.size).all { it in labelIndices }
             val body = when {
                 lastReturnIndex < 0 || !onlyLabelsAfterReturn -> ops
@@ -493,6 +508,7 @@ internal object ReifiedClassVariantRewriter {
                 )
                 pendingKind = null
             }
+            if (sealed) return
             ops += op
             instructionCount++
             lastConst = null
@@ -733,6 +749,14 @@ internal object ReifiedClassVariantRewriter {
             val extendsSuspendCall = isSuspendCallOrItsMarker(owner, descriptor)
             add { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
             if (extendsSuspendCall) suspendCallIndex = ops.lastIndex
+            endPrologueAfter(opcode, name)
+        }
+
+        /** A prologue-only replay ends with the first constructor call and returns what it built. */
+        private fun endPrologueAfter(opcode: Opcode, name: NonEmptyString) {
+            if (!prologueOnly || opcode != Opcode.INVOKESPECIAL || name != INIT) return
+            add { it.visitInsn(Opcode.ARETURN) }
+            prologueEnd = ops.lastIndex
         }
 
         /** Drops the `invokespecial X.<init>()V` that follows the instantiation call of a captured class. */

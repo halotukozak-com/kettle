@@ -675,6 +675,12 @@ public sealed interface RuntimeBackingSpec {
          * in the place of a `scala.reflect.ClassTag`.
          */
         val reifiedKTypeParams: List<NonEmptyString> = [],
+        /**
+         * The same-named overload of the host, taking one more parameter, that a reified `suspend` variant calls with
+         * that parameter built from its evidence instead of replaying the host body; see
+         * [halotukozak.kettle.emitter.reified.ReifiedDelegationRewriter].
+         */
+        val reifiedDelegateDescriptor: Descriptor? = null,
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()

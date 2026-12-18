@@ -21,6 +21,7 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
+import halotukozak.kettle.emitter.reified.ReifiedDelegationRewriter
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.Descriptor
@@ -778,7 +779,19 @@ internal object ModuleFacadeRuntimeBacking {
                             }
 
                             else -> when (
-                                val result = ReifiedClassVariantRewriter.rewrite(
+                                val result = forwarder.reifiedDelegateDescriptor?.let { overload ->
+                                    ReifiedDelegationRewriter.rewrite(
+                                        hostBytes,
+                                        forwarder.hostInternalName,
+                                        effectiveHostName,
+                                        forwarder.hostDescriptor,
+                                        overload,
+                                        forwarder.reifiedClassParams,
+                                        hostClassBytes,
+                                        externalClassBytes,
+                                        forwarder.reifiedKTypeParams.toSet(),
+                                    )
+                                } ?: ReifiedClassVariantRewriter.rewrite(
                                     hostBytes,
                                     effectiveHostName,
                                     forwarder.hostDescriptor,

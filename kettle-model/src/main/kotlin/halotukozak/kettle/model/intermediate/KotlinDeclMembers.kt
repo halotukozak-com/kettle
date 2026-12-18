@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.intermediate
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
@@ -130,6 +131,12 @@ public data class KFunctionDecl(
      * Either empty or holding every reified parameter of the function.
      */
     val reifiedCapturedSuperclasses: Map<NonEmptyString, NonEmptyString> = emptyMap(),
+    /**
+     * The compiled descriptor of the same-named overload, taking one more parameter, that this reified `suspend`
+     * host does nothing but call after building that parameter from its reified markers; null for any other host.
+     * A variant then builds the parameter from its evidence and calls the overload instead of replaying the host body.
+     */
+    val reifiedDelegateDescriptor: Descriptor? = null,
     /**
      * True for the getter or setter an extension property lowers to ([extensionPropertyAccessors]). Its
      * [jvmMethodName] is the accessor's compiled name (`getValue`), which is not an author-chosen alternate
