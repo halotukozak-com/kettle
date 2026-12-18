@@ -1,6 +1,7 @@
 package halotukozak.kettle.testkit
 
 import java.nio.file.Path
+import kotlin.io.path.isRegularFile
 import kotlin.system.exitProcess
 
 /**
@@ -17,7 +18,7 @@ fun main(args: Array<String>) {
         .filter { it.isNotBlank() && !it.startsWith("#") }
         .map { it.substringBefore('|') }
         .toSet()
-    val classpath = args.drop(2).map { Path.of(it) }
+    val classpath = args.drop(2).map { Path.of(it) }.filter { it.isRegularFile() }
     val report = TastyMemberExistence.check(jar, classpath)
     val missing = report.misses
         .map { it.id }

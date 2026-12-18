@@ -1718,10 +1718,8 @@ tasks.register<JavaExec>("checkTastyMembers") {
     description = "Fails when a derived jar's TASTy declares a member that no class file provides."
     classpath(sourceSets.main.get().runtimeClasspath)
     mainClass.set("halotukozak.kettle.testkit.TastyMemberExistenceMainKt")
-    doFirst {
-        val jar = providers.gradleProperty("jar").get()
-        val known = providers.gradleProperty("knownGaps").orElse("-").get()
-        val entries = providers.gradleProperty("classpath").orElse("").get().split(File.pathSeparator).filter { it.isNotBlank() }
-        setArgs(listOf(jar, known) + entries)
-    }
+    val derivedJar = providers.gradleProperty("jar").orNull
+    val knownGaps = providers.gradleProperty("knownGaps").orElse("-").get()
+    val entries = providers.gradleProperty("classpath").orElse("").get().split(File.pathSeparator).filter { it.isNotBlank() }
+    if (derivedJar != null) args(listOf(derivedJar, knownGaps) + entries)
 }
