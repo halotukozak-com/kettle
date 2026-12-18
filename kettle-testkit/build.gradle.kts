@@ -1710,3 +1710,18 @@ tasks.test {
         exceptionFormat = TestExceptionFormat.FULL
     }
 }
+
+// `./gradlew :kettle-testkit:checkTastyMembers -Pjar=<derived jar> -PknownGaps=<file> -Pclasspath=<jar>:<jar>`: the
+// static member check over one derived jar (see docs/contributing/tasty-member-check.md); the community build runs it.
+tasks.register<JavaExec>("checkTastyMembers") {
+    group = "verification"
+    description = "Fails when a derived jar's TASTy declares a member that no class file provides."
+    classpath(sourceSets.main.get().runtimeClasspath)
+    mainClass.set("halotukozak.kettle.testkit.TastyMemberExistenceMainKt")
+    doFirst {
+        val jar = providers.gradleProperty("jar").get()
+        val known = providers.gradleProperty("knownGaps").orElse("-").get()
+        val entries = providers.gradleProperty("classpath").orElse("").get().split(File.pathSeparator).filter { it.isNotBlank() }
+        setArgs(listOf(jar, known) + entries)
+    }
+}

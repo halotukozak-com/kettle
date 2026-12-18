@@ -1,0 +1,32 @@
+package halotukozak.kettle.testkit
+
+import java.nio.file.Path
+import kotlin.system.exitProcess
+
+/**
+ * `<derived jar> <known-gaps file or "-"> <classpath entry>...`: prints each member the TASTy declares and no class file
+ * provides, except the ones the known-gaps file lists (`<member>|#<issue>` per line), and exits 1 if any is left or
+ * a listed one is provided after all.
+ */
+fun main(args: Array<String>) {
+    val jar = Path.of(args[0])
+    val known = args[1]
+        .takeIf { it != "-" }
+        ?.let { Path.of(it).toFile().readLines() }
+        .orEmpty()
+        .filter { it.isNotBlank() && !it.startsWith("#") }
+        .map { it.substringBefore('|') }
+        .toSet()
+    val classpath = args.drop(2).map { Path.of(it) }
+    val report = TastyMemberExistence.check(jar, classpath)
+    val missing = report.misses
+        .map { it.id }
+        .distinct()
+        .sorted()
+    println("checked=${report.checked} misses=${missing.size} skips=${report.skipCounts}")
+    val unknown = missing.filter { it !in known }
+    val fixed = known.filter { it !in missing }
+    unknown.forEach { println("MISSING $it") }
+    fixed.forEach { println("PROVIDED NOW, delete from the known gaps: $it") }
+    if (unknown.isNotEmpty() || fixed.isNotEmpty()) exitProcess(1)
+}
