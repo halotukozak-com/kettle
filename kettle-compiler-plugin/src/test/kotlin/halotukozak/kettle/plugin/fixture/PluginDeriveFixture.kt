@@ -717,8 +717,9 @@ object PluginDeriveFixtureRunner {
 
     private const val KNOWN_MISSING_FILE = "known-missing-members.txt"
 
-    // The per-line testKt<line> tasks derive the same output against an older compiler; the default task checks it once.
-    private val MEMBER_CHECK_ENABLED: Boolean = System.getProperty("kettle.kotlinLine") == null
+    // The member check costs seconds per fixture, so it runs as its own job that stops after the check instead of
+    // inside the full fixture run.
+    private val MEMBER_CHECK_ONLY: Boolean = System.getProperty("kettle.fixtureMemberCheck") == "true"
 
     /** Each miss is a member a Scala caller compiles against and then fails on with `NoSuchMethodError`. */
     private fun missingMembers(
@@ -816,7 +817,7 @@ object PluginDeriveFixtureRunner {
 
         fun pass() = PluginDeriveFixtureResult(true, "", diagnostics.toString())
 
-        if (!spec.arrowCore && MEMBER_CHECK_ENABLED) {
+        if (!spec.arrowCore && MEMBER_CHECK_ONLY) {
             val missing = missingMembers(derivedMain, consumer, tmp)
             val known = knownMissingMembers(dir)
             val unknown = missing - known
@@ -830,6 +831,7 @@ object PluginDeriveFixtureRunner {
                 )
             }
         }
+        if (MEMBER_CHECK_ONLY) return pass()
 
         if (emitViolations.isNotEmpty()) {
             return fail("emit-time checks failed:\n" + emitViolations.joinToString("\n"))
