@@ -1,0 +1,2 @@
+kettle/sample/HasM.getM()D|#589
+kettle/sample/ImplM.getM()D|#589

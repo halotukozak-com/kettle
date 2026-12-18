@@ -36,7 +36,10 @@ class PluginDeriveFixtureFactoryTest {
         val allFixtures = discoverFixtureDirs(root)
         withClue("no fixture folders found under $root") { allFixtures.shouldNotBeEmpty() }
         val filter = System.getProperty(FIXTURE_FILTER_PROPERTY)
-        val fixtures = allFixtures.filter { matchesFixtureFilter(it.name, filter) }
+        val fixtures = allFixtures
+            .filter { matchesFixtureFilter(it.name, filter) }
+            .sortedBy { it.name }
+            .filterIndexed { index, _ -> inFixtureShard(index, System.getProperty(FIXTURE_SHARD_PROPERTY)) }
         withClue("$FIXTURE_FILTER_PROPERTY='$filter' matched no fixture folder under $root") {
             fixtures.shouldNotBeEmpty()
         }
@@ -97,3 +100,14 @@ const val FIXTURE_FILTER_PROPERTY = "kettle.fixtureFilter"
 
 /** True when [folderName] contains [filter], or when [filter] is null or blank. */
 fun matchesFixtureFilter(folderName: String, filter: String?): Boolean = filter.isNullOrBlank() || filter in folderName
+
+/** System property `i/n` that runs only the fixtures at sorted positions congruent to `i` modulo `n`, `i` from 0. */
+const val FIXTURE_SHARD_PROPERTY = "kettle.fixtureShard"
+
+/** True when the fixture at [index] of the sorted list belongs to [shard] (`i/n`); a null or blank [shard] keeps all. */
+fun inFixtureShard(index: Int, shard: String?): Boolean {
+    if (shard.isNullOrBlank()) return true
+    val [position, count] = shard.split('/').map(String::toInt)
+    require(count > 0 && position in 0..<count) { "$FIXTURE_SHARD_PROPERTY must be i/n with 0 <= i < n, was '$shard'" }
+    return index % count == position
+}

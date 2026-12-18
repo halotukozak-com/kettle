@@ -418,7 +418,7 @@ private fun encode(name: String): String {
             val operator = OPERATOR_NAMES[char]
             when {
                 operator != null -> append('$').append(operator)
-                (char.isLetterOrDigit() && char.code < 128) || char == '_' || char == '$' -> append(char)
+                Character.isJavaIdentifierPart(char) && !char.isIdentifierIgnorable() -> append(char)
                 else -> append("\$u%04X".format(char.code))
             }
         }

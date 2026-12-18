@@ -256,6 +256,7 @@ fun Test.configureKettlePluginTest() {
     // Narrows the plugin-derive fixture factory to folders whose name contains this text.
     val fixtureFilter = findTypedProperty<String>("kettle.fixtureFilter")
     fixtureFilter?.let { systemProperty("kettle.fixtureFilter", it) }
+    findTypedProperty<String>("kettle.fixtureShard")?.let { systemProperty("kettle.fixtureShard", it) }
     // Stops every plugin-derive fixture after its member-existence check instead of compiling and running Scala.
     findTypedProperty<String>("kettle.fixtureMemberCheck")?.let { systemProperty("kettle.fixtureMemberCheck", it) }
     // kettle-runtime publishes its Kettle-derived kotlin-stdlib jar as an EXTRA runtimeElements artifact

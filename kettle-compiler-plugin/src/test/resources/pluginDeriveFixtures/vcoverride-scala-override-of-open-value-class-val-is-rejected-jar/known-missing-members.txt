@@ -1,0 +1,1 @@
+kettle/sample/KotlinMiddle.getFirst()I|#589
