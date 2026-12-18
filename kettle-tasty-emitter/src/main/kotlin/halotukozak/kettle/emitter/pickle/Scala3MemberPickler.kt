@@ -1257,10 +1257,15 @@ private const val RECEIVER_CLAUSE_END = 3
 /**
  * The names whose overloads all keep their type clause first. Scala resolves an overload on the receiver clause
  * alone, so `recv.f[T]` cannot choose between a generic `f` whose type clause follows the receiver and one that
- * has none there.
+ * has none there. The flat method of a captured-type twin is called by that twin, so it keeps the twin's layout.
  */
-internal fun namesWithLeadingTypeClause(overloads: List<Scala3DefDef>): Set<NonEmptyString> =
-    overloads.filterNot { it.typeParamsCanFollowReceiver() }.mapTo(mutableSetOf()) { it.name }
+internal fun namesWithLeadingTypeClause(overloads: List<Scala3DefDef>): Set<NonEmptyString> {
+    val leading = overloads.filterNot { it.typeParamsCanFollowReceiver() }.mapTo(mutableSetOf()) { it.name }
+    val flatSiblings = overloads.mapNotNull { def ->
+        (def.synthesis as? Scala3CapturedSuperclassInline)?.flatName?.takeIf { def.name in leading }
+    }
+    return leading + flatSiblings
+}
 
 /**
  * True when nothing before this extension's own parameters mentions its type parameters, so they can follow the

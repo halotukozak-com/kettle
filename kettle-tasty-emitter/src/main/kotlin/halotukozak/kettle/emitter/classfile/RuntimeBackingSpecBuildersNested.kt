@@ -226,6 +226,8 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
             if (nestedCompanion != null && !cls.isCase && !cls.isEnum &&
                 (
                     nestedCompanion.isNamespace ||
+                        nestedCompanion.nestedClasses.isNotEmpty() ||
+                        nestedCompanion.nestedObjects.isNotEmpty() ||
                         nestedCompanion.values.any { it.role == Scala3ValRole.OBJECT_INSTANCE }
                 )
             ) {
