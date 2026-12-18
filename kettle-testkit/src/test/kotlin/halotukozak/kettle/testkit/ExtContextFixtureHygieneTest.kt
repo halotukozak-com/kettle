@@ -76,6 +76,8 @@ class ExtContextFixtureHygieneTest {
                 "kettle/extctx/WeighingKt.class",
                 "kettle/extctx/Logger.class",
                 "kettle/extctx/TypeToken.class",
+                "kettle/extctx/Describer.class",
+                $$"kettle/extctx/Describer$describeMember$1.class",
                 "kettle/extctx/CapturedTypesKt.class",
                 $$"kettle/extctx/CapturedTypesKt$describe$1.class",
                 $$"kettle/extctx/CapturedTypesKt$describeAnonymous$1.class",

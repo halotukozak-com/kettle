@@ -39,7 +39,7 @@ Checked with Scala 3.9.0.
 Refused:
 
 - A member of a class that asks for `typeOf` (kotlinx-serialization `Json.encodeToString`) or has a value class in its signature, or a member of a nested class or a value class. Members of an `object` or companion, and other members of a top-level class (Koin's `Module.single`), derive.
-- An object expression whose superclass is generic in the type parameter when it has state, an interface or constructor arguments, when a function with several reified type parameters captures only some of them or one object expression captures two, or when the function is a `suspend` function. A member of a class is refused for the reason in the first item. With the author-side plugin it is refused whatever its shape.
+- An object expression whose superclass is generic in the type parameter when it has state, an interface or constructor arguments, when a function with several reified type parameters captures only some of them or one object expression captures two. A member of a nested class or of an interface is not derived. With the author-side plugin it is refused whatever its shape.
 - A `suspend` function that uses the result of a suspend call, or calls one inside `try`. Deriving one would take a coroutine state machine of its own for each variant, so Arrow's `RespondOrRaise.respondOrRaise` (`arrow-raise-ktor-server`), which does both, stays refused.
 - With the author-side plugin, delegation to a reified function of another module, and a lambda passed to a `crossinline` parameter of another function.
 
@@ -72,6 +72,7 @@ Refused:
 - A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
+- A `kotlin.Result` parameter of a class's primary constructor, `data class` included. The class is not derived, because kotlinc types the parameter as `Object`.
 
 No `apply` is generated for a value class with a `private` constructor or one declared inside a companion. An `internal` constructor gives a `private[<package>]` `apply`. Kotlin `internal` is scoped to a module and `private[<package>]` to a package, so the factory is visible to all code in that package, whichever module it is in. Unsigned values cannot be written as literals in Scala. With `import halotukozak.kettle.runtime.*` in scope, a non-negative `Int` or `Long` literal converts to `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles. As in Kotlin only literals convert: a negative literal, an `Int` variable or any other expression is a compile error, and the value is converted explicitly with `kotlin.toUInt(value)()` or `kotlin.toULong(value)()`. The conversions are macros in `kettle-runtime`, so the import is needed; they cannot live in the `UInt` companion, which comes from the derived stdlib that `kettle-runtime` itself depends on.
 
