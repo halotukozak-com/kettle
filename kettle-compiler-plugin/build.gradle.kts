@@ -256,6 +256,8 @@ fun Test.configureKettlePluginTest() {
     // Narrows the plugin-derive fixture factory to folders whose name contains this text.
     val fixtureFilter = findTypedProperty<String>("kettle.fixtureFilter")
     fixtureFilter?.let { systemProperty("kettle.fixtureFilter", it) }
+    // Stops every plugin-derive fixture after its member-existence check instead of compiling and running Scala.
+    findTypedProperty<String>("kettle.fixtureMemberCheck")?.let { systemProperty("kettle.fixtureMemberCheck", it) }
     // kettle-runtime publishes its Kettle-derived kotlin-stdlib jar as an EXTRA runtimeElements artifact
     // (classifier "derived-stdlib"); kctfork needs the plain jar first, FutureContinuation needs the
     // derived-only synthetic facades still reachable (BISECT probe: reorder, not exclude).
