@@ -816,17 +816,19 @@ object PluginDeriveFixtureRunner {
 
         fun pass() = PluginDeriveFixtureResult(true, "", diagnostics.toString())
 
-        val missing = if (spec.arrowCore || !MEMBER_CHECK_ENABLED) [] else missingMembers(derivedMain, consumer, tmp)
-        val known = knownMissingMembers(dir)
-        val unknown = missing - known
-        if (unknown.isNotEmpty()) {
-            return fail("the TASTy declares members that no class file provides:\n" + unknown.joinToString("\n"))
-        }
-        val fixed = known - missing.toSet()
-        if (fixed.isNotEmpty()) {
-            return fail(
-                "delete from $KNOWN_MISSING_FILE, a class file provides these now:\n" + fixed.joinToString("\n"),
-            )
+        if (!spec.arrowCore && MEMBER_CHECK_ENABLED) {
+            val missing = missingMembers(derivedMain, consumer, tmp)
+            val known = knownMissingMembers(dir)
+            val unknown = missing - known
+            if (unknown.isNotEmpty()) {
+                return fail("the TASTy declares members that no class file provides:\n" + unknown.joinToString("\n"))
+            }
+            val fixed = known - missing.toSet()
+            if (fixed.isNotEmpty()) {
+                return fail(
+                    "delete from $KNOWN_MISSING_FILE, a class file provides these now:\n" + fixed.joinToString("\n"),
+                )
+            }
         }
 
         if (emitViolations.isNotEmpty()) {
