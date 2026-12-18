@@ -1,8 +1,8 @@
 package halotukozak.kettle.testkit
 
+import halotukozak.kettle.util.ZipFile
 import java.io.File
 import java.nio.file.Path
-import java.util.zip.ZipFile
 import kotlin.io.path.isRegularFile
 import kotlin.system.exitProcess
 
@@ -38,7 +38,7 @@ fun main(args: Array<String>) {
     println("checked=${report.checked} misses=${missing.size} skips=${report.skipCounts}")
     val unknown = missing.filter { it !in known }
     val ownedByJar = ZipFile(jar.toFile()).use { zip ->
-        known.filter { zip.getEntry(it.removePrefix("class ").substringBefore('.') + ".class") != null }
+        known.filter { zip[it.removePrefix("class ").substringBefore('.') + ".class"] != null }
     }
     val fixed = ownedByJar.filter { it !in missing }
     unknown.forEach { println("MISSING $it") }
