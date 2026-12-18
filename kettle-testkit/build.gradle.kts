@@ -1716,7 +1716,7 @@ tasks.test {
 tasks.register<JavaExec>("checkTastyMembers") {
     group = "verification"
     description = "Fails when a derived jar's TASTy declares a member that no class file provides."
-    classpath(sourceSets.main.get().runtimeClasspath)
+    classpath(sourceSets.main.get().runtimeClasspath, configurations.testRuntimeClasspath)
     mainClass.set("halotukozak.kettle.testkit.TastyMemberExistenceMainKt")
     val derivedJar = providers.gradleProperty("jar").orNull
     val knownGaps = providers.gradleProperty("knownGaps").orElse("-").get()

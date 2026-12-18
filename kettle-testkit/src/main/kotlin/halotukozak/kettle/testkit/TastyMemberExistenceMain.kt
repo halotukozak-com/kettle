@@ -1,5 +1,6 @@
 package halotukozak.kettle.testkit
 
+import java.io.File
 import java.nio.file.Path
 import kotlin.io.path.isRegularFile
 import kotlin.system.exitProcess
@@ -18,7 +19,15 @@ fun main(args: Array<String>) {
         .filter { it.isNotBlank() && !it.startsWith("#") }
         .map { it.substringBefore('|') }
         .toSet()
-    val classpath = args.drop(2).map { Path.of(it) }.filter { it.isRegularFile() }
+    // tasty-query cannot read the generic signatures of some real stdlib classes, such as kotlin.Result, so the
+    // derived stdlib on this process's own classpath goes before the real one.
+    val derivedStdlib = System
+        .getProperty("java.class.path")
+        .orEmpty()
+        .split(File.pathSeparator)
+        .map { Path.of(it) }
+        .filter { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
+    val classpath = derivedStdlib + args.drop(2).map { Path.of(it) }.filter { it.isRegularFile() }
     val report = TastyMemberExistence.check(jar, classpath)
     val missing = report.misses
         .map { it.id }
