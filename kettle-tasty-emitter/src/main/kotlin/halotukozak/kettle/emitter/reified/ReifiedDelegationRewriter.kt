@@ -6,6 +6,7 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.removeSuffix
 
 /**
  * The variant of a reified `suspend` host that only calls an overload of its own name taking one more parameter
@@ -32,12 +33,16 @@ internal object ReifiedDelegationRewriter {
         externalClassBytes: (JvmInternalName) -> ByteArray?,
         kTypeParameters: Set<NonEmptyString>,
     ): ReifiedClassVariantRewriter.Result {
-        val hostArguments = Type.getMethodType(hostDescriptor).argumentTypes
+        val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX)
+        val hostArguments = Type.getMethodType(hostDescriptor).argumentTypes.let {
+            if (isDefaultBridge) it.dropLast(DEFAULT_TAIL_ARGUMENTS) else it
+        }
+        val overloadName = if (isDefaultBridge) hostName.removeSuffix(DEFAULT_SUFFIX) else hostName
         val overloadArguments = Type.getMethodType(overloadDescriptor).argumentTypes
         val extraIndex = overloadArguments.indices.singleOrNull { skipped ->
             overloadArguments.filterIndexed { index, _ -> index != skipped } == hostArguments
         } ?: return ReifiedClassVariantRewriter.Result.Skip(
-            "kettle: $hostName$overloadDescriptor does not take exactly one parameter more than " +
+            "kettle: $overloadName$overloadDescriptor does not take exactly one parameter more than " +
                 "$hostName$hostDescriptor, so it is not the overload the host delegates to; skipped",
         )
         val prologue = ReifiedClassVariantRewriter.rewrite(
@@ -53,14 +58,28 @@ internal object ReifiedDelegationRewriter {
         if (prologue !is ReifiedClassVariantRewriter.Result.Ok) return prologue
         val before = hostArguments.take(extraIndex)
         val beforeSlots = before.sumOf { it.size }
-        val ops = listOf<(MethodVisitor) -> Unit>({ it.load(before, firstSlot = 1) }) + prologue.ops + listOf(
-            { visitor ->
-                visitor.load(hostArguments.drop(extraIndex), firstSlot = 1 + beforeSlots)
-                visitor.visitMethodInsn(Opcode.INVOKESTATIC, hostInternalName, hostName, overloadDescriptor, false)
-            },
+        val call: (MethodVisitor) -> Unit = { visitor ->
+            visitor.load(hostArguments.drop(extraIndex), firstSlot = 1 + beforeSlots)
+            visitor.visitMethodInsn(Opcode.INVOKESTATIC, hostInternalName, overloadName, overloadDescriptor, false)
+        }
+        if (!isDefaultBridge) {
+            return prologue
+                .copy(ops = listOf<(MethodVisitor) -> Unit>({ it.load(before, firstSlot = 1) }) + prologue.ops + call)
+        }
+        // The replayed prologue first fills the omitted arguments in their own locals, so the arguments are loaded
+        // only after it. The built object waits in the local of the marker parameter, which nothing reads.
+        val builtSlot = hostArguments.sumOf { it.size } + 1 + reifiedParameterNames.size + 1
+        val ops = prologue.ops + listOf<(MethodVisitor) -> Unit>(
+            { it.visitVarInsn(Opcode.ASTORE, builtSlot) },
+            { it.load(before, firstSlot = 1) },
+            { it.visitVarInsn(Opcode.ALOAD, builtSlot) },
+            call,
         )
         return prologue.copy(ops = ops)
     }
+
+    private const val DEFAULT_SUFFIX = "\$default"
+    private const val DEFAULT_TAIL_ARGUMENTS = 2
 
     private fun MethodVisitor.load(types: List<Type>, firstSlot: Int) {
         var slot = firstSlot

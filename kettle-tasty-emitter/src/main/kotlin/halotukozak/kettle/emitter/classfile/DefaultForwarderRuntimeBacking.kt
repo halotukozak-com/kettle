@@ -265,6 +265,7 @@ internal object DefaultForwarderRuntimeBacking {
         }
         if (forwarder.isSuspend) {
             visitVarInsn(Opcode.ALOAD, slot)
+            slot += 1
         }
         repeat(forwarder.reifiedClassParams.size) {
             visitVarInsn(Opcode.ALOAD, slot)

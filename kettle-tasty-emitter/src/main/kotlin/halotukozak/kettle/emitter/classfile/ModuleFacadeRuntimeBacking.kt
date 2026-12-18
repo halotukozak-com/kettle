@@ -902,9 +902,23 @@ internal object ModuleFacadeRuntimeBacking {
                         val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
                         val bridge = NES($$"$${forwarder.hostName}$default")
                         val rewritten = rewrittenDefaultBridges.getOrPut(bridge to bridgeDescriptor) {
-                            ReifiedClassVariantRewriter.rewrite(
-                                // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                                @Suppress("ForbiddenMethodCall") requireNotNull(hostBytes),
+                            // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                            @Suppress("ForbiddenMethodCall")
+                            val bytes = requireNotNull(hostBytes)
+                            forwarder.reifiedDelegateDescriptor?.let { overload ->
+                                ReifiedDelegationRewriter.rewrite(
+                                    bytes,
+                                    forwarder.hostInternalName,
+                                    bridge,
+                                    forwarder.defaultMethodDescriptor,
+                                    overload,
+                                    forwarder.reifiedClassParams,
+                                    hostClassBytes,
+                                    externalClassBytes,
+                                    forwarder.reifiedKTypeParams.toSet(),
+                                )
+                            } ?: ReifiedClassVariantRewriter.rewrite(
+                                bytes,
                                 bridge,
                                 forwarder.defaultMethodDescriptor,
                                 forwarder.reifiedClassParams,

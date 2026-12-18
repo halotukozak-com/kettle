@@ -29,8 +29,9 @@ import org.objectweb.asm.tree.VarInsnNode
  */
 internal object ReifiedDelegation {
     /**
-     * The descriptor of the overload that the static, default-free host [jvmName]`[descriptor]` delegates to, or null
-     * when it is not a pure delegation to exactly one public static overload.
+     * The descriptor of the overload that the static host [jvmName]`[descriptor]` delegates to, or null when it is not
+     * a pure delegation to exactly one public static overload. A host with defaulted parameters qualifies only when its
+     * `$default` bridge is the standard one, see [isStandardDefaultBridge].
      */
     internal fun overloadOf(
         bytes: ByteArray,
@@ -43,7 +44,7 @@ internal object ReifiedDelegation {
         val host = node.methods.firstOrNull { it.name == jvmName.toString() && it.desc == descriptor.toString() }
             ?: return null
         val isDelegationCandidate = host.access and Opcodes.ACC_STATIC != 0 &&
-            host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && node.methods.none { it.name == "$jvmName\$default" }
+            host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && hasStandardDefaultBridgeOrNone(node, host)
         if (!isDelegationCandidate) return null
         val overload = node.methods
             .filter { it.name == host.name && it.isPublicStatic() && it.desc != host.desc }
@@ -52,6 +53,73 @@ internal object ReifiedDelegation {
             ?: return null
         return if (isPureDelegation(host, overload, inlined)) Descriptor(overload.desc) else null
     }
+
+    private fun hasStandardDefaultBridgeOrNone(node: ClassNode, host: MethodNode): Boolean {
+        val arguments = Type.getArgumentTypes(host.desc).toList() + listOf(Type.INT_TYPE, Type.getObjectType(OBJECT))
+        val descriptor = Type.getMethodDescriptor(Type.getReturnType(host.desc), *arguments.toTypedArray())
+        val bridges = node.methods.filter { it.name == "${host.name}$DEFAULT_SUFFIX" && it.desc == descriptor }
+        return bridges.isEmpty() || bridges.singleOrNull()?.let { isStandardDefaultBridge(it, host) } == true
+    }
+
+    /**
+     * Whether [bridge] is the `$default` bridge kotlinc generates for [host]: for each defaulted parameter in turn the
+     * mask test `if (mask and bit != 0) parameter = <constant>`, then exactly the instructions of [host] on the same
+     * locals. A default computed by a call or any other code is not a constant and makes the bridge nonstandard.
+     */
+    private fun isStandardDefaultBridge(bridge: MethodNode, host: MethodNode): Boolean {
+        val bridgeStream = streamOf(bridge) ?: return false
+        val hostStream = streamOf(host) ?: return false
+        val maskSlot = slotsOf(bridge.desc).let { it[it.size - 2] }
+        val parameterSlots = slotsOf(host.desc).toSet()
+        val nodes = bridgeStream.nodes
+        var index = 0
+        var previousBit = 0
+        while (true) {
+            val bit =
+                defaultBlockBit(bridgeStream, index, maskSlot, parameterSlots)?.takeIf { it > previousBit } ?: break
+            previousBit = bit
+            index += DEFAULT_BLOCK_LENGTH
+        }
+        if (previousBit == 0) return false
+        val rest = nodes.drop(index)
+        val identity = (0 until bridge.maxLocals).associateWithTo(mutableMapOf()) { it }
+        return rest.size == hostStream.nodes.size &&
+            instructionsMatch(rest, hostStream.nodes, identity, bridgeStream, hostStream, index) &&
+            tryBlocksMatch(bridge, host, bridgeStream, hostStream, index)
+    }
+
+    /** The mask bit tested by the default block at [index], or null when the instructions there are not one. */
+    private fun defaultBlockBit(
+        stream: Stream,
+        index: Int,
+        maskSlot: Int,
+        parameterSlots: Set<Int>
+    ): Int? {
+        val nodes = stream.nodes
+        if (index + DEFAULT_BLOCK_LENGTH > nodes.size) return null
+        val load = nodes[index] as? VarInsnNode
+        val bit = nodes[index + 1].intConstant()
+        val jump = nodes[index + 3] as? JumpInsnNode
+        val store = nodes[index + 5] as? VarInsnNode
+        val isBlock = load != null && load.opcode == Opcodes.ILOAD && load.`var` == maskSlot &&
+            bit != null && Integer.bitCount(bit) == 1 && nodes[index + 2].opcode == Opcodes.IAND &&
+            jump != null && jump.opcode == Opcodes.IFEQ &&
+            stream.labelIndex[jump.label] == index + DEFAULT_BLOCK_LENGTH &&
+            nodes[index + 4].isConstantPush() &&
+            store != null && store.opcode in Opcodes.ISTORE..Opcodes.ASTORE && store.`var` in parameterSlots
+        return bit.takeIf { isBlock }
+    }
+
+    private fun AbstractInsnNode.intConstant(): Int? = when {
+        opcode in Opcodes.ICONST_M1..Opcodes.ICONST_5 -> opcode - Opcodes.ICONST_0
+        this is IntInsnNode && opcode in listOf(Opcodes.BIPUSH, Opcodes.SIPUSH) -> operand
+        this is LdcInsnNode -> cst as? Int
+        else -> null
+    }
+
+    private fun AbstractInsnNode.isConstantPush(): Boolean = opcode == Opcodes.ACONST_NULL || intConstant() != null ||
+        (this is LdcInsnNode && (cst is String || cst is Long || cst is Float || cst is Double)) ||
+        opcode in Opcodes.LCONST_0..Opcodes.DCONST_1
 
     private fun MethodNode.isPublicStatic(): Boolean =
         access and Opcodes.ACC_STATIC != 0 && access and Opcodes.ACC_PUBLIC != 0
@@ -288,6 +356,11 @@ internal object ReifiedDelegation {
 
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val REFLECTION = "kotlin/jvm/internal/Reflection"
+    private const val OBJECT = "java/lang/Object"
+    private const val DEFAULT_SUFFIX = "\$default"
+
+    /** The instructions of one default block: load the mask, push the bit, `iand`, `ifeq`, push the constant, store. */
+    private const val DEFAULT_BLOCK_LENGTH = 6
     private const val REIFIED_MARKER = "reifiedOperationMarker"
     private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
 }
