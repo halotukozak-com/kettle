@@ -46,12 +46,16 @@ internal object ReifiedDelegation {
         val isDelegationCandidate = host.access and Opcodes.ACC_STATIC != 0 &&
             host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && hasStandardDefaultBridgeOrNone(node, host)
         if (!isDelegationCandidate) return null
-        val overload = node.methods
+        val delegates = node.methods
             .filter { it.name == host.name && it.isPublicStatic() && it.desc != host.desc }
-            .singleOrNull { it.takesOneMoreParameterThan(host) } ?: return null
-        val inlined = node.methods.singleOrNull { it.name == "${host.name}\$\$forInline" && it.desc == overload.desc }
-            ?: return null
-        return if (isPureDelegation(host, overload, inlined)) Descriptor(overload.desc) else null
+            .filter { it.takesOneMoreParameterThan(host) }
+            .filter { overload ->
+                val inlined = node.methods.singleOrNull {
+                    it.name == "${host.name}\$\$forInline" && it.desc == overload.desc
+                }
+                inlined != null && isPureDelegation(host, overload, inlined)
+            }
+        return delegates.singleOrNull()?.let { Descriptor(it.desc) }
     }
 
     private fun hasStandardDefaultBridgeOrNone(node: ClassNode, host: MethodNode): Boolean {
@@ -139,14 +143,28 @@ internal object ReifiedDelegation {
         for (insn in method.instructions) {
             when {
                 insn is LabelNode -> labelIndex[insn] = nodes.size
+
                 insn.opcode < 0 || insn.opcode == Opcodes.NOP -> Unit
+
                 insn is JumpInsnNode && insn.opcode == Opcodes.GOTO && insn.jumpsToNextInstruction() -> Unit
+
+                insn.isInlineMarkerCall() && nodes.lastOrNull()?.intConstant() != null &&
+                    !labelIndex.containsValue(nodes.size) -> nodes.removeLast()
+
                 insn.key() == null -> return null
+
                 else -> nodes += insn
             }
         }
         return Stream(nodes, labelIndex)
     }
+
+    /**
+     * `InlineMarker.mark(n)`, which kotlinc leaves around a suspension point at each level of inlining. A host that
+     * inlines another inline function holds more of them than the function itself, and they do nothing.
+     */
+    private fun AbstractInsnNode.isInlineMarkerCall(): Boolean =
+        this is MethodInsnNode && owner == INLINE_MARKER && name == "mark"
 
     private fun JumpInsnNode.jumpsToNextInstruction(): Boolean {
         var next = this.next
@@ -190,101 +208,118 @@ internal object ReifiedDelegation {
         val extraIndex = overloadArguments.indices.singleOrNull { skipped ->
             overloadArguments.filterIndexed { index, _ -> index != skipped } == hostArguments
         } ?: return false
-        val slots = slotMapping(host, overload, extraIndex)
-        val prologueLength = matchPrologue(hostStream.nodes, host, overload, extraIndex, slots) ?: return false
-        val rest = hostStream.nodes.drop(prologueLength)
-        return rest.size == inlinedStream.nodes.size &&
-            instructionsMatch(rest, inlinedStream.nodes, slots, hostStream, inlinedStream, prologueLength) &&
-            tryBlocksMatch(host, inlined, hostStream, inlinedStream, prologueLength)
+        return listOfNotNull(inlinedStream.nodes, inlinedStream.nodes.withUnitEpilogue()).any { copy ->
+            val prologueLength = hostStream.nodes.size - copy.size
+            val slots = slotMapping(host, overload, extraIndex)
+            prologueLength > 0 &&
+                bindPrologue(hostStream.nodes.take(prologueLength), host, overload, extraIndex, slots) &&
+                instructionsMatch(
+                    hostStream.nodes.drop(prologueLength),
+                    copy,
+                    slots,
+                    hostStream,
+                    inlinedStream,
+                    prologueLength,
+                ) &&
+                tryBlocksMatch(host, inlined, hostStream, inlinedStream, prologueLength)
+        }
     }
 
     /**
-     * The length of the instructions of [host] before the copy of the overload, or null when they are anything else.
-     * They are an optional inline-site marker, then one binding for each argument of the call in order: a plain
-     * parameter may be copied to a local of the copy (`aload p; astore t`), and the extra argument is built (`new C`,
-     * `dup`, the reified markers with their placeholders and constants, `C.<init>`, `astore`). The locals that hold the
-     * arguments are recorded in [slots] as the overload's own parameters.
+     * The copy of an overload that returns `Unit` on its only return, as a host that returns `Unit` itself holds it:
+     * the call's `Unit` is dropped and `Unit` returned again. Null for an overload that returns anything else.
      */
-    private fun matchPrologue(
-        host: List<AbstractInsnNode>,
+    private fun List<AbstractInsnNode>.withUnitEpilogue(): List<AbstractInsnNode>? {
+        val returnsUnit = count { it.opcode == Opcodes.ARETURN } == 1 && last().opcode == Opcodes.ARETURN &&
+            (getOrNull(size - 2) as? FieldInsnNode)?.key() == UNIT_INSTANCE_KEY
+        return if (returnsUnit) {
+            dropLast(1) + listOf(
+                InsnNode(Opcodes.POP),
+                FieldInsnNode(Opcodes.GETSTATIC, UNIT, "INSTANCE", "L$UNIT;"),
+                InsnNode(Opcodes.ARETURN),
+            )
+        } else {
+            null
+        }
+    }
+
+    /**
+     * Whether [prologue], the instructions of the host before the copy of the overload, only builds the extra argument
+     * and binds the host's arguments to locals of the copy. It may hold nothing but local moves, constants, reified
+     * markers with their placeholders, a jump forward within it, and one construction of the extra argument's class, and
+     * ends with that construction stored to a local. The locals holding the arguments are recorded in [slots] as the
+     * overload's own parameters.
+     */
+    private fun bindPrologue(
+        prologue: List<AbstractInsnNode>,
         method: MethodNode,
         overload: MethodNode,
         extraIndex: Int,
         slots: MutableMap<Int, Int>,
-    ): Int? {
-        val hostSlots = slotsOf(method.desc)
-        val overloadSlots = slotsOf(overload.desc)
-        var index = if (host.getOrNull(0)?.opcode == Opcodes.ICONST_0 &&
-            host.getOrNull(1)?.opcode == Opcodes.ISTORE
-        ) {
-            2
-        } else {
-            0
-        }
-        for (argument in 0 until overloadSlots.size - 1) {
-            if (argument == extraIndex) {
-                val constructed = Type.getArgumentTypes(overload.desc)[argument].descriptor
-                val built = constructionOf(host, index, constructed) ?: return null
-                slots[built.second] = overloadSlots[argument]
-                index = built.first
-            } else {
-                val load = host.getOrNull(index) as? VarInsnNode
-                val store = host.getOrNull(index + 1) as? VarInsnNode
-                val copied = load != null && store != null &&
-                    load.opcode in Opcodes.ILOAD..Opcodes.ALOAD &&
-                    store.opcode - Opcodes.ISTORE == load.opcode - Opcodes.ILOAD &&
-                    load.`var` == hostSlots[if (argument < extraIndex) argument else argument - 1]
-                if (copied) {
-                    slots[store.`var`] = overloadSlots[argument]
-                    index += 2
-                }
+    ): Boolean {
+        val extraType = Type.getArgumentTypes(overload.desc)[extraIndex]
+        val extraOwner = extraType.takeIf { it.sort == Type.OBJECT }?.internalName ?: return false
+        val parameterSlots = slotsOf(method.desc).toSet()
+        val constructionIndex = prologue.indexOfFirst { it is MethodInsnNode && it.opcode == Opcodes.INVOKESPECIAL }
+        val store = prologue.getOrNull(constructionIndex + 1) as? VarInsnNode ?: return false
+        val isBuilt = store.opcode == Opcodes.ASTORE && store.`var` !in parameterSlots &&
+            isConstructionOf(prologue, constructionIndex, extraOwner, parameterSlots)
+        if (!isBuilt) return false
+        for ((load, copy) in prologue.zipWithNext()) {
+            if (isCopyOf(load, copy, parameterSlots)) {
+                slots.putIfAbsent((copy as VarInsnNode).`var`, slots.getValue((load as VarInsnNode).`var`))
             }
         }
-        return index
+        return slots.putIfAbsent(store.`var`, slotsOf(overload.desc)[extraIndex]) == null
     }
 
-    /** The index after the construction at [start] of an object of [constructed], and the local it is stored to. */
-    private fun constructionOf(
-        host: List<AbstractInsnNode>,
-        start: Int,
-        constructed: String
-    ): Pair<Int, Int>? {
-        val new = host.getOrNull(start) as? TypeInsnNode
-        val opens = new != null && new.opcode == Opcodes.NEW && "L${new.desc};" == constructed &&
-            host.getOrNull(start + 1)?.opcode == Opcodes.DUP
-        if (!opens) return null
-        var markers = 0
-        for (index in start + 2 until host.size) {
-            val insn = host[index]
-            if (insn is MethodInsnNode && insn.opcode == Opcodes.INVOKESPECIAL) {
-                return closingOf(host, index, markers)
-            }
-            if (insn is MethodInsnNode && insn.owner == INTRINSICS && insn.name == REIFIED_MARKER) {
-                markers++
-            } else if (!insn.isConstructionOperand()) {
-                return null
-            }
+    /**
+     * Whether [prologue] is made of the allowed instructions only, constructs [extraOwner] once with the constructor
+     * call at [constructionIndex], holds a reified marker, and holds nothing after the store of the built object but
+     * moves of arguments.
+     */
+    private fun isConstructionOf(
+        prologue: List<AbstractInsnNode>,
+        constructionIndex: Int,
+        extraOwner: String,
+        parameterSlots: Set<Int>,
+    ): Boolean {
+        val construction = prologue.getOrNull(constructionIndex) as? MethodInsnNode
+        val trailing = prologue.drop(constructionIndex + 2)
+        return construction != null && construction.owner == extraOwner && construction.name == INIT &&
+            prologue.all { it.isPrologueInstruction(extraOwner, parameterSlots) } &&
+            prologue.count { it is TypeInsnNode && it.opcode == Opcodes.NEW } == 1 &&
+            prologue.any { it is MethodInsnNode && it.owner == INTRINSICS && it.name == REIFIED_MARKER } &&
+            trailing.size % 2 == 0 && trailing.chunked(2).all { (load, copy) -> isCopyOf(load, copy, parameterSlots) }
+    }
+
+    /** Whether [load] and [store] move an argument of the host, held in one of [parameterSlots], to another local. */
+    private fun isCopyOf(
+        load: AbstractInsnNode,
+        store: AbstractInsnNode,
+        parameterSlots: Set<Int>
+    ): Boolean = load is VarInsnNode && store is VarInsnNode && load.`var` in parameterSlots &&
+        store.`var` !in parameterSlots && load.opcode in Opcodes.ILOAD..Opcodes.ALOAD &&
+        store.opcode - Opcodes.ISTORE == load.opcode - Opcodes.ILOAD
+
+    private fun AbstractInsnNode.isPrologueInstruction(extraOwner: String, parameterSlots: Set<Int>): Boolean =
+        when (this) {
+            is VarInsnNode -> opcode !in Opcodes.ISTORE..Opcodes.ASTORE || `var` !in parameterSlots
+            is InsnNode, is IntInsnNode -> isConstantPush() || opcode == Opcodes.DUP
+            is LdcInsnNode -> cst is String || cst is Type
+            is TypeInsnNode -> opcode == Opcodes.INSTANCEOF || opcode == Opcodes.CHECKCAST || desc == extraOwner
+            is JumpInsnNode -> opcode == Opcodes.GOTO
+            is MethodInsnNode -> isPrologueCall(extraOwner)
+            else -> false
         }
-        return null
-    }
 
-    /** The index after the constructor call at [index] and its store, when it closes a construction with markers. */
-    private fun closingOf(
-        host: List<AbstractInsnNode>,
-        index: Int,
-        markers: Int
-    ): Pair<Int, Int>? {
-        val store = host.getOrNull(index + 1) as? VarInsnNode
-        val isConstructor = (host[index] as? MethodInsnNode)?.name == "<init>"
-        return if (isConstructor && store?.opcode == Opcodes.ASTORE && markers > 0) index + 2 to store.`var` else null
-    }
+    private fun MethodInsnNode.isPrologueCall(extraOwner: String): Boolean = when (opcode) {
+        Opcodes.INVOKESTATIC ->
+            (owner == INTRINSICS && name == REIFIED_MARKER) || (owner == REFLECTION && name == "getOrCreateKotlinClass")
 
-    /** What may stand between `new C; dup` and `C.<init>` apart from the markers: their placeholders and constants. */
-    private fun AbstractInsnNode.isConstructionOperand(): Boolean = when (this) {
-        is MethodInsnNode -> opcode == Opcodes.INVOKESTATIC && owner == REFLECTION && name == "getOrCreateKotlinClass"
-        is LdcInsnNode -> cst is String || cst is Type
-        is IntInsnNode -> opcode == Opcodes.BIPUSH || opcode == Opcodes.SIPUSH
-        else -> opcode in Opcodes.ICONST_M1..Opcodes.ICONST_5 || opcode == Opcodes.ACONST_NULL
+        Opcodes.INVOKESPECIAL -> owner == extraOwner && name == INIT
+
+        else -> false
     }
 
     /** Where each host parameter sits in the overload, which the host's own locals are then added to. */
@@ -347,13 +382,23 @@ internal object ReifiedDelegation {
         hostStream: Stream,
         inlinedStream: Stream,
         offset: Int,
-    ): Boolean = host.tryCatchBlocks.size == inlined.tryCatchBlocks.size &&
-        host.tryCatchBlocks.zip(inlined.tryCatchBlocks).all { (left, right) ->
-            left.type == right.type &&
-                listOf(left.start, left.end, left.handler).map { hostStream.labelIndex[it]?.minus(offset) } ==
-                listOf(right.start, right.end, right.handler).map { inlinedStream.labelIndex[it] }
+    ): Boolean {
+        val (copied, own) = host.tryCatchBlocks.partition { (hostStream.labelIndex[it.start] ?: 0) >= offset }
+        val ownStayInside = own.all {
+            listOf(it.end, it.handler).all { label -> (hostStream.labelIndex[label] ?: offset) <= offset }
         }
+        return ownStayInside && copied.size == inlined.tryCatchBlocks.size &&
+            copied.zip(inlined.tryCatchBlocks).all { (left, right) ->
+                left.type == right.type &&
+                    listOf(left.start, left.end, left.handler).map { hostStream.labelIndex[it]?.minus(offset) } ==
+                    listOf(right.start, right.end, right.handler).map { inlinedStream.labelIndex[it] }
+            }
+    }
 
+    private const val INLINE_MARKER = "kotlin/jvm/internal/InlineMarker"
+    private const val UNIT = "kotlin/Unit"
+    private const val UNIT_INSTANCE_KEY = "F${Opcodes.GETSTATIC},$UNIT,INSTANCE,L$UNIT;"
+    private const val INIT = "<init>"
     private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
     private const val REFLECTION = "kotlin/jvm/internal/Reflection"
     private const val OBJECT = "java/lang/Object"

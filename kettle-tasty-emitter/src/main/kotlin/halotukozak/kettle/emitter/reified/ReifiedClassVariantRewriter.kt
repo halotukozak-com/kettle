@@ -116,6 +116,8 @@ internal object ReifiedClassVariantRewriter {
     private val CAPTURED_TYPES = JvmInternalName("halotukozak/kettle/runtime/reflect/CapturedTypes")
     private val METHOD_TYPE = JvmInternalName("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
+    private val KTYPE = JvmInternalName("kotlin/reflect/KType")
+    private val IS_MARKED_NULLABLE = NES("isMarkedNullable")
     private val INSTANCE_FIELD = NES("INSTANCE")
     private val UNIT = JvmInternalName("kotlin/Unit")
     private val INLINE_MARKER = JvmInternalName("kotlin/jvm/internal/InlineMarker")
@@ -301,6 +303,9 @@ internal object ReifiedClassVariantRewriter {
             private set
 
         private var lastConst: Pair<Int, Int>? = null
+
+        /** The ops index of the last `aconst_null`, which an is-check of the `null` literal tests. */
+        private var nullConstantIndex = -1
         private var lastLdc: Triple<String, Int, Int>? = null
         private var pendingKind: Int? = null
         private var pendingParameter = 0
@@ -573,7 +578,10 @@ internal object ReifiedClassVariantRewriter {
                     lastConst = value to ops.lastIndex
                 }
 
-                else -> add { it.visitInsn(opcode) }
+                else -> {
+                    add { it.visitInsn(opcode) }
+                    if (opcode == Opcode.ACONST_NULL) nullConstantIndex = ops.lastIndex
+                }
             }
         }
 
@@ -601,6 +609,17 @@ internal object ReifiedClassVariantRewriter {
             val pendingKind = pendingKind
             val cls = boxedClassSlot(pendingParameter)
             when {
+                pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF && isNullLiteralCheck() -> {
+                    // `null is T` asks whether T admits null, which the type evidence answers and a class cannot
+                    this.pendingKind = null
+                    ops.removeLast()
+                    val kType = kTypeSlot(pendingParameter)
+                    ops += {
+                        it.visitVarInsn(Opcode.ALOAD, kType)
+                        it.visitMethodInsn(Opcode.INVOKEINTERFACE, KTYPE, IS_MARKED_NULLABLE, Descriptor("()Z"), true)
+                    }
+                }
+
                 pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
                     this.pendingKind = null
                     val nullable = pendingNullable
@@ -754,7 +773,7 @@ internal object ReifiedClassVariantRewriter {
 
         /** A prologue-only replay ends with the first constructor call and returns what it built. */
         private fun endPrologueAfter(opcode: Opcode, name: NonEmptyString) {
-            if (!prologueOnly || opcode != Opcode.INVOKESPECIAL || name != INIT) return
+            if (!prologueOnly || sealed || opcode != Opcode.INVOKESPECIAL || name != INIT) return
             add { it.visitInsn(Opcode.ARETURN) }
             prologueEnd = ops.lastIndex
         }
@@ -816,6 +835,11 @@ internal object ReifiedClassVariantRewriter {
                 for (i in reified.indices.filter { hasKType[it] }) visitor.visitVarInsn(Opcode.ALOAD, kTypeSlot(i))
             }
         }
+
+        /** Whether the is-check just opened tests the `null` literal against a parameter whose evidence is a `KType`. */
+        private fun isNullLiteralCheck(): Boolean =
+            hasKType[pendingParameter] && !pendingNullable && nullConstantIndex >= 0 &&
+                nullConstantIndex == ops.lastIndex
 
         /** Consumes the `iconst kind; ldc "T"` just captured and arms the operation that must follow. */
         private fun openMarker() {
