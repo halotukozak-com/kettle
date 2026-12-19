@@ -213,7 +213,17 @@ internal object DirectBoxBridgeRuntimeBacking {
         mangledByReturn: Boolean,
         missingPlainName: Boolean,
         shadowed: Boolean,
-    ): Boolean = mangledByReturn || (bridgesGenericValueClass(bridge) && (missingPlainName || shadowed))
+    ): Boolean = mangledByReturn || (bridgesGenericValueClass(bridge) && (missingPlainName || shadowed)) ||
+        (missingPlainName && isMangledGetterNameBridge(bridge))
+
+    /**
+     * A parameterless instance getter whose plain name is absent: kotlinc compiles the getter of a value-class-typed
+     * property as `getX-<hash>`, the only member the scan can then land on.
+     */
+    private fun isMangledGetterNameBridge(bridge: RuntimeBackingSpec.DirectBoxBridge): Boolean =
+        !bridge.returnBridged && bridge.paramBridgedIndices.isEmpty() &&
+            bridge.receiverSource == DefaultReceiverSource.ALOAD_THIS &&
+            Type.getArgumentTypes(bridge.hostDescriptor).isEmpty() && '-' !in "${bridge.hostName}"
 
     /**
      * A member returning `kotlin.Result` is compiled as `<name>-<hash>`; a plain `<name>` beside it is kotlinc's

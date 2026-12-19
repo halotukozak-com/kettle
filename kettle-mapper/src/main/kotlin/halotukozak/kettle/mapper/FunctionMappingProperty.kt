@@ -113,7 +113,11 @@ internal fun KPropertyDecl.toScala3(
             // patches a two-way name bridge onto the class instead (RuntimeBackingSpec's
             // propertyNameBridges). An abstract OVERRIDE keeps the alias -- bridging it could shadow
             // a final accessor kotlinc already generated higher up (AbstractList.size).
-            targetName = ifOrNull(((isAbstract && !abstractAccessorBridged) || isOverride) && !bridgedGetter) {
+            // An erased value class property has no alias: its real getter is the name-mangled one, which the
+            // emitter reaches through a name bridge instead.
+            targetName = ifOrNull(
+                ((isAbstract && !abstractAccessorBridged) || isOverride) && !bridgedGetter && erased == null,
+            ) {
                 jvmGetterName
             },
             valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin,
