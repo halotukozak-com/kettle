@@ -9,7 +9,7 @@ on:
   schedule:
     - cron: '17 3 * * *'
   pull_request:
-    paths: ['community/**', '.github/workflows/community.yml']
+    paths: ['community/**', '.github/workflows/community.yml', 'kettle-testkit/src/test/resources/arrow-surface-ratchet.txt']
   workflow_dispatch:
     inputs:
       library:
@@ -109,3 +109,32 @@ jobs:
 
       - name: Build ${{ matrix.library }} with Kettle and run its Scala consumer
         run: community/run.sh '${{ matrix.library }}'
+
+  arrow-surface-ratchet:
+    name: arrow surface ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/maven-mirror
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
+
+      - uses: ./.github/actions/scala-cli
+
+      - name: Compare the failing Arrow members with the pinned count
+        run: >-
+          ./gradlew :kettle-testkit:test
+          --tests '*ArrowSurfaceRatchetTest*'
+          -Pkettle.arrowRatchet=true
+          --console=plain
