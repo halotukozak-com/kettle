@@ -11,7 +11,6 @@ unsupportedCount: 0
 | default argument                                                   | 0     |
 | sealed hierarchy with an unemittable child                         | 0     |
 | member name collision with a synthesized member                    | 0     |
-| class-level applied type-parameter bound                           | 0     |
 | f-bounded method type parameter                                    | 0     |
 
 Measured (not estimated) on 2026-08-28 against the real pinned arrow-core 2.2.3 subset (`ArrowSourceFixture`, 28 `.kt` files), through the real Kettle pipeline, on `-PscalaTestVersion=3.3.8`, AFTER

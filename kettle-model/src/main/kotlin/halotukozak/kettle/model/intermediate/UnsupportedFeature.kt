@@ -124,22 +124,11 @@ public enum class UnsupportedConstruct(public val label: String) {
     MEMBER_NAME_COLLISION("member name collision with a synthesized member"),
 
     /**
-     * A class-level (or trait/enum-class-level) type parameter with SEVERAL interface-only bounds, one of
-     * them applied (`class Ranked<T> where T : Comparable<T>, T : java.io.Serializable`). kotlinc erases
-     * it to the first bound while dotc's `erasedGlb` picks an interface by its own order, so the host
-     * class lacks the descriptors a Scala caller links against (measured `NoSuchMethodError`). A single bound, a sibling-parameter bound
-     * and a class-led multi-bound ship. Not a (c): reconciling it needs overloads on the host class, so
-     * it stays open as a (b) lift.
-     */
-    CLASS_LEVEL_APPLIED_FBOUND("class-level applied type-parameter bound"),
-
-    /**
      * A CLASS-MEMBER method type parameter with MULTIPLE upper bounds one of which references the
      * parameter itself. A single self-referencing bound ships, and so does the multi-bound form on a
      * top-level or object function (a facade forwarder carries the Scala erasure) and on a concrete class
      * member (an overload with dotc's `erasedGlb` descriptor). An abstract, suspend, vararg, defaulted or
-     * reified class member has neither. Distinct from
-     * [CLASS_LEVEL_APPLIED_FBOUND], which is the class-level shape.
+     * reified class member has neither.
      */
     FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter"),
 }

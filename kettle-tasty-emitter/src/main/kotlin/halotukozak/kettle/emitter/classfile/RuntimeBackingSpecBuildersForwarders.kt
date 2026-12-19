@@ -368,11 +368,86 @@ internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.Erasure
     // An operator alias is plain-backed everywhere except where `Nothing` makes its descriptor differ from the host's.
     assume(if (def.synthesis is Scala3OperatorAlias) returnsNothing else def.synthesis == null)
     assume(def.typeParams.any { it.scalaErasure != null } || returnsNothing)
+    assume(descriptors.facade != descriptors.host)
     RuntimeBackingSpec.ErasureOverload(
         name = scalaJvmName(def.name),
         descriptor = descriptors.facade,
         hostName = def.jvmMethodName ?: def.aliasedMethodName ?: def.name,
         hostDescriptor = descriptors.host,
+    )
+}
+
+/**
+ * The overloads a Scala caller of [cls] links against when a class type parameter has several interface bounds and
+ * dotc erases it to a different one than kotlinc: the primary constructor, each property accessor and each member that
+ * mentions the parameter, with the descriptor scalac derives from the Scala erasure. Empty when no class type
+ * parameter carries a [halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure].
+ */
+internal fun buildClassErasureOverloads(cls: Scala3ClassDef): List<RuntimeBackingSpec.ErasureOverload> {
+    if (cls.typeParams.none { it.scalaErasure != null }) return []
+    val methods = cls.methods.mapNotNull { buildErasureOverload(it.copy(typeParams = cls.typeParams + it.typeParams)) }
+    return listOfNotNull(buildConstructorErasureOverload(cls)) +
+        cls.values.flatMap { buildAccessorErasureOverloads(it, cls) } +
+        methods
+}
+
+private val Scala3ClassDef.hostBounds: Map<NonEmptyString, Scala3TypeRef>
+    get() = typeParams.associate { it.name to it.upperBound }
+
+private val Scala3ClassDef.facadeBounds: Map<NonEmptyString, Scala3TypeRef>
+    get() = typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
+
+private fun buildConstructorErasureOverload(cls: Scala3ClassDef): RuntimeBackingSpec.ErasureOverload? = nullable {
+    assume(!cls.isTrait && !cls.isValueClass && !cls.constructorIsPrivate && !cls.valueClassErasedCtor)
+    assume(cls.genericValueClassCtorParams.isEmpty() && cls.ctorParams.none { it.isVararg })
+    val hostBounds = cls.hostBounds
+    val facadeBounds = cls.facadeBounds
+    val types = cls.ctorParams.map { it.type }
+    val host = catchToNull {
+        JvmDescriptors.methodDescriptor(types, Scala3TypeRef.UNIT, hostBounds, kotlincHost = true)
+    }.nn()
+    val facade = catchToNull { JvmDescriptors.methodDescriptor(types, Scala3TypeRef.UNIT, facadeBounds) }.nn()
+    assume(facade != host)
+    RuntimeBackingSpec.ErasureOverload(
+        name = CONSTRUCTOR_NAME,
+        descriptor = facade,
+        hostName = CONSTRUCTOR_NAME,
+        hostDescriptor = host,
+    )
+}
+
+/** The getter, and for a `var` the setter, of [value] under the names scalac links against. */
+private fun buildAccessorErasureOverloads(
+    value: Scala3ValDef,
+    cls: Scala3ClassDef,
+): List<RuntimeBackingSpec.ErasureOverload> {
+    if (value.isAbstract || value.valueClassMemberBridge || value.directBridgeGetter) return []
+    val hostBounds = cls.hostBounds
+    val facadeBounds = cls.facadeBounds
+
+    fun overload(
+        name: NonEmptyString,
+        hostName: NonEmptyString,
+        parameters: List<Scala3TypeRef>,
+        returnType: Scala3TypeRef,
+    ) = nullable {
+        val host = catchToNull {
+            JvmDescriptors.methodDescriptor(parameters, returnType, hostBounds, kotlincHost = true)
+        }.nn()
+        val facade = catchToNull { JvmDescriptors.methodDescriptor(parameters, returnType, facadeBounds) }.nn()
+        assume(facade != host)
+        RuntimeBackingSpec.ErasureOverload(name, facade, hostName, host)
+    }
+    return listOfNotNull(
+        overload(scalaJvmName(value.name), value.jvmGetterName ?: kotlinGetterName(value.name), [], value.type),
+        ifOrNull(value.isMutable) {
+            overload(
+                scalaJvmName(NES("${value.name}_=")),
+                kotlinSetterName(value.name),
+                [value.type],
+                Scala3TypeRef.UNIT,
+            )
+        },
     )
 }
 

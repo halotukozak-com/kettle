@@ -397,7 +397,11 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // Scala-side descriptor next to it, from its own root-direct spec.
     val erasureOverloadSpec = classDef
         ?.let { cls ->
-            cls.methods.mapNotNull { buildErasureOverload(it) } +
+            if (cls.typeParams.any { it.scalaErasure != null }) {
+                buildClassErasureOverloads(cls)
+            } else {
+                cls.methods.mapNotNull { buildErasureOverload(it) }
+            } +
                 cls.repeatedOverloads.mapNotNull {
                     buildRepeatedOverload(it.copy(typeParams = cls.typeParams + it.typeParams))
                 }
