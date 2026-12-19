@@ -3,4 +3,3 @@
 # does a listed cause that no longer has a miss: delete the line when its issue is fixed.
 # Procedure: docs/contributing/tasty-member-check.md
 DURATION|#508
-OPERATOR_NAMED|#514
