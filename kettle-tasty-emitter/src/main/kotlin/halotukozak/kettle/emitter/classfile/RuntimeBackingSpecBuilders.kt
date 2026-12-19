@@ -160,11 +160,13 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         }.orEmpty()
 
     // The write side of [propertyNameBridges] for an abstract `var`: `x_=` and the real `setX` call each other, so a
-    // Scala subclass implements the property under its Kotlin name and Kotlin code still reaches it.
+    // Scala subclass implements the property under its Kotlin name and Kotlin code still reaches it. A trait keeps
+    // the `@targetName` alias on the getter and gets a concrete `x_=`, so a Scala write through the trait type links.
     val propertySetterNameBridges = classDef
         ?.values
         ?.mapNotNull { value ->
-            ifOrNull(value.isDeferredVar && !value.directBridgeGetter) {
+            val bridgeable = value.isDeferredVar || (classDef.isTrait && value.isMutable && value.isAbstract)
+            ifOrNull(bridgeable && !value.directBridgeGetter) {
                 catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }?.let {
                     DirectBoxBridge(
                         name = scalaJvmName(NES("${value.name}_=")),
