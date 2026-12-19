@@ -32,6 +32,13 @@ class ArrowSurfaceRatchetTest {
         .trim()
         .toInt()
 
+    private val derivedStdlib: List<Path> = System
+        .getProperty("java.class.path")
+        .orEmpty()
+        .split(File.pathSeparator)
+        .map { Path.of(it) }
+        .filter { it.fileName.toString() == "kotlin-stdlib-derived.jar" }
+
     private fun censusJars(): Map<String, List<Path>> {
         val candidates = File(System.getProperty("kettle.arrowCensus.file").shouldNotBeNull())
             .readLines()
@@ -61,7 +68,7 @@ class ArrowSurfaceRatchetTest {
                     Regex("${Regex.escape(artifact)}(-jvm)?-\\d[^/]*\\.jar").matches(it.fileName.toString())
                 }
                     ?: continue
-            val classpath = files - plain + listOf(kettleRuntimeJar)
+            val classpath = derivedStdlib + (files - plain) + listOf(kettleRuntimeJar)
             val derived = DerivedJarAssembler
                 .assemble(plain, classpath, tmp.resolve("$artifact-work"), tmp.resolve("$artifact-derived.jar"))
                 .jar
