@@ -101,8 +101,9 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is ValueClass -> spec.accessors
         else -> []
     }
-    for ((name, descriptor, isMutable) in accessors) {
-        this += "accessor $name $descriptor${if (isMutable) " mutable" else ""}"
+    for ((name, descriptor, isMutable, jvmGetterName) in accessors) {
+        this += "accessor $name $descriptor${if (isMutable) " mutable" else ""}" +
+            (jvmGetterName?.let { " getter=$it" } ?: "")
     }
 
     if (spec is EnumClass) {

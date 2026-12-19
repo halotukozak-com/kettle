@@ -172,27 +172,36 @@ internal object PlainAccessorRuntimeBacking {
     ): List<ResolvedAccessor> {
         val fieldDescriptors = table.instanceFields
         return spec.accessors.mapNotNull { accessor ->
-            when (val real = fieldDescriptors[accessor.name]) {
-                null -> {
-                    val getterName = kotlinGetterName(accessor.name)
-                    val hostDescriptor = accessor.descriptor.withHostNothing()
-                    val getterDescriptor = hostDescriptor.asNoArgMethodDescriptor()
-                    if (table.methods[NES("$getterName$getterDescriptor")] == false) {
-                        ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName, hostDescriptor)
-                    } else {
-                        // kotlinc mangles a value-class-typed getter (`getLm-OiqZhf4`); take it only when unambiguous.
-                        table
-                            .mangledCandidates(getterName, getterDescriptor, static = false)
-                            .singleOrNull()
-                            ?.let { real ->
-                                ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real, hostDescriptor)
-                            } ?: boxedGetter(accessor, getterName, table)
-                    }
-                }
-
-                else -> ResolvedAccessor.Field(accessor.name, real)
+            when (val getter = accessor.jvmGetterName) {
+                null -> resolveOwnAccessor(accessor, fieldDescriptors, table)
+                else -> boxedTwin(accessor, getter, table)
             }
         }
+    }
+
+    private fun resolveOwnAccessor(
+        accessor: RuntimeBackingSpec.Accessor,
+        fieldDescriptors: Map<NonEmptyString, Descriptor>,
+        table: ClassMemberTable,
+    ): ResolvedAccessor? = when (val real = fieldDescriptors[accessor.name]) {
+        null -> {
+            val getterName = kotlinGetterName(accessor.name)
+            val hostDescriptor = accessor.descriptor.withHostNothing()
+            val getterDescriptor = hostDescriptor.asNoArgMethodDescriptor()
+            if (table.methods[NES("$getterName$getterDescriptor")] == false) {
+                ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName, hostDescriptor)
+            } else {
+                // kotlinc mangles a value-class-typed getter (`getLm-OiqZhf4`); take it only when unambiguous.
+                table
+                    .mangledCandidates(getterName, getterDescriptor, static = false)
+                    .singleOrNull()
+                    ?.let { real ->
+                        ResolvedAccessor.Getter(accessor.name, accessor.descriptor, real, hostDescriptor)
+                    } ?: boxedGetter(accessor, getterName, table)
+            }
+        }
+
+        else -> ResolvedAccessor.Field(accessor.name, real)
     }
 
     /**
@@ -209,6 +218,27 @@ internal object PlainAccessorRuntimeBacking {
         } ?: return null
         return if (table.methods[NES("$getterName${box.asNoArgMethodDescriptor()}")] == false) {
             ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName, box, unbox)
+        } else {
+            null
+        }
+    }
+
+    /**
+     * `override val v: Int` of a generic `Box<Int>` compiles to `getV()Integer`, while the Scala member is named after
+     * the getter and erases to `getV()I`; the twin unboxes the real getter's result.
+     */
+    private fun boxedTwin(
+        accessor: RuntimeBackingSpec.Accessor,
+        getterName: NonEmptyString,
+        table: ClassMemberTable,
+    ): ResolvedAccessor.Getter? {
+        val [box, unbox] = UNBOXED.entries.firstOrNull { it.value.first == accessor.descriptor }?.let {
+            it.key to it.value.second
+        } ?: return null
+        return if (table.methods[NES("$getterName${accessor.descriptor.asNoArgMethodDescriptor()}")] == null &&
+            table.methods[NES("$getterName${box.asNoArgMethodDescriptor()}")] == false
+        ) {
+            ResolvedAccessor.Getter(getterName, accessor.descriptor, getterName, box, unbox)
         } else {
             null
         }
