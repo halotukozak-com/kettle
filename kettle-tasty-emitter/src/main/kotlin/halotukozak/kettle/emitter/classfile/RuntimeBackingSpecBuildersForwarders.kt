@@ -320,7 +320,10 @@ private fun operatorAliasDescriptor(def: Scala3DefDef): Descriptor? = nullable {
     } else {
         // A type parameter erases to its bound, so `fun <E : Element> get(key: Key<E>): E` is `(Key)Element`; where
         // the Scala and Kotlin erasures differ the plain descriptor below is kept.
-        VarargOverloadDisambiguation.descriptorsOf(def)?.takeIf { it.facade == it.host }?.host
+        // A `Nothing` makes them differ too, and [buildErasureOverload] backs that alias, so no plain one is built.
+        val descriptors = VarargOverloadDisambiguation.descriptorsOf(def)
+        assume(descriptors == null || descriptors.facade == descriptors.host || !descriptors.facade.hasScalaNothing)
+        descriptors?.takeIf { it.facade == it.host }?.host
             ?: JvmDescriptors.methodDescriptor(def.params.map { it.type }, def.returnType)
     }
 }
@@ -343,6 +346,8 @@ private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nulla
     descriptors.facade
 }
 
+private val Descriptor.hasScalaNothing: Boolean get() = "Lscala/runtime/Nothing$;" in toString()
+
 /**
  * Builds the [RuntimeBackingSpec.ErasureOverload] for [def], an ordinary member of a class or interface whose
  * Scala-visible descriptor differs from the real host member's, because a type parameter erases to a different
@@ -352,21 +357,21 @@ private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nulla
  * descriptor rules), and a def whose two descriptors agree. Never throws: a type that has no descriptor drops just this one entry.
  */
 internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.ErasureOverload? = nullable {
-    assume(def.synthesis == null && def.name != CONSTRUCTOR_NAME && def.suspendClause == null)
+    assume(def.name != CONSTRUCTOR_NAME && def.suspendClause == null)
     assume(!def.valueClassMangledHost && !def.valueClassMemberBridge)
     assume(def.reifiedClassParams.isEmpty() && def.reifiedTagParams.isEmpty())
     assume(!def.directBridgeReturn && def.directBridgeParamIndices.isEmpty() && !def.directBridgeReceiver)
     val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
     assume(descriptors.varargElementInternalName == null)
-    assume(
-        def.typeParams.any { it.scalaErasure != null } ||
-            // kotlinc compiles `Nothing` to `Void`, scalac calls it as `scala.runtime.Nothing$`.
-            "Lscala/runtime/Nothing$;" in descriptors.facade.toString(),
-    )
+    // kotlinc compiles `Nothing` to `Void`, scalac calls it as `scala.runtime.Nothing$`.
+    val returnsNothing = descriptors.facade.hasScalaNothing
+    // An operator alias is plain-backed everywhere except where `Nothing` makes its descriptor differ from the host's.
+    assume(if (def.synthesis is Scala3OperatorAlias) returnsNothing else def.synthesis == null)
+    assume(def.typeParams.any { it.scalaErasure != null } || returnsNothing)
     RuntimeBackingSpec.ErasureOverload(
         name = scalaJvmName(def.name),
         descriptor = descriptors.facade,
-        hostName = def.jvmMethodName ?: def.name,
+        hostName = def.jvmMethodName ?: def.aliasedMethodName ?: def.name,
         hostDescriptor = descriptors.host,
     )
 }
