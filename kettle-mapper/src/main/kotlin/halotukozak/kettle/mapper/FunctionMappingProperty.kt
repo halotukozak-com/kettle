@@ -34,6 +34,19 @@ private fun KPropertyDecl.ownsAccessor(ownerIsValueClass: Boolean): Boolean = !o
     (jvmGetterName != null || jvmFieldName == null) &&
     ((!isAbstract && !isOverride) || (!isMutable && type.isBridgedGenericValueClass))
 
+/**
+ * The underlying type of a non-generic value class this property returns, or null when its getter is not bridged. A
+ * value class keeps a constructor property of a value class boxed too: its real getter is mangled and returns the
+ * underlying type.
+ */
+private fun KPropertyDecl.bridgedValueClassUnderlying(
+    hasOwnAccessor: Boolean,
+    ownerIsValueClass: Boolean,
+    isConstructorProperty: Boolean,
+): Scala3TypeRef? = ifOrNull(
+    (hasOwnAccessor || (ownerIsValueClass && isConstructorProperty)) && type.isBridgedNonGenericValueClass,
+) { type.bridgedUnderlying }
+
 /** Kotlin callers of an open value-class-typed property read a mangled getter a Scala override cannot replace. */
 private fun KPropertyDecl.refusesScalaOverride(callsMangledGetter: Boolean): Boolean =
     !isAbstract && (isFinal || callsMangledGetter)
@@ -71,7 +84,7 @@ internal fun KPropertyDecl.toScala3(
         val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
         val hasOwnAccessor = erased == null && ownsAccessor(ownerIsValueClass)
         // kotlinc's accessors of a value class property take and return the underlying type.
-        val underlying = ifOrNull(hasOwnAccessor && type.isBridgedNonGenericValueClass) { type.bridgedUnderlying }
+        val underlying = bridgedValueClassUnderlying(hasOwnAccessor, ownerIsValueClass, isConstructorProperty)
         val bridgedGetter = underlying != null || hasMangledResultGetter(ownerIsValueClass, isConstructorProperty) ||
             (hasOwnAccessor && type.isBridgedGenericValueClass)
         refuseAbstractNullableResult(ownerFullName dot name, ownerIsValueClass)

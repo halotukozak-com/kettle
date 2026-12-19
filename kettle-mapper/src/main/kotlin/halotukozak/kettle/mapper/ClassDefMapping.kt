@@ -10,6 +10,7 @@ import halotukozak.kettle.model.intermediate.KDeclKind
 import halotukozak.kettle.model.intermediate.KSealedSubclass
 import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
@@ -281,7 +282,7 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
                 "a primary constructor parameter of type kotlin.Result has no bridge to its erased JVM type",
             )
         }
-        val genericBridged = bridgeable && type.isBridgedGenericValueClass
+        val genericBridged = bridgesCtorParam(type, bridgeable)
         val erased = if (isValueClass ||
             genericBridged
         ) {
@@ -298,6 +299,14 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
     }
     return CtorParams(mappedCtorParams, anyCtorParamErased, bridged)
 }
+
+/**
+ * True when a constructor parameter of [type] keeps its boxed type and is unboxed by the runtime backing: a generic
+ * value class in a class that [bridgesGenericCtorParams] accepts, or a non-generic one in a value class, whose
+ * constructor kotlinc erases to the root underlying type.
+ */
+private fun KClassDecl.bridgesCtorParam(type: KTypeRef, bridgeable: Boolean): Boolean =
+    (bridgeable && type.isBridgedGenericValueClass) || (isValueClass && type.isBridgedNonGenericValueClass)
 
 private fun KClassDecl.bridgesGenericCtorParams(nested: Boolean): Boolean =
     !nested && kind == KDeclKind.CLASS && !isValueClass && !isAbstract && !isSealed && !isInner &&

@@ -1,2 +1,0 @@
-kettle/sample/AccountId.<init>(Lkettle/sample/UserId;)V|#590
-kettle/sample/AccountId.user()Lkettle/sample/UserId;|#590
