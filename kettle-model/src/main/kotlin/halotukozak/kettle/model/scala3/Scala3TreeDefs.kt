@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.scala3
 
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyList
@@ -384,6 +385,11 @@ public data class Scala3DefDef(
      * reified parameter it names: the call site creates it and passes it in.
      */
     val reifiedCapturedSuperclasses: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
+    /**
+     * The compiled overload this reified `suspend` variant calls after building its extra parameter from the evidence;
+     * see [halotukozak.kettle.model.intermediate.KFunctionDecl.reifiedDelegateDescriptor]. Null when the variant replays the host body.
+     */
+    val reifiedDelegateDescriptor: Descriptor? = null,
     /**
      * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
      * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;

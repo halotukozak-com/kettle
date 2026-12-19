@@ -187,6 +187,7 @@ internal fun buildDefaultForwarder(
             valueClassArgIndices = valueClassArgIndices,
             valueClassReturn = underlyingReturn != null,
             contextCount = contextCount,
+            reifiedDelegateDescriptor = def.reifiedDelegateDescriptor,
         )
     }
 }

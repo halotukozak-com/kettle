@@ -115,6 +115,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                     }
                 }
                 val capturedSuperclasses = fn.reifiedCapturedSuperclasses(hostBytes, classBytes)
+                val delegateDescriptor = fn.reifiedDelegateDescriptor(hostBytes)
                 KFunctionDecl(
                     name = NES(fn.name),
                     returnType = returnType,
@@ -141,7 +142,9 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
                     isSuspend = fn.isSuspend,
                     jvmMethodName = fn.jvmName?.takeIf { it.toString() != fn.name },
                     hostHoldsReifiedMarker = fn.hostHoldsReifiedMarker(hostBytes),
-                    reifiedMarkersAreSimple = fn.reifiedMarkersAreSimple(hostBytes, classBytes),
+                    reifiedMarkersAreSimple =
+                        delegateDescriptor != null || fn.reifiedMarkersAreSimple(hostBytes, classBytes),
+                    reifiedDelegateDescriptor = delegateDescriptor,
                     reifiedKTypeParameterNames =
                         (fn.reifiedTypeOfParameters(hostBytes, classBytes) + capturedSuperclasses.keys).distinct(),
                     reifiedCapturedSuperclasses = capturedSuperclasses,
@@ -170,6 +173,15 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         val descriptor = erasedDescriptor.nn()
         AsmClassFacts.reifiedTypeOfParameters(bytes, name, descriptor, classBytes)
     }.orEmpty()
+
+    /** The overload that a reified suspend host only delegates to; see [ReifiedDelegation]. */
+    private fun KmFunction.reifiedDelegateDescriptor(hostBytes: () -> ByteArray?): Descriptor? = nullable {
+        assume(typeParameters.any { it.isReified } && isSuspend)
+        val bytes = hostBytes().nn()
+        val name = jvmName.nn()
+        val descriptor = erasedDescriptor.nn()
+        ReifiedDelegation.overloadOf(bytes, name, descriptor).nn()
+    }
 
     /** The metadata-front-end half of [KFunctionDecl.reifiedMarkersAreSimple]; `false` when the host bytes cannot be read. */
     private fun KmFunction.reifiedMarkersAreSimple(

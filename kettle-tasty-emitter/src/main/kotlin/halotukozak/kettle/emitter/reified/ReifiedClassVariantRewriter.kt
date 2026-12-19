@@ -116,6 +116,8 @@ internal object ReifiedClassVariantRewriter {
     private val CAPTURED_TYPES = JvmInternalName("halotukozak/kettle/runtime/reflect/CapturedTypes")
     private val METHOD_TYPE = JvmInternalName("java/lang/invoke/MethodType")
     private val INIT = NES("<init>")
+    private val KTYPE = JvmInternalName("kotlin/reflect/KType")
+    private val IS_MARKED_NULLABLE = NES("isMarkedNullable")
     private val INSTANCE_FIELD = NES("INSTANCE")
     private val UNIT = JvmInternalName("kotlin/Unit")
     private val INLINE_MARKER = JvmInternalName("kotlin/jvm/internal/InlineMarker")
@@ -133,6 +135,7 @@ internal object ReifiedClassVariantRewriter {
         externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
         kTypeParameters: Set<NonEmptyString> = emptySet(),
         hostInstance: ((MethodVisitor) -> Unit)? = null,
+        prologueOnly: Boolean = false,
     ): Result = rewrite(
         hostBytes,
         hostName,
@@ -142,7 +145,8 @@ internal object ReifiedClassVariantRewriter {
         externalClassBytes,
         kTypeParameters,
         hostInstance,
-        followStub = true,
+        followStub = !prologueOnly,
+        prologueOnly = prologueOnly,
     )
 
     private fun rewrite(
@@ -155,6 +159,7 @@ internal object ReifiedClassVariantRewriter {
         kTypeParameters: Set<NonEmptyString>,
         hostInstance: ((MethodVisitor) -> Unit)?,
         followStub: Boolean,
+        prologueOnly: Boolean = false,
     ): Result {
         var captured: Capture? = null
         val hostParameterTypes = Type.getArgumentTypes(hostDescriptor)
@@ -183,6 +188,7 @@ internal object ReifiedClassVariantRewriter {
                         isStatic = access.isStatic,
                         hostInstance = hostInstance,
                         hostOwner = ClassReader(hostBytes).className,
+                        prologueOnly = prologueOnly,
                     )
                     captured = capture
                     return capture
@@ -210,7 +216,7 @@ internal object ReifiedClassVariantRewriter {
                 "kettle: cannot rewrite reified $hostName$hostDescriptor -- ${capture.rejected ?: "the host holds no reified marker, so replaying it would call an unrewritten method"}; skipped",
             )
         }
-        capture.rejected?.let {
+        capture.unreplayable?.let {
             return Result.Skip("kettle: cannot rewrite reified $hostName$hostDescriptor -- $it; skipped")
         }
         return Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.kTypeParametersReached)
@@ -287,6 +293,7 @@ internal object ReifiedClassVariantRewriter {
         private val isStatic: Boolean,
         private val hostInstance: ((MethodVisitor) -> Unit)?,
         private val hostOwner: JvmInternalName,
+        private val prologueOnly: Boolean = false,
     ) : MethodVisitor(APIVersion.ASM9) {
         private val access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) }
         private val cloner = AnonymousClassCloner(reified, kTypeParameters, hostClassBytes, access)
@@ -296,11 +303,23 @@ internal object ReifiedClassVariantRewriter {
             private set
 
         private var lastConst: Pair<Int, Int>? = null
+
+        /** The ops index of the last `aconst_null`, which an is-check of the `null` literal tests. */
+        private var nullConstantIndex = -1
         private var lastLdc: Triple<String, Int, Int>? = null
         private var pendingKind: Int? = null
         private var pendingParameter = 0
         private var pendingNullable = false
         private var lastReturnIndex = -1
+
+        /** Set once a prologue-only replay has seen the constructor call that ends it; later instructions are dropped. */
+        private var prologueEnd = -1
+
+        private val sealed: Boolean get() = prologueEnd >= 0
+
+        /** Why the replay cannot be used: a rejected instruction, or a prologue that never built its object. */
+        val unreplayable: String?
+            get() = rejected ?: "it builds no object from its reified markers".takeIf { prologueOnly && !sealed }
 
         /** The ops index of the last suspend call, of a `pop` of its result, and of a `Unit` pushed after that pop. */
         private var suspendCallIndex = -1
@@ -352,6 +371,7 @@ internal object ReifiedClassVariantRewriter {
          * end-of-scope labels after the return are dropped unless an exception-table entry refers to one.
          */
         fun finishedOps(): List<(MethodVisitor) -> Unit> {
+            if (prologueOnly) return ops.subList(0, prologueEnd)
             val onlyLabelsAfterReturn = (lastReturnIndex + 1 until ops.size).all { it in labelIndices }
             val body = when {
                 lastReturnIndex < 0 || !onlyLabelsAfterReturn -> ops
@@ -493,6 +513,7 @@ internal object ReifiedClassVariantRewriter {
                 )
                 pendingKind = null
             }
+            if (sealed) return
             ops += op
             instructionCount++
             lastConst = null
@@ -511,53 +532,66 @@ internal object ReifiedClassVariantRewriter {
         }
 
         override fun visitInsn(opcode: Opcode) {
+            when {
+                capturedState == CapturedNew.AWAIT_DUP -> expectDupAfterCapturedNew(opcode)
+                pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> replaceTypeOfPlaceholder()
+                isPopOfSuspendCall(opcode) -> keepPopOfSuspendCall(opcode)
+                isReturnOfDroppedUnit(opcode) -> returnCalleeResult(opcode)
+                opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> addReturn(opcode)
+                else -> addPlainInsn(opcode)
+            }
+        }
+
+        private fun expectDupAfterCapturedNew(opcode: Opcode) {
+            if (opcode == Opcode.DUP) {
+                capturedState = CapturedNew.AWAIT_INIT
+            } else {
+                reject("the new of the captured class $capturedClass is not followed by dup and its constructor")
+                capturedState = CapturedNew.NONE
+            }
+        }
+
+        private fun replaceTypeOfPlaceholder() {
+            pendingKind = null
+            val i = pendingParameter
+            val nullable = pendingNullable
+            ops += { it.typeOfValue(nullable) { visitVarInsn(Opcode.ALOAD, kTypeSlot(i)) } }
+        }
+
+        private fun isPopOfSuspendCall(opcode: Opcode): Boolean =
+            opcode == Opcode.POP && suspendCallIndex == ops.lastIndex && suspendCallIndex >= 0
+
+        private fun keepPopOfSuspendCall(opcode: Opcode) {
+            add { it.visitInsn(opcode) }
+            poppedSuspendResultIndex = ops.lastIndex
+        }
+
+        private fun isReturnOfDroppedUnit(opcode: Opcode): Boolean =
+            opcode == Opcode.ARETURN && unitAfterPopIndex == ops.lastIndex && unitAfterPopIndex >= 0
+
+        /**
+         * kotlinc drops a `Unit` callee's result, COROUTINE_SUSPENDED included, and returns `Unit`; the variant
+         * returns the callee's result instead, which is `Unit` whenever the callee did not suspend.
+         */
+        private fun returnCalleeResult(opcode: Opcode) {
+            ops.removeAt(unitAfterPopIndex)
+            ops.removeAt(poppedSuspendResultIndex)
+            unitAfterPopIndex = -1
+            poppedSuspendResultIndex = -1
+            addReturn(opcode)
+        }
+
+        private fun addReturn(opcode: Opcode) {
+            add { it.visitInsn(opcode) }
+            lastReturnIndex = ops.lastIndex
+        }
+
+        private fun addPlainInsn(opcode: Opcode) {
+            add { it.visitInsn(opcode) }
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             when {
-                capturedState == CapturedNew.AWAIT_DUP -> {
-                    if (opcode == Opcode.DUP) {
-                        capturedState = CapturedNew.AWAIT_INIT
-                    } else {
-                        reject(
-                            "the new of the captured class $capturedClass is not followed by dup and its constructor",
-                        )
-                        capturedState = CapturedNew.NONE
-                    }
-                }
-
-                pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> {
-                    pendingKind = null
-                    val i = pendingParameter
-                    val nullable = pendingNullable
-                    ops += { it.typeOfValue(nullable) { visitVarInsn(Opcode.ALOAD, kTypeSlot(i)) } }
-                }
-
-                opcode == Opcode.POP && suspendCallIndex == ops.lastIndex && suspendCallIndex >= 0 -> {
-                    add { it.visitInsn(opcode) }
-                    poppedSuspendResultIndex = ops.lastIndex
-                }
-
-                opcode == Opcode.ARETURN && unitAfterPopIndex == ops.lastIndex && unitAfterPopIndex >= 0 -> {
-                    // kotlinc drops a `Unit` callee's result, COROUTINE_SUSPENDED included, and returns `Unit`; the
-                    // variant returns the callee's result instead, which is `Unit` whenever the callee did not suspend.
-                    ops.removeAt(unitAfterPopIndex)
-                    ops.removeAt(poppedSuspendResultIndex)
-                    unitAfterPopIndex = -1
-                    poppedSuspendResultIndex = -1
-                    add { it.visitInsn(opcode) }
-                    lastReturnIndex = ops.lastIndex
-                }
-
-                opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> {
-                    add { it.visitInsn(opcode) }
-                    lastReturnIndex = ops.lastIndex
-                }
-
-                value in 0..5 -> {
-                    add { it.visitInsn(opcode) }
-                    lastConst = value to ops.lastIndex
-                }
-
-                else -> add { it.visitInsn(opcode) }
+                value in 0..5 -> lastConst = value to ops.lastIndex
+                opcode == Opcode.ACONST_NULL -> nullConstantIndex = ops.lastIndex
             }
         }
 
@@ -585,6 +619,17 @@ internal object ReifiedClassVariantRewriter {
             val pendingKind = pendingKind
             val cls = boxedClassSlot(pendingParameter)
             when {
+                pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF && isNullLiteralCheck() -> {
+                    // `null is T` asks whether T admits null, which the type evidence answers and a class cannot
+                    this.pendingKind = null
+                    ops.removeLast()
+                    val kType = kTypeSlot(pendingParameter)
+                    ops += {
+                        it.visitVarInsn(Opcode.ALOAD, kType)
+                        it.visitMethodInsn(Opcode.INVOKEINTERFACE, KTYPE, IS_MARKED_NULLABLE, Descriptor("()Z"), true)
+                    }
+                }
+
                 pendingKind == IS_KIND && opcode == Opcode.INSTANCEOF -> {
                     this.pendingKind = null
                     val nullable = pendingNullable
@@ -733,6 +778,14 @@ internal object ReifiedClassVariantRewriter {
             val extendsSuspendCall = isSuspendCallOrItsMarker(owner, descriptor)
             add { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
             if (extendsSuspendCall) suspendCallIndex = ops.lastIndex
+            endPrologueAfter(opcode, name)
+        }
+
+        /** A prologue-only replay ends with the first constructor call and returns what it built. */
+        private fun endPrologueAfter(opcode: Opcode, name: NonEmptyString) {
+            if (!prologueOnly || sealed || opcode != Opcode.INVOKESPECIAL || name != INIT) return
+            add { it.visitInsn(Opcode.ARETURN) }
+            prologueEnd = ops.lastIndex
         }
 
         /** Drops the `invokespecial X.<init>()V` that follows the instantiation call of a captured class. */
@@ -792,6 +845,11 @@ internal object ReifiedClassVariantRewriter {
                 for (i in reified.indices.filter { hasKType[it] }) visitor.visitVarInsn(Opcode.ALOAD, kTypeSlot(i))
             }
         }
+
+        /** Whether the is-check just opened tests the `null` literal against a parameter whose evidence is a `KType`. */
+        private fun isNullLiteralCheck(): Boolean =
+            hasKType[pendingParameter] && !pendingNullable && nullConstantIndex >= 0 &&
+                nullConstantIndex == ops.lastIndex
 
         /** Consumes the `iconst kind; ldc "T"` just captured and arms the operation that must follow. */
         private fun openMarker() {

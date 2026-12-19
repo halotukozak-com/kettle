@@ -152,6 +152,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                         .orEmpty(),
                     valueClassReturn = SidecarSuffixTag.VALUE_CLASS_RETURN in suffixes,
                     contextCount = suffixes[SidecarSuffixTag.CONTEXT]?.single()?.toString()?.toInt() ?: 0,
+                    reifiedDelegateDescriptor = suffixes[SidecarSuffixTag.DELEGATE]?.single()?.toDescriptor(),
                 )
             }
 

@@ -21,6 +21,7 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
+import halotukozak.kettle.emitter.reified.ReifiedDelegationRewriter
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.Descriptor
@@ -778,7 +779,19 @@ internal object ModuleFacadeRuntimeBacking {
                             }
 
                             else -> when (
-                                val result = ReifiedClassVariantRewriter.rewrite(
+                                val result = forwarder.reifiedDelegateDescriptor?.let { overload ->
+                                    ReifiedDelegationRewriter.rewrite(
+                                        hostBytes,
+                                        forwarder.hostInternalName,
+                                        effectiveHostName,
+                                        forwarder.hostDescriptor,
+                                        overload,
+                                        forwarder.reifiedClassParams,
+                                        hostClassBytes,
+                                        externalClassBytes,
+                                        forwarder.reifiedKTypeParams.toSet(),
+                                    )
+                                } ?: ReifiedClassVariantRewriter.rewrite(
                                     hostBytes,
                                     effectiveHostName,
                                     forwarder.hostDescriptor,
@@ -889,9 +902,23 @@ internal object ModuleFacadeRuntimeBacking {
                         val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
                         val bridge = NES($$"$${forwarder.hostName}$default")
                         val rewritten = rewrittenDefaultBridges.getOrPut(bridge to bridgeDescriptor) {
-                            ReifiedClassVariantRewriter.rewrite(
-                                // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                                @Suppress("ForbiddenMethodCall") requireNotNull(hostBytes),
+                            // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                            @Suppress("ForbiddenMethodCall")
+                            val bytes = requireNotNull(hostBytes)
+                            forwarder.reifiedDelegateDescriptor?.let { overload ->
+                                ReifiedDelegationRewriter.rewrite(
+                                    bytes,
+                                    forwarder.hostInternalName,
+                                    bridge,
+                                    forwarder.defaultMethodDescriptor,
+                                    overload,
+                                    forwarder.reifiedClassParams,
+                                    hostClassBytes,
+                                    externalClassBytes,
+                                    forwarder.reifiedKTypeParams.toSet(),
+                                )
+                            } ?: ReifiedClassVariantRewriter.rewrite(
+                                bytes,
                                 bridge,
                                 forwarder.defaultMethodDescriptor,
                                 forwarder.reifiedClassParams,

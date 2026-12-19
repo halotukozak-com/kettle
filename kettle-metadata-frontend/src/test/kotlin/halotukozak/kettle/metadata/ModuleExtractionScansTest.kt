@@ -102,15 +102,15 @@ class ModuleExtractionScansTest {
         const val MAX_BYTES_AT_LARGEST = 45L shl 20
         val PINNED: Map<String, String> = mapOf(
             "core" to
-                "8726a7f3fa36790a88940a6b49fee9bf812392ba0b942f9ef5a329b32d9c670b",
+                "999730c0af12aa9804e8b42fdacb6d3c08c52cb91edb13a31ad5e772cbbccbf4",
             "toy" to
-                "cca4ad46ae4fb07e33a662bd8d79a7dffed2f1cce25d390c799e3f8822b9cd9c",
+                "f8434c08f847dc43565e88e03a77e51aa393e117ad234470e650202bd434f31a",
             "dataEnumSealed" to
-                "86b67b0dfbe18c9ace15799a7aaff4364ea02d65a20a18b0c8ea5f76cb27687f",
+                "e7b5c3067a73ec5649c401095fb5a414263927303473c36949b0f562c410dfcb",
             "nested" to
-                "5bebe6d5c568f44b804cff0c3cb2935e47250302f394cbf546696ba1cc97c370",
+                "81498f7f4d0f28471267e7f5c294427869cf4b2fdfbad4ff9820a8592d51a5eb",
             "reach" to
-                "c8d1e91f09de2e3f6f33a99dd886869536d111445e72ee281bcba4f33112c37e",
+                "1f04db954ae3505aefab8ac62b990cc36cf05ffdd7b460a7e231491b1e459737",
         )
     }
 }
