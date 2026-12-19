@@ -130,7 +130,6 @@ private enum class MissCause(val label: String) {
     PRIMITIVE_ITERATOR("primitive iterators"),
     VALUE_CLASS_OPERATOR("value class operators"),
     CLASS_WITHOUT_CLASS_FILE("class without a class file"),
-    OPERATOR_NAMED("operator mapped to apply"),
     OTHER("unclassified");
 
     companion object {
@@ -147,7 +146,6 @@ private enum class MissCause(val label: String) {
                 CODE_POINT_MINUS.containsMatchIn(id) -> VALUE_CLASS_OPERATOR
                 HYPHENATED_NAME.containsMatchIn(id) -> HYPHENATED_VALUE_CLASS_NAME
                 id.contains(".sumOfU") -> UNSIGNED_ARRAY
-                id.contains(".apply(") -> OPERATOR_NAMED
                 else -> OTHER
             }
         }
