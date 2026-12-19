@@ -61,17 +61,28 @@ class ArrowSurfaceRatchetTest {
         @TempDir tmp: Path,
     ) {
         assumeTrue(System.getProperty("kettle.arrowRatchet") == "true")
-        var measured = 0
-        for ((artifact, files) in censusJars()) {
-            val plain =
-                files.singleOrNull {
-                    Regex("${Regex.escape(artifact)}(-jvm)?-\\d[^/]*\\.jar").matches(it.fileName.toString())
-                }
-                    ?: continue
-            val classpath = derivedStdlib + (files - plain) + listOf(kettleRuntimeJar)
-            val derived = DerivedJarAssembler
+        val census = censusJars()
+        val plainJars: Map<String, Path> = census
+            .mapNotNull { (artifact, files) ->
+                files
+                    .singleOrNull {
+                        Regex("${Regex.escape(artifact)}(-jvm)?-\\d[^/]*\\.jar").matches(it.fileName.toString())
+                    }?.let { artifact to it }
+            }.toMap()
+        val derivedJars: Map<String, Path> = plainJars.mapValues { (artifact, plain) ->
+            val classpath = derivedStdlib + (census.getValue(artifact) - plain) + listOf(kettleRuntimeJar)
+            DerivedJarAssembler
                 .assemble(plain, classpath, tmp.resolve("$artifact-work"), tmp.resolve("$artifact-derived.jar"))
                 .jar
+        }
+        val derivedByPlain: Map<Path, Path> = plainJars.entries.associate { (artifact, plain) ->
+            plain to derivedJars.getValue(artifact)
+        }
+        var measured = 0
+        for ((artifact, derived) in derivedJars) {
+            val classpath = derivedStdlib +
+                (census.getValue(artifact) - plainJars.getValue(artifact)).map { derivedByPlain[it] ?: it } +
+                listOf(kettleRuntimeJar)
             val members = DerivedSurfaceScalac.listMembers(derived, classpath)
             val failedToReference = DerivedSurfaceScalac
                 .check(members, listOf(derived) + classpath, tmp.resolve("$artifact-check"))
