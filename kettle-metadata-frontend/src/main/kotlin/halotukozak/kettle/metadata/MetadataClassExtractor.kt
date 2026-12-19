@@ -419,19 +419,12 @@ internal class MetadataClassExtractor(
                                     decl
                                 }
                             }.map { decl ->
-                                // Decided for abstract properties only -- there it chooses between the @targetName
-                                // alias and the emitter's name bridge. An unreadable supertype counts as an override,
-                                // the side that never patches a bridge over an inherited final accessor. A concrete
-                                // property keeps `false`: aliasing every concrete override would re-shape the TASTY
-                                // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
-                                if (decl.isAbstract) {
-                                    decl.copy(
-                                        isOverride = inheritedProperties
-                                            .overrides(decl.name, decl.jvmGetterName) ?: true,
-                                    )
-                                } else {
-                                    decl
-                                }
+                                // An unreadable supertype counts as an override, the side that never patches a
+                                // bridge over an inherited final accessor.
+                                decl.copy(
+                                    isOverride = inheritedProperties
+                                        .overrides(decl.name, decl.jvmGetterName) ?: true,
+                                )
                             }.toList(),
                         primaryConstructorParams = ctorParams,
                         secondaryConstructors = secondaryConstructors,
