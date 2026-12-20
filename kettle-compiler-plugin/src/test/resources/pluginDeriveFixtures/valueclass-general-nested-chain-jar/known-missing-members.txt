@@ -1,2 +1,0 @@
-kettle/sample/Wrapped.<init>(Lkettle/sample/Cents;)V|#590
-kettle/sample/Wrapped.inner()Lkettle/sample/Cents;|#590
