@@ -22,6 +22,9 @@ kotlin {
 // Built on JDK 25, emitting Java 17 bytecode.
 tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
 
+// The only Java source is package-private, and javadoc fails when it has nothing to document.
+tasks.javadoc { options.memberLevel = JavadocMemberLevel.PACKAGE }
+
 // Production sources are Scala 3; Kotlin is applied only to compile the tests.
 // Defaults to the LTS floor so the jar stays usable by every supported Scala 3 consumer; -PscalaTestVersion
 // lets each CI leg compile and test it with that leg's compiler. The val must not be named `scalaVersion`:
