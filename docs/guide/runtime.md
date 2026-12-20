@@ -60,28 +60,17 @@ The conversion goes through nanoseconds and allocates nothing beyond the value.
 
 Where Kotlin declares a `kotlin.Result<T>` parameter, it passes the bare value on success and the internal `Result$Failure` on failure, so the value cannot be cast to `kotlin.Result`. `halotukozak.kettle.runtime.Result[T]` is the type of that value. It is opaque, erases to `Object` and converts only where you ask.
 
-A derived abstract member or `fun interface` with a direct, non-null `Result` parameter or receiver declares it with this type, so a Scala class or lambda can implement it and Scala can call it:
+- Read it with `toTry`, `toEither`, `getOrThrow`, `isSuccess`, `isFailure` or `exceptionOrNull`.
+- Build one with `Result.success`, `Result.failure` or `Result.fromTry`.
+- `Result.wrap` unboxes a `kotlin.Result`. A box passed on as it is would reach Kotlin as a successful value holding the box.
+
+A derived abstract member or `fun interface` with a direct, non-null `Result` parameter or receiver declares it with this type, so a Scala class or lambda can implement it and Scala can call it. With Kotlin's `fun interface Sink { fun accept(result: Result<String>): String }`:
 
 ```scala
-// Kotlin: fun interface Sink { fun accept(result: Result<String>): String }
 val sink: Sink = result => result.toTry.toString
 ```
 
-Such a member needs `kettle-runtime` on the compile and runtime classpath. Members of kotlin-stdlib and an abstract `resumeWith` keep `Object`. To read any other raw value, cast it:
-
-```scala
-import halotukozak.kettle.runtime.Result
-
-val raw: Result[Int] = value.asInstanceOf[Result[Int]]
-
-raw.toTry       // also toEither, getOrThrow, isSuccess, isFailure, exceptionOrNull
-Result.success(1)
-Result.failure[Int](new IllegalStateException("boom"))
-Result.fromTry(scala.util.Try(1))
-Result.wrap(boxed) // boxed: kotlin.Result[Int]
-```
-
-`wrap` unboxes a `kotlin.Result`. A box passed on as it is would reach Kotlin as a successful value holding the box.
+Such a member needs `kettle-runtime` on the compile and runtime classpath. Members of kotlin-stdlib and an abstract `resumeWith` keep `Object`.
 
 ## kettle-runtime-reflect
 
