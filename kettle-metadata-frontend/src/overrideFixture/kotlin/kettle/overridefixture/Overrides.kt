@@ -35,3 +35,11 @@ abstract class SizedJavaCollection : java.util.AbstractCollection<String>() {
 abstract class EntriesMap : java.util.AbstractMap<String, String>() {
     abstract override val entries: MutableSet<MutableMap.MutableEntry<String, String>>
 }
+
+open class PrimitiveRoot {
+    open val count: Int = 0
+}
+
+class PrimitiveOverride : PrimitiveRoot() {
+    override val count: Int = 1
+}
