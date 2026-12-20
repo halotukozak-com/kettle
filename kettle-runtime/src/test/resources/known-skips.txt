@@ -1,5 +1,3 @@
-expected kotlin/ranges/ClosedRange.getStart()Ljava/lang/Object;
-expected kotlin/ranges/OpenEndRange.getStart()Ljava/lang/Object;
 expected kotlin/time/Duration.toString-impl$default(Lkotlin/time/Duration;Lkotlin/time/DurationUnit;IILjava/lang/Object;)Ljava/lang/String;
 kotlin/NumbersKt$package$.fromBits expected kotlin/NumbersKt.fromBits(Lkotlin/Double$Companion;J)D
 kotlin/NumbersKt$package$.fromBits expected kotlin/NumbersKt.fromBits(Lkotlin/Float$Companion;I)F
