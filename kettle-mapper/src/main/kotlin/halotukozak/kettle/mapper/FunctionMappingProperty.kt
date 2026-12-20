@@ -186,8 +186,10 @@ internal fun KTypeParam.toScala3(
     // The MULTI-bound case (`where T : Comparable<T>, T : Serializable`) erases differently on the two
     // sides: kotlinc takes the FIRST bound, dotc's `erasedGlb` picks one interface by its own rule. A member
     // whose owner gets a facade forwarder reconciles that by declaring the Scala erasure on the forwarder
-    // ([Scala3TypeParam.scalaErasure]). A CLASS type parameter needs nothing: the emitter marks the file as Scala 2
-    // sourced ([Scala3TypeParam.needsScala2Erasure]), which erases to the first bound. Any other member stays refused.
+    // ([Scala3TypeParam.scalaErasure]); a concrete class member gets an overload with the Scala erasure added
+    // to the host class. A CLASS type parameter is also marked ([Scala3TypeParam.needsScala2Erasure]) so that the
+    // emitter flags the file as Scala 2 sourced, which makes Scala 3.5+ erase it to the first bound as kotlinc does;
+    // the added overloads serve Scala 3.3, which ignores the mark. Any other member stays refused.
     //
     // A SIBLING-typed bound (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT
     // self-referential and must NOT be refused; `referencesTypeParam` only matches when `name` itself
@@ -217,7 +219,7 @@ internal fun KTypeParam.toScala3(
         variance = variance.toScala3(),
         upperBound = mapped.firstOrNull() ?: Scala3TypeRef.ANY,
         additionalUpperBounds = mapped.drop(1),
-        scalaErasure = scalaErasure.takeUnless { ownerIsClass },
+        scalaErasure = scalaErasure,
         needsScala2Erasure = ownerIsClass && scalaErasure != null,
     )
 }
