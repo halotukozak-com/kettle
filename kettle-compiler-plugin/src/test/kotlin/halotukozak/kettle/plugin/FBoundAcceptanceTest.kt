@@ -1,7 +1,6 @@
 package halotukozak.kettle.plugin
 
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
-import halotukozak.kettle.plugin.testing.shouldHaveEntryContainingAll
 import halotukozak.kettle.plugin.testing.shouldHaveNoEntryContaining
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
@@ -37,16 +36,13 @@ class FBoundAcceptanceTest {
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "FBound.kt" to FIXTURE_SOURCE.trimIndent())
 
     @Test
-    fun `a class-level applied bound that is one of several bounds is refused with a located diagnostic`(
+    fun `a class-level applied bound that is one of several bounds derives without a warning`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
 
-        out.kettleWarnings.shouldHaveEntryContainingAll("Ranked", "[at FBound.kt:")
-        println("[FBoundAcceptanceTest] Ranked diagnostic: " + out.kettleWarnings.first { "Ranked" in it })
-
-        // The module still compiled -- KettleEmittedClasspath.from itself asserts attribution.total > 0 --
-        // and the sibling, non-type-parameterized declaration still emitted real TASTY.
+        out.kettleWarnings shouldHaveNoEntryContaining "Ranked"
+        out.files shouldContain "kettle/sample/Ranked.tasty"
         out.files shouldContain "kettle/sample/Plain.tasty"
         out.kettleWarnings.filter { "Plain." in it || ".Plain:" in it }.shouldBeEmpty()
     }

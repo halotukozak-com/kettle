@@ -11,7 +11,6 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.testing.shouldCompile
 import halotukozak.kettle.util.JvmInternalName
-import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.ZipFile
 import halotukozak.kettle.util.substringBeforeLast
@@ -775,10 +774,6 @@ class Http4kConsumerProofTest {
         @TempDir tmp: Path,
     ) {
         val d = deriveRecording(tmp, "60-03-http4k-class-fbound-derive")
-        val classRefusals = d.mapperUnsupported
-            .filter { it.construct == UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND }
-            .map { it.declarationName }
-
         val src = """
             package kettle.consumer.http4k
             object EnumParamProbe {
@@ -806,7 +801,6 @@ class Http4kConsumerProofTest {
             "60-03-http4k-class-fbound-probe",
             buildString {
                 appendLine("Scala matrix leg: ${ScalaOracle.scalaVersion}")
-                appendLine("classRefusals (CLASS_LEVEL_APPLIED_FBOUND): $classRefusals")
                 appendLine("org/http4k/lens/ParamMeta.tasty present: $paramMetaTastyPresent")
                 appendLine("org/http4k/core/UriValueFactory.tasty present: $uriValueFactoryTastyPresent")
                 appendLine("runtimeBacking.skipped naming UriValueFactory: $uriValueFactorySkipped")
@@ -818,13 +812,8 @@ class Http4kConsumerProofTest {
                 appendLine("result.errorCount = ${result.errorCount}")
                 appendLine()
                 appendLine(
-                    "MARKER: EnumParam.T refused -> " +
-                        if (NES("org.http4k.lens.EnumParam.T") in classRefusals) "yes" else "no",
-                )
-                appendLine(
                     "MARKER: UriValueFactory.DOMAIN -> " +
                         when {
-                            NES("org.http4k.core.UriValueFactory.DOMAIN") in classRefusals -> "refused"
                             uriValueFactorySkipped.isNotEmpty() -> "skipped"
                             uriValueFactoryTastyPresent -> "emitted"
                             else -> "absent"
@@ -838,9 +827,6 @@ class Http4kConsumerProofTest {
             },
         )
 
-        withClue("class-level f-bounds, sibling-referencing ones included, derive without refusal") {
-            classRefusals.shouldBeEmpty()
-        }
         withClue(
             "expected org/http4k/lens/ParamMeta.tasty (EnumParam's owning unit) to be derived; entries: ${entries.keys}",
         ) {

@@ -5,8 +5,6 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
-import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -14,7 +12,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.string.shouldEndWith
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("halotukozak.kettle.mapper.classfbound")
@@ -22,13 +19,9 @@ private val PKG = NES("halotukozak.kettle.mapper.classfbound")
 /**
  * Pins the class-level applied-bound boundary: a self-referencing bound, a bound naming a sibling type
  * parameter and a class-led intersection are mapped; several interface-only bounds, one of them applied,
- * stay refused.
+ * are mapped too, and carry the Scala erasure when it differs from the first bound.
  */
 class ClassLevelFBoundNarrowingTest {
-    private fun classRefusals(result: MappedModule) = result.unsupported.filter {
-        it.construct == UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
-    }
-
     @Test
     fun `Sorter with a self-referencing Comparable bound is not refused`() {
         // class Sorter<T : Comparable<T>>
@@ -47,7 +40,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
@@ -69,7 +62,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
@@ -95,7 +88,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
@@ -122,7 +115,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
@@ -144,7 +137,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
@@ -154,7 +147,7 @@ class ClassLevelFBoundNarrowingTest {
     }
 
     @Test
-    fun `Ranked with several interface bounds including an applied one is refused (erasure differs from Scala's)`() {
+    fun `Ranked with several interface bounds including an applied one records the erasure Scala picks`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
         val comparableOfT = KTypeRef(
             NES("kotlin"),
@@ -172,8 +165,16 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        val refusal = result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.CLASS_LEVEL_APPLIED_FBOUND
-        refusal.declarationName shouldEndWith ".T"
+        result.unsupported.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .typeParams
+            .single { it.name == NES("T") }
+            .scalaErasure
+            .shouldNotBeNull()
+            .simpleName shouldEqual NES("Serializable")
     }
 
     @Test
@@ -195,7 +196,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         result.units
             .single()
             .unit.classDef
@@ -225,7 +226,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val typeParam = result.units
             .single()
             .unit.classDef
@@ -260,7 +261,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val typeParam = result.units
             .single()
             .unit.classDef
@@ -294,7 +295,7 @@ class ClassLevelFBoundNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        classRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val typeParam = result.units.single().unit.classDef.shouldNotBeNull().typeParams.single {
             it.name == NES(
                 "Self",
