@@ -18,8 +18,8 @@ import java.nio.file.Path
  * property must read `false` (the emitter bridges its name), while an inherited, still-abstract one must
  * read `true` (it keeps its `@targetName` and gets no bridge). The `true` side is what keeps a re-declared
  * `abstract override val size` off the bridge path that collided with `AbstractCollection`'s final
- * `size()` with an `IncompatibleClassChangeError`. Only abstract properties get the flag from this
- * detection; a concrete one keeps `false` on the jar path.
+ * `size()` with an `IncompatibleClassChangeError`. A concrete property gets the flag too when its
+ * type is a plain reference type; a primitive, `Nothing` or value-class one keeps `false` and its alias.
  */
 class PropertyOverrideExtractionTest {
     private val overrideFixtureJar: Path = Path.of(
@@ -50,11 +50,11 @@ class PropertyOverrideExtractionTest {
     @Test
     fun `an inherited still-abstract property is an override, a fresh sibling is not`() {
         overrideFlags("kettle/overridefixture/StillAbstract") shouldEqual
-            mapOf("label" to true, "extra" to false, "note" to false)
+            mapOf("label" to true, "extra" to false, "note" to true)
     }
 
     @Test
-    fun `a concrete override is detected but only an abstract property's flag is set from it`() {
+    fun `a concrete reference-typed override is detected and flagged, a primitive one is detected but not flagged`() {
         val classpath = listOf(overrideFixtureJar, kotlinStdlibJar)
         val index = ClasspathIndex.of(classpath)
         val km =
@@ -67,7 +67,14 @@ class PropertyOverrideExtractionTest {
         extract(
             "kettle/overridefixture/StillAbstract",
             classpath,
-        ).properties.single { it.name == NES("note") }.isOverride.shouldBeFalse()
+        ).properties.single { it.name == NES("note") }.isOverride.shouldBeTrue()
+
+        val primitive = "kettle/overridefixture/PrimitiveOverride"
+        val primitiveClass = index.resolve(JvmInternalName(primitive)) as ResolvedClassifier.KotlinAuthored
+        val primitiveKm = primitiveClass.kmClass
+        InheritedPropertyNames.of(primitiveKm, index).overrides(NES("count"), NES("getCount")).shouldBeTrue()
+        val count = extract(primitive, classpath).properties.single { it.name == NES("count") }
+        count.isOverride.shouldBeFalse()
     }
 
     @Test
@@ -95,7 +102,7 @@ class PropertyOverrideExtractionTest {
     }
 
     @Test
-    fun `an unreadable supertype leaves the answer unknown and an abstract property counts as an override`() {
+    fun `an unreadable supertype leaves the answer unknown and a reference-typed property counts as an override`() {
         val withoutStdlib = [overrideFixtureJar]
         val classifier = ClasspathIndex
             .of(withoutStdlib)
@@ -106,6 +113,6 @@ class PropertyOverrideExtractionTest {
         inherited.overrides(NES("own"), NES("getOwn")).shouldBeNull()
 
         overrideFlags("kettle/overridefixture/SizedList", withoutStdlib) shouldEqual
-            mapOf("size" to true, "own" to false)
+            mapOf("size" to true, "own" to true)
     }
 }
