@@ -1,2 +1,0 @@
-kettle/deleg/IntBoxImpl.getV()I|#582
-kettle/deleg/IntCellImpl.getValue()I|#582

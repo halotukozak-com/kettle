@@ -285,9 +285,9 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                 )
             }
         }
-    val genericCtorBridge = classDef?.takeIf { !it.isValueClass && !it.isTrait }?.let(::genericCtorBridgeOf)
+    val genericCtorBridge = classDef?.takeIf { !it.isTrait }?.let(::genericCtorBridgeOf)
     val valueClassErasureBridgeSpec = classDef
-        ?.takeIf { !it.isValueClass && !it.isTrait }
+        ?.takeIf { !it.isTrait }
         ?.takeIf {
             valueClassErasureForwarderEntries.isNotEmpty() || erasedCtorDescriptor != null ||
                 genericCtorBridge != null

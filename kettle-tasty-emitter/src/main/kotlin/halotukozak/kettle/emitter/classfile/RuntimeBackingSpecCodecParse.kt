@@ -54,11 +54,18 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             line.startsWith("simple ") -> simple = line.removePrefix("simple ")
 
             line.startsWith("accessor ") -> {
-                val parts = line.removePrefix("accessor ").split(" ").map(NonEmptyString::invoke)
-                require(parts.size == 2 || (parts.size == 3 && parts[2] == NES("mutable"))) {
+                val parts = line.removePrefix("accessor ").split(" ")
+                val flags = parts.drop(2)
+                val getter = flags.singleOrNull { it.startsWith(GETTER_FLAG) }
+                require(parts.size >= 2 && flags.all { it == "mutable" || it == getter }) {
                     "malformed accessor line '$line'"
                 }
-                accessors += Accessor(parts[0], parts[1].toDescriptor(), isMutable = parts.size == 3)
+                accessors += Accessor(
+                    NES(parts[0]),
+                    parts[1].toDescriptor(),
+                    isMutable = "mutable" in flags,
+                    jvmGetterName = getter?.removePrefix(GETTER_FLAG)?.let(::NES),
+                )
             }
 
             line.startsWith("entry ") -> entries += NES(line.removePrefix("entry "))
@@ -548,3 +555,5 @@ private fun trailingNames(tokens: List<NonEmptyString>, tag: SidecarSuffixTag): 
     } else {
         []
     }
+
+private const val GETTER_FLAG = "getter="

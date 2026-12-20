@@ -114,8 +114,12 @@ internal fun plainAccessorsSpec(
     accessors = values
         .asSequence()
         .filterNot { it.isAbstract || it.valueClassMemberBridge || it.directBridgeGetter }
-        .map {
-            Accessor(it.name, JvmDescriptors.descriptorOf(it.type), isMutable = it.isMutable)
+        .flatMap {
+            val descriptor = JvmDescriptors.descriptorOf(it.type)
+            listOfNotNull(
+                Accessor(it.name, descriptor, isMutable = it.isMutable),
+                it.targetName?.let { getter -> Accessor(it.name, descriptor, jvmGetterName = getter) },
+            )
         }.toList(),
 )
 

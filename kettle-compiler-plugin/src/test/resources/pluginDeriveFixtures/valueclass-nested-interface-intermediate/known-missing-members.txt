@@ -1,2 +1,0 @@
-kettle/sample/Outer.<init>(Lkettle/sample/Inner;)V|#590
-kettle/sample/Outer.i()Lkettle/sample/Inner;|#590
