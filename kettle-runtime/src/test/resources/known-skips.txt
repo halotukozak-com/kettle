@@ -1,4 +1,3 @@
-expected kotlin/time/Duration.toString-impl$default(Lkotlin/time/Duration;Lkotlin/time/DurationUnit;IILjava/lang/Object;)Ljava/lang/String;
 kotlin/NumbersKt$package$.fromBits expected kotlin/NumbersKt.fromBits(Lkotlin/Double$Companion;J)D
 kotlin/NumbersKt$package$.fromBits expected kotlin/NumbersKt.fromBits(Lkotlin/Float$Companion;I)F
 kotlin/text/StringsKt$package$.CASE_INSENSITIVE_ORDER expected kotlin/text/StringsKt.getCASE_INSENSITIVE_ORDER(Lkotlin/String$Companion;)Ljava/util/Comparator;
