@@ -50,8 +50,18 @@ private fun KFunctionDecl.receiverParam(
             mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
         }
     }
-    Scala3Param(receiver.name, erasedReceiver ?: receiver.type.toScala3())
+    val rawReceiver = isAbstract && receiver.type.isDirectResult && namesRuntimeResult(fullName)
+    val receiverRef = erasedReceiver ?: if (rawReceiver) rawResult(receiver.type) else receiver.type.toScala3()
+    Scala3Param(receiver.name, receiverRef)
 }
+
+/**
+ * Whether a raw `Result` position can be typed with kettle-runtime's opaque `Result`. kettle-runtime is compiled
+ * against the derived kotlin-stdlib, so that cannot name it, and a redeclared `Continuation.resumeWith` has to
+ * keep the signature it overrides.
+ */
+private fun KFunctionDecl.namesRuntimeResult(fullName: NonEmptyString): Boolean =
+    !fullName.startsWith("kotlin.") && name != NES("resumeWith")
 
 /**
  * kotlinc mangles the name of every member returning a `Result`; only a top-level function keeps the plain name. An
@@ -180,10 +190,9 @@ internal fun KFunctionDecl.erasePrimarySignature(
             realHostNameMangled = true
         }
 
-        // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so pickle
-        // the real raw-erased Object type directly instead of Result[T].
+        // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so the raw value is passed.
         val mapped = erased ?: if (isAbstract && vp.type.isDirectResult) {
-            Scala3TypeRef.OBJECT
+            if (namesRuntimeResult(fullName)) rawResult(vp.type) else Scala3TypeRef.OBJECT
         } else {
             vp.type.toScala3()
         }

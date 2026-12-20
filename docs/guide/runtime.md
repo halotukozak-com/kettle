@@ -4,7 +4,7 @@ Most Kotlin code is called from Scala with nothing but the derived jar. A few Ko
 
 | Artifact | What it gives you | Needed for |
 |---|---|---|
-| `kettle-runtime` | the bridge to Kotlin `suspend` functions, the `Unit` conversions, the raw `Result` type and the derived Kotlin standard library | calling a `suspend fun`, passing a Scala function where Kotlin expects a suspend lambda, `kotlin.sequences` extensions, and any call to a name that has a `suspend` overload, such as `bind()` inside Arrow's `either` |
+| `kettle-runtime` | the bridge to Kotlin `suspend` functions, the `Unit` conversions, the raw `Result` type and the derived Kotlin standard library | calling a `suspend fun`, implementing or calling an abstract member with a `Result` parameter, passing a Scala function where Kotlin expects a suspend lambda, `kotlin.sequences` extensions, and any call to a name that has a `suspend` overload, such as `bind()` inside Arrow's `either` |
 | `kettle-runtime-reflect` | `KTypeOf[T]` and `KClassOf[T]` | Kotlin functions that take a `KType` or a `KClass`, and the `typeOf` variants of reified functions |
 
 ## kettle-runtime
@@ -63,6 +63,14 @@ Where Kotlin declares a `kotlin.Result<T>` parameter, it passes the bare value o
 - Read it with `toTry`, `toEither`, `getOrThrow`, `isSuccess`, `isFailure` or `exceptionOrNull`.
 - Build one with `Result.success`, `Result.failure` or `Result.fromTry`.
 - `Result.wrap` unboxes a `kotlin.Result`. A box passed on as it is would reach Kotlin as a successful value holding the box.
+
+A derived abstract member or `fun interface` with a direct, non-null `Result` parameter or receiver declares it with this type, so a Scala class or lambda can implement it and Scala can call it. With Kotlin's `fun interface Sink { fun accept(result: Result<String>): String }`:
+
+```scala
+val sink: Sink = result => result.toTry.toString
+```
+
+Such a member needs `kettle-runtime` on the compile and runtime classpath. Members of kotlin-stdlib and an abstract `resumeWith` keep `Object`.
 
 ## kettle-runtime-reflect
 
