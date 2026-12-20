@@ -7,6 +7,7 @@ import halotukozak.kettle.model.intermediate.KClassShape
 import halotukozak.kettle.model.intermediate.KDeclKind
 import halotukozak.kettle.model.intermediate.KEnumClass
 import halotukozak.kettle.model.intermediate.KEnumEntry
+import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KInterface
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
@@ -29,6 +30,7 @@ import halotukozak.kettle.util.replace
 import halotukozak.kettle.util.substring
 import halotukozak.kettle.util.substringAfterLast
 import halotukozak.kettle.util.toNonEmpty
+import org.objectweb.asm.Type
 import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.ClassKind
 import kotlin.metadata.ClassName
@@ -375,12 +377,13 @@ internal class MetadataClassExtractor(
                                 // resolves under decl.name.
                                 if (kmClass.isValue || kind == KDeclKind.OBJECT) {
                                     val realName = decl.jvmMethodName
+                                    val arity = decl.jvmArity
                                     decl.copy(
                                         hasDispatchableTwin =
-                                            classFile.hasRealDispatchableTwin(decl.name) ||
+                                            classFile.hasRealDispatchableTwin(decl.name, arity) ||
                                                 (
                                                     realName != null &&
-                                                        classFile.hasRealDispatchableTwin(realName)
+                                                        classFile.hasRealDispatchableTwin(realName, arity)
                                                 ),
                                     )
                                 } else {
@@ -401,6 +404,7 @@ internal class MetadataClassExtractor(
                                     decl.copy(
                                         hasDispatchableTwin = classFile.hasRealDispatchableTwin(
                                             decl.jvmGetterName ?: decl.name,
+                                            arity = 0,
                                         ),
                                     )
                                 } else {
@@ -545,11 +549,14 @@ internal class MetadataClassExtractor(
     /**
      * True when this already-parsed `.class` (no second read) declares a real, non-static method named
      * exactly [declaredName] or kotlinc's own `"$declaredName-<hash>"` mangle -- a value-class member's
-     * genuine instance-dispatchable twin, as opposed to a static-only compiled shape.
+     * genuine instance-dispatchable twin, as opposed to a static-only compiled shape. [arity] tells an overload
+     * apart from an `Any` override of the same name (`toString(unit)` next to `toString()`).
      */
-    private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: NonEmptyString): Boolean =
+    private fun KotlinClassFile.hasRealDispatchableTwin(declaredName: NonEmptyString, arity: Int): Boolean =
         node.methods.orEmpty().any { method ->
-            (method.name == declaredName.toString() || method.name.startsWith("$declaredName-")) && !method.isStatic
+            (method.name == declaredName.toString() || method.name.startsWith("$declaredName-")) &&
+                !method.isStatic &&
+                Type.getArgumentTypes(method.desc).size == arity
         }
 
     /**
@@ -577,3 +584,8 @@ internal class MetadataClassExtractor(
  * `internal` so [MetadataTypeMapperImpl.classifierRef] can apply the identical normalization.
  */
 internal fun ClassName.toAsmInternalName(): JvmInternalName = JvmInternalName(replace('.', '$'))
+
+/** The number of JVM parameters kotlinc compiles an instance form of this function with. */
+private val KFunctionDecl.jvmArity: Int
+    get() = contextParameters.size + listOfNotNull(extensionReceiver).size + valueParameters.size +
+        (if (isSuspend) 1 else 0)
