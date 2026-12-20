@@ -3,10 +3,12 @@ package halotukozak.kettle.mapper
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
+import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
@@ -123,6 +125,52 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
         "its overload taking a value class erased to the same Scala signature as another overload of the same " +
             "name (for example a kotlin.time.Duration overload beside a Long one) is skipped together with its " +
             "default-argument overloads, and the other overload is kept",
+    )
+}
+
+/**
+ * Drops a member whose overload with the Scala erasure of a class type parameter ([Scala3TypeParam.scalaErasure])
+ * would be a signature the class already declares (`pick(T)` beside `pick(Serializable)` where `T` erases to
+ * `Serializable` in Scala): a Scala call to it would run the other member's body.
+ */
+context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+internal fun List<Scala3DefDef>.resolveScalaErasureCollisions(
+    ownerFullName: NonEmptyString,
+    typeParams: List<Scala3TypeParam>,
+): List<Scala3DefDef> = keepingCurriedTwins { defs ->
+    if (typeParams.none { it.scalaErasure != null }) {
+        defs
+    } else {
+        val hostBounds = typeParams.associate { it.name to it.upperBound }
+        val scalaBounds = typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
+        val declared = defs.filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.overloadKey(hostBounds) }
+        var skippingFamily = false
+        defs.filter { def ->
+            if (def.synthesis == null) {
+                val scalaKey = def.overloadKey(scalaBounds)
+                skippingFamily = scalaKey != def.overloadKey(hostBounds) && scalaKey in declared
+                if (skippingFamily) mapper.refuseScalaErasureCollision(ownerFullName, def)
+            }
+            !skippingFamily
+        }
+    }
+}
+
+private fun Scala3DefDef.overloadKey(classBounds: Map<NonEmptyString, Scala3TypeRef>): String {
+    val bounds = classBounds + typeParams.associate { it.name to it.upperBound }
+    val parameters = listOfNotNull(receiverParam) + contextParams + params
+    return scalaJvmName(name).toString() +
+        parameters.joinToString("", "(", ")") { it.type.descriptor(bounds).toString() }
+}
+
+context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseScalaErasureCollision(ownerFullName: NonEmptyString, def: Scala3DefDef) {
+    refuse(
+        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+        "function",
+        ownerFullName dot def.name,
+        "Scala erases the class type parameter in its signature to another interface bound than Kotlin does, " +
+            "which gives the signature of another member of the class; it is skipped and the other member is kept",
     )
 }
 

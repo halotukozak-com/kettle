@@ -1,1 +1,0 @@
-kettle/sample/Accumulator$Error.getValue()Lscala/runtime/Nothing$;|#584
