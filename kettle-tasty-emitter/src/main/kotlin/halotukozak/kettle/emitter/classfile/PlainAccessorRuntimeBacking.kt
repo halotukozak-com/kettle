@@ -174,7 +174,7 @@ internal object PlainAccessorRuntimeBacking {
         return spec.accessors.mapNotNull { accessor ->
             when (val getter = accessor.jvmGetterName) {
                 null -> resolveOwnAccessor(accessor, fieldDescriptors, table)
-                else -> boxedTwin(accessor, getter, table)
+                else -> boxedTwin(accessor, getter, table) ?: nothingTwin(accessor, getter, table)
             }
         }
     }
@@ -239,6 +239,26 @@ internal object PlainAccessorRuntimeBacking {
             table.methods[NES("$getterName${box.asNoArgMethodDescriptor()}")] == false
         ) {
             ResolvedAccessor.Getter(getterName, accessor.descriptor, getterName, box, unbox)
+        } else {
+            null
+        }
+    }
+
+    /**
+     * `override val v: Nothing` of a generic `Box<Nothing>` compiles to `getV()Void`, while the Scala member erases to
+     * `getV()Nothing$`; the twin casts the real getter's result.
+     */
+    private fun nothingTwin(
+        accessor: RuntimeBackingSpec.Accessor,
+        getterName: NonEmptyString,
+        table: ClassMemberTable,
+    ): ResolvedAccessor.Getter? {
+        val host = accessor.descriptor.withHostNothing()
+        return if (host != accessor.descriptor &&
+            table.methods[NES("$getterName${accessor.descriptor.asNoArgMethodDescriptor()}")] == null &&
+            table.methods[NES("$getterName${host.asNoArgMethodDescriptor()}")] == false
+        ) {
+            ResolvedAccessor.Getter(getterName, accessor.descriptor, getterName, host)
         } else {
             null
         }
