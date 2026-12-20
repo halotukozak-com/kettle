@@ -4,7 +4,7 @@ Most Kotlin code is called from Scala with nothing but the derived jar. A few Ko
 
 | Artifact | What it gives you | Needed for |
 |---|---|---|
-| `kettle-runtime` | the bridge to Kotlin `suspend` functions, the `Unit` conversions, the raw `Result` type and the derived Kotlin standard library | calling a `suspend fun`, passing a Scala function where Kotlin expects a suspend lambda, `kotlin.sequences` extensions, and any call to a name that has a `suspend` overload, such as `bind()` inside Arrow's `either` |
+| `kettle-runtime` | the bridge to Kotlin `suspend` functions, the `Unit` conversions, the raw `Result` type and the derived Kotlin standard library | calling a `suspend fun`, implementing or calling an abstract member with a `Result` parameter, passing a Scala function where Kotlin expects a suspend lambda, `kotlin.sequences` extensions, and any call to a name that has a `suspend` overload, such as `bind()` inside Arrow's `either` |
 | `kettle-runtime-reflect` | `KTypeOf[T]` and `KClassOf[T]` | Kotlin functions that take a `KType` or a `KClass`, and the `typeOf` variants of reified functions |
 
 ## kettle-runtime
@@ -58,7 +58,16 @@ The conversion goes through nanoseconds and allocates nothing beyond the value.
 
 ## Raw `Result` values
 
-Where Kotlin declares a `kotlin.Result<T>` parameter, it passes the bare value on success and the internal `Result$Failure` on failure, so the value cannot be cast to `kotlin.Result`. `halotukozak.kettle.runtime.Result[T]` is the type of that value. It is opaque, erases to `Object` and converts only where you ask:
+Where Kotlin declares a `kotlin.Result<T>` parameter, it passes the bare value on success and the internal `Result$Failure` on failure, so the value cannot be cast to `kotlin.Result`. `halotukozak.kettle.runtime.Result[T]` is the type of that value. It is opaque, erases to `Object` and converts only where you ask.
+
+A derived abstract member or `fun interface` with a direct, non-null `Result` parameter or receiver declares it with this type, so a Scala class or lambda can implement it and Scala can call it:
+
+```scala
+// Kotlin: fun interface Sink { fun accept(result: Result<String>): String }
+val sink: Sink = result => result.toTry.toString
+```
+
+Such a member needs `kettle-runtime` on the compile and runtime classpath. Members of kotlin-stdlib and an abstract `resumeWith` keep `Object`. To read any other raw value, cast it:
 
 ```scala
 import halotukozak.kettle.runtime.Result

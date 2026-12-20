@@ -1,0 +1,1 @@
+Success(1),Failure(java.lang.IllegalStateException: scala)|Success(2),true|fallback|2|Success(x)|Failure(java.lang.IllegalStateException: y)|ok 3|kept|failed boom|z
