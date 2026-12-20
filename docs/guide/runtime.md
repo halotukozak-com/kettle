@@ -58,21 +58,11 @@ The conversion goes through nanoseconds and allocates nothing beyond the value.
 
 ## Raw `Result` values
 
-Where Kotlin declares a `kotlin.Result<T>` parameter, it passes the bare value on success and the internal `Result$Failure` on failure, so the value cannot be cast to `kotlin.Result`. `halotukozak.kettle.runtime.Result[T]` is the type of that value. It is opaque, erases to `Object` and converts only where you ask:
+Where Kotlin declares a `kotlin.Result<T>` parameter, it passes the bare value on success and the internal `Result$Failure` on failure, so the value cannot be cast to `kotlin.Result`. `halotukozak.kettle.runtime.Result[T]` is the type of that value. It is opaque, erases to `Object` and converts only where you ask.
 
-```scala
-import halotukozak.kettle.runtime.Result
-
-val raw: Result[Int] = value.asInstanceOf[Result[Int]]
-
-raw.toTry       // also toEither, getOrThrow, isSuccess, isFailure, exceptionOrNull
-Result.success(1)
-Result.failure[Int](new IllegalStateException("boom"))
-Result.fromTry(scala.util.Try(1))
-Result.wrap(boxed) // boxed: kotlin.Result[Int]
-```
-
-`wrap` unboxes a `kotlin.Result`. A box passed on as it is would reach Kotlin as a successful value holding the box.
+- Read it with `toTry`, `toEither`, `getOrThrow`, `isSuccess`, `isFailure` or `exceptionOrNull`.
+- Build one with `Result.success`, `Result.failure` or `Result.fromTry`.
+- `Result.wrap` unboxes a `kotlin.Result`. A box passed on as it is would reach Kotlin as a successful value holding the box.
 
 ## kettle-runtime-reflect
 
