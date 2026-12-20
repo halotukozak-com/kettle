@@ -7,8 +7,11 @@ import scala.util.{Failure, Success, Try}
 /**
  * The value Kotlin passes where it declares a `kotlin.Result<T>` parameter: a success is the bare `T`, a failure is
  * the internal `Result$Failure`. It erases to `Object`, as in Kotlin, so it can be passed back unchanged.
+ *
+ * The right-hand side is `Any` on purpose: a union of `T` with those classes erases to their common supertype,
+ * `java.io.Serializable` for `T = String`, which no longer matches the compiled Kotlin method.
  */
-opaque type Result[+T] = kotlin.Result[?] | T | KResultFailure
+opaque type Result[+T] = Any
 
 object Result:
   def success[T](value: T): Result[T] = value
@@ -23,7 +26,7 @@ object Result:
   def wrap[T](result: kotlin.Result[T]): Result[T] = ResultUnboxing.unbox(result).asInstanceOf[Result[T]]
 
   extension [T](result: Result[T]) {
-    def isFailure: Boolean = (result: Any).isInstanceOf[KResultFailure]
+    def isFailure: Boolean = result.isInstanceOf[KResultFailure]
 
     def isSuccess: Boolean = !isFailure
 

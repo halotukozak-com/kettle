@@ -53,6 +53,16 @@ class ResultTest:
 
   private def boxed(result: Object): kotlin.Result[Int] = result.asInstanceOf[kotlin.Result[Int]]
 
+  private trait Signatures:
+    def text(result: Result[String]): Unit
+    def number(result: Result[Int]): Unit
+    def boxed(result: Result[java.lang.Long]): Unit
+
+  @Test
+  def `erases to Object whatever the value type`(): Unit =
+    val erased = classOf[Signatures].getDeclaredMethods.flatMap(_.getParameterTypes).distinct
+    assertEquals(List[Class[?]](classOf[Object]), erased.toList)
+
   @Test
   def `a Scala lambda receives the raw value Kotlin passes`(): Unit =
     var received = Result.success(0)
