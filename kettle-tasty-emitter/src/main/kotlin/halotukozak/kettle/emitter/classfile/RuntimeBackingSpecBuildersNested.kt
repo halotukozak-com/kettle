@@ -222,9 +222,6 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 out += listOfNotNull(defaultForwardSpecFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(operatorAliasRootSpecFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(valueClassMemberBridgeSpec(cls, nestedRootInternalName, cls.simpleName))
-                if (cls.typeParams.any { it.scalaErasure != null }) {
-                    out += listOfNotNull(erasureOverloadRootFor(cls, nestedRootInternalName, cls.simpleName))
-                }
                 if (!cls.isCase && !cls.isEnum && !cls.isValueClass) {
                     val bridges = memberBoxBridges(cls, nestedRootInternalName)
                     out += listOfNotNull(directBoxBridgeSpecFor(nestedRootInternalName, cls.simpleName, bridges))

@@ -171,10 +171,6 @@ val longs = list.sumOf((s: String) => s.length.toLong * 10L)
 
 An untyped lambda (`list.sumOf(s => ...)`) is an `Ambiguous overload` error, because Scala needs the parameter type before it can type the body. Give the parameter a type. The lambda must return the Scala `Int`, `Long` or `Double`; a boxed result such as `Integer.valueOf(...)` (issue #473's example) does not compile and has no workaround. The parameter is a `kotlin.jvm.functions.Function1[T, Int]` and so on, and Scala adapts the lambda to each overload's function type separately: a lambda returning `Integer` fits none of them. A `Conversion` or `implicit def` from `Function1[A, Integer]` to `Function1[A, Int]` is not consulted either (measured with Scala 3.9.0), and the error names the last overload (`Required: java.math.BigDecimal`). Return a primitive, as in `s.length`. The overloads are not reachable under their JVM names (`sumOfInt`, `debounceDuration`) any more.
 
-## Class-level applied type-parameter bound
-
-A class type parameter with several interface bounds, one of them generic, whose first bound is not the one Scala erases to (`class Ranked<T> where T : Comparable<T>, T : Serializable`). kotlinc compiles the class against the first bound declared. scalac erases the intersection to the interface with the lowest internal name, here `java/io/Serializable`, whatever the order, so a Scala call links against a constructor and members the class does not have and fails with `NoSuchMethodError`. Declare that interface first (`where T : Serializable, T : Comparable<T>`) or list a class bound first, and the class derives.
-
 ## F-bounded method type parameter
 
 A class member whose type parameter has several bounds, one naming itself (`fun <T> pick(a: T): T where T : Comparable<T>, T : Serializable`). Top-level functions and `object` members derive.

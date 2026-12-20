@@ -68,9 +68,7 @@ internal fun KClassDecl.mapClassDef(
 
         // A root class's own methods get no module-class forwarder -- CASE_CLASS runtime backing
         // already owns the root class itself; jvmOwnerIsStatic is irrelevant here.
-        val methods = mapMemberFunctions(fullName, nested)
-            .resolveScalaErasureCollisions(fullName, typeParams)
-            .toMutableList()
+        val methods = mapMemberFunctions(fullName, nested).toMutableList()
 
         val values = mapMemberProperties(isTrait, nested).aliasGettersClashingWith(methods)
 

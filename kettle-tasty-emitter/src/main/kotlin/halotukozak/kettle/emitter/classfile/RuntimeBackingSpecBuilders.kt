@@ -638,11 +638,7 @@ internal fun erasureOverloadRootFor(
     rootInternalName: JvmInternalName,
     simpleName: NonEmptyString,
 ): ErasureOverloadRoot? {
-    val members = if (cls.typeParams.any { it.scalaErasure != null }) {
-        buildClassErasureOverloads(cls)
-    } else {
-        cls.methods.mapNotNull { buildErasureOverload(it) }
-    }
+    val members = cls.methods.mapNotNull { buildErasureOverload(it) }
     val repeated = cls.repeatedOverloads.mapNotNull {
         buildRepeatedOverload(it.copy(typeParams = cls.typeParams + it.typeParams))
     }

@@ -30,6 +30,13 @@ internal object TastyFileWriter {
     private val MAGIC = intArrayOf(0x5C, 0xA1, 0xAB, 0x1F)
 
     /**
+     * The body of an "Attributes" section holding only `SCALA2STANDARDLIBRARYattr` (tag 1, no payload). dotc's
+     * `TreeUnpickler` marks every class of a file carrying it as Scala 2 sourced, so `TypeErasure` erases an
+     * intersection bound to its first component as kotlinc does, not through `erasedGlb`.
+     */
+    private val SCALA2_ERASURE_ATTRIBUTES = byteArrayOf(1)
+
+    /**
      * The 16 UUID bytes for a file whose only section is [asts].
      *
      * Algorithm reverse-engineered from `TastyHash.pjwHash64` and verified numerically against a real
@@ -55,15 +62,29 @@ internal object TastyFileWriter {
      * trailing section. This is the production entry point; [names] is mutated (the padding name is
      * interned into it) and MUST be the same instance the ASTs bytes were pickled with.
      */
-    internal fun assemble(names: NameTableWriter, asts: ByteArray): ByteArray {
+    internal fun assemble(
+        names: NameTableWriter,
+        asts: ByteArray,
+        scala2Erasure: Boolean = false,
+    ): ByteArray {
+        val sections = sections(names, asts, scala2Erasure)
+        return assemble(names.toByteArray(), sections)
+    }
+
+    private fun sections(
+        names: NameTableWriter,
+        asts: ByteArray,
+        scala2Erasure: Boolean,
+    ): List<TastySectionData> {
+        val attributes = if (scala2Erasure) {
+            val ref = names.utf8(NameTableWriter.ATTRIBUTES_SECTION_NAME)
+            [TastySectionData(NameTableWriter.ATTRIBUTES_SECTION_NAME, ref, SCALA2_ERASURE_ATTRIBUTES)]
+        } else {
+            []
+        }
         val paddingRef = names.utf8(NameTableWriter.PADDING_SECTION_NAME)
-        return assemble(
-            names.toByteArray(),
-            [
-                TastySectionData(NameTableWriter.ASTS_SECTION_NAME, 0, asts),
-                TastySectionData(NameTableWriter.PADDING_SECTION_NAME, paddingRef, ByteArray(0)),
-            ],
-        )
+        return [TastySectionData(NameTableWriter.ASTS_SECTION_NAME, 0, asts)] + attributes +
+            TastySectionData(NameTableWriter.PADDING_SECTION_NAME, paddingRef, ByteArray(0))
     }
 
     /**
@@ -71,9 +92,13 @@ internal object TastyFileWriter {
      * name too (idempotent — [NameTableWriter.utf8] returns the existing index for a repeated name), so
      * both functions hash the IDENTICAL final name table regardless of which is called first.
      */
-    internal fun uuidBytes(names: NameTableWriter, asts: ByteArray): ByteArray {
-        names.utf8(NameTableWriter.PADDING_SECTION_NAME)
-        return uuidBytes(names.toByteArray(), asts, otherSections = [ByteArray(0)])
+    internal fun uuidBytes(
+        names: NameTableWriter,
+        asts: ByteArray,
+        scala2Erasure: Boolean = false,
+    ): ByteArray {
+        val others = sections(names, asts, scala2Erasure).drop(1).map { it.bytes }
+        return uuidBytes(names.toByteArray(), asts, otherSections = others)
     }
 
     /**

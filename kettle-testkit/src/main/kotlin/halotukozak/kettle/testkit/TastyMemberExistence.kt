@@ -40,11 +40,14 @@ object TastyMemberExistence {
     }
 
     fun check(derivedJar: Path, classpath: List<Path>): Report {
-        val tastyNames = ZipFile(derivedJar.toFile()).use { zip -> zip.tastyFiles().names.sorted() }
+        val scala2Erased = ZipFile(derivedJar.toFile()).use { zip ->
+            zip.tastyFiles().associate { it.name to TastyAttributes.marksScala2Erasure(zip.getBytes(it)) }
+        }
+        val tastyNames = scala2Erased.keys.sorted()
         val inspector = TastyInspector.open([derivedJar] + classpath)
         ClassUniverse([derivedJar] + classpath).use { universe ->
             val walker = MemberWalker(inspector.context, universe)
-            for (entry in tastyNames) walker.walkEntry(entry)
+            for (entry in tastyNames) walker.walkEntry(entry, scala2Erased.getValue(entry))
             return Report(walker.checked, walker.misses.sortedBy { it.id }, walker.skips.sortedBy { it.id })
         }
     }
@@ -113,7 +116,10 @@ private class MemberWalker(private val context: Contexts.Context, private val un
 
     private class Unmodelled(val reason: String) : RuntimeException(reason, null, false, false)
 
-    fun walkEntry(tastyEntry: String) {
+    private var sourceLanguage = SourceLanguage.valueOf("Scala3")
+
+    fun walkEntry(tastyEntry: String, scala2Erased: Boolean) {
+        sourceLanguage = SourceLanguage.valueOf(if (scala2Erased) "Scala2" else "Scala3")
         val fqn = tastyEntry.removeSuffix(".tasty").replace('/', '.')
         try {
             if (!fqn.endsWith($$"$package")) topLevelOrNull { context.findTopLevelClass(fqn) }?.let(::walkClass)
@@ -325,7 +331,7 @@ private class MemberWalker(private val context: Contexts.Context, private val un
         val key = tpe.toString()
         if (key in nonTerminating) throw Unmodelled(NON_TERMINATING)
         val erasure = erasures.submit<Types.ErasedTypeRef> {
-            Types.ErasedTypeRef.erase(tpe, SourceLanguage.valueOf("Scala3"), keepUnit, context)
+            Types.ErasedTypeRef.erase(tpe, sourceLanguage, keepUnit, context)
         }
         try {
             return erasure.get(ERASURE_TIMEOUT_SECONDS, TimeUnit.SECONDS)

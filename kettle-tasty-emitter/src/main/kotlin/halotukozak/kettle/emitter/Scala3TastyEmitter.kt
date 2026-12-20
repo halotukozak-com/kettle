@@ -22,6 +22,15 @@ internal class EmittedSourceUnit(
 )
 
 /**
+ * True when a class of this unit has a type parameter with several interface bounds, which dotc erases through
+ * `erasedGlb` unless the file is marked as Scala 2 sourced (see [TastyFileWriter]).
+ */
+private fun Scala3SourceUnit.declaresMultiBoundClassTypeParam(): Boolean {
+    val classes = listOfNotNull(classDef) + objectDef?.nestedClasses.orEmpty()
+    return classes.any { cls -> cls.typeParams.any { it.needsScala2Erasure } }
+}
+
+/**
  * Emission facade: a [Scala3SourceUnit] in, a `.tasty` file plus the class files only Kettle can author
  * out.
  *
@@ -41,10 +50,11 @@ public class Scala3TastyEmitter {
         // The NameTableWriter-taking assemble/uuidBytes overloads are the ONLY sanctioned emission entry
         // points — they guarantee the trailing zero-length KettlePadding section that keeps dotc's
         // TreeUnpickler lookaheads off physical EOF.
+        val scala2Erasure = unit.declaresMultiBoundClassTypeParam()
         return EmittedSourceUnit(
             unit = unit,
-            tastyBytes = TastyFileWriter.assemble(names, asts),
-            uuid = TastyFileWriter.uuidBytes(names, asts),
+            tastyBytes = TastyFileWriter.assemble(names, asts, scala2Erasure),
+            uuid = TastyFileWriter.uuidBytes(names, asts, scala2Erasure),
         )
     }
 
