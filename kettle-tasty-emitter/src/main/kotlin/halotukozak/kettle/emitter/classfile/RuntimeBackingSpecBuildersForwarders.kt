@@ -582,12 +582,15 @@ internal fun buildValueClassMemberBridge(
     underlyingFieldName: NonEmptyString,
 ): ValueClassMemberBridge? = ifOrNull(value.valueClassMemberBridge) {
     catchToNull {
+        val underlying = value.directBridgeUnderlying.takeUnless { value.directBridgeGetter }
         ValueClassMemberBridge(
             name = value.name,
             descriptor = JvmDescriptors.methodDescriptor([], value.type),
             hostInternalName = host,
             hostName = kotlinGetterName(value.name),
             underlyingFieldName = underlyingFieldName,
+            returnBridged = underlying != null,
+            hostDescriptor = underlying?.let { JvmDescriptors.methodDescriptor([], it) },
         )
     }
 }
