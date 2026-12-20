@@ -47,6 +47,10 @@ private fun KPropertyDecl.bridgedValueClassUnderlying(
     (hasOwnAccessor || (ownerIsValueClass && isConstructorProperty)) && type.isBridgedNonGenericValueClass,
 ) { type.bridgedUnderlying }
 
+/** The static getter of a value class returns the underlying type of a value-class-typed property. */
+private fun KPropertyDecl.staticGetterUnderlying(ownerIsValueClass: Boolean): Scala3TypeRef? =
+    ifOrNull(ownerIsValueClass && !hasDispatchableTwin && type.isBridgedNonGenericValueClass) { type.bridgedUnderlying }
+
 /** Kotlin callers of an open value-class-typed property read a mangled getter a Scala override cannot replace. */
 private fun KPropertyDecl.refusesScalaOverride(callsMangledGetter: Boolean): Boolean =
     !isAbstract && (isFinal || callsMangledGetter)
@@ -135,7 +139,7 @@ internal fun KPropertyDecl.toScala3(
             },
             valueClassMemberBridge = ownerIsValueClass && !hasDispatchableTwin,
             directBridgeGetter = bridgedGetter,
-            directBridgeUnderlying = underlying,
+            directBridgeUnderlying = underlying ?: staticGetterUnderlying(ownerIsValueClass),
         )
     }
 }
