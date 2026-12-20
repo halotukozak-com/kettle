@@ -59,6 +59,12 @@ internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, Descriptor> = mapOf(
     "kotlin/Double" to "Ljava/lang/Double;",
 ).mapValues { Descriptor(it.value) }
 
+private val NON_REFERENCE_ERASURE_NAMES: Set<String> =
+    setOf("Boolean", "Byte", "Short", "Char", "Int", "Long", "Float", "Double", "Nothing")
+
+private fun KTypeRef.hasPlainReferenceErasure(): Boolean =
+    !isValueClass && (isNullable || simpleName.toString() !in NON_REFERENCE_ERASURE_NAMES)
+
 /** The same set as [PRIMITIVE_BOX_DESCRIPTORS]'s keys -- the same 8 names `IrModuleExtractor`'s sibling
  *  detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */
 private val PRIMITIVE_BACKED_CLASS_NAMES: Set<ClassName> = PRIMITIVE_BOX_DESCRIPTORS.keys
@@ -419,19 +425,17 @@ internal class MetadataClassExtractor(
                                     decl
                                 }
                             }.map { decl ->
-                                // Decided for abstract properties only -- there it chooses between the @targetName
-                                // alias and the emitter's name bridge. An unreadable supertype counts as an override,
-                                // the side that never patches a bridge over an inherited final accessor. A concrete
-                                // property keeps `false`: aliasing every concrete override would re-shape the TASTY
-                                // of each jar-derived one (e.g. IntRange.start, UIntArray.size), unverified here.
-                                if (decl.isAbstract) {
-                                    decl.copy(
-                                        isOverride = inheritedProperties
-                                            .overrides(decl.name, decl.jvmGetterName) ?: true,
-                                    )
-                                } else {
-                                    decl
-                                }
+                                // An unreadable supertype counts as an override, the side that never patches a
+                                // bridge over an inherited final accessor. A property whose getter erases to a
+                                // primitive, Nothing or a mangled value class keeps the alias the emitter already
+                                // links against.
+                                decl.copy(
+                                    isOverride = decl.isOverride ||
+                                        (
+                                            (decl.isAbstract || decl.type.hasPlainReferenceErasure()) &&
+                                                (inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true)
+                                        ),
+                                )
                             }.toList(),
                         primaryConstructorParams = ctorParams,
                         secondaryConstructors = secondaryConstructors,
