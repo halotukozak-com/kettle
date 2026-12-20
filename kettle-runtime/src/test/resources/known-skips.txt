@@ -13,4 +13,3 @@ the host declares no method filterIsInstanceTo(Ljava/lang/Iterable;Ljava/util/Co
 the host declares no method filterIsInstanceTo(Lkotlin/sequences/Sequence;Ljava/util/Collection;)Ljava/util/Collection; to rewrite into a ClassTag-taking variant; skipped
 the host declares no method filterIsInstanceTo([Ljava/lang/Object;Ljava/util/Collection;)Ljava/util/Collection; to rewrite into a ClassTag-taking variant; skipped
 the host declares no method readAttributes(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/BasicFileAttributes; to rewrite into a ClassTag-taking variant; skipped
-value-class member bridge kotlin/time/Duration.absoluteValue.()Lkotlin/time/Duration;: no non-static method matches 'getAbsoluteValue-*()Lkotlin/time/Duration;'; expected exactly one static method matching 'getAbsoluteValue-*(J)Lkotlin/time
