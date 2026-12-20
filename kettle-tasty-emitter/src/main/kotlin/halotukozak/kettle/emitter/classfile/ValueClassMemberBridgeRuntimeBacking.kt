@@ -53,7 +53,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             // Two overloads can share a name prefix and a descriptor (`CodePoint.minus` by Int or by CodePoint);
             // the hash kotlinc derives from the value class types names the right one.
             val suffixes = ValueClassMangling.suffixesOf(bridge)
-            return candidates.filter { it.toString().substringAfterLast('-') in suffixes }.takeIf { it.size == 1 }
+            return candidates.filter { it.hashSuffix(bridge.hostName) in suffixes }.takeIf { it.size == 1 }
                 ?: candidates
         }
 
@@ -117,11 +117,14 @@ internal object ValueClassMemberBridgeRuntimeBacking {
     ): Boolean {
         val suffixes = ValueClassMangling.suffixesOf(bridge)
         val fieldDescriptor = table.instanceFields[bridge.underlyingFieldName] ?: return false
-        return instance.toString().substringAfterLast('-') !in suffixes &&
+        return instance.hashSuffix(bridge.hostName) !in suffixes &&
             table
                 .mangledCandidates(bridge.hostName, staticDescriptorOf(fieldDescriptor, hostDescriptor), static = true)
-                .any { it.toString().substringAfterLast('-') in suffixes }
+                .any { it.hashSuffix(bridge.hostName) in suffixes }
     }
+
+    /** Everything after `<hostName>-`: the hash is URL-safe Base64, so it may itself contain '-'. */
+    private fun NonEmptyString.hashSuffix(hostName: NonEmptyString): String = toString().removePrefix("$hostName-")
 
     private fun staticDescriptorOf(fieldDescriptor: Descriptor, hostDescriptor: Descriptor): Descriptor = Descriptor(
         "($fieldDescriptor" +

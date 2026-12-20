@@ -909,6 +909,52 @@ class ValueClassMemberBridgeRuntimeBackingTest {
         RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
     }
 
+    // kotlinc's hash for this parameter type is `-15C34E`: URL-safe Base64 uses '-' as a digit.
+    private val minusOffset = bridge("minus", "(Lkettle/sample/Offset;)J").copy(
+        paramBridgedIndices = setOf(0),
+        hostDescriptor = Descriptor("(J)J"),
+    )
+
+    @Test
+    fun `a hash containing a hyphen wins over an instance method of the same erased shape`() {
+        val table = ClassMemberTable.read(
+            buildRootBytes(
+                ROOT,
+                fields = ["v"],
+                fieldDescriptor = "J",
+                methods = [
+                    StubMethod("minus-LRDsOJo", "(J)J", isStatic = false),
+                    StubMethod("minus--15C34E", "(JJ)J", isStatic = true),
+                ],
+            ),
+        )
+
+        val result = ValueClassMemberBridgeRuntimeBacking.resolve(minusOffset, table)
+
+        result.shouldBeInstanceOf<BackingResult.Backed<ValueClassMemberBridgeRuntimeBacking.Target>>()
+        result.value.methodName shouldEqual NES("minus--15C34E")
+    }
+
+    @Test
+    fun `a hash containing a hyphen tells apart two static methods of the same shape`() {
+        val table = ClassMemberTable.read(
+            buildRootBytes(
+                ROOT,
+                fields = ["v"],
+                fieldDescriptor = "J",
+                methods = [
+                    StubMethod("minus-LRDsOJo", "(JJ)J", isStatic = true),
+                    StubMethod("minus--15C34E", "(JJ)J", isStatic = true),
+                ],
+            ),
+        )
+
+        val result = ValueClassMemberBridgeRuntimeBacking.resolve(minusOffset, table)
+
+        result.shouldBeInstanceOf<BackingResult.Backed<ValueClassMemberBridgeRuntimeBacking.Target>>()
+        result.value.methodName shouldEqual NES("minus--15C34E")
+    }
+
     companion {
         private val PKG = NES("kettle.sample")
         private val ROOT = JvmInternalName("kettle/sample/Meters")
