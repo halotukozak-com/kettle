@@ -47,4 +47,11 @@ class ValueClassManglingTest {
     fun `a signature that names no value class has no suffix`() {
         ValueClassMangling.suffixesOf(bridge("(I)I")).shouldBeEmpty()
     }
+
+    @Test
+    fun `a parameter that is not a value class hashes as an underscore`() {
+        val adjustSpan = bridge("(ILkettle/sample/Span;)J", paramBridgedIndices = setOf(1))
+
+        ValueClassMangling.suffixesOf(adjustSpan) shouldContain "-ntV574"
+    }
 }

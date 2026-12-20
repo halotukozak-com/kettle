@@ -53,13 +53,13 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             // Two overloads can share a name prefix and a descriptor (`CodePoint.minus` by Int or by CodePoint);
             // the hash kotlinc derives from the value class types names the right one.
             val suffixes = ValueClassMangling.suffixesOf(bridge)
-            return candidates.filter { it.toString().substringAfterLast('-') in suffixes }.takeIf { it.size == 1 }
+            return candidates.filter { it.hashSuffix(bridge.hostName) in suffixes }.takeIf { it.size == 1 }
                 ?: candidates
         }
 
         val instance = scan(static = false, hostDescriptor)
         return when {
-            instance.size == 1 -> {
+            instance.size == 1 && !namesAnotherOverload(bridge, table, hostDescriptor, instance.single()) -> {
                 BackingResult.Backed(
                     Target(instance.single(), hostDescriptor, null),
                 )
@@ -85,11 +85,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
                     }
 
                     else -> {
-                        val staticDescriptor = Descriptor(
-                            "($fieldDescriptor" +
-                                Type.getArgumentTypes(hostDescriptor).joinToString("") { it.descriptor } + ")" +
-                                Type.getReturnType(hostDescriptor).descriptor,
-                        )
+                        val staticDescriptor = staticDescriptorOf(fieldDescriptor, hostDescriptor)
                         val statics = scan(static = true, staticDescriptor)
                         when {
                             statics.size != 1 -> BackingResult.Skipped(
@@ -108,6 +104,33 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             }
         }
     }
+
+    /**
+     * True when [instance] only shares its erased shape with the member: its name does not carry the member's value
+     * class hash, and a static method does (`ValueTimeMark.minus(ValueTimeMark)` next to `minus(Duration)`).
+     */
+    private fun namesAnotherOverload(
+        bridge: RuntimeBackingSpec.ValueClassMemberBridge,
+        table: ClassMemberTable,
+        hostDescriptor: Descriptor,
+        instance: NonEmptyString,
+    ): Boolean {
+        val suffixes = ValueClassMangling.suffixesOf(bridge)
+        val fieldDescriptor = table.instanceFields[bridge.underlyingFieldName] ?: return false
+        return instance.hashSuffix(bridge.hostName) !in suffixes &&
+            table
+                .mangledCandidates(bridge.hostName, staticDescriptorOf(fieldDescriptor, hostDescriptor), static = true)
+                .any { it.hashSuffix(bridge.hostName) in suffixes }
+    }
+
+    /** Everything after `<hostName>-`: the hash is URL-safe Base64, so it may itself contain '-'. */
+    private fun NonEmptyString.hashSuffix(hostName: NonEmptyString): String = toString().removePrefix("$hostName-")
+
+    private fun staticDescriptorOf(fieldDescriptor: Descriptor, hostDescriptor: Descriptor): Descriptor = Descriptor(
+        "($fieldDescriptor" +
+            Type.getArgumentTypes(hostDescriptor).joinToString("") { it.descriptor } + ")" +
+            Type.getReturnType(hostDescriptor).descriptor,
+    )
 
     /**
      * [bridge]'s descriptor as kotlinc compiled it: [RuntimeBackingSpec.ValueClassMemberBridge.hostDescriptor]
