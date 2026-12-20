@@ -214,16 +214,20 @@ internal object DirectBoxBridgeRuntimeBacking {
         missingPlainName: Boolean,
         shadowed: Boolean,
     ): Boolean = mangledByReturn || (bridgesGenericValueClass(bridge) && (missingPlainName || shadowed)) ||
-        (missingPlainName && isMangledGetterNameBridge(bridge))
+        (missingPlainName && isMangledAccessorNameBridge(bridge))
 
     /**
-     * A parameterless instance getter whose plain name is absent: kotlinc compiles the getter of a value-class-typed
-     * property as `getX-<hash>`, the only member the scan can then land on.
+     * An instance getter or setter whose plain name is absent: kotlinc compiles the accessors of a value-class-typed
+     * property as `getX-<hash>` and `setX-<hash>`, the only members the scan can then land on.
      */
-    private fun isMangledGetterNameBridge(bridge: RuntimeBackingSpec.DirectBoxBridge): Boolean =
-        !bridge.returnBridged && bridge.paramBridgedIndices.isEmpty() &&
+    private fun isMangledAccessorNameBridge(bridge: RuntimeBackingSpec.DirectBoxBridge): Boolean {
+        val parameters = Type.getArgumentTypes(bridge.hostDescriptor).size
+        val isSetter = parameters == 1 && "${bridge.hostDescriptor}".endsWith(")V") &&
+            "${bridge.hostName}".startsWith("set")
+        return !bridge.returnBridged && bridge.paramBridgedIndices.isEmpty() &&
             bridge.receiverSource == DefaultReceiverSource.ALOAD_THIS &&
-            Type.getArgumentTypes(bridge.hostDescriptor).isEmpty() && '-' !in "${bridge.hostName}"
+            (parameters == 0 || isSetter) && '-' !in "${bridge.hostName}"
+    }
 
     /**
      * A member returning `kotlin.Result` is compiled as `<name>-<hash>`; a plain `<name>` beside it is kotlinc's
