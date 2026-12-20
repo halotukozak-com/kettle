@@ -438,12 +438,22 @@ private fun buildAccessorErasureOverloads(
         assume(facade != host)
         RuntimeBackingSpec.ErasureOverload(name, facade, hostName, host)
     }
+    // A `@JvmField` property has no accessor of kotlinc's own; the plain accessors written before the overloads
+    // are applied declare the Scala-named ones the overloads delegate to.
+    val fieldOnly = value.jvmGetterName == null && value.jvmFieldName != null
+    val getterName = scalaJvmName(value.targetName ?: value.name)
+    val setterName = scalaJvmName(NES("${value.name}_="))
     return listOfNotNull(
-        overload(scalaJvmName(value.name), value.jvmGetterName ?: kotlinGetterName(value.name), [], value.type),
+        overload(
+            getterName,
+            if (fieldOnly) getterName else value.jvmGetterName ?: kotlinGetterName(value.name),
+            [],
+            value.type,
+        ),
         ifOrNull(value.isMutable) {
             overload(
-                scalaJvmName(NES("${value.name}_=")),
-                kotlinSetterName(value.name),
+                setterName,
+                if (fieldOnly) setterName else kotlinSetterName(value.name),
                 [value.type],
                 Scala3TypeRef.UNIT,
             )

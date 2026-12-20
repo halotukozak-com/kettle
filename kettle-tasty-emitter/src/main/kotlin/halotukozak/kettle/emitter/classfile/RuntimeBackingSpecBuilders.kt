@@ -395,25 +395,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // `<name>$` static; the real Kotlin interface declares none.
     // A class or interface member whose Scala-side erasure differs from kotlinc's gets an overload with the
     // Scala-side descriptor next to it, from its own root-direct spec.
-    val erasureOverloadSpec = classDef
-        ?.let { cls ->
-            if (cls.typeParams.any { it.scalaErasure != null }) {
-                buildClassErasureOverloads(cls)
-            } else {
-                cls.methods.mapNotNull { buildErasureOverload(it) }
-            } +
-                cls.repeatedOverloads.mapNotNull {
-                    buildRepeatedOverload(it.copy(typeParams = cls.typeParams + it.typeParams))
-                }
-        }?.takeIf { it.isNotEmpty() }
-        ?.let { entries ->
-            ErasureOverloadRoot(
-                rootInternalName = rootInternalName,
-                moduleInternalName = null,
-                simpleName = unit.rootName,
-                erasureOverloads = entries,
-            )
-        }
+    val erasureOverloadSpec = classDef?.let { erasureOverloadRootFor(it, rootInternalName, unit.rootName) }
 
     val reifiedMemberSpec = classDef?.let { reifiedMemberSpec(it, rootInternalName, unit.rootName) }
 
@@ -671,3 +653,27 @@ internal fun operatorAliasRootSpecFor(
             operatorAliases = entries,
         )
     }
+
+/** The root-direct spec holding the erasure overloads of [cls], or null when it needs none. */
+internal fun erasureOverloadRootFor(
+    cls: Scala3ClassDef,
+    rootInternalName: JvmInternalName,
+    simpleName: NonEmptyString,
+): ErasureOverloadRoot? {
+    val members = if (cls.typeParams.any { it.scalaErasure != null }) {
+        buildClassErasureOverloads(cls)
+    } else {
+        cls.methods.mapNotNull { buildErasureOverload(it) }
+    }
+    val repeated = cls.repeatedOverloads.mapNotNull {
+        buildRepeatedOverload(it.copy(typeParams = cls.typeParams + it.typeParams))
+    }
+    return (members + repeated).takeIf { it.isNotEmpty() }?.let { entries ->
+        ErasureOverloadRoot(
+            rootInternalName = rootInternalName,
+            moduleInternalName = null,
+            simpleName = simpleName,
+            erasureOverloads = entries,
+        )
+    }
+}

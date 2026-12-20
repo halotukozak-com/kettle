@@ -29,7 +29,18 @@ import halotukozak.kettle.util.reason
 internal object ErasureOverloadRuntimeBacking {
     /** True when [facade] and [host] are different reference types, a position where Scala and kotlinc erased a multi-bound type parameter to different bounds. */
     private fun isErasureDifference(facade: Type, host: Type): Boolean =
-        facade != host && facade.sort == Type.Sort.OBJECT && host.sort == Type.Sort.OBJECT
+        facade != host && isReferenceAlike(facade, host)
+
+    /** Both classes, or both arrays of the same depth over classes. */
+    private fun isReferenceAlike(facade: Type, host: Type): Boolean = when (facade.sort) {
+        Type.Sort.OBJECT -> host.sort == Type.Sort.OBJECT
+
+        Type.Sort.ARRAY ->
+            host.sort == Type.Sort.ARRAY && facade.dimensions == host.dimensions &&
+                isReferenceAlike(facade.elementType, host.elementType)
+
+        else -> false
+    }
 
     /** True where [facade] is the `Seq` a repeated parameter erases to and [host] the array it is copied into. */
     private fun isRepeatedParameter(facade: Type, host: Type): Boolean = isSeqOverArray(facade, host)
