@@ -166,6 +166,7 @@ internal class NameTableWriter {
 
     companion {
         internal const val ASTS_SECTION_NAME: String = "ASTs"
+        internal const val ATTRIBUTES_SECTION_NAME: String = "Attributes"
 
         /**
          * The name of the zero-length trailing section every Kettle `.tasty`

@@ -25,9 +25,12 @@ public data class Scala3TypeParam(
     val lowerBound: Scala3TypeRef = Scala3TypeRef.NOTHING,
     val upperBound: Scala3TypeRef = Scala3TypeRef.ANY,
     val additionalUpperBounds: List<Scala3TypeRef> = [],
-    /** The bound dotc erases this parameter to when it differs from [upperBound], the bound kotlinc erases
-     *  to: several interface bounds, where scalac picks one by its own rule. Null when both agree. */
+    /** The bound dotc erases this METHOD type parameter to when it differs from [upperBound], the bound kotlinc
+     *  erases to: several interface bounds, where scalac picks one by its own rule. Null when both agree. */
     val scalaErasure: Scala3TypeRef? = null,
+    /** True for a CLASS type parameter with several interface bounds whose dotc erasure would differ from the first
+     *  bound kotlinc erases to. The emitter marks the file as Scala 2 sourced, which erases to the first bound. */
+    val needsScala2Erasure: Boolean = false,
 )
 
 /** One value parameter: `PARAM <name> <type tpt>`. */

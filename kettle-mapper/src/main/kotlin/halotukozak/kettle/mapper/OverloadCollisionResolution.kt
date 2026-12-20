@@ -129,52 +129,6 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
 }
 
 /**
- * Drops a member whose overload with the Scala erasure of a class type parameter ([Scala3TypeParam.scalaErasure])
- * would be a signature the class already declares (`pick(T)` beside `pick(Serializable)` where `T` erases to
- * `Serializable` in Scala): a Scala call to it would run the other member's body.
- */
-context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
-internal fun List<Scala3DefDef>.resolveScalaErasureCollisions(
-    ownerFullName: NonEmptyString,
-    typeParams: List<Scala3TypeParam>,
-): List<Scala3DefDef> = keepingCurriedTwins { defs ->
-    if (typeParams.none { it.scalaErasure != null }) {
-        defs
-    } else {
-        val hostBounds = typeParams.associate { it.name to it.upperBound }
-        val scalaBounds = typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
-        val declared = defs.filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.overloadKey(hostBounds) }
-        var skippingFamily = false
-        defs.filter { def ->
-            if (def.synthesis == null) {
-                val scalaKey = def.overloadKey(scalaBounds)
-                skippingFamily = scalaKey != def.overloadKey(hostBounds) && scalaKey in declared
-                if (skippingFamily) mapper.refuseScalaErasureCollision(ownerFullName, def)
-            }
-            !skippingFamily
-        }
-    }
-}
-
-private fun Scala3DefDef.overloadKey(classBounds: Map<NonEmptyString, Scala3TypeRef>): String {
-    val bounds = classBounds + typeParams.associate { it.name to it.upperBound }
-    val parameters = listOfNotNull(receiverParam) + contextParams + params
-    return scalaJvmName(name).toString() +
-        parameters.joinToString("", "(", ")") { it.type.descriptor(bounds).toString() }
-}
-
-context(location: KSourceLocation)
-private fun KotlinToScala3Mapper.refuseScalaErasureCollision(ownerFullName: NonEmptyString, def: Scala3DefDef) {
-    refuse(
-        UnsupportedConstruct.MEMBER_NAME_COLLISION,
-        "function",
-        ownerFullName dot def.name,
-        "Scala erases the class type parameter in its signature to another interface bound than Kotlin does, " +
-            "which gives the signature of another member of the class; it is skipped and the other member is kept",
-    )
-}
-
-/**
  * The mandatory erased-signature collision guard for synthesized default-argument overloads. Two Scala
  * overloads whose JVM-erased parameter lists are identical cannot both exist on one class; emitting both
  * produces ambiguous or outright invalid bytecode. A SYNTHESIZED default overload

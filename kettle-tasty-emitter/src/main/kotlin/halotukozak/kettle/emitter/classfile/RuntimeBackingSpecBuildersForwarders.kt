@@ -382,14 +382,25 @@ internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.Erasure
  * The overloads a Scala caller of [cls] links against when a class type parameter has several interface bounds and
  * dotc erases it to a different one than kotlinc: the primary constructor, each property accessor and each member that
  * mentions the parameter, with the descriptor scalac derives from the Scala erasure. Empty when no class type
- * parameter carries a [halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure].
+ * parameter carries a [halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure]. An overload with the signature of
+ * a member the class declares itself (`pick(T)` beside `pick(Serializable)`) is left out: the declared member keeps it.
  */
 internal fun buildClassErasureOverloads(cls: Scala3ClassDef): List<RuntimeBackingSpec.ErasureOverload> {
     if (cls.typeParams.none { it.scalaErasure != null }) return []
-    val methods = cls.methods.mapNotNull { buildErasureOverload(it.copy(typeParams = cls.typeParams + it.typeParams)) }
-    return listOfNotNull(buildConstructorErasureOverload(cls)) +
+    val members = cls.methods.map { it.copy(typeParams = cls.typeParams + it.typeParams) }
+    val reducedConstructors = members.filter { it.name == CONSTRUCTOR_NAME && it.synthesis is Scala3DefaultForward }
+    val overloads = listOfNotNull(buildConstructorErasureOverload(cls, cls.ctorParams)) +
+        reducedConstructors.mapNotNull { buildConstructorErasureOverload(cls, it.params) } +
         cls.values.flatMap { buildAccessorErasureOverloads(it, cls) } +
-        methods
+        members.mapNotNull { buildErasureOverload(it) }
+    val declared = members.mapNotNullTo(mutableSetOf()) { hostSignatureOf(it) }
+    return overloads.filterNot { it.name to it.descriptor in declared }
+}
+
+/** The name and descriptor [def] has on the host class, or null when no descriptor can be built. */
+private fun hostSignatureOf(def: Scala3DefDef): Pair<NonEmptyString, Descriptor>? = nullable {
+    val descriptors = catchToNull { VarargOverloadDisambiguation.descriptorsOf(def) }.nn()
+    (def.jvmMethodName ?: def.aliasedMethodName ?: def.name) to descriptors.host
 }
 
 private val Scala3ClassDef.hostBounds: Map<NonEmptyString, Scala3TypeRef>
@@ -398,12 +409,15 @@ private val Scala3ClassDef.hostBounds: Map<NonEmptyString, Scala3TypeRef>
 private val Scala3ClassDef.facadeBounds: Map<NonEmptyString, Scala3TypeRef>
     get() = typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
 
-private fun buildConstructorErasureOverload(cls: Scala3ClassDef): RuntimeBackingSpec.ErasureOverload? = nullable {
+private fun buildConstructorErasureOverload(
+    cls: Scala3ClassDef,
+    params: List<Scala3Param>,
+): RuntimeBackingSpec.ErasureOverload? = nullable {
     assume(!cls.isTrait && !cls.isValueClass && !cls.constructorIsPrivate && !cls.valueClassErasedCtor)
-    assume(cls.genericValueClassCtorParams.isEmpty() && cls.ctorParams.none { it.isVararg })
+    assume(cls.genericValueClassCtorParams.isEmpty() && params.none { it.isVararg })
     val hostBounds = cls.hostBounds
     val facadeBounds = cls.facadeBounds
-    val types = cls.ctorParams.map { it.type }
+    val types = params.map { it.type }
     val host = catchToNull {
         JvmDescriptors.methodDescriptor(types, Scala3TypeRef.UNIT, hostBounds, kotlincHost = true)
     }.nn()

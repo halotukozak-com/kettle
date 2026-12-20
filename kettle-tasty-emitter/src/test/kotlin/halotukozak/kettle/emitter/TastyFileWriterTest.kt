@@ -55,6 +55,26 @@ class TastyFileWriterTest {
     }
 
     @Test
+    fun `a Scala 2 erasure file carries an Attributes section holding SCALA2STANDARDLIBRARYattr between ASTs and padding`() {
+        val names = NameTableWriter()
+        val uuid = TastyFileWriter.uuidBytes(names, asts, scala2Erasure = true)
+        val layout = TastyDump.parse(TastyFileWriter.assemble(names, asts, scala2Erasure = true))
+
+        layout.sectionNames shouldEqual listOf("ASTs", "Attributes", "KettlePadding")
+        layout
+            .section("Attributes")
+            .shouldNotBeNull()
+            .bytes
+            .toList() shouldEqual listOf<Byte>(1)
+        layout.uuid.mostSignificantBits shouldEqual
+            (TastyHash.pjwHash64(names.toByteArray()) xor TastyHash.pjwHash64(asts))
+        layout.uuid.leastSignificantBits shouldEqual
+            (TastyHash.pjwHash64(byteArrayOf(1)) xor TastyHash.pjwHash64(ByteArray(0)))
+        uuid.toList() shouldEqual
+            TastyFileWriter.uuidBytes(names, asts, scala2Erasure = true).toList()
+    }
+
+    @Test
     fun `the file starts with the TASTY magic`() {
         val file = TastyFileWriter.assemble(NameTableWriter(), asts)
         file.take(4).map { it.toInt() and 0xFF } shouldEqual listOf(0x5C, 0xA1, 0xAB, 0x1F)

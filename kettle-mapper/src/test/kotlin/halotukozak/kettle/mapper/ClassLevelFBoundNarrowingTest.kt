@@ -147,7 +147,7 @@ class ClassLevelFBoundNarrowingTest {
     }
 
     @Test
-    fun `Ranked with several interface bounds including an applied one records the erasure Scala picks`() {
+    fun `Ranked with several interface bounds including an applied one records the erasure Scala picks and asks for Scala 2 erasure`() {
         // class Ranked<T> where T : Comparable<T>, T : java.io.Serializable
         val comparableOfT = KTypeRef(
             NES("kotlin"),
@@ -166,15 +166,14 @@ class ClassLevelFBoundNarrowingTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldBeEmpty()
-        result.units
+        val param = result.units
             .single()
             .unit.classDef
             .shouldNotBeNull()
             .typeParams
             .single { it.name == NES("T") }
-            .scalaErasure
-            .shouldNotBeNull()
-            .simpleName shouldEqual NES("Serializable")
+        param.needsScala2Erasure.shouldBeTrue()
+        param.scalaErasure.shouldNotBeNull().simpleName shouldEqual NES("Serializable")
     }
 
     @Test
