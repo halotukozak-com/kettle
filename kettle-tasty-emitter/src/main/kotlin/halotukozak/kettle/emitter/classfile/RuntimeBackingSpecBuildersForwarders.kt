@@ -15,6 +15,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Forwarder
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.HostNameResolution
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.OperatorAlias
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridge
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -831,3 +832,22 @@ internal fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString = NE
     } else {
         propertyName.replaceFirstChar { it.uppercaseChar() }
     }
+
+/** The member bridges of a value class, patched directly onto its own class; null when it has none. */
+internal fun valueClassMemberBridgeSpec(
+    classDef: Scala3ClassDef,
+    rootInternalName: JvmInternalName,
+    simpleName: NonEmptyString,
+): ValueClassMemberBridgeRoot? = nullable {
+    assume(classDef.isValueClass)
+    val underlying = classDef.ctorParams.singleOrNull().nn()
+    val entries = classDef.methods.mapNotNull { buildValueClassMemberBridge(it, rootInternalName, underlying.name) } +
+        classDef.values.mapNotNull { buildValueClassMemberBridge(it, rootInternalName, underlying.name) }
+    assume(entries.isNotEmpty())
+    ValueClassMemberBridgeRoot(
+        rootInternalName = rootInternalName,
+        moduleInternalName = null,
+        simpleName = simpleName,
+        valueClassMemberBridges = entries,
+    )
+}

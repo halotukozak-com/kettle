@@ -206,29 +206,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // `buildValueClassMemberBridge` overloads share the exact same bridge shape (zero-arg for a
     // property, since a getter is always zero-arg). Written as a guard-clause `run { ... }`
     // rather than a nested `?.let { ... ?.let { ... } }` chain.
-    val valueClassMemberBridgeSpec = nullable {
-        val cd = classDef?.takeIf { it.isValueClass }.nn()
-        val underlying = cd.ctorParams.singleOrNull().nn()
-        val entries = (
-            cd.methods
-                .asSequence()
-                .mapNotNull { def ->
-                    buildValueClassMemberBridge(def, host = rootInternalName, underlying.name)
-                } +
-                cd.values
-                    .asSequence()
-                    .mapNotNull { value ->
-                        buildValueClassMemberBridge(value, host = rootInternalName, underlying.name)
-                    }
-        ).toList()
-        assume(entries.isNotEmpty())
-        ValueClassMemberBridgeRoot(
-            rootInternalName = rootInternalName,
-            moduleInternalName = null,
-            simpleName = unit.rootName,
-            valueClassMemberBridges = entries,
-        )
-    }
+    val valueClassMemberBridgeSpec = classDef?.let { valueClassMemberBridgeSpec(it, rootInternalName, unit.rootName) }
 
     // [ValueClassErasureBridge]'s own root-direct spec -- [ValueClassMemberBridgeRoot]'s sibling
     // for any OTHER class's own member (never a value class's own, and never already covered by a
