@@ -9,7 +9,7 @@ import halotukozak.kettle.util.NES
 /**
  * Patches a derived `@JvmInline value class`'s companion module with its ONLY real construction path: a
  * new `apply(underlying): V` instance method that `INVOKESTATIC`s the real, kotlinc-compiled static
- * `box-impl` factory and returns its result directly -- mirroring [CaseClassRuntimeBacking]'s own
+ * `constructor-impl`, which runs the class's `init` blocks, then boxes its result with `box-impl` -- mirroring [CaseClassRuntimeBacking]'s own
  * companion-`apply`-forwards-to-a-real-allocator shape, just targeting `box-impl` instead of `<init>`.
  *
  * AUGMENTS the companion module class [ModuleFacadeRuntimeBacking] already wrote (`MODULE$` plus any
@@ -33,10 +33,12 @@ internal object ValueClassRuntimeBacking {
         )
         val root = spec.rootInternalName
         val applyDescriptor = Descriptor("(${underlying.descriptor})L$root;")
+        val constructorDescriptor = Descriptor("(${underlying.descriptor})${underlying.descriptor}")
 
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
             method(ScalaRuntimeMemberNames.APPLY, applyDescriptor) {
                 visitVarInsn(Type.getType(underlying.descriptor).getOpcode(Opcode.ILOAD), 1)
+                visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.CONSTRUCTOR_IMPL, constructorDescriptor, false)
                 visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.BOX_IMPL, applyDescriptor, false)
                 visitInsn(Opcode.ARETURN)
             }
