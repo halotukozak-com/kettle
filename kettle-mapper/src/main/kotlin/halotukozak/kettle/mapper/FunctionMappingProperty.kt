@@ -35,6 +35,14 @@ private fun KPropertyDecl.ownsAccessor(ownerIsValueClass: Boolean): Boolean = !o
     ((!isAbstract && !isOverride) || (!isMutable && type.isBridgedGenericValueClass))
 
 /**
+ * A `var` of an ordinary type. Its abstract declaration is unaliased, so a Scala `var` implements it, and an override
+ * carries no alias either, which would make a second member next to the abstract one. A `var` of a value class or of
+ * `Nothing` keeps the alias on the getter.
+ */
+internal val KPropertyDecl.isPlainVar: Boolean
+    get() = isMutable && !type.isValueClass && type.simpleName.toString() != "Nothing"
+
+/**
  * The underlying type of a non-generic value class this property returns, or null when its getter is not bridged. A
  * value class keeps a constructor property of a value class boxed too: its real getter is mangled and returns the
  * underlying type.
@@ -133,7 +141,8 @@ internal fun KPropertyDecl.toScala3(
             // An erased value class property has no alias: its real getter is the name-mangled one, which the
             // emitter reaches through a name bridge instead.
             targetName = ifOrNull(
-                ((isAbstract && !abstractAccessorBridged) || isOverride) && !bridgedGetter && erased == null,
+                !isPlainVar && ((isAbstract && !abstractAccessorBridged) || isOverride) && !bridgedGetter &&
+                    erased == null,
             ) {
                 jvmGetterName
             },

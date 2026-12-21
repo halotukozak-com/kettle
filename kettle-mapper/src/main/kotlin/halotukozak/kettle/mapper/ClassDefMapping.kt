@@ -480,8 +480,10 @@ private fun KClassDecl.mapMemberProperties(isTrait: Boolean, nested: Boolean): L
                 jvmOwnerIsStatic = false,
                 ownerIsValueClass = isValueClass,
                 eraseValueClass = !isValueClass,
-                // Only a top-level class's own unit gets the emitter's property-name bridge.
-                abstractAccessorBridged = !isTrait && !nested,
+                // An abstract `var` of an ordinary type gets the emitter's property-name bridge wherever it is declared; an abstract `val`
+                // only in a top-level class, since Scala code implements the `val` of a trait or a nested class under
+                // the aliased getter name.
+                abstractAccessorBridged = it.isPlainVar || (!isTrait && !nested),
                 isConstructorProperty = it.name in ctorPropertyNames,
             )
         }
