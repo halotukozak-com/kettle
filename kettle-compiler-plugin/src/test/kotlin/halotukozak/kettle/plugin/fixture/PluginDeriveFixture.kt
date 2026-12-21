@@ -722,7 +722,7 @@ object PluginDeriveFixtureRunner {
     private val MEMBER_CHECK_ONLY: Boolean = System.getProperty("kettle.fixtureMemberCheck") == "true"
 
     /** Each miss is a member a Scala caller compiles against and then fails on with `NoSuchMethodError`. */
-    private fun missingMembers(
+    internal fun missingMembers(
         derived: Path,
         consumer: List<Path>,
         tmp: Path
