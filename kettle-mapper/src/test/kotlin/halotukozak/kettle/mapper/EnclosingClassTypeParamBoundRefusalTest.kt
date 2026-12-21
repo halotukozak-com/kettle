@@ -11,7 +11,6 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.testing.shouldHaveNoRefusals
 import halotukozak.kettle.model.testing.shouldHaveRefusals
 import halotukozak.kettle.util.JvmInternalName
@@ -207,7 +206,6 @@ class EnclosingClassTypeParamBoundRefusalTest {
         val result = fileWith(PKG, decl).mapped()
 
         result.unsupported.shouldHaveNoRefusals()
-        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER, 0)
         val classDef = result.units
             .single()
             .unit.classDef

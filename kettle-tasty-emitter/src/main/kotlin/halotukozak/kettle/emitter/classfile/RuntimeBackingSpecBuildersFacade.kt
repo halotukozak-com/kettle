@@ -78,7 +78,12 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
     // disagree about which colliding vararg overload gets which real JVM name.
     val varargTargetNames = VarargOverloadDisambiguation.targetNames(objectDef.methods)
 
-    val methodForwarders = objectDef.methods.mapNullable { def ->
+    // A multi-bound method type parameter is called with its Scala erasure by Scala 3.3 and, because the file is marked
+    // as Scala 2 sourced, with kotlinc's first bound by Scala 3.5 and newer: each gets a forwarder.
+    val firstBoundTwins = objectDef.methods
+        .filter { def -> def.typeParams.any { it.scalaErasure != null } }
+        .map { def -> def.copy(typeParams = def.typeParams.map { it.copy(scalaErasure = null) }) }
+    val methodForwarders = (objectDef.methods + firstBoundTwins).mapNullable { def ->
         // Found 2026-08-29 (feature-showcase example): a synthesized default-forward or
         // operator-alias `def` is NOT an ordinary same-named passthrough -- its real host method is a
         // DIFFERENT name/descriptor (a `$default` bounce, or the unaliased operator name), which

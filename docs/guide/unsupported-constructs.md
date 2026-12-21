@@ -177,9 +177,11 @@ A class type parameter with several interface bounds, one of them generic (`clas
 
 One shape cannot work on Scala 3.3: a member taking the type parameter beside one taking another of its bounds (`fun pick(x: T)` beside `fun pick(x: Serializable)`). Both erase to `pick(Serializable)` there, no overload is added for the clash, and a Scala call of either reaches the member Kotlin declares for `Serializable`. Scala 3.5.2 and newer keep the two apart. The derivation cannot tell which Scala version the consumer uses, so it keeps both members and prints no warning. On a consumer built with Scala 3.3, give the two members different names.
 
-## F-bounded method type parameter
+## Method type parameter with several bounds on Scala 3.3
 
-A class member whose type parameter has several bounds, one naming itself (`fun <T> pick(a: T): T where T : Comparable<T>, T : Serializable`). Top-level functions and `object` members derive.
+A method type parameter with several bounds (`fun <T> pick(a: T): T where T : Comparable<T>, T : Serializable`) is erased by kotlinc to its first bound and by dotc 3.3 through its own rule. Top-level functions, `object` members and concrete class members get an extra forwarder or overload with the Scala erasure, so a Scala 3.3 call links. Scala 3.5.2 and newer honour the Scala 2 sourced mark Kettle writes into the `.tasty` file (measured up to 3.10.1) and call the real members.
+
+A vararg or defaulted class member links on Scala 3.5.2 and newer only: on Scala 3.3 the call fails with `NoSuchMethodError`. An `inline` member keeps Scala 3's own erasure and is unaffected. The derivation cannot tell which Scala version the consumer uses, so it prints no warning.
 
 Separately, kotlin-stdlib's `sorted` and `maxOf` work only from Scala 3.10.1 ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)).
 
@@ -231,7 +233,7 @@ The `kotlin.concurrent.atomics` types (`AtomicInt`, `AtomicLong`, `AtomicReferen
 | Construct | State |
 |---|---|
 | Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
-| An abstract Kotlin `var` implemented from Scala | For a top-level class, declare a `var` or a getter and setter pair without `override`: Scala rejects `override` on whatever implements an abstract `var`. A `var` declared in an interface or in a nested class cannot be implemented |
 | A `var` of a value class type that overrides a generic interface `var` (`class IdCell : Cell<Id> { override var value: Id }`) | Scala types the class `var` with the underlying type and the interface `var` with the value class, so assigning through the class type is an ambiguous overload |
+| An abstract Kotlin `var` implemented from Scala | For a top-level class, declare a plain `var` without `override`: Scala rejects `override` on whatever implements an abstract `var`. This holds for a `UInt` or value class typed `var`, which is written as its underlying type (`var size: Int`). A `var` declared in an interface or in a nested class cannot be implemented: its getter carries a `@targetName` that a Scala `var` cannot match, and a getter and setter pair does not work either |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` and `div("c") { ... }` work on a concrete and on a generic receiver (`T : Tag`, `C : TagConsumer<T>`); a bare receiver (`body { div { ... } }`) does not, see Trailing lambda |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |
