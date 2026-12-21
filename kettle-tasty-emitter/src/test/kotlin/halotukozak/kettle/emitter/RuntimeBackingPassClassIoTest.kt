@@ -204,7 +204,7 @@ class RuntimeBackingPassClassIoTest {
             kettle/sample/Color$.class 78f5bdf3b6ae0dc90f27205fc8bff6f8684fe1baecab8e6d1d72751cc66edc17
             kettle/sample/Color.class f084a07501bfe2a0a53ec1ac149a7af33999101ace79488d5f05a68a6b4b498d
             kettle/sample/Greeter.class 4dc74430553e977c97d49853159d0c53599883521298ba9082752590bc45e76e
-            kettle/sample/Id$.class 8bb21c3fdd2f0737591b1f2fa94471fabfec061e7f28f589a728f52283cf68e9
+            kettle/sample/Id$.class f9b6882c451a41f81d640fbed2639ba73058dd59a8738490cb7f55dc76250f59
             kettle/sample/Id.class c24dad0eb03154cc935df4f07ac8fccaec14e572a3cd41a394ed9990cce780eb
             kettle/sample/Leaf.class 4fef8aaade94fe3a7513370b02e73c16d700366536289f9a71884553474e7a35
             kettle/sample/Point$.class 1380a995fdec513793c5df96faa0e5b2f384252ce4fc95f3ef1a5e5b15320e36
