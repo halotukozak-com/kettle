@@ -36,11 +36,12 @@ private fun KPropertyDecl.ownsAccessor(ownerIsValueClass: Boolean): Boolean = !o
 
 /**
  * A `var` of an ordinary type. Its abstract declaration is unaliased, so a Scala `var` implements it, and an override
- * carries no alias either, which would make a second member next to the abstract one. A `var` of a value class or of
- * `Nothing` keeps the alias on the getter.
+ * carries no alias either, which would make a second member next to the abstract one. A `var` of a type parameter, a
+ * value class or `Nothing` keeps the alias on the getter, and so does every override of it.
  */
 internal val KPropertyDecl.isPlainVar: Boolean
-    get() = isMutable && !type.isValueClass && type.simpleName.toString() != "Nothing"
+    get() = isMutable && !overridesAliasedVar && !type.isTypeParameterRef && !type.isValueClass &&
+        type.simpleName.toString() != "Nothing"
 
 /**
  * The underlying type of a non-generic value class this property returns, or null when its getter is not bridged. A
