@@ -8,6 +8,8 @@ one a Scala caller compiles against and then fails on at run time with `NoSuchMe
 
 The plugin derive fixtures run it too, over their own derived output (not the Arrow ones): a fixture fails when the TASTy declares a member no class file provides, whether or not its Scala consumer calls it. A known gap goes in the fixture's `known-missing-members.txt`, one `<member id>|#<issue>` per line, and the fixture fails when a listed member is provided after all, so the line is deleted with the fix.
 
+`FeatureInteractionMatrixTest` runs the same check over both derived outputs of its generated cases (jar and plugin) on every run, and fails on any miss.
+
 ## What it checks
 
 For each `.tasty` entry the check walks the declarations with tasty-query and, for every non-private term:

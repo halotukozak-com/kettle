@@ -1126,6 +1126,8 @@ val wireRuntimeProbe = resolvableProbe("wireRuntimeProbe")
 val kotlinInjectRuntimeProbe = resolvableProbe("kotlinInjectRuntimeProbe")
 val multiplatformSettingsProbe = resolvableProbe("multiplatformSettingsProbe")
 val kermitProbe = resolvableProbe("kermitProbe")
+val kotlinxSerializationCborProbe = resolvableProbe("kotlinxSerializationCborProbe")
+val benasherUuidProbe = resolvableProbe("benasherUuidProbe")
 
 dependencies {
     implementation(project(":kettle-model"))
@@ -1321,6 +1323,10 @@ dependencies {
     "multiplatformSettingsProbe"(kotlin("stdlib"))
     "kermitProbe"("co.touchlab:kermit-jvm:2.2.1")
     "kermitProbe"(kotlin("stdlib"))
+    "kotlinxSerializationCborProbe"("org.jetbrains.kotlinx:kotlinx-serialization-cbor-jvm:1.11.0")
+    "kotlinxSerializationCborProbe"(kotlin("stdlib"))
+    "benasherUuidProbe"("com.benasher44:uuid-jvm:0.8.4")
+    "benasherUuidProbe"(kotlin("stdlib"))
     arrowCensusModules.forEach { (artifact, packaging) ->
         val coordinate =
             if (packaging == "kmp") "io.arrow-kt:$artifact-jvm:$kettleArrowRelease" else "io.arrow-kt:$artifact:$kettleArrowRelease"
@@ -1451,6 +1457,8 @@ tasks.test {
     inputs.files(kotlinInjectRuntimeProbe).withPropertyName("kotlinInjectRuntimeProbeFiles")
     inputs.files(multiplatformSettingsProbe).withPropertyName("multiplatformSettingsProbeFiles")
     inputs.files(kermitProbe).withPropertyName("kermitProbeFiles")
+    inputs.files(kotlinxSerializationCborProbe).withPropertyName("kotlinxSerializationCborProbeFiles")
+    inputs.files(benasherUuidProbe).withPropertyName("benasherUuidProbeFiles")
     // Everything the argument provider below needs, captured at configuration time. A
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes: reading a
     // script-level val from inside it drags the build-script object along, and dereferencing `rootProject`
@@ -1547,6 +1555,8 @@ tasks.test {
     val kotlinInjectRuntimeProbeFiles = files(kotlinInjectRuntimeProbe)
     val multiplatformSettingsProbeFiles = files(multiplatformSettingsProbe)
     val kermitProbeFiles = files(kermitProbe)
+    val kotlinxSerializationCborProbeFiles = files(kotlinxSerializationCborProbe)
+    val benasherUuidProbeFiles = files(benasherUuidProbe)
     val evidenceRoot = layout.buildDirectory.get()
     val corruptEvidencePath =
         evidenceRoot.dir("evidence/30-corrupted-classfile-root-cause-fix").asFile.absolutePath
@@ -1704,6 +1714,8 @@ tasks.test {
                 "-Dkettle.kotlinInjectRuntimeJvm.files=${kotlinInjectRuntimeProbeFiles.asPath}",
                 "-Dkettle.multiplatformSettingsJvm.files=${multiplatformSettingsProbeFiles.asPath}",
                 "-Dkettle.kermitJvm.files=${kermitProbeFiles.asPath}",
+                "-Dkettle.kotlinxSerializationCborJvm.files=${kotlinxSerializationCborProbeFiles.asPath}",
+                "-Dkettle.benasherUuidJvm.files=${benasherUuidProbeFiles.asPath}",
                 "-Dkettle.ktorGlueFixture.jar=" +
                     ktorGlueFixtureJarFile.get().asFile.absolutePath,
             )

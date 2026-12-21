@@ -472,6 +472,69 @@ internal fun kotlinObjectSpec(
     interfaceInternalNames = [],
 )
 
+/**
+ * The name bridges of an ABSTRACT property whose real compiled JVM getter name differs from the
+ * Kotlin-source name TASTY exposes (e.g. `Continuation.context` -> real `getContext`) -- a measured
+ * `AbstractMethodError` gap, since `plainAccessorsSpec` excludes abstract properties (nothing
+ * concrete to forward FROM). A bare `@targetName` on the TASTY declaration alone is NOT enough
+ * (measured: dotc also requires the overriding subclass to carry the identical annotation). Reuses
+ * DirectBoxBridgeRuntimeBacking's reverse-bridge with zero box/unbox, a pure name forwarder. An
+ * INTERFACE host is always safe (no `final` method to collide with); a CLASS host is bridged only
+ * for a property left WITHOUT a `targetName` -- an abstract OVERRIDE keeps its targetName and is
+ * never bridged, since e.g. `AbstractList.size` would otherwise collide with `AbstractCollection`'s
+ * inherited Java-interop bridge (measured `IncompatibleClassChangeError`).
+ */
+internal fun abstractPropertyNameBridges(
+    classDef: Scala3ClassDef,
+    rootInternalName: JvmInternalName,
+): List<DirectBoxBridge> = nameBridges(classDef, rootInternalName) + setterNameBridges(classDef, rootInternalName)
+
+private fun nameBridges(classDef: Scala3ClassDef, rootInternalName: JvmInternalName): List<DirectBoxBridge> =
+    classDef.values.mapNotNull { value ->
+        val realGetterName = value.jvmGetterName
+        val bridgeable = classDef.isTrait || value.targetName == null
+        ifOrNull(
+            value.isAbstract && !value.directBridgeGetter && bridgeable && realGetterName != null &&
+                realGetterName != value.name,
+        ) {
+            val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }
+            descriptor?.let {
+                DirectBoxBridge(
+                    name = value.name,
+                    descriptor = it,
+                    hostInternalName = rootInternalName,
+                    hostName = realGetterName,
+                    hostDescriptor = it,
+                    returnBridged = false,
+                    receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                )
+            }
+        }
+    }
+
+/**
+ * The write side of [nameBridges] for an abstract `var`: `x_=` and the real `setX` call each other, so a Scala subclass
+ * implements the property under its Kotlin name and Kotlin code still reaches it. A trait keeps the `@targetName` alias
+ * on the getter of an aliased `var` and gets a concrete `x_=`, so a Scala write through the trait type links.
+ */
+private fun setterNameBridges(classDef: Scala3ClassDef, rootInternalName: JvmInternalName): List<DirectBoxBridge> =
+    classDef.values.mapNotNull { value ->
+        val bridgeable = value.isDeferredVar || (classDef.isTrait && value.isMutable && value.isAbstract)
+        ifOrNull(bridgeable && !value.directBridgeGetter) {
+            catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }?.let {
+                DirectBoxBridge(
+                    name = scalaJvmName(NES("${value.name}_=")),
+                    descriptor = it,
+                    hostInternalName = rootInternalName,
+                    hostName = kotlinSetterName(value.name),
+                    hostDescriptor = it,
+                    returnBridged = false,
+                    receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                )
+            }
+        }
+    }
+
 /** The bridges of [classDef]'s own methods, landing on [rootInternalName], its real compiled root. */
 internal fun memberBoxBridges(classDef: Scala3ClassDef, rootInternalName: JvmInternalName): List<DirectBoxBridge> =
     classDef
@@ -595,64 +658,6 @@ internal fun erasureOverloadRootFor(
  * abstract property is called by, and the box bridges of a property over a value class or `kotlin.Result`.
  */
 internal fun propertyBridges(classDef: Scala3ClassDef, root: JvmInternalName): List<DirectBoxBridge> {
-    // An ABSTRACT property whose real compiled JVM getter name differs from the
-    // Kotlin-source name TASTY exposes (e.g. `Continuation.context` -> real `getContext`) -- a measured
-    // `AbstractMethodError` gap, since `plainAccessorsSpec` excludes abstract properties (nothing
-    // concrete to forward FROM). A bare `@targetName` on the TASTY declaration alone is NOT enough
-    // (measured: dotc also requires the overriding subclass to carry the identical annotation). Reuses
-    // DirectBoxBridgeRuntimeBacking's reverse-bridge with zero box/unbox, a pure name forwarder. An
-    // INTERFACE host is always safe (no `final` method to collide with); a CLASS host is bridged only
-    // for a property left WITHOUT a `targetName` -- an abstract OVERRIDE keeps its targetName and is
-    // never bridged, since e.g. `AbstractList.size` would otherwise collide with `AbstractCollection`'s
-    // inherited Java-interop bridge (measured `IncompatibleClassChangeError`).
-    val propertyNameBridges = classDef
-        .values
-        .mapNotNull { value ->
-            val realGetterName = value.jvmGetterName
-            val bridgeable = classDef.isTrait || value.targetName == null
-            ifOrNull(
-                value.isAbstract && !value.directBridgeGetter && bridgeable && realGetterName != null &&
-                    realGetterName != value.name,
-            ) {
-                val descriptor = catchToNull {
-                    JvmDescriptors.methodDescriptor([], value.type)
-                }
-                descriptor?.let {
-                    DirectBoxBridge(
-                        name = value.name,
-                        descriptor = it,
-                        hostInternalName = root,
-                        hostName = realGetterName,
-                        hostDescriptor = it,
-                        returnBridged = false,
-                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                    )
-                }
-            }
-        }
-
-    // The write side of [propertyNameBridges] for an abstract `var`: `x_=` and the real `setX` call each other, so a
-    // Scala subclass implements the property under its Kotlin name and Kotlin code still reaches it. A trait keeps
-    // the `@targetName` alias on the getter and gets a concrete `x_=`, so a Scala write through the trait type links.
-    val propertySetterNameBridges = classDef
-        .values
-        .mapNotNull { value ->
-            val bridgeable = value.isDeferredVar || (classDef.isTrait && value.isMutable && value.isAbstract)
-            ifOrNull(bridgeable && !value.directBridgeGetter) {
-                catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }?.let {
-                    DirectBoxBridge(
-                        name = scalaJvmName(NES("${value.name}_=")),
-                        descriptor = it,
-                        hostInternalName = root,
-                        hostName = kotlinSetterName(value.name),
-                        hostDescriptor = it,
-                        returnBridged = false,
-                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                    )
-                }
-            }
-        }
-
     val getterBridges = classDef
         .values
         .flatMap { value ->
@@ -661,5 +666,5 @@ internal fun propertyBridges(classDef: Scala3ClassDef, root: JvmInternalName): L
                 buildSetterBridge(value, host = root, receiverSource = DefaultReceiverSource.ALOAD_THIS),
             )
         }
-    return propertyNameBridges + propertySetterNameBridges + getterBridges
+    return abstractPropertyNameBridges(classDef, root) + getterBridges
 }

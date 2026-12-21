@@ -64,6 +64,8 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isNullableNothing
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.jetbrains.kotlin.ir.util.fqNameWhenAvailable
@@ -612,11 +614,21 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             },
             jvmFieldName = ifOrNull(property.isConst || property.isJvmField()) { NES(property.name.asString()) },
             isOverride = isOverride,
+            overridesAliasedVar = property.getter?.overridesAliasedType() == true,
             // Only the underlying property of a value class keeps an instance getter; any other member property
             // compiles to a static getX-impl, plus an instance getter only when it overrides something.
             hasDispatchableTwin = !ownerIsValueClass || property.backingField != null || isOverride,
         )
     }
+
+    private fun IrSimpleFunction.overridesAliasedType(): Boolean = overriddenSymbols.any {
+        val overridden = it.owner
+        overridden.returnType.isAliasedVarType() || overridden.overridesAliasedType()
+    }
+
+    private fun IrType.isAliasedVarType(): Boolean =
+        classifierOrNull is IrTypeParameterSymbol || isNothing() || isNullableNothing() ||
+            classOrNull?.owner?.isValue == true
 
     /**
      * One place in Kotlin source for [this] declaration, resolved from [file]'s own line table.

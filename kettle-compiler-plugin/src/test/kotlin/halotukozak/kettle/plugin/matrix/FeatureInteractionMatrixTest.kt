@@ -2,6 +2,7 @@ package halotukozak.kettle.plugin.matrix
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.model.KettleFeatures
+import halotukozak.kettle.plugin.fixture.PluginDeriveFixtureRunner
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.compilePlainFixtureJar
 import halotukozak.kettle.testkit.ConsumerJarOracle
@@ -23,7 +24,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Derives a three-way covering set of Kotlin declarations that cross several features, runs the same calls from
  * Kotlin and from Scala and compares the results. Every call that does not behave like Kotlin must be listed in
- * `interactionMatrix/known-failures.txt`; a new or a vanished entry fails.
+ * `interactionMatrix/known-failures.txt`; a new or a vanished entry fails. Every member the derived TASTy declares
+ * must also have a class file, in both modes.
  */
 class FeatureInteractionMatrixTest {
     private class Failure(val outcome: String, val detail: String) {
@@ -55,7 +57,11 @@ class FeatureInteractionMatrixTest {
         kotlin.shouldNotBeEmpty()
 
         val failures = sortedMapOf<String, Failure>()
+        val misses = mutableListOf<String>()
         for ([mode, derived] in listOf(MODES[0] to deriveJar(tmp, plainJar), MODES[1] to derivePlugin(tmp, sources))) {
+            misses += PluginDeriveFixtureRunner
+                .missingMembers(derived.classpath.single(), [], Files.createDirectories(tmp.resolve("members-$mode")))
+                .map { "$mode|$it" }
             runScala(tmp.resolve("scala-$mode"), cases, derived, kotlin).forEach { [call, failure] ->
                 failures["$mode|$call"] = failure
             }
@@ -67,6 +73,9 @@ class FeatureInteractionMatrixTest {
         val expected = knownFailures()
         val unexpected = failures.filter { [key, failure] ->
             expected[key]?.matches(failure) != true
+        }
+        withClue("the TASTy declares members that no class file provides") {
+            misses.shouldBeEmpty()
         }
         withClue("new or changed failures") {
             lines(unexpected).shouldBeEmpty()

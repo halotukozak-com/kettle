@@ -435,6 +435,7 @@ internal class MetadataClassExtractor(
                                             (decl.isAbstract || decl.type.hasPlainReferenceErasure()) &&
                                                 (inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true)
                                         ),
+                                    overridesAliasedVar = inheritedProperties.overridesAliasedVar(decl.name),
                                 )
                             }.toList(),
                         primaryConstructorParams = ctorParams,
