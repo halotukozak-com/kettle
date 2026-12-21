@@ -90,9 +90,10 @@ class ArrowSurfaceRatchetTest {
             val failedToReference = DerivedSurfaceScalac
                 .check(members, listOf(derived) + classpath, tmp.resolve("$artifact-check"))
                 .failed.size
-            val missing = TastyMemberExistence.check(derived, classpath + ScalaOracle.classpathEntries).misses.size
-            println("[ArrowSurfaceRatchetTest] $artifact failed=$failedToReference missing=$missing")
-            measured += failedToReference + missing
+            val misses = TastyMemberExistence.check(derived, classpath + ScalaOracle.classpathEntries).misses
+            println("[ArrowSurfaceRatchetTest] $artifact failed=$failedToReference missing=${misses.size}")
+            misses.forEach { println("[ArrowSurfaceRatchetTest]   ${it.id}") }
+            measured += failedToReference + misses.size
         }
         println("[ArrowSurfaceRatchetTest] measured=$measured pinned=$pinned")
         measured shouldEqual pinned
