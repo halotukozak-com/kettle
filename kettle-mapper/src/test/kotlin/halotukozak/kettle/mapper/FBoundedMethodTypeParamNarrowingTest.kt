@@ -10,7 +10,6 @@ import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
-import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -30,10 +29,6 @@ private fun tp(name: String): KTypeRef = KTypeRef.typeParameter(NES(name))
  * can reconcile the two descriptors.
  */
 class FBoundedMethodTypeParamNarrowingTest {
-    private fun fboundRefusals(result: halotukozak.kettle.mapper.MappedModule) = result.unsupported.filter {
-        it.construct == UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER
-    }
-
     @Test
     fun `a SINGLE-bound self-referencing method type parameter is SUPPORTED`() {
         // class Holder { fun <T : Comparable<T>> maxOf(a: T, b: T): T = a }
@@ -53,7 +48,7 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        fboundRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
@@ -76,7 +71,7 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = KModule([KFileDecl(PKG, NES("Tops.kt"), topLevelFunctions = [fn])]).mapped()
 
-        fboundRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.objectDef
@@ -108,7 +103,7 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        fboundRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val method = result.units
             .single()
             .unit.classDef
@@ -141,7 +136,7 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        fboundRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef
@@ -174,7 +169,7 @@ class FBoundedMethodTypeParamNarrowingTest {
 
         val result = fileWith(PKG, decl).mapped()
 
-        fboundRefusals(result).shouldBeEmpty()
+        result.unsupported.shouldBeEmpty()
         val classDef = result.units
             .single()
             .unit.classDef

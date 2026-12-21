@@ -122,15 +122,6 @@ public enum class UnsupportedConstruct(public val label: String) {
      * `reason` text says which.
      */
     MEMBER_NAME_COLLISION("member name collision with a synthesized member"),
-
-    /**
-     * A CLASS-MEMBER method type parameter with MULTIPLE upper bounds one of which references the
-     * parameter itself. A single self-referencing bound ships, and so does the multi-bound form on a
-     * top-level or object function (a facade forwarder carries the Scala erasure) and on a concrete class
-     * member (an overload with dotc's `erasedGlb` descriptor). An abstract, suspend, vararg, defaulted or
-     * reified class member has neither.
-     */
-    FBOUNDED_METHOD_TYPE_PARAMETER("f-bounded method type parameter"),
 }
 
 /**

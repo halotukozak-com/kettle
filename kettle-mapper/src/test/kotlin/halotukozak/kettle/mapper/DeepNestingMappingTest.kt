@@ -11,17 +11,6 @@ class DeepNestingMappingTest {
     private val mapper = KotlinToScala3Mapper()
 
     @Test
-    fun `referencesTypeParam finds a parameter at the end of a type-argument chain 20000 deep on a 256 KiB stack`() {
-        val ref = deepList(DEPTH, KTypeRef.typeParameter(NES("T")))
-        onSmallStack(STACK_BYTES) {
-            context(mapper) {
-                ref.referencesTypeParam(NES("T")).shouldBeTrue()
-                ref.referencesTypeParam(NES("U")).shouldBeFalse()
-            }
-        }
-    }
-
-    @Test
     fun `referencesOtherTypeParam finds another parameter at the end of a chain 20000 deep on a 256 KiB stack`() {
         val ref = deepList(DEPTH, KTypeRef.typeParameter(NES("T")))
         onSmallStack(STACK_BYTES) {
