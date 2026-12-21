@@ -99,7 +99,14 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         // PARAMs precede the parents, which precede the primary constructor DEFDEF, which precedes the
         // remaining members.
         val typeParams = cls.typeParams.map { types.classLevelTypeParam(it, cls, classLabel, "$classLabel:${it.name}") }
-        val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) }
+        val caseAccessors = if (cls.classParent?.simpleName.toString() == "AnyVal") {
+            cls.ctorParams.map { param ->
+                val nameRef = names.utf8(param.name.toString())
+                lengthFramed(TastyFormat.PARAM(), buffer { writeNat(nameRef) } + types.typeRef(param.type, cls))
+            }
+        } else {
+            cls.caseAccessors.map { caseAccessor(it, cls) }
+        }
         val parents = pickleParents(cls)
         val constructor = primaryConstructor(cls)
         val members = cls.typeAliases.map { typeAlias(it) } + pickleClassMembers(cls)
