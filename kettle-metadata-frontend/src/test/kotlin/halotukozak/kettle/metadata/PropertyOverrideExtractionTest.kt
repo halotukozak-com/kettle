@@ -4,7 +4,6 @@ import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
-import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldBeNull
@@ -54,7 +53,7 @@ class PropertyOverrideExtractionTest {
     }
 
     @Test
-    fun `a concrete reference-typed override is detected and flagged, a primitive one is detected but not flagged`() {
+    fun `a concrete reference-typed and a primitive-typed override are both detected and flagged`() {
         val classpath = listOf(overrideFixtureJar, kotlinStdlibJar)
         val index = ClasspathIndex.of(classpath)
         val km =
@@ -74,7 +73,7 @@ class PropertyOverrideExtractionTest {
         val primitiveKm = primitiveClass.kmClass
         InheritedPropertyNames.of(primitiveKm, index).overrides(NES("count"), NES("getCount")).shouldBeTrue()
         val count = extract(primitive, classpath).properties.single { it.name == NES("count") }
-        count.isOverride.shouldBeFalse()
+        count.isOverride.shouldBeTrue()
     }
 
     @Test

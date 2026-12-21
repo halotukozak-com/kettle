@@ -61,11 +61,8 @@ internal val PRIMITIVE_BOX_DESCRIPTORS: Map<ClassName, Descriptor> = mapOf(
     "kotlin/Double" to "Ljava/lang/Double;",
 ).mapValues { Descriptor(it.value) }
 
-private val NON_REFERENCE_ERASURE_NAMES: Set<String> =
-    setOf("Boolean", "Byte", "Short", "Char", "Int", "Long", "Float", "Double", "Nothing")
-
 private fun KTypeRef.hasPlainReferenceErasure(): Boolean =
-    !isValueClass && (isNullable || simpleName.toString() !in NON_REFERENCE_ERASURE_NAMES)
+    !isValueClass && (isNullable || simpleName.toString() != "Nothing")
 
 /** The same set as [PRIMITIVE_BOX_DESCRIPTORS]'s keys -- the same 8 names `IrModuleExtractor`'s sibling
  *  detection and `Scala3TypeMapping.NULLABLE_PRIMITIVE_BOXES` key on. */
@@ -430,9 +427,8 @@ internal class MetadataClassExtractor(
                                 }
                             }.map { decl ->
                                 // An unreadable supertype counts as an override, the side that never patches a
-                                // bridge over an inherited final accessor. A property whose getter erases to a
-                                // primitive, Nothing or a mangled value class keeps the alias the emitter already
-                                // links against.
+                                // bridge over an inherited final accessor. A property whose getter erases to Nothing or a
+                                // mangled value class keeps the alias the emitter already links against.
                                 decl.copy(
                                     isOverride = decl.isOverride ||
                                         (
