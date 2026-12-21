@@ -7,7 +7,9 @@ import halotukozak.kettle.util.toNonEmpty
 import kotlin.metadata.ClassName
 import kotlin.metadata.KmClass
 import kotlin.metadata.KmClassifier
+import kotlin.metadata.KmType
 import kotlin.metadata.Visibility
+import kotlin.metadata.isValue
 import kotlin.metadata.visibility
 
 /**
@@ -30,7 +32,12 @@ internal class InheritedPropertyNames private constructor(
     private val kotlinPropertyNames: Set<NonEmptyString>,
     private val jvmNoArgMethodNames: Set<NonEmptyString>,
     private val incomplete: Boolean,
+    private val aliasedVarNames: Set<NonEmptyString>,
 ) {
+    /** True when a supertype declares [name] with a type parameter, value class or `Nothing` type, or some supertype
+     *  could not be read. */
+    fun overridesAliasedVar(name: NonEmptyString): Boolean = incomplete || name in aliasedVarNames
+
     /** `true`/`false` when the supertypes decide it, `null` when some supertype was unreadable and no
      *  readable one matched. */
     fun overrides(name: NonEmptyString, jvmGetterName: NonEmptyString?): Boolean? = when {
@@ -88,10 +95,22 @@ internal class InheritedPropertyNames private constructor(
 
         private val INVISIBLE: Set<Visibility> = [Visibility.PRIVATE, Visibility.PRIVATE_TO_THIS, Visibility.LOCAL]
 
+        private fun isAliasedVarType(type: KmType, index: ClasspathIndex): Boolean = when (val kind = type.classifier) {
+            is KmClassifier.TypeParameter -> true
+            is KmClassifier.Class -> kind.name == "kotlin/Nothing" || isValueClass(kind.name, index)
+            is KmClassifier.TypeAlias -> false
+        }
+
+        private fun isValueClass(name: ClassName, index: ClasspathIndex): Boolean {
+            val resolved = index.resolve(name.toAsmInternalName()) as? ResolvedClassifier.KotlinAuthored
+            return resolved?.kmClass?.isValue == true
+        }
+
         @OptIn(ExperimentalContextParameters::class)
         fun of(kmClass: KmClass, index: ClasspathIndex): InheritedPropertyNames {
             val kotlinPropertyNames = mutableSetOf<NonEmptyString>()
             val jvmNoArgMethodNames = mutableSetOf<NonEmptyString>()
+            val aliasedVarNames = mutableSetOf<NonEmptyString>()
             var incomplete = false
             val visited = mutableSetOf<JvmInternalName>()
             // java.util, not kotlin.collections: this also runs with a Kettle-derived kotlin-stdlib ahead
@@ -117,12 +136,14 @@ internal class InheritedPropertyNames private constructor(
                         null -> incomplete = true
 
                         is ResolvedClassifier.KotlinAuthored -> {
-                            resolved.kmClass.properties
-                                .asSequence()
-                                .filter {
-                                    it.visibility !in INVISIBLE && it.receiverParameterType == null &&
-                                        it.contextParameters.isEmpty()
-                                }.mapTo(kotlinPropertyNames) { it.name.toNonEmpty() }
+                            val properties = resolved.kmClass.properties.filter {
+                                it.visibility !in INVISIBLE && it.receiverParameterType == null &&
+                                    it.contextParameters.isEmpty()
+                            }
+                            properties.mapTo(kotlinPropertyNames) { it.name.toNonEmpty() }
+                            properties
+                                .filter { isAliasedVarType(it.returnType, index) }
+                                .mapTo(aliasedVarNames) { it.name.toNonEmpty() }
 
                             enqueueKotlinSupertypes(resolved.kmClass)
                         }
@@ -140,7 +161,7 @@ internal class InheritedPropertyNames private constructor(
                     }
                 }
             }
-            return InheritedPropertyNames(kotlinPropertyNames, jvmNoArgMethodNames, incomplete)
+            return InheritedPropertyNames(kotlinPropertyNames, jvmNoArgMethodNames, incomplete, aliasedVarNames)
         }
     }
 }
