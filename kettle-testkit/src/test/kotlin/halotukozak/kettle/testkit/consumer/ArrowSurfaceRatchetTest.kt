@@ -2,6 +2,7 @@ package halotukozak.kettle.testkit.consumer
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.testkit.DerivedSurfaceScalac
+import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.TastyMemberExistence
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -17,7 +18,9 @@ import java.util.concurrent.TimeUnit
  * Pins how many public members of the derived Arrow census jars still fail: members scalac cannot reference plus
  * members TASTy declares without a class-file counterpart. The count lives in `arrow-surface-ratchet.txt`; it fails
  * when the measured count rises or drops without the file being lowered, so a fix has to claim its progress.
- * Runs only with `-Pkettle.arrowRatchet=true`, from the community workflow.
+ * The member existence check reads the derived TASTy with the Scala library on its classpath: without it
+ * `@targetName` and the standard definitions are unresolvable, which reports renamed members as missing and aborts
+ * the walk of whole classes. Runs only with `-Pkettle.arrowRatchet=true`, from the community workflow.
  */
 class ArrowSurfaceRatchetTest {
     private val kettleRuntimeJar: Path = Path.of(
@@ -87,7 +90,7 @@ class ArrowSurfaceRatchetTest {
             val failedToReference = DerivedSurfaceScalac
                 .check(members, listOf(derived) + classpath, tmp.resolve("$artifact-check"))
                 .failed.size
-            val missing = TastyMemberExistence.check(derived, classpath).misses.size
+            val missing = TastyMemberExistence.check(derived, classpath + ScalaOracle.classpathEntries).misses.size
             println("[ArrowSurfaceRatchetTest] $artifact failed=$failedToReference missing=$missing")
             measured += failedToReference + missing
         }
