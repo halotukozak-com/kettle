@@ -403,10 +403,10 @@ private fun hostSignatureOf(def: Scala3DefDef): Pair<NonEmptyString, Descriptor>
     (def.jvmMethodName ?: def.aliasedMethodName ?: def.name) to descriptors.host
 }
 
-private val Scala3ClassDef.hostBounds: Map<NonEmptyString, Scala3TypeRef>
+internal val Scala3ClassDef.hostBounds: Map<NonEmptyString, Scala3TypeRef>
     get() = typeParams.associate { it.name to it.upperBound }
 
-private val Scala3ClassDef.facadeBounds: Map<NonEmptyString, Scala3TypeRef>
+internal val Scala3ClassDef.facadeBounds: Map<NonEmptyString, Scala3TypeRef>
     get() = typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
 
 private fun buildConstructorErasureOverload(

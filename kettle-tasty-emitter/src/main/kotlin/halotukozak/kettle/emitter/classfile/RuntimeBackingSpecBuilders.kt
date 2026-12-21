@@ -260,6 +260,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                 JvmDescriptors.methodDescriptor(
                     cd.ctorParams.map { it.type },
                     Scala3TypeRef.UNIT,
+                    cd.hostBounds,
                 )
             }
         }
@@ -411,10 +412,11 @@ private fun genericCtorBridgeOf(classDef: Scala3ClassDef): RuntimeBackingSpec.Ge
     ?.let { cd ->
         catchToNull {
             RuntimeBackingSpec.GenericCtorBridge(
-                JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT),
+                JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT, cd.facadeBounds),
                 JvmDescriptors.methodDescriptor(
                     cd.ctorParams.mapIndexed { index, param -> cd.genericValueClassCtorParams[index] ?: param.type },
                     Scala3TypeRef.UNIT,
+                    cd.hostBounds,
                 ),
             )
         }
