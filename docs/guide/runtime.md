@@ -63,6 +63,7 @@ Where Kotlin declares a `kotlin.Result<T>` parameter, it passes the bare value o
 - Read it with `toTry`, `toEither`, `getOrThrow`, `isSuccess`, `isFailure` or `exceptionOrNull`.
 - Build one with `Result.success`, `Result.failure` or `Result.fromTry`.
 - `Result.wrap` unboxes a `kotlin.Result`. A box passed on as it is would reach Kotlin as a successful value holding the box.
+- `Result.box` is the inverse: it wraps a raw value in a `kotlin.Result`, for a Kotlin function whose parameter is declared as `kotlin.Result<T>` and takes a failure from Scala.
 
 A derived abstract member or `fun interface` with a direct, non-null `Result` parameter or receiver declares it with this type, so a Scala class or lambda can implement it and Scala can call it. With Kotlin's `fun interface Sink { fun accept(result: Result<String>): String }`:
 
