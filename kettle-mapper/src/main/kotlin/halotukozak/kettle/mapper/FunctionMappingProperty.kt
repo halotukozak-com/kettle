@@ -183,36 +183,21 @@ internal fun KTypeParam.toScala3(
     // erasure (`Ljava/lang/Comparable;`), matching kotlinc's real
     // `(Ljava/lang/Comparable;Ljava/lang/Comparable;)Ljava/lang/Comparable;` descriptor.
     //
-    // The MULTI-bound case (`where T : Comparable<T>, T : Serializable`) erases differently on the two
+    // A multi-bound type parameter (`where T : Comparable<T>, T : Serializable`) erases differently on the two
     // sides: kotlinc takes the FIRST bound, dotc's `erasedGlb` picks one interface by its own rule. A member
     // whose owner gets a facade forwarder reconciles that by declaring the Scala erasure on the forwarder
     // ([Scala3TypeParam.scalaErasure]); a concrete class member gets an overload with the Scala erasure added
-    // to the host class. A CLASS type parameter is also marked ([Scala3TypeParam.needsScala2Erasure]) so that the
+    // to the host class. Such a type parameter is also marked ([Scala3TypeParam.needsScala2Erasure]) so that the
     // emitter flags the file as Scala 2 sourced, which makes Scala 3.5+ erase it to the first bound as kotlinc does;
-    // the added overloads serve Scala 3.3, which ignores the mark. Any other member stays refused.
+    // the forwarders and overloads with the Scala erasure serve Scala 3.3, which ignores the mark. A
+    // vararg or defaulted class member has no such overload, so it links on Scala 3.5+ only.
     //
-    // A SIBLING-typed bound (Arrow's `Atomic.update <V, U: V, R>` -- U's bound is V, not U) is NOT
-    // self-referential and must NOT be refused; `referencesTypeParam` only matches when `name` itself
-    // appears, transitively, inside one of the parameter's own upper bounds' type arguments.
-    if (ownerIsMethod && !erasureBacked && remainingBounds.size > 1 &&
-        remainingBounds.any { it.referencesTypeParam(name) }
-    ) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.FBOUNDED_METHOD_TYPE_PARAMETER,
-            "type parameter",
-            ownerFullName dot name,
-            "the member's type parameter has MULTIPLE upper bounds and one of them references itself; " +
-                "Kotlin erases a multi-bound to its FIRST bound while Scala's TypeErasure.erasedGlb " +
-                "picks one by its own rule, and this member has neither a forwarder nor a host overload " +
-                "to reconcile the two descriptors; only the single-bound case is supported.",
-        )
-    }
-
     // A method type parameter bounded by an enclosing class type parameter needs no refusal:
     // Scala3TreePickler.defDef threads its real enclosing Scala3ClassDef through
     // selfAwareConstructorLevelTypeParam, emitting a TYPEREF -> THIS -> TYPEREF <owner> chain.
 
-    val scalaErasure = scalaErasureOf(mapped, remainingBounds, ownerIsClass, ownerIsMethod && erasureBacked)
+    val dotcErasure = dotcErasureOf(mapped, remainingBounds, ownerIsClass)
+    val scalaErasure = dotcErasure?.takeIf { ownerIsClass || (ownerIsMethod && erasureBacked) }
 
     return Scala3TypeParam(
         name = name,
@@ -220,21 +205,9 @@ internal fun KTypeParam.toScala3(
         upperBound = mapped.firstOrNull() ?: Scala3TypeRef.ANY,
         additionalUpperBounds = mapped.drop(1),
         scalaErasure = scalaErasure,
-        needsScala2Erasure = ownerIsClass && scalaErasure != null,
+        needsScala2Erasure = dotcErasure != null,
     )
 }
-
-/** True when this type transitively refers to the type parameter named [paramName] in one of its own type arguments. */
-context(mapper: KotlinToScala3Mapper)
-internal fun KTypeRef.referencesTypeParam(paramName: NonEmptyString): Boolean =
-    referencesTypeParamRecursive(this, paramName, mapper)
-
-private val referencesTypeParamRecursive =
-    DeepRecursiveFunction3<KTypeRef, NonEmptyString, KotlinToScala3Mapper, Boolean> { (ref, paramName, mapper) ->
-        ref.typeArguments.any { arg ->
-            (arg.isTypeParameterRef && arg.simpleName == paramName) || callRecursive(arg, paramName, mapper)
-        }
-    }
 
 /** True when [this@boundReferencesOtherTypeParam] transitively refers to a type parameter other than [paramName] in its type arguments. */
 context(mapper: KotlinToScala3Mapper)
@@ -264,14 +237,12 @@ private fun scalaInterfaceErasure(mapped: List<Scala3TypeRef>): Scala3TypeRef? =
  * intersection with a type-parameter bound (`C : CharSequence, C : R`) erases to Object in dotc while kotlinc keeps
  * `CharSequence`, so the forwarder declares Object and casts to the host's parameter.
  */
-private fun scalaErasureOf(
+private fun dotcErasureOf(
     mapped: List<Scala3TypeRef>,
     bounds: List<KTypeRef>,
     ownerIsClass: Boolean,
-    forwarderBacked: Boolean,
 ): Scala3TypeRef? {
     val erasure = when {
-        !ownerIsClass && !forwarderBacked -> null
         bounds.all { it.isInterface } -> scalaInterfaceErasure(mapped)
         !ownerIsClass && bounds.size > 1 && bounds.any { it.isTypeParameterRef } -> Scala3TypeRef.ANY
         else -> null

@@ -10,6 +10,9 @@ import halotukozak.kettle.emitter.classfile.sidecarKindTag
 import halotukozak.kettle.emitter.pickle.NameTableWriter
 import halotukozak.kettle.emitter.pickle.Scala3TreePickler
 import halotukozak.kettle.emitter.pickle.TastyFileWriter
+import halotukozak.kettle.model.scala3.Scala3ClassDef
+import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import java.nio.file.Files
 import java.nio.file.Path
@@ -22,13 +25,22 @@ internal class EmittedSourceUnit(
 )
 
 /**
- * True when a class of this unit has a type parameter with several interface bounds, which dotc erases through
+ * True when a class or method of this unit has a type parameter with several bounds, which dotc erases through
  * `erasedGlb` unless the file is marked as Scala 2 sourced (see [TastyFileWriter]).
  */
-private fun Scala3SourceUnit.declaresMultiBoundClassTypeParam(): Boolean {
-    val classes = listOfNotNull(classDef) + objectDef?.nestedClasses.orEmpty()
-    return classes.any { cls -> cls.typeParams.any { it.needsScala2Erasure } }
-}
+private fun Scala3SourceUnit.declaresMultiBoundTypeParam(): Boolean =
+    listOfNotNull(classDef).any { it.declaresMultiBoundTypeParam() } ||
+        listOfNotNull(objectDef).any { it.declaresMultiBoundTypeParam() }
+
+private fun List<Scala3DefDef>.declareMultiBoundTypeParam(): Boolean =
+    any { method -> method.typeParams.any { it.needsScala2Erasure } }
+
+private fun Scala3ClassDef.declaresMultiBoundTypeParam(): Boolean =
+    typeParams.any { it.needsScala2Erasure } || methods.declareMultiBoundTypeParam()
+
+private fun Scala3ObjectDef.declaresMultiBoundTypeParam(): Boolean = methods.declareMultiBoundTypeParam() ||
+    nestedClasses.any { it.declaresMultiBoundTypeParam() } ||
+    nestedObjects.any { it.declaresMultiBoundTypeParam() }
 
 /**
  * Emission facade: a [Scala3SourceUnit] in, a `.tasty` file plus the class files only Kettle can author
@@ -50,7 +62,7 @@ public class Scala3TastyEmitter {
         // The NameTableWriter-taking assemble/uuidBytes overloads are the ONLY sanctioned emission entry
         // points — they guarantee the trailing zero-length KettlePadding section that keeps dotc's
         // TreeUnpickler lookaheads off physical EOF.
-        val scala2Erasure = unit.declaresMultiBoundClassTypeParam()
+        val scala2Erasure = unit.declaresMultiBoundTypeParam()
         return EmittedSourceUnit(
             unit = unit,
             tastyBytes = TastyFileWriter.assemble(names, asts, scala2Erasure),
