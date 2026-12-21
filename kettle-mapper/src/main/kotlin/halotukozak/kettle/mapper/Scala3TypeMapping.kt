@@ -46,6 +46,8 @@ internal object Scala3TypeMapping {
      */
     private val javaLangPkg = NES("java.lang")
 
+    private val NOTHING_NAME = NES("kotlin.Nothing")
+
     private val BUILTINS: Map<NonEmptyString, Scala3TypeRef> = mapOf(
         "kotlin.Any" to Scala3TypeRef.OBJECT,
         "kotlin.Unit" to Scala3TypeRef.UNIT,
@@ -435,6 +437,9 @@ internal object Scala3TypeMapping {
             // resolve to their real java.util-owner-chain target rather than fall through to a fabricated
             // kotlin.collections.Map.Entry reference with no real .class file.
             nullableBox != null -> nullableBox.withTypeArguments(mappedArguments)
+
+            // `Nothing?` holds exactly `null`, which is `scala.Null`; `scala.Nothing` has no value to assign.
+            ref.isNullable && ref.dottedName == NOTHING_NAME -> Scala3TypeRef.NULL
 
             builtin != null -> builtin.withTypeArguments(mappedArguments)
 

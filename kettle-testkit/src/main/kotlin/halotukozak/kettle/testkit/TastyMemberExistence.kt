@@ -389,6 +389,8 @@ private val PRIMITIVES = mapOf(
     "scala/Byte" to "B",
     "scala/Short" to "S",
     "scala/Unit" to "V",
+    "scala/Nothing" to $$"Lscala/runtime/Nothing$;",
+    "scala/Null" to $$"Lscala/runtime/Null$;",
 )
 
 private const val ERASURE_TIMEOUT_SECONDS = 4L

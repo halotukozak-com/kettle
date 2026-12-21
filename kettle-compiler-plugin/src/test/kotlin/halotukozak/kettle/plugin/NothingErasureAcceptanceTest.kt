@@ -139,9 +139,9 @@ class NothingErasureAcceptanceTest {
         facadeFacts.shouldHaveMethod("boom", "(Ljava/lang/String;)Lscala/runtime/Nothing$;")
     }
 
-    // Kettle types a Kotlin `Nothing?` parameter as Scala `Nothing`, so a Scala caller cannot pass `null`
-    // (measured: `Found: Null, Required: Nothing`) -- this proves parameter position by reflection instead,
-    // loading the real derived facade on a real JVM and calling it with a null argument directly.
+    // Kettle types a Kotlin `Nothing?` parameter as Scala `Null`, which scalac erases to `scala.runtime.Null$`
+    // where kotlinc has `Void` -- this proves parameter position by reflection, loading the real derived facade
+    // on a real JVM and calling it with a null argument directly.
     @Test
     fun `a Nothing-question-mark parameter forwards to kotlinc's Void host on a real JVM`(
         @TempDir tmp: Path,
@@ -163,10 +163,10 @@ class NothingErasureAcceptanceTest {
                 }.shouldNotBeNull()
         }
         val facadeFacts = ClassFileFacts.read(readJarEntryBytes(derived.jar, facadeEntry))
-        facadeFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Nothing$;)Ljava/lang/Object;")
-        facadeFacts.shouldHaveMethod("pickInt", "(ILscala/runtime/Nothing$;)I")
+        facadeFacts.shouldHaveMethod("pick", "(Ljava/lang/Object;Lscala/runtime/Null$;)Ljava/lang/Object;")
+        facadeFacts.shouldHaveMethod("pickInt", "(ILscala/runtime/Null$;)I")
 
-        // scala.runtime.Nothing$ is declared in the plain `scala-library` jar (the Scala 2-heritage
+        // scala.runtime.Null$ is declared in the plain `scala-library` jar (the Scala 2-heritage
         // runtime support classes Scala 3 still depends on for this), not `scala3-library_3` --
         // javap-measured against the pinned scala-library-3.9.0.jar.
         val scalaLibraryJar = ScalaOracle.classpathEntries.single {
@@ -181,12 +181,12 @@ class NothingErasureAcceptanceTest {
         try {
             val moduleClass = loader.loadClass(facadeFqn)
             val module = moduleClass.getField("MODULE$").get(null)
-            val nothingClass = loader.loadClass("scala.runtime.Nothing$")
+            val nullClass = loader.loadClass("scala.runtime.Null$")
 
-            val pickMethod = moduleClass.getMethod("pick", Any::class.java, nothingClass)
+            val pickMethod = moduleClass.getMethod("pick", Any::class.java, nullClass)
             pickMethod.invoke(module, "v", null) shouldEqual "v"
 
-            val pickIntMethod = moduleClass.getMethod("pickInt", Int::class.javaPrimitiveType, nothingClass)
+            val pickIntMethod = moduleClass.getMethod("pickInt", Int::class.javaPrimitiveType, nullClass)
             pickIntMethod.invoke(module, 7, null) shouldEqual 7
         } finally {
             loader.close()
