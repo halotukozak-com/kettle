@@ -201,12 +201,14 @@ class GeneralValueClassBridgeTest {
                 KTypeRef.STRING,
                 valueParameters = [KValueParam(NES("p"), type, hasDefault = true)],
             )
-            function.bridgesParameter(function.valueParameters.single(), ownerIsValueClass = true).shouldBeTrue()
-            function
-                .copy(isSuspend = true)
-                .bridgesParameter(function.valueParameters.single(), ownerIsValueClass = true)
-                .shouldBeFalse()
-            owner.isBridgedNonGenericValueClass.shouldBeTrue()
+            with(KotlinToScala3Mapper()) {
+                function.bridgesParameter(function.valueParameters.single(), ownerIsValueClass = true).shouldBeTrue()
+                function
+                    .copy(isSuspend = true)
+                    .bridgesParameter(function.valueParameters.single(), ownerIsValueClass = true)
+                    .shouldBeFalse()
+                owner.isBridgedNonGenericValueClass.shouldBeTrue()
+            }
         }
     }
 
@@ -233,14 +235,16 @@ class GeneralValueClassBridgeTest {
     @Test
     fun `kotlin Result is never a bridged non-generic value class`() {
         val result = valueClass("kotlin", "Result", KTypeRef.STRING)
-        result.isBridgedNonGenericValueClass.shouldBeFalse()
+        with(KotlinToScala3Mapper()) { result.isBridgedNonGenericValueClass.shouldBeFalse() }
     }
 
     @Test
     fun `a value class with its own type parameter is not a bridged non-generic value class`() {
-        valueClass("kettle.sample", "Box", KTypeRef.STRING, KTypeRef.STRING)
-            .isBridgedNonGenericValueClass
-            .shouldBeFalse()
+        with(KotlinToScala3Mapper()) {
+            valueClass("kettle.sample", "Box", KTypeRef.STRING, KTypeRef.STRING)
+                .isBridgedNonGenericValueClass
+                .shouldBeFalse()
+        }
     }
 
     @Test
@@ -251,6 +255,8 @@ class GeneralValueClassBridgeTest {
             KTypeRef.UNIT,
             valueParameters = [KValueParam(NES("p"), array, varargElementType = KTypeRef.INT)],
         )
-        function.bridgesParameter(function.valueParameters.single(), ownerIsValueClass = false).shouldBeFalse()
+        with(KotlinToScala3Mapper()) {
+            function.bridgesParameter(function.valueParameters.single(), ownerIsValueClass = false).shouldBeFalse()
+        }
     }
 }

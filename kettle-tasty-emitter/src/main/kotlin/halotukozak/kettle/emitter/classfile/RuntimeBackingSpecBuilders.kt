@@ -19,6 +19,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ReifiedMemberRoot
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import halotukozak.kettle.emitter.pickle.isDeferredVar
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
+import halotukozak.kettle.model.scala3.Scala3AnyValClass
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ClassUnit
@@ -351,23 +352,36 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // [RuntimeBackingSpec.ValueClass]'s own KDoc for the sidecar-ordering reasoning this depends on.
     // Written as a guard-clause `run { ... }` rather than a nested `?.let { ... }` chain.
     val valueClassConstructionSpec = nullable {
-        assume(classDef.nn().isValueClass)
+        val valueClass = classDef.nn()
+        assume(valueClass.isValueClass)
         val constructionMethod = objectDef
             ?.methods
             ?.singleOrNull { it.synthesis is Scala3ValueClassConstructor }
-            .nn()
-        // The synthesized apply's own param already carries the root type box-impl takes.
-        val underlying = constructionMethod.params.single()
-        // A bounded type parameter (`T : CharSequence`) erases to its bound in kotlinc's box-impl and in scalac's apply.
-        val bounds = constructionMethod.typeParams.associate { it.name to it.upperBound }
-        ValueClass(
-            rootInternalName = rootInternalName,
-            moduleInternalName = moduleInternalName,
-            simpleName = unit.rootName,
-            accessors = [
-                Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type, bounds)),
-            ],
-        )
+        // A value class derived as a Scala AnyVal class needs its root patched even when it has no `apply`.
+        assume(valueClass.isAnyValClass || constructionMethod != null)
+        if (valueClass.isAnyValClass) {
+            val parameter = valueClass.ctorParams.single()
+            ValueClass(
+                rootInternalName = rootInternalName,
+                moduleInternalName = moduleInternalName.takeIf { constructionMethod != null },
+                simpleName = unit.rootName,
+                accessors = [Accessor(parameter.name, JvmDescriptors.descriptorOf(parameter.type))],
+                anyValAccessor = anyValAccessorName(valueClass, parameter.name),
+            )
+        } else {
+            // The synthesized apply's own param already carries the root type box-impl takes.
+            val underlying = constructionMethod.nn().params.single()
+            // A bounded type parameter (`T : CharSequence`) erases to its bound in kotlinc's box-impl and in scalac's apply.
+            val bounds = constructionMethod.nn().typeParams.associate { it.name to it.upperBound }
+            ValueClass(
+                rootInternalName = rootInternalName,
+                moduleInternalName = moduleInternalName,
+                simpleName = unit.rootName,
+                accessors = [
+                    Accessor(underlying.name, JvmDescriptors.descriptorOf(underlying.type, bounds)),
+                ],
+            )
+        }
     }
 
     // A Scala implementor of a TASTY trait gets a mixin forwarder per concrete member that calls the trait's
@@ -655,5 +669,18 @@ internal fun erasureOverloadRootFor(
             simpleName = simpleName,
             erasureOverloads = entries,
         )
+    }
+}
+
+/**
+ * The JVM name scalac calls to unbox a Scala `AnyVal` class: the parameter's own name, or for a private one the name
+ * scalac expands it to, `<package with $>$<Class>$$<name>`.
+ */
+private fun anyValAccessorName(classDef: Scala3ClassDef, parameter: NonEmptyString): NonEmptyString {
+    val kind = classDef.kind as Scala3AnyValClass
+    return if (kind.underlyingIsPrivate) {
+        NES("${classDef.fullName.toString().replace('.', '$')}\$\$$parameter")
+    } else {
+        parameter
     }
 }

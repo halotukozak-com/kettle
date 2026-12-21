@@ -121,10 +121,16 @@ public sealed class Scala3TypeRef {
         public val packageName: NonEmptyString
     }
 
+    /**
+     * [valueErasure] is set for a Scala `AnyVal` class at a position where scalac erases it to its underlying type:
+     * the reference pickles as the class and erases to [valueErasure]. It stays null where the class is boxed, such as
+     * a type argument.
+     */
     public data class TopLevel(
         override val packageName: NonEmptyString,
         override val simpleName: NonEmptyString,
         override val typeArguments: List<Scala3TypeRef> = [],
+        val valueErasure: Scala3TypeRef? = null,
     ) : Scala3TypeRef(),
         PackageRooted {
         override val isTypeParamRef: Boolean get() = false
@@ -347,6 +353,7 @@ public sealed class Scala3TypeRef {
         /** `scala.Array`'s element for a Kotlin `Array<*>`: it erases to `Object[]`, which bare `Array[?]` does not. */
         public val ANY_REF_WILDCARD: Scala3TypeRef = BoundedWildcard(ANY_REF)
         public val ANY: Scala3TypeRef = TopLevel(scalaPkg, NES("Any"))
+        public val ANY_VAL: Scala3TypeRef = TopLevel(scalaPkg, NES("AnyVal"))
         public val UNIT: Scala3TypeRef = TopLevel(scalaPkg, NES("Unit"))
         public val OBJECT: Scala3TypeRef = TopLevel(javaLangPkg, NES("Object"))
         public val INT: Scala3TypeRef = TopLevel(scalaPkg, NES("Int"))

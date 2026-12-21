@@ -41,6 +41,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
     var owner: JvmInternalName? = null
     val creators = mutableListOf<Descriptor>()
     var erasedCtorDescriptor: Descriptor? = null
+    var anyValAccessor: NonEmptyString? = null
     var genericCtorBridge: GenericCtorBridge? = null
 
     for (line in lines.drop(1)) {
@@ -313,6 +314,8 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 )
             }
 
+            line.startsWith("anyval ") -> anyValAccessor = NES(line.removePrefix("anyval "))
+
             line.startsWith("erasedctor ") -> erasedCtorDescriptor = line.removePrefix("erasedctor ").toDescriptor()
 
             line.startsWith("genericctor ") -> {
@@ -491,6 +494,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             moduleInternalName = moduleInternalName,
             simpleName = requiredSimple,
             accessors = accessors,
+            anyValAccessor = anyValAccessor,
         )
 
         KIND_DIRECT_BOX_BRIDGE -> DirectBoxBridgeRoot(

@@ -39,6 +39,7 @@ private fun KPropertyDecl.ownsAccessor(ownerIsValueClass: Boolean): Boolean = !o
  * value class keeps a constructor property of a value class boxed too: its real getter is mangled and returns the
  * underlying type.
  */
+context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.bridgedValueClassUnderlying(
     hasOwnAccessor: Boolean,
     ownerIsValueClass: Boolean,
@@ -48,6 +49,7 @@ private fun KPropertyDecl.bridgedValueClassUnderlying(
 ) { type.bridgedUnderlying }
 
 /** The static getter of a value class returns the underlying type of a value-class-typed property. */
+context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.staticGetterUnderlying(ownerIsValueClass: Boolean): Scala3TypeRef? =
     ifOrNull(ownerIsValueClass && !hasDispatchableTwin && type.isBridgedNonGenericValueClass) { type.bridgedUnderlying }
 
@@ -74,6 +76,34 @@ private fun KPropertyDecl.refuseAbstractNullableResult(fullName: NonEmptyString,
     }
 }
 
+/** Refuses a property of a class derived as `AnyVal` unless it is a top-level, non-null, read-only one. */
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KPropertyDecl.refuseUnsupportedAnyValProperty(fullName: NonEmptyString, isTopLevel: Boolean) {
+    if (!type.isAnyValValueClass()) return
+    val shape = when {
+        !isTopLevel -> "a property of a class, object or interface"
+        type.isNullable -> "a nullable property"
+        isMutable -> "a mutable property, whose setter name is mangled"
+        else -> null
+    }
+    if (shape != null) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.VALUE_CLASS,
+            "property",
+            fullName,
+            "is a value class derived as a Scala AnyVal class in a position that is not supported yet: $shape",
+        )
+    }
+}
+
+context(mapper: KotlinToScala3Mapper)
+private fun KPropertyDecl.erasedPropertyType(eraseValueClass: Boolean): Scala3TypeRef? =
+    if (type.isAnyValValueClass()) {
+        type.anyValReference()
+    } else {
+        ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
+    }
+
 context(mapper: KotlinToScala3Mapper)
 internal fun KPropertyDecl.toScala3(
     ownerFullName: NonEmptyString,
@@ -82,10 +112,12 @@ internal fun KPropertyDecl.toScala3(
     eraseValueClass: Boolean = false,
     abstractAccessorBridged: Boolean = false,
     isConstructorProperty: Boolean = false,
+    isTopLevel: Boolean = false,
 ): Scala3ValDef? = nullable {
     context(location) {
+        refuseUnsupportedAnyValProperty(ownerFullName dot name, isTopLevel)
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
-        val erased = ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
+        val erased = erasedPropertyType(eraseValueClass)
         val hasOwnAccessor = erased == null && ownsAccessor(ownerIsValueClass)
         // kotlinc's accessors of a value class property take and return the underlying type.
         val underlying = bridgedValueClassUnderlying(hasOwnAccessor, ownerIsValueClass, isConstructorProperty)
@@ -159,6 +191,14 @@ internal fun KTypeParam.toScala3(
     // parameter (`C : CharSequence, C : R` in `ifBlank`) is no class, so it keeps its declared place.
     val remainingBounds = upperBounds
         .filter { bound ->
+            if (bound.isAnyValValueClass()) {
+                mapper.refuseAndAbort(
+                    UnsupportedConstruct.VALUE_CLASS,
+                    "type parameter",
+                    ownerFullName dot name,
+                    "is bounded by a value class derived as a Scala AnyVal class, which is not supported yet",
+                )
+            }
             mapper
                 .refuseAndAbortIfUnrepresentable(
                     bound,

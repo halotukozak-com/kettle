@@ -262,6 +262,18 @@ private class CtorParams(
 
 // A value class's own ctor param stays unerased: mapValueClassCompanion derives box-impl's root type from it.
 
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KClassDecl.refuseAnyValCtorParam(type: KTypeRef) {
+    if (!isValueClass && type.isAnyValValueClass()) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.VALUE_CLASS,
+            "class",
+            fullName,
+            "a primary constructor parameter of a value class derived as a Scala AnyVal class is not supported yet",
+        )
+    }
+}
+
 /**
  * Maps the primary-constructor parameters, erasing value-class-typed ones unless this class is itself one. A
  * non-null generic value class keeps its boxed type in a class that [bridgesGenericCtorParams] accepts: the
@@ -282,6 +294,7 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
                 "a primary constructor parameter of type kotlin.Result has no bridge to its erased JVM type",
             )
         }
+        refuseAnyValCtorParam(type)
         val genericBridged = bridgesCtorParam(type, bridgeable)
         val erased = if (isValueClass ||
             genericBridged
@@ -305,6 +318,7 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
  * value class in a class that [bridgesGenericCtorParams] accepts, or a non-generic one in a value class, whose
  * constructor kotlinc erases to the root underlying type.
  */
+context(mapper: KotlinToScala3Mapper)
 private fun KClassDecl.bridgesCtorParam(type: KTypeRef, bridgeable: Boolean): Boolean =
     (bridgeable && type.isBridgedGenericValueClass) || (isValueClass && type.isBridgedNonGenericValueClass)
 

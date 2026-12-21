@@ -114,7 +114,7 @@ public object RuntimeBackingPass {
                 is RuntimeBackingSpec.CtorDefaultForward -> applyCtorDefaultForward(spec, rootClassFile)
                 is RuntimeBackingSpec.EnumClass -> applyEnumClass(spec, rootClassFile)
                 is RuntimeBackingSpec.SuspendForward -> applySuspendForward(spec, rootClassFile)
-                is RuntimeBackingSpec.ValueClass -> applyValueClass(spec)
+                is RuntimeBackingSpec.ValueClass -> applyValueClass(spec, rootClassFile)
                 is RuntimeBackingSpec.ValueClassMemberBridgeRoot -> applyValueClassMemberBridgeRoot(spec, rootClassFile)
                 is RuntimeBackingSpec.ValueClassErasureBridge -> applyValueClassErasureBridge(spec, rootClassFile)
                 is RuntimeBackingSpec.ErasureOverloadRoot -> erasureOverloadRoots += spec
@@ -419,18 +419,18 @@ public object RuntimeBackingPass {
             }
         }
 
-        private fun applyValueClass(spec: RuntimeBackingSpec.ValueClass) {
+        private fun applyValueClass(spec: RuntimeBackingSpec.ValueClass, rootClassFile: Path) {
+            if (spec.anyValAccessor != null) applyAnyValRoot(spec, rootClassFile)
             // Deliberately AUGMENTS an already-written companion module class rather than
             // building one fresh: companionFacadeSpec's own MODULE_FACADE sidecar
             // ("...module_facade...") sorts before this one's ("...value_class...") in the
             // sorted walk above, so MODULE$ and any ordinary companion members already exist
-            // on disk by the time this runs.
-            val module =
-                // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                @Suppress("ForbiddenMethodCall")
-                requireNotNull(spec.moduleInternalName) {
-                    "${spec.rootInternalName}: a ValueClass spec always has a module"
-                }
+            // on disk by the time this runs. An AnyVal class without a constructor entry has no module here.
+            val module = spec.moduleInternalName
+            if (module == null) {
+                check(spec.anyValAccessor != null) { "${spec.rootInternalName}: a ValueClass spec always has a module" }
+                return
+            }
             val moduleClassFile = rootDir.resolve("$module.class")
             if (!store.exists(moduleClassFile)) {
                 skippedReasons += "kettle: $module.class not found; value-class " +
@@ -446,6 +446,19 @@ public object RuntimeBackingPass {
                 is BackingResult.Backed -> {
                     store.write(moduleClassFile, result.value.moduleBytes)
                     backedFiles.add(moduleClassFile)
+                }
+
+                is BackingResult.Skipped -> {
+                    skippedReasons += result.reason
+                }
+            }
+        }
+
+        private fun applyAnyValRoot(spec: RuntimeBackingSpec.ValueClass, rootClassFile: Path) {
+            when (val result = ValueClassRuntimeBacking.applyToRoot(spec, store.read(rootClassFile))) {
+                is BackingResult.Backed -> {
+                    store.write(rootClassFile, result.value)
+                    backedFiles.add(rootClassFile)
                 }
 
                 is BackingResult.Skipped -> {

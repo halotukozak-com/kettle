@@ -84,6 +84,14 @@ public object Scala3KotlinCompanion : Scala3ClassKind
 public object Scala3ValueClassRoot : Scala3ClassKind
 
 /**
+ * A derived `@JvmInline value class` as a Scala `AnyVal` class: `class X private (val v: Int) extends AnyVal`. Scala
+ * boxes it with `new X(v)` and unboxes it through the accessor of its one constructor parameter, so the runtime
+ * backing widens kotlinc's private constructor and adds that accessor. [underlyingIsPrivate] is true when the
+ * Kotlin property is not public; scalac then reads it through an expanded accessor name.
+ */
+public class Scala3AnyValClass(public val underlyingIsPrivate: Boolean) : Scala3ClassKind
+
+/**
  * A class or trait: `TYPEDEF <name> TEMPLATE(<typeParams>, <parents>, <members>) [TRAIT]`.
  *
  * Parent encoding:
@@ -191,7 +199,10 @@ public data class Scala3ClassDef(
     val isEnum: Boolean get() = kind is Scala3EnumRoot
 
     /** True for a derived `@JvmInline value class` root. */
-    val isValueClass: Boolean get() = kind is Scala3ValueClassRoot
+    val isValueClass: Boolean get() = kind is Scala3ValueClassRoot || kind is Scala3AnyValClass
+
+    /** True for a derived `@JvmInline value class` that is a Scala `AnyVal` class. */
+    val isAnyValClass: Boolean get() = kind is Scala3AnyValClass
 
     /** True for the class of a Kotlin `object`. */
     val isKotlinObject: Boolean get() = kind is Scala3KotlinObject
@@ -200,7 +211,8 @@ public data class Scala3ClassDef(
     val isKotlinCompanion: Boolean get() = kind is Scala3KotlinCompanion
 
     /** Whether the pickled primary constructor is `private`. */
-    val constructorIsPrivate: Boolean get() = hasPrivateConstructor || isKotlinObject || isKotlinCompanion
+    val constructorIsPrivate: Boolean get() = hasPrivateConstructor || isKotlinObject || isKotlinCompanion ||
+        isAnyValClass
 
     /** This case class's accessors, matching [ctorParams] one-to-one; empty when [kind] is not [Scala3CaseClass]. */
     val caseAccessors: List<Scala3ValDef> get() = (kind as? Scala3CaseClass)?.caseAccessors.orEmpty()

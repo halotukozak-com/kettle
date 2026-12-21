@@ -463,7 +463,7 @@ internal fun KFileDecl.toScala3(): List<MappedUnit> = nullable {
             val values = topLevelProperties
                 .asSequence()
                 .filter { it.visibility == KVisibility.PUBLIC }
-                .mapNotNull { it.toScala3(facadeBaseName) }
+                .mapNotNull { it.toScala3(facadeBaseName, isTopLevel = true) }
                 .toList()
 
             val typeAliases = topLevelTypeAliases.mapNotNull { it.toScala3(packageName) }
