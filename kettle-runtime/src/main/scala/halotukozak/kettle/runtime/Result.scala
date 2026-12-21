@@ -25,6 +25,9 @@ object Result:
   /** Unboxes a `kotlin.Result`: passed on as the box itself, Kotlin would read it as a successful value. */
   def wrap[T](result: kotlin.Result[T]): Result[T] = ResultUnboxing.unbox(result).asInstanceOf[Result[T]]
 
+  /** The inverse of [[wrap]]: a `kotlin.Result` box around [result], for a Kotlin parameter declared as `Result<T>`. */
+  def box[T](result: Result[T]): kotlin.Result[T] = ResultUnboxing.box(result).asInstanceOf[kotlin.Result[T]]
+
   extension [T](result: Result[T]) {
     def isFailure: Boolean = result.isInstanceOf[KResultFailure]
 

@@ -47,6 +47,11 @@ class ResultTest:
     assertEquals(Failure(boom), Result.wrap(boxed(ResultFixtureKt.boxedFailure(boom))).toTry)
 
   @Test
+  def `box round-trips through wrap`(): Unit =
+    assertEquals(Success(7), Result.wrap(Result.box(Result.success(7))).toTry)
+    assertEquals(Failure(boom), Result.wrap(Result.box(Result.failure[Int](boom))).toTry)
+
+  @Test
   def `a boxed Result held as the successful value stays boxed`(): Unit =
     val inner = ResultFixtureKt.boxedSuccess(7)
     assertSame(inner, Result.success(inner).getOrThrow)
