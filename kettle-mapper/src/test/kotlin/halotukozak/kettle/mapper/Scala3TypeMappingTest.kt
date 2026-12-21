@@ -143,6 +143,11 @@ class Scala3TypeMappingTest {
     }
 
     @Test
+    fun `a nullable Nothing maps to Null`() {
+        KTypeRef(NES("kotlin"), NES("Nothing"), isNullable = true).toScala3() shouldEqual Scala3TypeRef.NULL
+    }
+
+    @Test
     fun `an unflagged companion reference stays an ordinary reference`() {
         val companion = KTypeRef(NES("kettle.sample"), NES("Widget.Companion")).toScala3()
         companion shouldEqual Scala3TypeRef(

@@ -459,11 +459,12 @@ class JvmDescriptorsTest {
         JvmDescriptors.descriptorOf(ref, kotlincHost = true) shouldEqual JvmDescriptors.descriptorOf(ref)
     }
 
-    // scala.Null is a negative control: it must NOT follow scala.Nothing's host-side flip.
+    // kotlinc compiles `Nothing?` to `Void` like `Nothing`, and Kettle maps `Nothing?` to scala.Null.
     @Test
-    fun `scala Null stays scalac's own erasure in host mode too`() {
+    fun `scala Null erases to Void in host mode and to its own class in scalac mode`() {
         JvmDescriptors.descriptorOf(Scala3TypeRef.NULL, kotlincHost = true) shouldEqual
-            Descriptor("Lscala/runtime/Null\$;")
+            Descriptor("Ljava/lang/Void;")
+        JvmDescriptors.descriptorOf(Scala3TypeRef.NULL) shouldEqual Descriptor("Lscala/runtime/Null\$;")
     }
 
     @Test
@@ -562,7 +563,6 @@ class JvmDescriptorsTest {
             Scala3TypeRef.ANY,
             Scala3TypeRef(NES("scala"), NES("AnyRef")),
             Scala3TypeRef.OBJECT,
-            Scala3TypeRef.NULL,
             Scala3TypeRef.STRING,
             Scala3TypeRef.array(Scala3TypeRef.STRING),
             Scala3TypeRef.typeParam(NES("T")),

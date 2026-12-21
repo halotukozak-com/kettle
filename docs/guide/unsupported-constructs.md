@@ -233,6 +233,7 @@ The `kotlin.concurrent.atomics` types (`AtomicInt`, `AtomicLong`, `AtomicReferen
 | Construct | State |
 |---|---|
 | Assignment syntax for a context-parameter extension property setter | Call `box.counter_=(7)` explicitly |
+| A `var` of a value class type that overrides a generic interface `var` (`class IdCell : Cell<Id> { override var value: Id }`) | Scala types the class `var` with the underlying type and the interface `var` with the value class, so assigning through the class type is an ambiguous overload |
 | An abstract Kotlin `var` implemented from Scala | For a top-level class, declare a plain `var` without `override`: Scala rejects `override` on whatever implements an abstract `var`. This holds for a `UInt` or value class typed `var`, which is written as its underlying type (`var size: Int`). A `var` declared in an interface or in a nested class cannot be implemented: its getter carries a `@targetName` that a Scala `var` cannot match, and a getter and setter pair does not work either |
 | Builder DSLs with a receiver lambda | `kotlinx.html`'s `body(null) { ... }` and `div("c") { ... }` work on a concrete and on a generic receiver (`T : Tag`, `C : TagConsumer<T>`); a bare receiver (`body { div { ... } }`) does not, see Trailing lambda |
 | `.klib` input, KMP Android (`.aar`) target | Need a new front end or another packaging model |

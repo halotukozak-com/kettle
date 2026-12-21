@@ -347,7 +347,8 @@ private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nulla
     descriptors.facade
 }
 
-private val Descriptor.hasScalaNothing: Boolean get() = "Lscala/runtime/Nothing$;" in toString()
+private val Descriptor.hasScalaNothing: Boolean
+    get() = "Lscala/runtime/Nothing$;" in toString() || "Lscala/runtime/Null$;" in toString()
 
 /**
  * Builds the [RuntimeBackingSpec.ErasureOverload] for [def], an ordinary member of a class or interface whose

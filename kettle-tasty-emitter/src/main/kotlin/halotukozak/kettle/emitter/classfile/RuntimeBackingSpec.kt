@@ -702,7 +702,10 @@ public sealed interface RuntimeBackingSpec {
                     "descriptor; got descriptor=$descriptor hostDescriptor=$hostDescriptor"
             }
             val nothingVoidDivergence =
-                descriptor.toString().replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;") ==
+                descriptor
+                    .toString()
+                    .replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;")
+                    .replace("Lscala/runtime/Null$;", "Ljava/lang/Void;") ==
                     hostDescriptor.toString()
             require(
                 hostDescriptor == descriptor || varargElementInternalName != null || directBridged ||

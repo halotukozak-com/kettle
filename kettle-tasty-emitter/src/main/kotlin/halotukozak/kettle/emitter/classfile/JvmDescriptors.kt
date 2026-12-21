@@ -42,6 +42,7 @@ internal object JvmDescriptors {
      *  as [JvmErasure.descriptorOf]'s `hostAliases` -- the only row kotlinc and scalac disagree on. */
     private val KOTLINC_HOST_ALIASES: Map<NonEmptyString, Descriptor> = mapOf(
         NES("scala.Nothing") to Descriptor("Ljava/lang/Void;"),
+        NES("scala.Null") to Descriptor("Ljava/lang/Void;"),
     )
 
     private val UNBOX_METHODS: Map<Descriptor, NonEmptyString> = listOf(

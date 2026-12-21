@@ -1,6 +1,7 @@
 package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.emitter.asm.ClassReader
+import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.kotlinGetterName
@@ -48,9 +49,18 @@ internal object PlainAccessorRuntimeBacking {
         Triple("Ljava/lang/Double;", "D", "doubleValue"),
     ).associate { [box, primitive, method] -> Descriptor(box) to (Descriptor(primitive) to NES(method)) }
 
-    /** kotlinc erases a `Nothing`-typed property to `java.lang.Void` on the host, where scalac keeps `scala.runtime.Nothing$`. */
+    private val HOST_NOTHING_DESCRIPTORS =
+        setOf(
+            Descriptor("Lscala/runtime/Nothing$;"),
+            Descriptor("Lscala/runtime/Null$;"),
+        )
+
+    /**
+     * kotlinc erases a `Nothing`- or `Nothing?`-typed property to `java.lang.Void` on the host, where scalac keeps
+     * `scala.runtime.Nothing$` and `scala.runtime.Null$`.
+     */
     private fun Descriptor.withHostNothing(): Descriptor =
-        if (this == Descriptor("Lscala/runtime/Nothing$;")) Descriptor("Ljava/lang/Void;") else this
+        if (this in HOST_NOTHING_DESCRIPTORS) Descriptor("Ljava/lang/Void;") else this
 
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
@@ -104,7 +114,12 @@ internal object PlainAccessorRuntimeBacking {
         val name: NonEmptyString
         val descriptor: Descriptor
 
-        data class Field(override val name: NonEmptyString, override val descriptor: Descriptor) : ResolvedSetter
+        data class Field(
+            override val name: NonEmptyString,
+            override val descriptor: Descriptor,
+            /** The real field's descriptor: `java.lang.Void` where [descriptor] is scalac's `Nothing$` or `Null$`. */
+            val hostDescriptor: Descriptor = descriptor,
+        ) : ResolvedSetter
 
         data class Setter(
             override val name: NonEmptyString,
@@ -287,11 +302,15 @@ internal object PlainAccessorRuntimeBacking {
                             .singleOrNull()
                             ?.let { real ->
                                 ResolvedSetter.Setter(accessor.name, accessor.descriptor, real)
-                            } ?: unboxedSetter(accessor, setterName, table)
+                            } ?: hostTypedSetter(accessor, setterName, table)
                     }
                 }
 
-                else -> ResolvedSetter.Field(accessor.name, real)
+                else -> if (real == accessor.descriptor.withHostNothing()) {
+                    ResolvedSetter.Field(accessor.name, accessor.descriptor, real)
+                } else {
+                    ResolvedSetter.Field(accessor.name, real)
+                }
             }
         }
     }
@@ -306,6 +325,26 @@ internal object PlainAccessorRuntimeBacking {
         val [primitive] = UNBOXED[accessor.descriptor] ?: return null
         return if (table.methods[NES("$setterName($primitive)V")] == false) {
             ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName, primitive)
+        } else {
+            null
+        }
+    }
+
+    private fun hostTypedSetter(
+        accessor: RuntimeBackingSpec.Accessor,
+        setterName: NonEmptyString,
+        table: ClassMemberTable,
+    ): ResolvedSetter? = unboxedSetter(accessor, setterName, table) ?: nothingSetter(accessor, setterName, table)
+
+    /** A `Nothing?`-typed property whose real setter takes `Void`, where the Scala member takes `Null$`. */
+    private fun nothingSetter(
+        accessor: RuntimeBackingSpec.Accessor,
+        setterName: NonEmptyString,
+        table: ClassMemberTable,
+    ): ResolvedSetter? {
+        val host = accessor.descriptor.withHostNothing()
+        return if (host != accessor.descriptor && table.methods[NES("$setterName($host)V")] == false) {
+            ResolvedSetter.Setter(accessor.name, accessor.descriptor, setterName, host)
         } else {
             null
         }
@@ -347,6 +386,23 @@ internal object PlainAccessorRuntimeBacking {
         }
     }
 
+    /** Unboxes a box-typed argument into the host's primitive, or casts it to the host's `Void`. */
+    private fun MethodVisitor.convertToHostParam(setter: ResolvedSetter.Setter) {
+        if (setter.hostParamDescriptor == setter.descriptor) return
+        val unboxing = UNBOXED[setter.descriptor]
+        if (unboxing != null) {
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                Type.getType(setter.descriptor).internalName,
+                unboxing.second,
+                Descriptor("()${setter.hostParamDescriptor}"),
+                false,
+            )
+        } else {
+            visitTypeInsn(Opcode.CHECKCAST, Type.getType(setter.hostParamDescriptor).internalName)
+        }
+    }
+
     private fun ClassFileEditor.Emitter.setterMethod(
         root: JvmInternalName,
         setter: ResolvedSetter,
@@ -365,19 +421,15 @@ internal object PlainAccessorRuntimeBacking {
             visitVarInsn(Opcode.ALOAD, 0)
             visitVarInsn(Type.getType(setter.descriptor).getOpcode(Opcode.ILOAD), 1)
             when (setter) {
-                is ResolvedSetter.Field -> visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.descriptor)
+                is ResolvedSetter.Field -> {
+                    if (setter.hostDescriptor != setter.descriptor) {
+                        visitTypeInsn(Opcode.CHECKCAST, Type.getType(setter.hostDescriptor).internalName)
+                    }
+                    visitFieldInsn(Opcode.PUTFIELD, root, setter.name, setter.hostDescriptor)
+                }
 
                 is ResolvedSetter.Setter -> {
-                    if (setter.hostParamDescriptor != setter.descriptor) {
-                        val [_, unboxMethod] = UNBOXED.getValue(setter.descriptor)
-                        visitMethodInsn(
-                            Opcode.INVOKEVIRTUAL,
-                            Type.getType(setter.descriptor).internalName,
-                            unboxMethod,
-                            Descriptor("()${setter.hostParamDescriptor}"),
-                            false,
-                        )
-                    }
+                    convertToHostParam(setter)
                     visitMethodInsn(
                         if (hostIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
                         root,

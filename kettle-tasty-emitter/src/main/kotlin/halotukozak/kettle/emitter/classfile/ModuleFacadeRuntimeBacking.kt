@@ -178,7 +178,11 @@ internal object ModuleFacadeRuntimeBacking {
         slot + arg.size
     }
 
-    private val SCALA_NOTHING_DESCRIPTOR = Descriptor("Lscala/runtime/Nothing$;")
+    private val SCALA_NOTHING_DESCRIPTORS =
+        setOf(
+            Descriptor("Lscala/runtime/Nothing$;"),
+            Descriptor("Lscala/runtime/Null$;"),
+        )
     private val JAVA_VOID_DESCRIPTOR = Descriptor("Ljava/lang/Void;")
 
     /** Emits `CHECKCAST java/lang/Void` exactly when [facadeParam] is scalac's own `Nothing$` shape and
@@ -186,7 +190,7 @@ internal object ModuleFacadeRuntimeBacking {
      *  -typed reference where `java.lang.Void` is declared, even though a value of either type can only
      *  ever be `null`, so the cast never fails at runtime. */
     private fun MethodVisitor.castNothingArg(facadeParam: Type, hostParam: Type) {
-        if (facadeParam.descriptor == SCALA_NOTHING_DESCRIPTOR && hostParam.descriptor == JAVA_VOID_DESCRIPTOR) {
+        if (facadeParam.descriptor in SCALA_NOTHING_DESCRIPTORS && hostParam.descriptor == JAVA_VOID_DESCRIPTOR) {
             visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Void"))
         }
     }
@@ -194,8 +198,8 @@ internal object ModuleFacadeRuntimeBacking {
     /** The return-position mirror of [castNothingArg]: emits `CHECKCAST scala/runtime/Nothing$` exactly
      *  when the real host method just returned a `Void` and the facade declares scalac's `Nothing$` shape. */
     private fun MethodVisitor.castNothingReturn(facadeReturn: Descriptor, hostReturn: Descriptor) {
-        if (hostReturn == JAVA_VOID_DESCRIPTOR && facadeReturn == SCALA_NOTHING_DESCRIPTOR) {
-            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("scala/runtime/Nothing$"))
+        if (hostReturn == JAVA_VOID_DESCRIPTOR && facadeReturn in SCALA_NOTHING_DESCRIPTORS) {
+            visitTypeInsn(Opcode.CHECKCAST, Type.getType(facadeReturn).internalName)
         }
     }
 
@@ -218,7 +222,7 @@ internal object ModuleFacadeRuntimeBacking {
     private fun isBoundErasureDivergence(facade: Type, host: Type): Boolean =
         facade.descriptor != host.descriptor && facade.descriptor.startsWith("L") &&
             host.descriptor.isReferenceDescriptor &&
-            host.descriptor != JAVA_VOID_DESCRIPTOR && facade.descriptor != SCALA_NOTHING_DESCRIPTOR
+            host.descriptor != JAVA_VOID_DESCRIPTOR && facade.descriptor !in SCALA_NOTHING_DESCRIPTORS
 
     /** [loadArgs], but casts each loaded argument from its facade-declared shape to its host-declared shape
      *  via [castNothingArg] -- a true no-op (zero extra bytecode) whenever [facadeParams] and

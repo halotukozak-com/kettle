@@ -68,13 +68,13 @@ private const val COMPARISON_SORT_VARARG_SKIP_MARKER: String =
 
 /**
  * The narrowest literal substring of the measured pre-fix skip entry for Arrow's real
- * `RaiseAccumulate.Value`'s property-delegate `getValue`: its `Nothing`-typed second parameter erased to
- * `scala.runtime.Nothing$` on the HOST descriptor too, so no real host member (which declares
+ * `RaiseAccumulate.Value`'s property-delegate `getValue`: its `Nothing?`-typed second parameter erased to
+ * `scala.runtime.Null$` on the HOST descriptor too, so no real host member (which declares
  * `java.lang.Void` there) matched. Measured verbatim against the real `arrow-core-jvm:2.2.3` jar before the
  * fix; absent from the post-fix list.
  */
 private const val RAISE_GET_VALUE_NOTHING_SKIP_MARKER: String =
-    $$"RaiseKt.getValue(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Nothing$;"
+    $$"RaiseKt.getValue(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Null$;"
 
 /**
  * The narrowest literal substring of the measured pre-fix skip entry for Arrow's real context-parameter
@@ -335,12 +335,12 @@ class ArrowConsumerProofTest {
         )
         d.skipped.filter { RAISE_GET_VALUE_NOTHING_SKIP_MARKER in it }.shouldBeEmpty()
         d.skipped.filter { RAISE_CONTEXTUAL_RAISE_NOTHING_SKIP_MARKER in it }.shouldBeEmpty()
-        d.skipped.filter { "Lscala/runtime/Nothing$;" in it }.shouldBeEmpty()
+        d.skipped.filter { "Lscala/runtime/Nothing$;" in it || "Lscala/runtime/Null$;" in it }.shouldBeEmpty()
 
         val raiseKtFacts = ClassFileFacts.read(classBytesFromJar(d.jar, $$"arrow/core/raise/RaiseKt$package$.class"))
         raiseKtFacts.shouldHaveMethod(
             "getValue",
-            $$"(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Nothing$;Lkotlin/reflect/KProperty;)Ljava/lang/Object;",
+            $$"(Larrow/core/raise/RaiseAccumulate$Value;Lscala/runtime/Null$;Lkotlin/reflect/KProperty;)Ljava/lang/Object;",
         )
         val raiseContextualKtFacts = ClassFileFacts.read(
             classBytesFromJar(d.jar, $$"arrow/core/raise/context/RaiseContextualKt$package$.class"),
