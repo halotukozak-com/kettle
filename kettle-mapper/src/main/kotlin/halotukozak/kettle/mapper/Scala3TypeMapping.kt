@@ -197,6 +197,9 @@ internal object Scala3TypeMapping {
         return arity == null || arity > MAX_NUMBERED_FUNCTION_ARITY
     }
 
+    /** The result slot of a function type; a star projection in every slot (`KFunction1<*, *>`) leaves no arguments. */
+    private fun List<Scala3TypeRef>.resultArgument(): Scala3TypeRef = lastOrNull() ?: Scala3TypeRef.ANY_REF_WILDCARD
+
     /** Matches `kotlin.reflect.KFunctionN`: `KFunction0`, `KFunction1`, ... `KFunction22`. */
     private val KOTLIN_REFLECT_FUNCTION_TYPE_NAME: Regex = Regex("^KFunction[0-9]+$")
 
@@ -455,7 +458,7 @@ internal object Scala3TypeMapping {
             ref.isKotlinFunctionType && ref.isFunctionAboveNumberedRange() -> Scala3TypeRef(
                 packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
                 simpleName = KOTLIN_VARARG_FUNCTION_NAME,
-                typeArguments = [mappedArguments.last()],
+                typeArguments = [mappedArguments.resultArgument()],
             )
 
             // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
@@ -469,7 +472,7 @@ internal object Scala3TypeMapping {
             ref.isKotlinReflectFunctionType() -> Scala3TypeRef(
                 packageName = NES("kotlin.reflect"),
                 simpleName = NES("KFunction"),
-                typeArguments = [mappedArguments.last()],
+                typeArguments = [mappedArguments.resultArgument()],
             )
 
             primitiveArrayElement != null -> Scala3TypeRef.array(primitiveArrayElement)

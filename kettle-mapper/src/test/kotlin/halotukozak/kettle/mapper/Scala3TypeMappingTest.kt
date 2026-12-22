@@ -400,6 +400,14 @@ class Scala3TypeMappingTest {
     }
 
     @Test
+    fun `a KFunction1 with every slot star-projected keeps a wildcard result argument`() {
+        val ref = KTypeRef(NES("kotlin.reflect"), NES("KFunction1"))
+        val result = ref.toScala3()
+        result.simpleName shouldEqual NES("KFunction")
+        result.typeArguments shouldEqual [Scala3TypeRef.ANY_REF_WILDCARD]
+    }
+
+    @Test
     fun `a KFunction2 collapse keeps only the last (return-type) argument`() {
         val ref = KTypeRef(
             NES("kotlin.reflect"),

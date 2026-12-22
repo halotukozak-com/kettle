@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.testkit.ClassFileFacts
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -127,6 +128,68 @@ class JvmInternalNameModuleCaseClassTest {
         result.value.skippedForwarders shouldEqual emptyList()
         sha256(result.value.moduleBytes) shouldEqual "379a3b526b75d886297fe29a12ca4a7c1ceaf688d9c9207f044050f819acb449"
         sha256(result.value.rootBytes) shouldEqual "19e5e2bdb374f07bab320cc1e7f34f70b9a6ed2882b9fd902b81c07562b7d662"
+    }
+
+    private fun stubSuspendHost(internalName: String): ByteArray =
+        with(ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
+            visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
+            visitField(
+                Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
+                "INSTANCE",
+                "L$internalName;",
+                null,
+                null,
+            )
+            with(
+                visitMethod(
+                    Opcodes.ACC_PUBLIC,
+                    "pick",
+                    "(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                    null,
+                    null,
+                ),
+            ) {
+                visitCode()
+                visitInsn(Opcodes.ACONST_NULL)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(0, 0)
+                visitEnd()
+            }
+            visitEnd()
+            toByteArray()
+        }
+
+    @Test
+    fun `a case class companion backs its suspend members`() {
+        val pick = RuntimeBackingSpec.Forwarder(
+            name = NES("pick"),
+            descriptor = Descriptor("(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+            hostInternalName = JvmInternalName("kettle/sample/Solo"),
+            hostIsStatic = false,
+        )
+        val spec = RuntimeBackingSpec.CaseClass(
+            rootInternalName = JvmInternalName("kettle/sample/Point"),
+            moduleInternalName = JvmInternalName("kettle/sample/Point$"),
+            simpleName = NES("Point"),
+            accessors = [RuntimeBackingSpec.Accessor(NES("x"), Descriptor("I"))],
+            facade = RuntimeBackingSpec.FacadeForwarders(
+                forwarders = [],
+                defaultForwarders = [],
+                suspendForwarders = [pick],
+            ),
+        )
+        val solo = stubSuspendHost("kettle/sample/Solo")
+
+        val result = CaseClassRuntimeBacking.apply(spec, stubPoint()) { host: JvmInternalName ->
+            solo.takeIf { host.toString() == "kettle/sample/Solo" }
+        }
+
+        result.shouldBeInstanceOf<BackingResult.Backed<CaseClassRuntimeBacking.Applied>>()
+        result.value.skippedForwarders shouldEqual emptyList()
+        ClassFileFacts.read(result.value.moduleBytes).methods.any {
+            it.name.toString() == "pick" &&
+                it.descriptor == Descriptor("(ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+        } shouldEqual true
     }
 
     @Test

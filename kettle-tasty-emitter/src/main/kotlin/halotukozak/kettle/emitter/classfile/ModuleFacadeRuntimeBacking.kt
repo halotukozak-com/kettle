@@ -450,6 +450,8 @@ internal object ModuleFacadeRuntimeBacking {
      *
      * @param externalClassBytes reads a class outside the compiler output (the derivation classpath); the
      *   reified rewriter consults it only to decide whether a call target is public, never to find a host.
+     * @param base the module class this facade is added to, when it already exists (a case class's or enum's
+     *   companion module, built by its own backing); null builds a fresh module class.
      * @param hostClassBytes reads the real, kotlinc-emitted `.class` for a host internal name, or null when
      *   that class does not exist in the compiler output. A member whose host is missing, or whose exact
      *   name+descriptor is not declared on that host with the expected staticness, is SKIPPED with a
@@ -458,6 +460,7 @@ internal object ModuleFacadeRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.ModuleFacade,
         externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        base: ByteArray? = null,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): BackingResult<Applied> {
         val moduleInternalName = spec.moduleInternalName ?: return BackingResult.Skipped(
@@ -1096,7 +1099,7 @@ internal object ModuleFacadeRuntimeBacking {
             //
             // Doesn't fix the reverse direction: a facade instance passed into real Kotlin `is Off` is a
             // hard JVM `instanceof`, unaffected by this override. Still open.
-            if (!augmentsObjectClass && hostClassBytes(spec.rootInternalName) != null) {
+            if (!augmentsObjectClass && base == null && hostClassBytes(spec.rootInternalName) != null) {
                 method(NES("equals"), Descriptor("(Ljava/lang/Object;)Z")) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Opcode.ALOAD, 1)
@@ -1112,7 +1115,9 @@ internal object ModuleFacadeRuntimeBacking {
             }
         }
 
-        val moduleBytes = if (augmentsObjectClass) {
+        val moduleBytes = if (base != null) {
+            ClassFileEditor.augment(base, build = build)
+        } else if (augmentsObjectClass) {
             val objectBytes = hostClassBytes(spec.rootInternalName)
                 ?: return BackingResult.Skipped("kettle: $moduleInternalName has no compiled class file")
             ClassFileEditor.augment(objectBytes, build = build)
@@ -1136,5 +1141,38 @@ internal object ModuleFacadeRuntimeBacking {
                 refusedReifiedHosts,
             ),
         )
+    }
+
+    /**
+     * The members of [facade] that a case class's or enum's own companion backing does not emit -- suspend members
+     * and direct box bridges -- added to [moduleBytes] by the same code a plain companion's facade uses. Returns the
+     * module class unchanged when [facade] has none.
+     */
+    fun addSuspendAndBridgeMembers(
+        moduleBytes: ByteArray,
+        spec: RuntimeBackingSpec,
+        facade: RuntimeBackingSpec.FacadeForwarders?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+    ): Applied {
+        val unhandled = facade?.takeIf { it.suspendForwarders.isNotEmpty() || it.directBoxBridges.isNotEmpty() }
+            ?: return Applied(moduleBytes, [])
+        val onlyUnhandled = RuntimeBackingSpec.FacadeForwarders(
+            forwarders = [],
+            defaultForwarders = [],
+            suspendForwarders = unhandled.suspendForwarders,
+            directBoxBridges = unhandled.directBoxBridges,
+        )
+        val moduleSpec = RuntimeBackingSpec.ModuleFacade(
+            rootInternalName = spec.rootInternalName,
+            moduleInternalName = spec.moduleInternalName,
+            simpleName = spec.simpleName,
+            facade = onlyUnhandled,
+            interfaceInternalNames = [],
+        )
+        return when (val result = apply(moduleSpec, externalClassBytes, moduleBytes, hostClassBytes)) {
+            is BackingResult.Backed -> result.value
+            is BackingResult.Skipped -> Applied(moduleBytes, [result.reason])
+        }
     }
 }

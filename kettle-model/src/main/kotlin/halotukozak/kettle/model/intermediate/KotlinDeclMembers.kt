@@ -206,6 +206,9 @@ public data class KPropertyDecl(
      *  kotlinc-generated `DELEGATED_MEMBER` forwarder implementing an interface member. Such an override
      *  must carry the SAME real JVM accessor name as what it overrides, even when concrete. */
     val isOverride: Boolean = false,
+    /** True when a declaration this property overrides is typed by a type parameter, a value class or `Nothing`, so
+     *  its getter keeps the `@targetName` alias that every override must repeat. */
+    val overridesAliasedVar: Boolean = false,
     /**
      * True when this property has a real instance-dispatchable getter form on the compiled class. Mirrors
      * [KFunctionDecl.hasDispatchableTwin] -- defaults `true` for every ordinary property; only a

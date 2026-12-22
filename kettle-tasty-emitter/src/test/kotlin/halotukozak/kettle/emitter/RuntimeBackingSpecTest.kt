@@ -1008,6 +1008,34 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `a case class's body properties and constructor var setter get a PLAIN_ACCESSORS spec of their own`() {
+        val counter = Scala3ClassDef(
+            packageName = pkg,
+            simpleName = NES("Counter"),
+            classParent = Scala3TypeRef.OBJECT,
+            ctorParams = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
+            values = listOf(
+                Scala3ValDef(NES("n"), Scala3TypeRef.INT, isMutable = true),
+                Scala3ValDef(NES("total"), Scala3TypeRef.LONG, isMutable = true),
+            ),
+            kind = Scala3CaseClass([Scala3ValDef(NES("n"), Scala3TypeRef.INT)]),
+        )
+        val unit = Scala3ClassUnit(pkg, NES("Counter"), counter)
+
+        val plain = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.PlainAccessors>().single()
+        plain.accessors shouldEqual listOf(
+            RuntimeBackingSpec.Accessor(NES("n"), Descriptor("I"), isMutable = true),
+            RuntimeBackingSpec.Accessor(NES("total"), Descriptor("J"), isMutable = true),
+        )
+    }
+
+    @Test
+    fun `a case class with only constructor vals gets no PLAIN_ACCESSORS spec`() {
+        val unit = Scala3ClassUnit(pkg, NES("Point"), caseClassDef)
+        RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.PlainAccessors>().shouldBeEmpty()
+    }
+
+    @Test
     fun `a plain class with no properties at all still returns null, not a PLAIN_ACCESSORS spec`() {
         val emptyPlainClassDef =
             Scala3ClassDef(packageName = pkg, simpleName = NES("Empty"), classParent = Scala3TypeRef.OBJECT)
