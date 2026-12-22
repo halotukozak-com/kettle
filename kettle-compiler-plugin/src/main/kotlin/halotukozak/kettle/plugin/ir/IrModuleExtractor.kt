@@ -64,8 +64,8 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
-import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
+import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isNullableNothing
 import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeOrNull
@@ -753,7 +753,8 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             if (owner.classId == null) {
                 val supertype = owner.superTypes.firstOrNull { it.classOrNull?.owner?.isInterface == false }
                     ?: owner.superTypes.first()
-                return@DeepRecursiveFunction callRecursive(if (isMarkedNullable()) supertype.makeNullable() else supertype)
+                val exposed = if (isMarkedNullable()) supertype.makeNullable() else supertype
+                return@DeepRecursiveFunction callRecursive(exposed)
             }
             val classId = owner.classIdOrFail
             val jvmActual = jvmActualOfExpectClass(classId.asSingleFqName().asString())
