@@ -39,6 +39,9 @@ git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
 
 (
   cd "$work/src"
+  # A build that cannot run on the newest JDK names the one it needs (gradleJdk=21); a runner exposes it as JAVA_HOME_21_X64.
+  jdkHome="JAVA_HOME_$(prop gradleJdk)_X64"
+  [ -z "$(prop gradleJdk)" ] || [ -z "${!jdkHome:-}" ] || export JAVA_HOME="${!jdkHome}"
   ./gradlew -I "$root/community/community.init.gradle" --no-scan --no-build-cache --no-configuration-cache --console=plain \
     "$(prop project):$jarTask"
 ) 2>&1 | tee "$work/build.log"
