@@ -65,10 +65,14 @@ import org.jetbrains.kotlin.ir.types.IrTypeProjection
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNullableNothing
+import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeOrNull
+import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.jetbrains.kotlin.ir.util.fqNameWhenAvailable
+import org.jetbrains.kotlin.ir.util.isInterface
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.load.java.JvmAbi
 import org.jetbrains.kotlin.types.Variance
@@ -744,7 +748,14 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             }
             val classSymbol = classOrNull
                 ?: error("$this: type has neither a type-parameter nor a class classifier")
-            val classId = classSymbol.owner.classIdOrFail
+            val owner = classSymbol.owner
+            // An anonymous object has no class id, and kotlinc itself shows its supertype wherever the type is exposed.
+            if (owner.classId == null) {
+                val supertype = owner.superTypes.firstOrNull { it.classOrNull?.owner?.isInterface == false }
+                    ?: owner.superTypes.first()
+                return@DeepRecursiveFunction callRecursive(if (isMarkedNullable()) supertype.makeNullable() else supertype)
+            }
+            val classId = owner.classIdOrFail
             val jvmActual = jvmActualOfExpectClass(classId.asSingleFqName().asString())
             val packageName = jvmActual?.substringBeforeLast('.') ?: classId.packageFqName.asString()
             val simpleName = jvmActual?.substringAfterLast('.') ?: classId.relativeClassName.asString()
