@@ -146,6 +146,24 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         return Descriptor("(${params.joinToString("")})$returnDescriptor")
     }
 
+    private fun MethodVisitor.emitUnboxParam(
+        bridge: RuntimeBackingSpec.ValueClassMemberBridge,
+        argType: Type,
+        hostParam: Type,
+    ) {
+        if (bridge.hostDescriptor == null) {
+            with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+        } else {
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                argType.internalName,
+                JvmNames.UNBOX_IMPL,
+                Descriptor("()${hostParam.descriptor}"),
+                false,
+            )
+        }
+    }
+
     /** Emits [bridge]'s whole body into [this@emitBody]: `ALOAD 0`; `GETFIELD` the underlying value ONLY when
      *  [target] is a static twin (shape 1, [Target.fieldDescriptor] non-null); load every declared
      *  parameter from local slots; `INVOKEVIRTUAL`/`INVOKESTATIC` [target]; return [bridge]'s own return
@@ -165,17 +183,9 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
-                if (bridge.hostDescriptor == null) {
-                    with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
-                } else {
-                    visitMethodInsn(
-                        Opcode.INVOKEVIRTUAL,
-                        argType.internalName,
-                        JvmNames.UNBOX_IMPL,
-                        Descriptor("()${hostParams[index].descriptor}"),
-                        false,
-                    )
-                }
+                emitUnboxParam(bridge, argType, hostParams[index])
+            } else if (argType.descriptor == OBJECT_DESCRIPTOR && hostParams[index].descriptor != OBJECT_DESCRIPTOR) {
+                visitTypeInsn(Opcode.CHECKCAST, hostParams[index])
             }
             slot += argType.size
         }

@@ -131,7 +131,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
             fullName,
             genericValueClassBridged = bridgesContextParameter(type, ownerIsValueClass),
         )
-        Scala3Param(name, type.toScala3())
+        Scala3Param(name, if (type.isAnyValValueClass()) type.anyValReference() else type.toScala3())
     }
 
     // Same direct-position erase as a value parameter -- a receiver is an ordinary leading
@@ -163,7 +163,8 @@ internal fun KFunctionDecl.erasePrimarySignature(
         erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
         nullableValueClassReturn || defaultedBridgedReturn || bridgedContext ||
         (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic) ||
-        (!jvmOwnerIsStatic && returnType.isAnyValValueClass())
+        (!jvmOwnerIsStatic && returnType.isAnyValValueClass()) ||
+        contextParameters.any { it.type.isAnyValValueClass() }
     val params = valueParameters.map { vp ->
         // Same direct-position erase as the return type above.
         val erased = erasedParameterUnderlying(vp, ownerIsValueClass)

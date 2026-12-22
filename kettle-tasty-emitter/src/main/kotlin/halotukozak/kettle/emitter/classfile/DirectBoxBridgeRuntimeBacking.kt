@@ -445,6 +445,7 @@ internal object DirectBoxBridgeRuntimeBacking {
     private fun MethodVisitor.emitLoadParams(bridge: RuntimeBackingSpec.DirectBoxBridge) {
         val varargElement = bridge.varargElementInternalName
         val argTypes = Type.getArgumentTypes(bridge.descriptor)
+        val hostArgs = Type.getArgumentTypes(bridge.hostDescriptor)
         var slot = 1
         for ([index, argType] in argTypes.withIndex()) {
             if (varargElement != null && index == argTypes.lastIndex) {
@@ -454,6 +455,8 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
             if (index in bridge.paramBridgedIndices) {
                 emitUnboxAt(bridge, index)
+            } else {
+                emitCastToHostType(argType, hostArgs[index])
             }
             slot += argType.size
         }
@@ -566,8 +569,19 @@ internal object DirectBoxBridgeRuntimeBacking {
         )
         if (bridge.returnBridged) {
             emitUnboxReturn(bridge)
+        } else {
+            emitCastToHostType(Type.getReturnType(bridge.descriptor), Type.getReturnType(bridge.hostDescriptor))
         }
         visitInsn(Type.getReturnType(bridge.hostDescriptor).getOpcode(Opcode.IRETURN))
+    }
+
+    /** A nullable `AnyVal` class is `Object` on the Scala side and the box class on the real host. */
+    private fun MethodVisitor.emitCastToHostType(scalaType: Type, hostType: Type) {
+        if (scalaType.descriptor == OBJECT_DESCRIPTOR && hostType.descriptor.isReferenceDescriptor &&
+            hostType.descriptor != OBJECT_DESCRIPTOR
+        ) {
+            visitTypeInsn(Opcode.CHECKCAST, hostType)
+        }
     }
 
     /** Unboxes the typed method's result on the stack; a nullable return leaves null as null. */

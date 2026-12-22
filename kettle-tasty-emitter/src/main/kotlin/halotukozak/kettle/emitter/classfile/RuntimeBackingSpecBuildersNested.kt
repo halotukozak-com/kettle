@@ -117,7 +117,14 @@ internal fun plainAccessorsSpec(
         .flatMap {
             val descriptor = JvmDescriptors.descriptorOf(it.type)
             listOfNotNull(
-                Accessor(it.name, descriptor, isMutable = it.isMutable, nullableAnyVal = it.type.isNullableAnyVal),
+                Accessor(
+                    it.name,
+                    descriptor,
+                    isMutable = it.isMutable,
+                    hostDescriptor = ifOrNull(it.type.isNullableAnyVal) {
+                        JvmDescriptors.descriptorOf(it.type, kotlincHost = true)
+                    },
+                ),
                 it.targetName?.let { getter -> Accessor(it.name, descriptor, jvmGetterName = getter) },
             )
         }.toList(),

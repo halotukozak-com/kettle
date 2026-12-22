@@ -206,7 +206,7 @@ internal object PlainAccessorRuntimeBacking {
     ): ResolvedAccessor? = when (val real = fieldDescriptors[accessor.name]) {
         null -> {
             val getterName = kotlinGetterName(accessor.name)
-            val hostDescriptor = accessor.descriptor.withHostNothing()
+            val hostDescriptor = accessor.hostDescriptor ?: accessor.descriptor.withHostNothing()
             val getterDescriptor = hostDescriptor.asNoArgMethodDescriptor()
             if (table.methods[NES("$getterName$getterDescriptor")] == false) {
                 ResolvedAccessor.Getter(accessor.name, accessor.descriptor, getterName, hostDescriptor)
@@ -221,7 +221,7 @@ internal object PlainAccessorRuntimeBacking {
             }
         }
 
-        else -> if (accessor.nullableAnyVal) {
+        else -> if (accessor.hostDescriptor != null) {
             ResolvedAccessor.Field(accessor.name, accessor.descriptor, real)
         } else {
             ResolvedAccessor.Field(accessor.name, real)
@@ -315,7 +315,7 @@ internal object PlainAccessorRuntimeBacking {
                     }
                 }
 
-                else -> if (real == accessor.descriptor.withHostNothing() || accessor.nullableAnyVal) {
+                else -> if (real == accessor.descriptor.withHostNothing() || accessor.hostDescriptor != null) {
                     ResolvedSetter.Field(accessor.name, accessor.descriptor, real)
                 } else {
                     ResolvedSetter.Field(accessor.name, real)

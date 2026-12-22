@@ -372,8 +372,9 @@ public sealed interface RuntimeBackingSpec {
         /** Set for a concrete property whose Scala member is named after its JVM getter (`@targetName`): the backing
          *  adds a method of that name and [descriptor] when kotlinc compiled the getter with the box type instead. */
         val jvmGetterName: NonEmptyString? = null,
-        /** True for a nullable `AnyVal` class: [descriptor] is `Object` where the real field and accessors hold the box. */
-        val nullableAnyVal: Boolean = false,
+        /** Set for a nullable `AnyVal` class: [descriptor] is `Object` where the real field and getter hold the box,
+         *  whose descriptor this is. */
+        val hostDescriptor: Descriptor? = null,
     )
 
     /**

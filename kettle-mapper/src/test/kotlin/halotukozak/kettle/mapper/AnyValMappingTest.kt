@@ -71,11 +71,13 @@ class AnyValMappingTest {
         isSuspend: Boolean = false,
         params: List<KValueParam> = [KValueParam(NES("p"), PERCENT)],
         receiver: KValueParam? = null,
+        context: List<KValueParam> = [],
     ) = KFunctionDecl(
         NES(name),
         returnType,
         valueParameters = params,
         extensionReceiver = receiver,
+        contextParameters = context,
         isSuspend = isSuspend,
     )
 
@@ -151,26 +153,6 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a vararg position is refused`() {
-        val result = map(
-            ON,
-            [],
-            fn(
-                "spread",
-                params = [
-                    KValueParam(
-                        NES("p"),
-                        KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [PERCENT]),
-                        varargElementType = PERCENT,
-                    ),
-                ],
-            ),
-        )
-        result.diagnostics.shouldHaveDiagnosticContaining("spread", "Scala AnyVal class")
-        result.facadeMethods().map { it.name.toString() } shouldEqual ["sanity"]
-    }
-
-    @Test
     fun `a nullable position pickles as the class or null and erases to Object`() {
         val nullable = PERCENT.copy(isNullable = true)
         val result = map(
@@ -191,6 +173,19 @@ class AnyValMappingTest {
             .single { it.name == NES("nullableReturn") }
             .returnType.isNullableAnyVal
             .shouldBeTrue()
+    }
+
+    @Test
+    fun `a context parameter of the class is erased and marks the host name as mangled`() {
+        val result = map(ON, [], fn("scaled", params = [], context = [KValueParam(NES("scale"), PERCENT)]))
+        result.diagnostics.shouldBeEmpty()
+        val def = result.facadeMethods().single { it.name == NES("scaled") }
+        def.contextParams
+            .single()
+            .type
+            .descriptor()
+            .toString() shouldEqual "I"
+        def.valueClassMangledHost.shouldBeTrue()
     }
 
     @Test
@@ -242,22 +237,11 @@ class AnyValMappingTest {
                 percentClass(
                     functions = [
                         fn("suspending", isSuspend = true, params = []),
-                        fn(
-                            "spread",
-                            params = [
-                                KValueParam(
-                                    NES("o"),
-                                    KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [PERCENT]),
-                                    varargElementType = PERCENT,
-                                ),
-                            ],
-                        ),
                     ],
                 ),
             ],
         )
         result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.suspending", "not supported yet")
-        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.spread", "not supported yet")
     }
 
     @Test

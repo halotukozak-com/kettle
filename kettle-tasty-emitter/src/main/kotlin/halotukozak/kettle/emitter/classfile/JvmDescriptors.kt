@@ -9,6 +9,9 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
+/** The descriptor of `java.lang.Object`. */
+internal val OBJECT_DESCRIPTOR: Descriptor = Descriptor("Ljava/lang/Object;")
+
 /**
  * The erasure table: turns any [Scala3TypeRef] Kettle can pickle into the exact JVM descriptor its
  * erasure uses. TASTY carries types by name; bytecode carries them by descriptor. [descriptorOf] and

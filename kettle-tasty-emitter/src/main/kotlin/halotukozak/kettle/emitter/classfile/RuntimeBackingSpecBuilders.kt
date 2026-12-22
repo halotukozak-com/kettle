@@ -376,11 +376,11 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
 }
 
 /** The bridge for a class whose primary constructor takes a generic value class, or null when it takes none. */
-private fun Scala3DefDef.mentionsNullableAnyVal(): Boolean =
+internal fun Scala3DefDef.mentionsNullableAnyVal(): Boolean =
     (contextParams + listOfNotNull(receiverParam) + params).any { it.type.isNullableAnyVal } ||
         returnType.isNullableAnyVal
 
-private fun memberDescriptor(d: Scala3DefDef, kotlincHost: Boolean): Descriptor = JvmDescriptors.methodDescriptor(
+internal fun memberDescriptor(d: Scala3DefDef, kotlincHost: Boolean): Descriptor = JvmDescriptors.methodDescriptor(
     (d.contextParams + listOfNotNull(d.receiverParam) + d.params).map { it.type },
     d.returnType,
     kotlincHost = kotlincHost,
@@ -554,7 +554,11 @@ private fun nameBridges(classDef: Scala3ClassDef, rootInternalName: JvmInternalN
                     descriptor = it,
                     hostInternalName = rootInternalName,
                     hostName = realGetterName,
-                    hostDescriptor = it,
+                    hostDescriptor = if (value.type.isNullableAnyVal) {
+                        JvmDescriptors.methodDescriptor([], value.type, kotlincHost = true)
+                    } else {
+                        it
+                    },
                     returnBridged = false,
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                 )
@@ -577,7 +581,11 @@ private fun setterNameBridges(classDef: Scala3ClassDef, rootInternalName: JvmInt
                     descriptor = it,
                     hostInternalName = rootInternalName,
                     hostName = kotlinSetterName(value.name),
-                    hostDescriptor = it,
+                    hostDescriptor = if (value.type.isNullableAnyVal) {
+                        JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT, kotlincHost = true)
+                    } else {
+                        it
+                    },
                     returnBridged = false,
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                 )

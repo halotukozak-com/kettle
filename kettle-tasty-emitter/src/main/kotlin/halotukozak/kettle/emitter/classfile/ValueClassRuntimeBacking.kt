@@ -121,9 +121,13 @@ internal object ValueClassRuntimeBacking {
             )
         }
         var slot = 1 + receiverType.size
-        for (argType in Type.getArgumentTypes(bridge.descriptor)) {
+        val targetArgs = Type.getArgumentTypes(target.methodDescriptor).drop(if (isStatic) 1 else 0)
+        for ([index, argType] in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
+            if (argType.descriptor == OBJECT_DESCRIPTOR && targetArgs[index].descriptor != OBJECT_DESCRIPTOR) {
+                visitTypeInsn(Opcode.CHECKCAST, targetArgs[index])
+            }
         }
         visitMethodInsn(
             if (isStatic) Opcode.INVOKESTATIC else Opcode.INVOKEVIRTUAL,

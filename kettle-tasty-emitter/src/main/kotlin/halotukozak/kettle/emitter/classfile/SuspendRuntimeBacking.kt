@@ -29,7 +29,6 @@ internal object SuspendRuntimeBacking {
     private val GET_COROUTINE_SUSPENDED = NES("getCOROUTINE_SUSPENDED")
     private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
     private val BOX_IMPL = NES("box-impl")
-    private val OBJECT_DESCRIPTOR = Descriptor("Ljava/lang/Object;")
 
     /**
      * Returns the host call's result on the stack from a suspend forwarder whose function returns a value
