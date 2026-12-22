@@ -315,11 +315,7 @@ private fun KFunctionDecl.mapErased(
 
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded, reifiedClassParams)
 
-        this
-            .refuseUnsupportedAnyValPositions(
-                fullName,
-                jvmOwnerIsStatic && memberOwner == MemberOwner.OTHER && !ownerIsValueClass,
-            )
+        refuseUnsupportedAnyValPositions(fullName)
 
         val signature =
             erasePrimarySignature(

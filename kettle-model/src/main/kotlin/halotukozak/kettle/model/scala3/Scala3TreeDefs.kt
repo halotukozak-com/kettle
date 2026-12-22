@@ -648,3 +648,9 @@ public data class Scala3EnumCase(
  * Every shape is described BY NAME; the pickler never writes dotc's address back-references (see
  * Scala3TreePickler's class KDoc, invariant 1).
  */
+
+/** True when a def's receiver, a parameter or the return type is a class that erases as a Scala `AnyVal` class. */
+public fun Scala3DefDef.erasesAnyVal(): Boolean =
+    (listOfNotNull(receiverParam) + params).any { it.type.erasesAnyVal() } || returnType.erasesAnyVal()
+
+private fun Scala3TypeRef.erasesAnyVal(): Boolean = this is Scala3TypeRef.TopLevel && valueErasure != null

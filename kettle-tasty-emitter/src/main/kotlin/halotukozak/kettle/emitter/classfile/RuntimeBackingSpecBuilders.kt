@@ -33,6 +33,7 @@ import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
+import halotukozak.kettle.model.scala3.erasesAnyVal
 import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -138,7 +139,9 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // `buildValueClassMemberBridge` overloads share the exact same bridge shape (zero-arg for a
     // property, since a getter is always zero-arg). Written as a guard-clause `run { ... }`
     // rather than a nested `?.let { ... ?.let { ... } }` chain.
-    val valueClassMemberBridgeSpec = classDef?.let { valueClassMemberBridgeSpec(it, rootInternalName, unit.rootName) }
+    val valueClassMemberBridgeSpec = classDef
+        ?.takeUnless { it.isAnyValClass }
+        ?.let { valueClassMemberBridgeSpec(it, rootInternalName, unit.rootName) }
 
     // [ValueClassErasureBridge]'s own root-direct spec -- [ValueClassMemberBridgeRoot]'s sibling
     // for any OTHER class's own member (never a value class's own, and never already covered by a
@@ -157,15 +160,17 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // as the member-forwarder half above, so a class with ctor-only erasure (no erased member) still
     // gets a spec built for it, not silently dropped by the member list's own emptiness check.
     val valueClassErasureForwarderEntries = classDef
-        ?.takeIf { !it.isValueClass && !it.isTrait }
+        ?.takeIf { !it.isValueClass }
         ?.methods
         ?.asSequence()
         ?.filter { d ->
-            d.valueClassMangledHost && !d.valueClassMemberBridge && !d.isAbstract &&
+            (!classDef.isTrait || (d.isAbstract && d.erasesAnyVal())) &&
+                (!d.isAbstract || d.erasesAnyVal()) &&
+                d.valueClassMangledHost && !d.valueClassMemberBridge &&
                 !d.bridgesGenericValueClass() && (!d.directBridgeReturn || d.suspendClause != null) &&
                 d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
-                d.receiverParam == null
+                (d.receiverParam == null || d.erasesAnyVal())
         }?.mapNotNull { d ->
             catchToNull {
                 ValueClassErasureForwarder(
@@ -175,7 +180,10 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                         @Suppress("ForbiddenMethodCall")
                         requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
                     } else {
-                        JvmDescriptors.methodDescriptor((d.contextParams + d.params).map { it.type }, d.returnType)
+                        JvmDescriptors.methodDescriptor(
+                            (d.contextParams + listOfNotNull(d.receiverParam) + d.params).map { it.type },
+                            d.returnType,
+                        )
                     },
                     rootInternalName,
                     d.name,
@@ -198,7 +206,6 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         }
     val genericCtorBridge = classDef?.takeIf { !it.isTrait }?.let(::genericCtorBridgeOf)
     val valueClassErasureBridgeSpec = classDef
-        ?.takeIf { !it.isTrait }
         ?.takeIf {
             valueClassErasureForwarderEntries.isNotEmpty() || erasedCtorDescriptor != null ||
                 genericCtorBridge != null
@@ -292,12 +299,16 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         assume(valueClass.isAnyValClass || constructionMethod != null)
         if (valueClass.isAnyValClass) {
             val parameter = valueClass.ctorParams.single()
+            val members = valueClass.methods.mapNotNull {
+                buildValueClassMemberBridge(it, rootInternalName, parameter.name)
+            }
             ValueClass(
                 rootInternalName = rootInternalName,
-                moduleInternalName = moduleInternalName.takeIf { constructionMethod != null },
+                moduleInternalName = moduleInternalName.takeIf { constructionMethod != null || members.isNotEmpty() },
                 simpleName = unit.rootName,
                 accessors = [Accessor(parameter.name, JvmDescriptors.descriptorOf(parameter.type))],
                 anyValAccessor = anyValAccessorName(valueClass, parameter.name),
+                anyValMembers = members,
             )
         } else {
             // The synthesized apply's own param already carries the root type box-impl takes.

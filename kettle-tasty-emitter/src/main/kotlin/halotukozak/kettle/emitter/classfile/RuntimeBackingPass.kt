@@ -451,11 +451,13 @@ public object RuntimeBackingPass {
                 val result = ValueClassRuntimeBacking.apply(
                     spec,
                     store.read(moduleClassFile),
+                    store.read(rootClassFile),
                 )
             ) {
                 is BackingResult.Backed -> {
                     store.write(moduleClassFile, result.value.moduleBytes)
                     backedFiles.add(moduleClassFile)
+                    skippedReasons += result.value.skipped
                 }
 
                 is BackingResult.Skipped -> {

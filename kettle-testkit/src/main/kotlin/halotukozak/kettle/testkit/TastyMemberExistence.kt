@@ -233,11 +233,30 @@ private class MemberWalker(private val context: Contexts.Context, private val un
     ) {
         val name = encode(term.targetName(context).toString())
         val (params, result) = erasedSignature(cls, term)
+        if (cls.isDerivedValueClass(context) && term.isMethod()) {
+            // scalac calls a member of a value class as `name$extension` on the companion, receiver first.
+            val receiver = underlyingDescriptor(cls)
+            expectMethod(
+                "$owner$",
+                "$name\$extension",
+                "($receiver${params.joinToString("")})$result",
+            )
+            return
+        }
         expectMethod(owner, name, "(${params.joinToString("")})$result")
         if (term.kind().toString() == "Var") {
             // A setter is called by the Scala name: scalac does not carry @targetName over to it.
             expectMethod(owner, "${encode(term.name().toString())}_\$eq", "($result)V")
         }
+    }
+
+    /** The erased underlying type of a value class: the one parameter of its constructor. */
+    private fun underlyingDescriptor(cls: Symbols.ClassSymbol): String {
+        val constructor = cls.declarations(context).toKotlinList().firstOrNull {
+            it.isTerm() && it.name().toString() == "<init>"
+        } ?: throw Unmodelled("value class without a constructor")
+        return erasedSignature(cls, constructor.asTerm()).first.singleOrNull()
+            ?: throw Unmodelled("value class constructor without exactly one parameter")
     }
 
     private fun expectMethod(

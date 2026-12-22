@@ -1,10 +1,12 @@
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.NonEmptyString
 
 /**
  * Patches a derived `@JvmInline value class`'s companion module with its ONLY real construction path: a
@@ -18,7 +20,7 @@ import halotukozak.kettle.util.NES
  * touches the root class: construction needs no change there, only a new companion entry point.
  */
 internal object ValueClassRuntimeBacking {
-    class Applied(val moduleBytes: ByteArray)
+    class Applied(val moduleBytes: ByteArray, val skipped: List<String> = [])
 
     /**
      * `spec.accessors` carries exactly the underlying field's `(name, descriptor)` pair -- reusing the same
@@ -26,7 +28,11 @@ internal object ValueClassRuntimeBacking {
      * parameters, one entry here. `apply`'s own descriptor is rebuilt from it directly, never trusted from
      * anywhere else, mirroring every other runtime-backing kind's descriptor-safety rule.
      */
-    fun apply(spec: RuntimeBackingSpec.ValueClass, moduleClassBytes: ByteArray): BackingResult<Applied> {
+    fun apply(
+        spec: RuntimeBackingSpec.ValueClass,
+        moduleClassBytes: ByteArray,
+        rootClassBytes: ByteArray? = null,
+    ): BackingResult<Applied> {
         val underlying = spec.accessors.singleOrNull() ?: return BackingResult.Skipped(
             "kettle: ${spec.moduleInternalName} value-class construction spec carries " +
                 "${spec.accessors.size} accessors, expected exactly 1; skipped",
@@ -35,7 +41,14 @@ internal object ValueClassRuntimeBacking {
         val applyDescriptor = Descriptor("(${underlying.descriptor})L$root;")
         val constructorDescriptor = Descriptor("(${underlying.descriptor})${underlying.descriptor}")
 
+        val skipped = mutableListOf<String>()
+        val members = resolveMembers(spec, rootClassBytes, skipped)
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
+            for ([bridge, target] in members) {
+                method(extensionName(bridge), extensionDescriptor(underlying.descriptor, bridge.descriptor)) {
+                    emitExtensionBody(bridge, target, underlying.descriptor)
+                }
+            }
             if (spec.anyValAccessor != null) {
                 method(ScalaRuntimeMemberNames.APPLY, constructorDescriptor) {
                     val underlyingType = Type.getType(underlying.descriptor)
@@ -52,7 +65,65 @@ internal object ValueClassRuntimeBacking {
                 }
             }
         }
-        return BackingResult.Backed(Applied(augmented))
+        return BackingResult.Backed(Applied(augmented, skipped))
+    }
+
+    private fun resolveMembers(
+        spec: RuntimeBackingSpec.ValueClass,
+        rootClassBytes: ByteArray?,
+        skipped: MutableList<String>,
+    ): List<Pair<RuntimeBackingSpec.ValueClassMemberBridge, ValueClassMemberBridgeRuntimeBacking.Target>> {
+        if (spec.anyValMembers.isEmpty()) return []
+        val table = ClassMemberTable
+            .read(checkNotNull(rootClassBytes) { "${spec.rootInternalName}: members need the root class" })
+        return spec.anyValMembers.asSequence().resolveBacked(skipped) {
+            ValueClassMemberBridgeRuntimeBacking.resolve(it, table)
+        }
+    }
+
+    /** The name scalac calls a member of a value class by on the companion: the encoded name plus `$extension`. */
+    private fun extensionName(bridge: RuntimeBackingSpec.ValueClassMemberBridge): NonEmptyString =
+        NES("${bridge.name}\$extension")
+
+    private fun extensionDescriptor(receiver: Descriptor, memberDescriptor: Descriptor): Descriptor =
+        Descriptor("($receiver${memberDescriptor.toString().removePrefix("(")}")
+
+    /**
+     * The body of a companion forwarder `name$extension(receiver, ...)`: the real static `name-impl` takes the
+     * underlying value first, so the arguments are passed on as they are. A real instance method is called on the
+     * receiver boxed with `box-impl`.
+     */
+    private fun MethodVisitor.emitExtensionBody(
+        bridge: RuntimeBackingSpec.ValueClassMemberBridge,
+        target: ValueClassMemberBridgeRuntimeBacking.Target,
+        receiverDescriptor: Descriptor,
+    ) {
+        val root = bridge.hostInternalName
+        val receiverType = Type.getType(receiverDescriptor)
+        visitVarInsn(receiverType.getOpcode(Opcode.ILOAD), 1)
+        val isStatic = target.fieldDescriptor != null
+        if (!isStatic) {
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                root,
+                JvmNames.BOX_IMPL,
+                Descriptor("($receiverDescriptor)L$root;"),
+                false,
+            )
+        }
+        var slot = 1 + receiverType.size
+        for (argType in Type.getArgumentTypes(bridge.descriptor)) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            slot += argType.size
+        }
+        visitMethodInsn(
+            if (isStatic) Opcode.INVOKESTATIC else Opcode.INVOKEVIRTUAL,
+            root,
+            target.methodName,
+            target.methodDescriptor,
+            false,
+        )
+        visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
