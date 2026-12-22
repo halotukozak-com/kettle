@@ -372,6 +372,14 @@ internal class Scala3TypePickler(private val names: NameTableWriter) {
                 }
 
                 is Scala3TypeRef.TopLevel, is Scala3TypeRef.EmptyPackageTopLevel -> {
+                    if (ref is Scala3TypeRef.TopLevel && ref.isNullableAnyVal) {
+                        return@DeepRecursiveFunction ByteRope(
+                            [
+                                callRecursive(ref.copy(orNull = false), owner, true),
+                                callRecursive(Scala3TypeRef.NULL, owner, true),
+                            ],
+                        ).framedAs(TastyFormat.ORtype())
+                    }
                     ByteRope(
                         buffer {
                             writeByte(TastyFormat.TYPEREF())

@@ -151,13 +151,10 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a nullable or vararg position is refused`() {
-        val nullable = PERCENT.copy(isNullable = true)
+    fun `a vararg position is refused`() {
         val result = map(
             ON,
             [],
-            fn("nullableReturn", returnType = nullable),
-            fn("nullableParam", params = [KValueParam(NES("p"), nullable)]),
             fn(
                 "spread",
                 params = [
@@ -169,10 +166,31 @@ class AnyValMappingTest {
                 ],
             ),
         )
-        for (name in listOf("nullableReturn", "nullableParam", "spread")) {
-            result.diagnostics.shouldHaveDiagnosticContaining(name, "Scala AnyVal class")
-        }
+        result.diagnostics.shouldHaveDiagnosticContaining("spread", "Scala AnyVal class")
         result.facadeMethods().map { it.name.toString() } shouldEqual ["sanity"]
+    }
+
+    @Test
+    fun `a nullable position pickles as the class or null and erases to Object`() {
+        val nullable = PERCENT.copy(isNullable = true)
+        val result = map(
+            ON,
+            [],
+            fn("nullableReturn", returnType = nullable),
+            fn("nullableParam", params = [KValueParam(NES("p"), nullable)]),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val def = result.facadeMethods().single { it.name == NES("nullableParam") }
+        def.params
+            .single()
+            .type.isNullableAnyVal
+            .shouldBeTrue()
+        def.erasesAnyVal().shouldBeTrue()
+        result
+            .facadeMethods()
+            .single { it.name == NES("nullableReturn") }
+            .returnType.isNullableAnyVal
+            .shouldBeTrue()
     }
 
     @Test
@@ -323,7 +341,7 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a class property and constructor parameter of the class are unboxed and a nullable one is refused`() {
+    fun `a class property and constructor parameter of the class are unboxed, also a nullable one`() {
         val box = KClassDecl(
             packageName = SAMPLE,
             simpleName = NES("Box"),
@@ -353,9 +371,17 @@ class AnyValMappingTest {
             properties = [KPropertyDecl(NES("m"), PERCENT.copy(isNullable = true))],
             primaryConstructorParams = [KValueParam(NES("m"), PERCENT.copy(isNullable = true))],
         )
-        map(ON, [percentClass(), nullable])
-            .diagnostics
-            .shouldHaveDiagnosticContaining("kettle.sample.NullableBox", "not supported yet")
+        val nullableResult = map(ON, [percentClass(), nullable])
+        nullableResult.diagnostics.shouldBeEmpty()
+        nullableResult.units
+            .single { it.unit.classDef?.simpleName == NES("NullableBox") }
+            .unit
+            .classDef
+            .shouldNotBeNull()
+            .ctorParams
+            .single()
+            .type.isNullableAnyVal
+            .shouldBeTrue()
     }
 
     @Test

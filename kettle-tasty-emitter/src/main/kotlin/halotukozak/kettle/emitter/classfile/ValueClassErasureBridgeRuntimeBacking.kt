@@ -25,6 +25,8 @@ import halotukozak.kettle.util.plus
  * never guessed.
  */
 internal object ValueClassErasureBridgeRuntimeBacking {
+    private val OBJECT_DESCRIPTOR = Descriptor("Ljava/lang/Object;")
+
     // [apply]'s payload. `rootBytes` is the augmented root class.
 
     /**
@@ -36,17 +38,18 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
         table: ClassMemberTable,
     ): BackingResult<NonEmptyString> {
-        val candidates = table.mangledCandidates(forwarder.hostName, forwarder.descriptor, static = false)
+        val candidates = table.mangledCandidates(forwarder.hostName, forwarder.hostDescriptor, static = false)
         return when (candidates.size) {
             1 -> BackingResult.Backed(candidates.single())
 
             else -> {
                 val loc = "${forwarder.hostInternalName}.${forwarder.name}${forwarder.descriptor}"
+                val real = forwarder.hostDescriptor
 
                 BackingResult.Skipped(
                     "kettle: value-class erasure forwarder $loc: expected exactly one non-static method matching " +
-                        "'${forwarder.hostName}-*${forwarder.descriptor}', found ${candidates.size}: " +
-                        "${candidates.map { "$it${forwarder.descriptor}" }}; skipped",
+                        "'${forwarder.hostName}-*$real', found ${candidates.size}: " +
+                        "${candidates.map { "$it$real" }}; skipped",
                 )
             }
         }
@@ -64,15 +67,19 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     ) = with(mv) {
         visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
-        for (argType in Type.getArgumentTypes(forwarder.descriptor)) {
+        val hostArgs = Type.getArgumentTypes(forwarder.hostDescriptor)
+        for ([index, argType] in Type.getArgumentTypes(forwarder.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
+            if (argType.descriptor == OBJECT_DESCRIPTOR && hostArgs[index].descriptor != OBJECT_DESCRIPTOR) {
+                visitTypeInsn(Opcode.CHECKCAST, hostArgs[index])
+            }
         }
         visitMethodInsn(
             if (ownerIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
             forwarder.hostInternalName,
             target,
-            forwarder.descriptor,
+            forwarder.hostDescriptor,
             ownerIsInterface,
         )
         val boxedReturn = forwarder.boxedReturn
@@ -95,7 +102,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     ) = with(mv) {
         visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
-        for (argType in Type.getArgumentTypes(forwarder.descriptor)) {
+        for (argType in Type.getArgumentTypes(forwarder.hostDescriptor)) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
         }
@@ -106,7 +113,13 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             forwarder.descriptor,
             ownerIsInterface,
         )
-        visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcode.IRETURN))
+        val hostReturn = Type.getReturnType(forwarder.hostDescriptor)
+        if (Type.getReturnType(forwarder.descriptor).descriptor == OBJECT_DESCRIPTOR &&
+            hostReturn.descriptor != OBJECT_DESCRIPTOR
+        ) {
+            visitTypeInsn(Opcode.CHECKCAST, hostReturn)
+        }
+        visitInsn(hostReturn.getOpcode(Opcode.IRETURN))
     }
 
     /**
@@ -187,7 +200,11 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                     for ([index, argType] in boxed.withIndex()) {
                         visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
                         slot += argType.size
-                        if (argType != host[index]) {
+                        if (argType.descriptor == OBJECT_DESCRIPTOR && host[index].descriptor.isReferenceDescriptor &&
+                            host[index].descriptor != OBJECT_DESCRIPTOR
+                        ) {
+                            visitTypeInsn(Opcode.CHECKCAST, host[index])
+                        } else if (argType != host[index]) {
                             visitMethodInsn(
                                 Opcode.INVOKEVIRTUAL,
                                 argType.internalName,
@@ -256,10 +273,10 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             )
         }
         val ownerIsInterface = ClassReader(bytes).access.isInterface
-        val abstractKeys = ready.map { [forwarder, target] -> "$target${forwarder.descriptor}" }.toSet()
+        val abstractKeys = ready.map { [forwarder, target] -> "$target${forwarder.hostDescriptor}" }.toSet()
         val flags = methodAccessFlags(bytes, abstractKeys)
         val reverse = ready.filter { [forwarder, target] ->
-            flags["$target${forwarder.descriptor}"]?.isAbstract == true
+            flags["$target${forwarder.hostDescriptor}"]?.isAbstract == true
         }
         val augmentedRoot = if (ready.isEmpty()) {
             bytes
@@ -268,7 +285,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                 ClassFileEditor
                     .stripMethods(
                         bytes,
-                        reverse.map { [forwarder, target] -> "$target${forwarder.descriptor}" }.toSet(),
+                        reverse.map { [forwarder, target] -> "$target${forwarder.hostDescriptor}" }.toSet(),
                     ),
             ) {
                 for ([forwarder, target] in ready) {
@@ -277,7 +294,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                     }
                 }
                 for ([forwarder, target] in reverse) {
-                    method(target, forwarder.descriptor) {
+                    method(target, forwarder.hostDescriptor) {
                         emitReverseBody(this, forwarder, ownerIsInterface)
                     }
                 }

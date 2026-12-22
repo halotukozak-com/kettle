@@ -115,18 +115,6 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
 
 internal class EnumDecls(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef)
 
-context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KClassDecl.refuseAnyValEnumCtorParam(type: KTypeRef) {
-    if (type.isAnyValValueClass() && type.isNullable) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "enum class",
-            fullName,
-            "a nullable constructor parameter of a value class derived as a Scala AnyVal class is not supported yet",
-        )
-    }
-}
-
 /**
  * The enum root and its companion. [owner] is the outer class's companion reference when the enum is
  * declared inside a class body; the entries and member types then name the enum owner-qualified.
@@ -138,7 +126,6 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
 
         // An enum class is never a value class -- its own ctor param always erases.
         val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
-            refuseAnyValEnumCtorParam(type)
             val erased = type.erasedValueClassReference()
             if (erased == null) {
                 mapper.refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
