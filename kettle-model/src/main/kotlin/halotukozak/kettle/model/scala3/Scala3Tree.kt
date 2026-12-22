@@ -124,13 +124,15 @@ public sealed class Scala3TypeRef {
     /**
      * [valueErasure] is set for a Scala `AnyVal` class at a position where scalac erases it to its underlying type:
      * the reference pickles as the class and erases to [valueErasure]. It stays null where the class is boxed, such as
-     * a type argument.
+     * a type argument. [orNull] is set for a nullable `AnyVal` class: the reference pickles as the union `X | Null`,
+     * which scalac erases to `Object` while the class is boxed.
      */
     public data class TopLevel(
         override val packageName: NonEmptyString,
         override val simpleName: NonEmptyString,
         override val typeArguments: List<Scala3TypeRef> = [],
         val valueErasure: Scala3TypeRef? = null,
+        val orNull: Boolean = false,
     ) : Scala3TypeRef(),
         PackageRooted {
         override val isTypeParamRef: Boolean get() = false
@@ -249,6 +251,9 @@ public sealed class Scala3TypeRef {
     }
 
     public val dottedName: NonEmptyString get() = dottedNameFunction(this)
+
+    /** True for a nullable `AnyVal` class, which pickles as `X | Null` and erases to `Object`. */
+    public val isNullableAnyVal: Boolean get() = this is TopLevel && orNull
 
     /** True when this ref is owner-qualified — a member type of another type, not a top-level type. */
     public val isNested: Boolean get() = this is Nested

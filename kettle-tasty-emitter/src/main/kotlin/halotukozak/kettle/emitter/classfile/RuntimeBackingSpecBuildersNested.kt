@@ -117,7 +117,7 @@ internal fun plainAccessorsSpec(
         .flatMap {
             val descriptor = JvmDescriptors.descriptorOf(it.type)
             listOfNotNull(
-                Accessor(it.name, descriptor, isMutable = it.isMutable),
+                Accessor(it.name, descriptor, isMutable = it.isMutable, nullableAnyVal = it.type.isNullableAnyVal),
                 it.targetName?.let { getter -> Accessor(it.name, descriptor, jvmGetterName = getter) },
             )
         }.toList(),

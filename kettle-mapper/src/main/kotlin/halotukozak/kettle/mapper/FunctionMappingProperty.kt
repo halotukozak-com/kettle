@@ -86,14 +86,13 @@ private fun KPropertyDecl.refuseAbstractNullableResult(fullName: NonEmptyString,
 }
 
 /**
- * Refuses a nullable property of a class derived as `AnyVal`, and a mutable one with a static owner, whose setter name
+ * Refuses a mutable property of a class derived as `AnyVal` with a static owner, whose setter name
  * is mangled and has no instance forwarder.
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KPropertyDecl.refuseUnsupportedAnyValProperty(fullName: NonEmptyString, jvmOwnerIsStatic: Boolean) {
     if (!type.isAnyValValueClass()) return
     val shape = when {
-        type.isNullable -> "a nullable property"
         isMutable && jvmOwnerIsStatic -> "a mutable property, whose setter name is mangled"
         else -> null
     }
