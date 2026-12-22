@@ -1,8 +1,6 @@
 package kettle.consumer.mixedoverload
 
-import kettle.sample.{meters, span}
+import kettle.sample.meters
 
 object Consumer:
-  def run: String =
-    val start = meters()
-    start.adjust(2, span()).toString
+  def run: String = meters().value.toString

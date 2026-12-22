@@ -102,12 +102,12 @@ context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 private fun List<Scala3DefDef>.resolveValueClassOverloadCollisionsUntwinned(
     ownerFullName: NonEmptyString
 ): List<Scala3DefDef> {
-    val takenKeys = filter { it.synthesis == null && !it.valueClassMangledHost }
-        .mapTo(mutableSetOf()) { it.jvmOverloadKey }
+    val collidingKeys = filter { it.synthesis == null && !it.valueClassMangledHost }
+        .mapTo(mutableSetOf()) { it.jvmOverloadKey } + sharedAnyValKeys()
     var family = TwinFamily.KEPT
     return mapNotNull { def ->
         if (def.synthesis == null) {
-            family = def.classifyTwin(takenKeys)
+            family = def.classifyTwin(collidingKeys)
             if (family == TwinFamily.SKIPPED) mapper.refuseValueClassCollision(ownerFullName, def)
         }
         when {
@@ -126,19 +126,22 @@ private fun List<Scala3DefDef>.resolveValueClassOverloadCollisionsUntwinned(
 /** What happens to a function, and the overloads synthesized from it, that may share its erased signature. */
 private enum class TwinFamily { KEPT, RENAMED, SKIPPED }
 
-private fun Scala3DefDef.classifyTwin(takenKeys: MutableSet<NonEmptyString>): TwinFamily = when {
-    !isValueClassTwinOf(takenKeys) -> {
-        if (erasesAnyVal()) takenKeys += jvmOverloadKey
-        TwinFamily.KEPT
-    }
-
+private fun Scala3DefDef.classifyTwin(collidingKeys: Set<NonEmptyString>): TwinFamily = when {
+    !isValueClassTwinOf(collidingKeys) -> TwinFamily.KEPT
     erasesAnyVal() && jvmOwnerIsStatic && suspendClause == null -> TwinFamily.RENAMED
-
     else -> TwinFamily.SKIPPED
 }
 
-private fun Scala3DefDef.isValueClassTwinOf(takenKeys: Set<NonEmptyString>): Boolean =
-    valueClassMangledHost && (!valueClassMemberBridge || erasesAnyVal()) && jvmOverloadKey in takenKeys
+/** The erased signatures that more than one function over a class derived as `AnyVal` has, whatever their order. */
+private fun List<Scala3DefDef>.sharedAnyValKeys(): Set<NonEmptyString> = filter { it.synthesis == null }
+    .filter { it.valueClassMangledHost && it.erasesAnyVal() }
+    .groupingBy { it.jvmOverloadKey }
+    .eachCount()
+    .filterValues { it > 1 }
+    .keys
+
+private fun Scala3DefDef.isValueClassTwinOf(collidingKeys: Set<NonEmptyString>): Boolean =
+    valueClassMangledHost && (!valueClassMemberBridge || erasesAnyVal()) && jvmOverloadKey in collidingKeys
 
 /**
  * Names a top-level function over a Scala `AnyVal` class apart from the overload it shares its erased signature
