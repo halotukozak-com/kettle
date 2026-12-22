@@ -241,17 +241,22 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
         hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef } + hostedObjects.map { it.classDef }
     val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedObjects.mapNotNull { it.namespace } +
         hostedEnums.map { it.objectDef }
+    val kotlinCompanion = companion
+    val ownCompanion = kotlinCompanion
+        ?.let { mapObjectDef(pkg, simpleName, it, isSynthetic = false) }
+        ?.withCompanionHandle(pkg, selfRef, kotlinCompanion, carriesInstanceMembers = true)
     val baseCompanion = when {
         classDef.isCase -> classDef.nestedCaseCompanion(pkg)
+        ownCompanion != null -> ownCompanion
         nestedClasses.isNotEmpty() || nestedObjects.isNotEmpty() -> Scala3ObjectDef(pkg, simpleName)
         else -> null
     }
-    val companion = baseCompanion?.copy(
-        nestedClasses = nestedClasses,
-        nestedObjects = nestedObjects,
+    val hostedCompanion = baseCompanion?.copy(
+        nestedClasses = baseCompanion.nestedClasses + nestedClasses,
+        nestedObjects = baseCompanion.nestedObjects + nestedObjects,
         values = baseCompanion.values + hostedObjects.flatMap { it.values },
     )
-    return HostedClass(classDef, companion)
+    return HostedClass(classDef, hostedCompanion)
 }
 
 /**

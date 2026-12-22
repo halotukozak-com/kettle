@@ -8,12 +8,15 @@ import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
+import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumRoot
+import halotukozak.kettle.model.scala3.Scala3KotlinCompanion
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3Param
+import halotukozak.kettle.model.scala3.Scala3PlainClass
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -27,7 +30,6 @@ import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
-import halotukozak.kettle.util.replace
 
 /** Declares the Kotlin companion's own class as a nested type plus a field-backed `val` of it, so
  *  `Owner.Companion` resolves in type AND value position; erases to the real `Owner$Companion`. The
@@ -42,14 +44,25 @@ internal fun Scala3ObjectDef.withCompanionHandle(
     pkg: NonEmptyString?,
     ownerSimpleName: NonEmptyString,
     companion: KClassDecl,
+): Scala3ObjectDef = withCompanionHandle(pkg, Scala3TypeRef.inPackage(pkg, ownerSimpleName), companion)
+
+/**
+ * [withCompanionHandle] for an owner that may itself be nested: the handle erases to `<owner>$Companion`. With
+ * [carriesInstanceMembers] the handle also declares the companion's instance members, which the real class has, so
+ * `Owner.Companion.member` resolves; a static or field-backed member stays on the owner.
+ */
+internal fun Scala3ObjectDef.withCompanionHandle(
+    pkg: NonEmptyString?,
+    owner: Scala3TypeRef,
+    companion: KClassDecl,
+    carriesInstanceMembers: Boolean = false,
 ): Scala3ObjectDef {
     val name = NES(companion.simpleName.toString().substringAfterLast('.'))
-    val owner = Scala3TypeRef.inPackage(pkg, ownerSimpleName)
     val handle = Scala3TypeRef(null, name, owner = owner)
     return if (nestedClasses.any { it.simpleName == name } || values.any { it.name == name }) {
         this
     } else {
-        val ownerPath = if (pkg == null) ownerSimpleName else "${pkg.replace('.', '/')}/$ownerSimpleName"
+        val ownerPath = JvmErasure.internalNameOf(owner)
         val handleParent =
             companion.superClass?.takeIf { Scala3TypeMapping.unrepresentableReason(it) == null }?.toScala3()
                 ?: Scala3TypeRef.OBJECT
@@ -62,6 +75,14 @@ internal fun Scala3ObjectDef.withCompanionHandle(
                     .filter { Scala3TypeMapping.unrepresentableReason(it) == null }
                     .map { it.toScala3() },
                 owner = owner,
+                kind = if (carriesInstanceMembers) Scala3KotlinCompanion else Scala3PlainClass,
+                methods = if (carriesInstanceMembers) methods.filterNot { it.jvmOwnerIsStatic } else [],
+                values = if (carriesInstanceMembers) {
+                    this.values.filterNot { it.jvmOwnerIsStatic || it.jvmFieldName != null }
+                } else {
+                    []
+                },
+                isAbstract = carriesInstanceMembers,
             ),
             values = values + Scala3ValDef(
                 name,
