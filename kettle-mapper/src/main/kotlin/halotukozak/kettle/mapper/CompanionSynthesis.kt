@@ -117,12 +117,12 @@ internal class EnumDecls(val classDef: Scala3ClassDef, val objectDef: Scala3Obje
 
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KClassDecl.refuseAnyValEnumCtorParam(type: KTypeRef) {
-    if (type.isAnyValValueClass()) {
+    if (type.isAnyValValueClass() && type.isNullable) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.VALUE_CLASS,
             "enum class",
             fullName,
-            "a constructor parameter of a value class derived as a Scala AnyVal class is not supported yet",
+            "a nullable constructor parameter of a value class derived as a Scala AnyVal class is not supported yet",
         )
     }
 }
@@ -139,7 +139,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
         // An enum class is never a value class -- its own ctor param always erases.
         val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
             refuseAnyValEnumCtorParam(type)
-            val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+            val erased = type.erasedValueClassReference()
             if (erased == null) {
                 mapper.refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
             }

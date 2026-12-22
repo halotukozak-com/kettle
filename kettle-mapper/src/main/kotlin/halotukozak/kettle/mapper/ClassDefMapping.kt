@@ -264,12 +264,13 @@ private class CtorParams(
 
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KClassDecl.refuseAnyValCtorParam(type: KTypeRef) {
-    if (!isValueClass && type.isAnyValValueClass()) {
+    if (!isValueClass && type.isAnyValValueClass() && type.isNullable) {
         mapper.refuseAndAbort(
             UnsupportedConstruct.VALUE_CLASS,
             "class",
             fullName,
-            "a primary constructor parameter of a value class derived as a Scala AnyVal class is not supported yet",
+            "a nullable primary constructor parameter of a value class derived as a Scala AnyVal class is not " +
+                "supported yet",
         )
     }
 }
@@ -301,7 +302,7 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
         ) {
             null
         } else {
-            Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+            type.erasedValueClassReference()
         }
         if (erased == null) {
             mapper.refuseAndAbortIfUnrepresentable(type, "class", fullName, genericValueClassBridged = genericBridged)
