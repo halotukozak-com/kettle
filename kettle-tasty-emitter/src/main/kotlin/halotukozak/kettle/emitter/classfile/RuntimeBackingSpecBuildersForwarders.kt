@@ -542,7 +542,7 @@ internal fun buildValueClassMemberBridge(
                 name = scalaJvmName(def.name),
                 descriptor = descriptors.facade,
                 hostInternalName = host,
-                hostName = def.aliasedMethodName ?: def.name,
+                hostName = def.hostSourceName ?: def.aliasedMethodName ?: def.name,
                 underlyingFieldName = underlyingFieldName,
                 returnBridged = def.directBridgeReturn,
                 paramBridgedIndices = bridgedParams.toSet(),

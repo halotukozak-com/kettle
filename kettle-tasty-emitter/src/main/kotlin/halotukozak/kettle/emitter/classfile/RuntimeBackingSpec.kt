@@ -187,13 +187,16 @@ public sealed interface RuntimeBackingSpec {
      *
      *  [anyValAccessor] is the JVM name of the accessor scalac unboxes a Scala `AnyVal` class through, set exactly
      *  when the class is derived as one: the root class then gets a public constructor and that accessor, and the
-     *  companion `apply` (when [moduleInternalName] is set) returns the unboxed value. */
+     *  companion `apply` (when [moduleInternalName] is set) returns the unboxed value. [anyValMembers] are the
+     *  public members of such a class: scalac calls each as `name$extension(receiver, ...)` on the companion, so
+     *  the companion gets one forwarder per entry to kotlinc's own `name-impl` or `name-<hash>` of the root. */
     public data class ValueClass(
         override val rootInternalName: JvmInternalName,
         override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val accessors: List<Accessor> = [],
         val anyValAccessor: NonEmptyString? = null,
+        val anyValMembers: List<ValueClassMemberBridge> = [],
     ) : RuntimeBackingSpec
 
     /** A class member method's own direct-position `kotlin.Result<T>` box/unbox bridge (root-direct).

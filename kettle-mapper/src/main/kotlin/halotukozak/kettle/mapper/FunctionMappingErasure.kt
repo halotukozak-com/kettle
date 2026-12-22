@@ -162,7 +162,8 @@ internal fun KFunctionDecl.erasePrimarySignature(
     var realHostNameMangled = isMangledByResultReturn(fullName, jvmOwnerIsStatic, ownerIsValueClass, memberOwner) ||
         erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
         nullableValueClassReturn || defaultedBridgedReturn || bridgedContext ||
-        (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic)
+        (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic) ||
+        (!jvmOwnerIsStatic && returnType.isAnyValValueClass())
     val params = valueParameters.map { vp ->
         // Same direct-position erase as the return type above.
         val erased = erasedParameterUnderlying(vp, ownerIsValueClass)

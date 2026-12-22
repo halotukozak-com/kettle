@@ -262,6 +262,27 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `parse of a rendered AnyVal value-class spec with members round-trips`() {
+        val spec = RuntimeBackingSpec.ValueClass(
+            rootInternalName = JvmInternalName("kettle/sample/Percent"),
+            moduleInternalName = JvmInternalName("kettle/sample/Percent\$"),
+            simpleName = NES("Percent"),
+            accessors = [RuntimeBackingSpec.Accessor(NES("value"), Descriptor("()I"))],
+            anyValAccessor = NES("value"),
+            anyValMembers = [
+                RuntimeBackingSpec.ValueClassMemberBridge(
+                    name = NES("plus"),
+                    descriptor = Descriptor("(I)I"),
+                    hostInternalName = JvmInternalName("kettle/sample/Percent"),
+                    hostName = NES("plus"),
+                    underlyingFieldName = NES("value"),
+                ),
+            ],
+        )
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
+    }
+
+    @Test
     fun `a value-class spec without an AnyVal accessor renders no anyval line`() {
         val spec = RuntimeBackingSpec.ValueClass(
             rootInternalName = JvmInternalName("kettle/sample/Percent"),

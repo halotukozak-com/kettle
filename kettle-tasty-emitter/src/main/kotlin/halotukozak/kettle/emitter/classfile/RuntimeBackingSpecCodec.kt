@@ -334,7 +334,11 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             (if (droppedParamDescriptors.isEmpty()) "-" else droppedParamDescriptors.joinToString(","))
     }
     // One line per value-class member bridge. Descriptors never contain a space.
-    val valueClassMemberBridges = if (spec is ValueClassMemberBridgeRoot) spec.valueClassMemberBridges else []
+    val valueClassMemberBridges = when (spec) {
+        is ValueClassMemberBridgeRoot -> spec.valueClassMemberBridges
+        is ValueClass -> spec.anyValMembers
+        else -> []
+    }
     for (
     (
         name,

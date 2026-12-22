@@ -495,6 +495,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             simpleName = requiredSimple,
             accessors = accessors,
             anyValAccessor = anyValAccessor,
+            anyValMembers = valueClassMemberBridges,
         )
 
         KIND_DIRECT_BOX_BRIDGE -> DirectBoxBridgeRoot(

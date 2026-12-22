@@ -488,6 +488,7 @@ private fun KClassDecl.mapMemberProperties(isTrait: Boolean, nested: Boolean): L
     return properties
         .asSequence()
         .filter { it.visibility.isInheritedByScalaSubclass }
+        .filterNot { it.refuseAnyValInterfaceProperty(fullName, isTrait) }
         .mapNotNull {
             it.toScala3(
                 fullName,
@@ -509,9 +510,10 @@ private fun KClassDecl.mapMemberProperties(isTrait: Boolean, nested: Boolean): L
 
 /** The public and protected member functions of this class, with their synthesized overloads and aliases. */
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
-private fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boolean): List<Scala3DefDef> = functions
+internal fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boolean): List<Scala3DefDef> = functions
     .asSequence()
     .filter { it.visibility.isInheritedByScalaSubclass }
+    .filterNot { kind == KDeclKind.INTERFACE && it.refuseAnyValInterfaceDefault(fullName) }
     .flatMap { declared ->
         val function = declared.openIfMayOverride(this)
         if (kind == KDeclKind.INTERFACE && function.isSuspend && function.returnType.isResult) {

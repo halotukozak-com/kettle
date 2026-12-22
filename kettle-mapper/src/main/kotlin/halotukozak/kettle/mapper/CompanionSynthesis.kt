@@ -370,7 +370,7 @@ internal fun mapValueClassCompanion(
             []
         }
         if (companion == null) {
-            ifOrNull(synthesized.isNotEmpty()) {
+            ifOrNull(synthesized.isNotEmpty() || (classDef.isAnyValClass && classDef.methods.isNotEmpty())) {
                 Scala3ObjectDef(pkg, decl.simpleName, methods = synthesized)
             }
         } else {

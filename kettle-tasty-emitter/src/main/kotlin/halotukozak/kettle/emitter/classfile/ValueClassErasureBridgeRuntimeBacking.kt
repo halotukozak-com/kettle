@@ -53,13 +53,14 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     }
 
     /** Emits [forwarder]'s whole body into [mv]: `ALOAD 0`; load every declared parameter from local
-     *  slots; `INVOKEVIRTUAL` [target]; return [forwarder]'s own return type (identical to [target]'s --
+     *  slots; call [target] on the owner; return [forwarder]'s own return type (identical to [target]'s --
      *  only the name diverges, by construction), boxing the bare result first when [forwarder] has a
-     *  [RuntimeBackingSpec.BoxedReturn]. */
+     *  [RuntimeBackingSpec.BoxedReturn]. [ownerIsInterface] selects `INVOKEINTERFACE` over `INVOKEVIRTUAL`. */
     private fun emitBody(
         mv: MethodVisitor,
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
         target: NonEmptyString,
+        ownerIsInterface: Boolean = false,
     ) = with(mv) {
         visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
@@ -67,13 +68,45 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
         }
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, forwarder.hostInternalName, target, forwarder.descriptor, false)
+        visitMethodInsn(
+            if (ownerIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
+            forwarder.hostInternalName,
+            target,
+            forwarder.descriptor,
+            ownerIsInterface,
+        )
         val boxedReturn = forwarder.boxedReturn
         if (boxedReturn != null) {
             emitBoxedValueClassReturn(boxedReturn)
         } else {
             visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcode.IRETURN))
         }
+    }
+
+    /**
+     * The REVERSE of [emitBody], emitted under the real mangled name of an abstract member: it calls the new
+     * method named [RuntimeBackingSpec.ValueClassErasureForwarder.name], so a Scala implementor that overrides only
+     * that one still satisfies the member Kotlin callers invoke.
+     */
+    private fun emitReverseBody(
+        mv: MethodVisitor,
+        forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
+        ownerIsInterface: Boolean,
+    ) = with(mv) {
+        visitVarInsn(Opcode.ALOAD, 0)
+        var slot = 1
+        for (argType in Type.getArgumentTypes(forwarder.descriptor)) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            slot += argType.size
+        }
+        visitMethodInsn(
+            if (ownerIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
+            forwarder.hostInternalName,
+            forwarder.name,
+            forwarder.descriptor,
+            ownerIsInterface,
+        )
+        visitInsn(Type.getReturnType(forwarder.descriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
@@ -222,13 +255,30 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                     ?: "kettle: ${spec.rootInternalName} has no representable value-class erasure forwarders; skipped",
             )
         }
+        val ownerIsInterface = ClassReader(bytes).access.isInterface
+        val abstractKeys = ready.map { [forwarder, target] -> "$target${forwarder.descriptor}" }.toSet()
+        val flags = methodAccessFlags(bytes, abstractKeys)
+        val reverse = ready.filter { [forwarder, target] ->
+            flags["$target${forwarder.descriptor}"]?.isAbstract == true
+        }
         val augmentedRoot = if (ready.isEmpty()) {
             bytes
         } else {
-            ClassFileEditor.augment(bytes) {
+            ClassFileEditor.augment(
+                ClassFileEditor
+                    .stripMethods(
+                        bytes,
+                        reverse.map { [forwarder, target] -> "$target${forwarder.descriptor}" }.toSet(),
+                    ),
+            ) {
                 for ([forwarder, target] in ready) {
                     method(forwarder.name, forwarder.descriptor) {
-                        emitBody(this, forwarder, target)
+                        emitBody(this, forwarder, target, ownerIsInterface)
+                    }
+                }
+                for ([forwarder, target] in reverse) {
+                    method(target, forwarder.descriptor) {
+                        emitReverseBody(this, forwarder, ownerIsInterface)
                     }
                 }
             }

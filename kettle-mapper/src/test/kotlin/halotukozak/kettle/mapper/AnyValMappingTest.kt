@@ -5,6 +5,7 @@ import halotukozak.kettle.model.KettleFeatures
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
+import halotukozak.kettle.model.intermediate.KInterface
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KPropertyDecl
@@ -16,6 +17,7 @@ import halotukozak.kettle.model.scala3.Scala3AnyValClass
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
+import halotukozak.kettle.model.scala3.erasesAnyVal
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -77,7 +79,7 @@ class AnyValMappingTest {
     )
 
     @Test
-    fun `a value class of a supported shape is an AnyVal class with a private constructor and no members`() {
+    fun `a value class of a supported shape is an AnyVal class with a private constructor `() {
         val result = map(ON, [percentClass()])
         result.diagnostics.shouldBeEmpty()
         val unit = result.units.single { it.unit.classDef?.simpleName == NES("Percent") }.unit
@@ -148,18 +150,11 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a nullable, suspend, defaulted, vararg or member position is refused`() {
+    fun `a nullable, suspend, defaulted or vararg position is refused`() {
         val nullable = PERCENT.copy(isNullable = true)
         val result = map(
             ON,
-            [
-                KClassDecl(
-                    packageName = SAMPLE,
-                    simpleName = NES("Holder"),
-                    shape = KPlainClass(),
-                    functions = [fn("inClass")],
-                ),
-            ],
+            [],
             fn("nullableReturn", returnType = nullable),
             fn("nullableParam", params = [KValueParam(NES("p"), nullable)]),
             fn("suspending", isSuspend = true),
@@ -175,30 +170,76 @@ class AnyValMappingTest {
                 ],
             ),
         )
-        for (name in listOf("nullableReturn", "nullableParam", "suspending", "defaulted", "spread", "inClass")) {
+        for (name in listOf("nullableReturn", "nullableParam", "suspending", "defaulted", "spread")) {
             result.diagnostics.shouldHaveDiagnosticContaining(name, "Scala AnyVal class")
         }
         result.facadeMethods().map { it.name.toString() } shouldEqual ["sanity"]
     }
 
     @Test
-    fun `a member of the class other than the underlying property is refused with a diagnostic`() {
+    fun `a public member of the class takes and returns the class erased and is marked for a companion forwarder`() {
         val result = map(
             ON,
             [
                 percentClass(
                     functions = [
-                        fn("plus", params = [KValueParam(NES("o"), PERCENT)]), fn(
-                            "toString",
-                            returnType = KTypeRef.STRING,
-                            params = [],
-                        ),
+                        fn("plus", params = [KValueParam(NES("o"), PERCENT)]),
+                        fn("toString", returnType = KTypeRef.STRING, params = []),
                     ],
                 ),
             ],
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.plus", "not supported yet")
-        result.diagnostics shouldHaveSize 1
+        result.diagnostics.shouldBeEmpty()
+        val classDef = result.units
+            .single { it.unit.classDef?.simpleName == NES("Percent") }
+            .unit.classDef
+            .shouldNotBeNull()
+        val plus = classDef.methods.single { it.name == NES("plus") }
+        plus.valueClassMemberBridge.shouldBeTrue()
+        plus.valueClassMangledHost.shouldBeTrue()
+        plus.returnType.descriptor().toString() shouldEqual "I"
+        classDef.methods
+            .map { it.name.toString() }
+            .contains("toString")
+            .shouldBeFalse()
+    }
+
+    @Test
+    fun `a member of the class in a shape that is not supported yet is refused with a diagnostic`() {
+        val result = map(
+            ON,
+            [
+                percentClass(
+                    functions = [
+                        fn("suspending", isSuspend = true, params = []),
+                        fn("defaulted", params = [KValueParam(NES("o"), PERCENT, hasDefault = true)]),
+                    ],
+                ),
+            ],
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.suspending", "not supported yet")
+        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.defaulted", "not supported yet")
+    }
+
+    @Test
+    fun `an interface member with a body that takes the class is refused and an abstract one is derived`() {
+        val sink = KClassDecl(
+            packageName = SAMPLE,
+            simpleName = NES("Sink"),
+            shape = KInterface(),
+            functions = [
+                fn("put", params = [KValueParam(NES("p"), PERCENT)]).copy(isAbstract = true),
+                fn("twice"),
+            ],
+        )
+        val result = map(ON, [sink])
+        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Sink.twice", "not supported yet")
+        val methods = result.units
+            .single { it.unit.classDef?.simpleName == NES("Sink") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+        methods.map { it.name.toString() } shouldEqual ["put"]
     }
 
     @Test

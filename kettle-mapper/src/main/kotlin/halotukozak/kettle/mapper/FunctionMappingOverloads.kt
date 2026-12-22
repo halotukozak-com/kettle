@@ -13,6 +13,7 @@ import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.erasesAnyVal
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
@@ -198,8 +199,8 @@ internal fun KFunctionDecl.synthesizeOperatorAlias(
     primary: Scala3DefDef,
     valueClassInSignature: Boolean,
 ): Scala3DefDef? = nullable {
-    assume(!isAbstract && isOperator && !valueClassInSignature)
-    assume(!primary.valueClassMemberBridge || primary.hasDirectBridge)
+    assume(!isAbstract && isOperator && (!valueClassInSignature || primary.erasesAnyVal()))
+    assume(!primary.valueClassMemberBridge || primary.hasDirectBridge || primary.erasesAnyVal())
     val aliasName = KotlinToScala3Mapper.OPERATOR_ALIAS_MAP[name].nn()
     // A paramful `def unary_-(): Vec` rejects bare prefix `-v` ("must be called with () argument"; proof:
     // OperatorOverloadAcceptanceTest), so a unary alias drops its parameter clause -- except on an extension,
