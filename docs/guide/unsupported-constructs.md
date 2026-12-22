@@ -88,15 +88,20 @@ With the `valueClassAnyVal` [feature](usage.md#features-gradle) on, a value clas
 @JvmInline
 value class Meters(val value: Double)
 
-class Box(val m: Meters) { var mutM: Meters = m }
+class Box(val m: Meters) {
+    var mutM: Meters = m
+}
+
 data class Pointy(val m: Meters)
+
 fun makeBox(v: Double): Box = Box(Meters(v))
 ```
 
 ```scala
 val b = Box(Meters(5.0))
 b.mutM = Meters(9.0)
-val p = Pointy(Meters(4.0)).copy(m = Meters(1.5))
+val p = Pointy(Meters(4.0))
+p.copy(m = Meters(1.5)).m.value.toString
 ```
 
 What derives:
