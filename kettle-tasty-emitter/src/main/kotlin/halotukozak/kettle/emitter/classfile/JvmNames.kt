@@ -22,6 +22,9 @@ internal object JvmNames {
     /** kotlinc's own static factory for a boxed value class / `kotlin.Result`, e.g. `Result.box-impl`. */
     internal val BOX_IMPL: NonEmptyString = NES("box-impl")
 
+    /** kotlinc's static factory of a value class that runs its `init` blocks and returns the underlying value. */
+    internal val CONSTRUCTOR_IMPL: NonEmptyString = NES("constructor-impl")
+
     /** kotlinc's own instance unboxing method for a boxed value class / `kotlin.Result`. */
     internal val UNBOX_IMPL: NonEmptyString = NES("unbox-impl")
 }

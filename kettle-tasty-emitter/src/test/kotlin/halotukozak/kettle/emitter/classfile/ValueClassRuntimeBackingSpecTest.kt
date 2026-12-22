@@ -41,7 +41,7 @@ import java.nio.file.Path
 /**
  * A public-primary-constructor derived value class gets a real `RuntimeBackingSpec.ValueClass` spec whose
  * lone accessor is its underlying field, and [ValueClassRuntimeBacking.apply] patches a companion `apply`
- * whose body `INVOKESTATIC`s the real `box-impl` and returns directly. A non-public constructor gets
+ * whose body `INVOKESTATIC`s the real `constructor-impl` and then `box-impl`. A non-public constructor gets
  * neither the spec nor the method.
  */
 class ValueClassRuntimeBackingSpecTest {
@@ -130,7 +130,7 @@ class ValueClassRuntimeBackingSpecTest {
     }
 
     @Test
-    fun `ValueClassRuntimeBacking patches a real apply that INVOKESTATICs box-impl and returns directly`() {
+    fun `ValueClassRuntimeBacking patches a real apply that runs constructor-impl before box-impl`() {
         val unit = mapMeters()
         val spec = RuntimeBackingSpec.allFor(unit).filterIsInstance<RuntimeBackingSpec.ValueClass>().single()
 
@@ -146,6 +146,7 @@ class ValueClassRuntimeBackingSpecTest {
         insns shouldEqual
             listOf(
                 "VAR_${Opcodes.DLOAD} 1",
+                "INVOKESTATIC kettle/sample/Meters.constructor-impl(D)D",
                 "INVOKESTATIC kettle/sample/Meters.box-impl(D)Lkettle/sample/Meters;",
                 "INSN_${Opcodes.ARETURN}",
             )
@@ -181,6 +182,7 @@ class ValueClassRuntimeBackingSpecTest {
         instructionsOf(result.value.moduleBytes, "apply", "(I)Lkettle/sample/Outer;") shouldEqual
             listOf(
                 "VAR_${Opcodes.ILOAD} 1",
+                "INVOKESTATIC kettle/sample/Outer.constructor-impl(I)I",
                 "INVOKESTATIC kettle/sample/Outer.box-impl(I)Lkettle/sample/Outer;",
                 "INSN_${Opcodes.ARETURN}",
             )
