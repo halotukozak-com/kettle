@@ -332,6 +332,9 @@ private fun withOwner(method: Scala3DefDef, facade: Scala3ObjectDef): Scala3DefD
  * extension receiver or an operator alias)
  * is left exactly where it is and reported, rather than risk emitting a broken companion member.
  */
+private val MappedUnit.isCaseClassUnit: Boolean
+    get() = (unit as? Scala3ClassAndObjectUnit)?.classDef?.isCase == true
+
 context(mapper: KotlinToScala3Mapper)
 internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<MappedUnit> {
     val flat = perFile.flatMap { [file, units] -> units.map { file to it } }
@@ -379,8 +382,7 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
 
                         // A case class's companion is backed by forwarders that cannot rewrite a reified host into its
                         // evidence-taking variant, and the function cannot stay beside the companion either.
-                        m.reifiedClassParams.isNotEmpty() && (result[targetIndex].unit as? Scala3ClassAndObjectUnit)
-                            ?.classDef?.isCase == true -> mapper.refuse(
+                        m.reifiedClassParams.isNotEmpty() && result[targetIndex].isCaseClassUnit -> mapper.refuse(
                             UnsupportedConstruct.REIFIED_TYPE_PARAMETER,
                             "function",
                             facade.fullName dot m.name,

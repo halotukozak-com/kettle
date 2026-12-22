@@ -23,7 +23,6 @@ import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
-import halotukozak.kettle.util.toNonEmpty
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.assumeNotNull
 import halotukozak.kettle.util.catchToNull
@@ -33,6 +32,7 @@ import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.substringAfterLast
+import halotukozak.kettle.util.toNonEmpty
 
 /**
  * The JVM name of the facade method a Scala call links to: the def's `@targetName` (a `@JvmName`-renamed overload
