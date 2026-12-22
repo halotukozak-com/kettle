@@ -194,6 +194,8 @@ internal fun KFunctionDecl.erasePrimarySignature(
         // Abstract member, direct Result param: no DirectBoxBridge to hide behind, so the raw value is passed.
         val mapped = erased ?: if (isAbstract && vp.type.isDirectResult) {
             if (namesRuntimeResult(fullName)) rawResult(vp.type) else Scala3TypeRef.OBJECT
+        } else if (vp.isAnyParameter) {
+            Scala3TypeRef.ANY
         } else {
             vp.type.toScala3()
         }
@@ -210,6 +212,14 @@ internal fun KFunctionDecl.erasePrimarySignature(
         params = params,
     )
 }
+
+/**
+ * A non-null, non-vararg `Any` parameter is `scala.Any`: a Scala value class is not an `AnyRef`, so it could not be
+ * passed to `Object`. Scala `Any` erases to `Object`, so the JVM descriptor is unchanged. Returns, type arguments,
+ * bounds and properties keep `Object`.
+ */
+private val KValueParam.isAnyParameter: Boolean
+    get() = !isVararg && type == KTypeRef.ANY
 
 /**
  * Whether the `vararg` [param] is a repeated parameter at its position in the list. The Seq erasure of a repeated
