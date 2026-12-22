@@ -124,6 +124,22 @@ internal fun plainAccessorsSpec(
 )
 
 /**
+ * The [PlainAccessors] spec for the properties a case class's own [CaseClass] backing leaves out: those declared in
+ * its body, and the setter of a `var` constructor property. Null when it has none or [cls] is not a case class.
+ * A constructor `var` keeps its getter in this spec as well; the case-class backing runs first, so that duplicate
+ * is dropped.
+ */
+internal fun caseBodyAccessorsSpec(
+    cls: Scala3ClassDef,
+    rootInternalName: JvmInternalName,
+    simpleName: NonEmptyString,
+): PlainAccessors? = ifOrNull(cls.isCase) {
+    val ctorNames = cls.ctorParams.mapTo(mutableSetOf()) { it.name }
+    plainAccessorsSpec(rootInternalName, simpleName, cls.values.filter { it.name !in ctorNames || it.isMutable })
+        .takeIf { it.accessors.isNotEmpty() }
+}
+
+/**
  * One [RuntimeBackingSpec] per nested case OR plain class in [objectDef], recursing into each one's
  * own companion. A nested case class gets a [CaseClass] spec; a nested plain
  * (non-case, non-enum, non-trait) class with constructor properties gets [plainAccessorsSpec] instead
@@ -218,6 +234,7 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 }
             }
             out += ownSpecs
+            out += listOfNotNull(caseBodyAccessorsSpec(cls, nestedRootInternalName, cls.simpleName))
             if (!cls.isKotlinObject && !cls.isKotlinCompanion) {
                 out += listOfNotNull(defaultForwardSpecFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(operatorAliasRootSpecFor(cls, nestedRootInternalName, cls.simpleName))
@@ -227,7 +244,7 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 }
                 if (!cls.isCase && !cls.isEnum && !cls.isValueClass) {
                     val bridges = memberBoxBridges(cls, nestedRootInternalName) +
-                        abstractPropertyNameBridges(cls, nestedRootInternalName)
+                        propertyBridges(cls, nestedRootInternalName)
                     out += listOfNotNull(directBoxBridgeSpecFor(nestedRootInternalName, cls.simpleName, bridges))
                 }
             }

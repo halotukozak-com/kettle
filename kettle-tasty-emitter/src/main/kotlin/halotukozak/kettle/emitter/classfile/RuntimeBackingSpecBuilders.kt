@@ -122,20 +122,10 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // branch, patches [rootInternalName] DIRECTLY.
     val operatorAliasSpec = classDef?.let { operatorAliasRootSpecFor(it, rootInternalName, unit.rootName) }
 
-    val getterBridges = classDef
-        ?.values
-        ?.flatMap { value ->
-            listOfNotNull(
-                buildGetterBridge(value, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS),
-                buildSetterBridge(value, host = rootInternalName, receiverSource = DefaultReceiverSource.ALOAD_THIS),
-            )
-        }.orEmpty()
-
     val directBoxBridgeSpec = directBoxBridgeSpecFor(
         rootInternalName,
         unit.rootName,
-        classDef?.let { memberBoxBridges(it, rootInternalName) }.orEmpty() +
-            classDef?.let { abstractPropertyNameBridges(it, rootInternalName) }.orEmpty() + getterBridges,
+        classDef?.let { memberBoxBridges(it, rootInternalName) + propertyBridges(it, rootInternalName) }.orEmpty(),
     )
 
     // [ValueClassMemberBridgeRoot]'s own root-direct spec -- one entry per marked member
@@ -331,6 +321,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
 
     return listOfNotNull(
         ownSpec,
+        classDef?.let { caseBodyAccessorsSpec(it, rootInternalName, unit.rootName) },
         defaultForwardSpec,
         operatorAliasSpec,
         directBoxBridgeSpec,
@@ -660,4 +651,20 @@ internal fun erasureOverloadRootFor(
             erasureOverloads = entries,
         )
     }
+}
+
+/**
+ * The bridges of [classDef]'s own properties on [root], its real compiled class: the getter and setter names an
+ * abstract property is called by, and the box bridges of a property over a value class or `kotlin.Result`.
+ */
+internal fun propertyBridges(classDef: Scala3ClassDef, root: JvmInternalName): List<DirectBoxBridge> {
+    val getterBridges = classDef
+        .values
+        .flatMap { value ->
+            listOfNotNull(
+                buildGetterBridge(value, host = root, receiverSource = DefaultReceiverSource.ALOAD_THIS),
+                buildSetterBridge(value, host = root, receiverSource = DefaultReceiverSource.ALOAD_THIS),
+            )
+        }
+    return abstractPropertyNameBridges(classDef, root) + getterBridges
 }

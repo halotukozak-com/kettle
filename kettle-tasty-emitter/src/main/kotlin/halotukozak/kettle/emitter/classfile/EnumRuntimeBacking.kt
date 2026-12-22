@@ -41,6 +41,8 @@ internal object EnumRuntimeBacking {
         val rootBytes: ByteArray,
         val moduleBytes: ByteArray,
         val skippedForwarders: List<String> = [],
+        val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
+        val refusedReifiedHosts: List<RuntimeBackingPass.RefusedReifiedHost> = [],
     )
 
     // ---- shared bytecode-shape helpers, duplicated from CaseClassRuntimeBacking — see file KDoc ----
@@ -237,6 +239,7 @@ internal object EnumRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.EnumClass,
         rootClassBytes: ByteArray,
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
         hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<Applied> {
         val root = spec.rootInternalName
@@ -260,8 +263,18 @@ internal object EnumRuntimeBacking {
 
         val rootBytes = withPropertyAccessors(spec, augmentedRoot)
         val skippedForwarders = mutableListOf<String>()
-        val moduleBytes = moduleClass(spec, rootDescriptor, hostClassBytes, skippedForwarders)
-        return BackingResult.Backed(Applied(rootBytes, moduleBytes, skippedForwarders))
+        val baseModule = moduleClass(spec, rootDescriptor, hostClassBytes, skippedForwarders)
+        val module = ModuleFacadeRuntimeBacking
+            .addSuspendAndBridgeMembers(baseModule, spec, spec.facade, externalClassBytes, hostClassBytes)
+        return BackingResult.Backed(
+            Applied(
+                rootBytes,
+                module.moduleBytes,
+                skippedForwarders + module.skippedMembers,
+                module.extraClasses,
+                module.refusedReifiedHosts,
+            ),
+        )
     }
 
     private fun ClassFileEditor.Emitter.rootProtocolMethods(root: JvmInternalName) {

@@ -50,6 +50,8 @@ internal object CaseClassRuntimeBacking {
         val rootBytes: ByteArray,
         val moduleBytes: ByteArray,
         val skippedForwarders: List<String> = [],
+        val extraClasses: Map<JvmInternalName, ByteArray> = emptyMap(),
+        val refusedReifiedHosts: List<RuntimeBackingPass.RefusedReifiedHost> = [],
     )
 
     // ---- shared bytecode-shape helpers ----
@@ -365,6 +367,7 @@ internal object CaseClassRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.CaseClass,
         rootClassBytes: ByteArray,
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
         hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<Applied> {
         val shape = readRootShape(rootClassBytes)
@@ -412,8 +415,18 @@ internal object CaseClassRuntimeBacking {
             CtorDefaultForwarderRuntimeBacking.verify(forwarder, rootClassBytes)?.also { skippedForwarders += it } ==
                 null
         }
-        val moduleBytes = moduleClass(spec, memberCtorDescriptor, hostClassBytes, skippedForwarders, verifiedApplies)
-        return BackingResult.Backed(Applied(augmentedRoot, moduleBytes, skippedForwarders))
+        val baseModule = moduleClass(spec, memberCtorDescriptor, hostClassBytes, skippedForwarders, verifiedApplies)
+        val module = ModuleFacadeRuntimeBacking
+            .addSuspendAndBridgeMembers(baseModule, spec, spec.facade, externalClassBytes, hostClassBytes)
+        return BackingResult.Backed(
+            Applied(
+                augmentedRoot,
+                module.moduleBytes,
+                skippedForwarders + module.skippedMembers,
+                module.extraClasses,
+                module.refusedReifiedHosts,
+            ),
+        )
     }
 
     private fun ClassFileEditor.Emitter.emitAccessorMethods(

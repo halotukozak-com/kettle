@@ -209,6 +209,7 @@ public object RuntimeBackingPass {
                 val result = CaseClassRuntimeBacking.apply(
                     spec,
                     store.read(rootClassFile),
+                    externalClassBytes,
                 ) { host -> hostClassBytes(host) }
             ) {
                 is BackingResult.Backed -> {
@@ -224,6 +225,10 @@ public object RuntimeBackingPass {
                     backedFiles.add(rootClassFile)
                     backedFiles.add(moduleClassFile)
                     skippedReasons += result.value.skippedForwarders
+                    refusedReifiedHosts += result.value.refusedReifiedHosts
+                    for ((name, bytes) in result.value.extraClasses) {
+                        backedFiles.add(writeModuleClass(name, bytes))
+                    }
                 }
 
                 is BackingResult.Skipped -> {
@@ -377,6 +382,7 @@ public object RuntimeBackingPass {
                 val result = EnumRuntimeBacking.apply(
                     spec,
                     store.read(rootClassFile),
+                    externalClassBytes,
                 ) { host -> hostClassBytes(host) }
             ) {
                 is BackingResult.Backed -> {
@@ -392,6 +398,10 @@ public object RuntimeBackingPass {
                     backedFiles.add(rootClassFile)
                     backedFiles.add(moduleClassFile)
                     skippedReasons += result.value.skippedForwarders
+                    refusedReifiedHosts += result.value.refusedReifiedHosts
+                    for ((name, bytes) in result.value.extraClasses) {
+                        backedFiles.add(writeModuleClass(name, bytes))
+                    }
                 }
 
                 is BackingResult.Skipped -> {
