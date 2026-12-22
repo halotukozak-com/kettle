@@ -662,4 +662,5 @@ public fun Scala3DefDef.erasesAnyVal(): Boolean =
 /** True when a value's type is a class that erases as a Scala `AnyVal` class. */
 public fun Scala3ValDef.erasesAnyVal(): Boolean = type.erasesAnyVal()
 
-private fun Scala3TypeRef.erasesAnyVal(): Boolean = this is Scala3TypeRef.TopLevel && valueErasure != null
+private fun Scala3TypeRef.erasesAnyVal(): Boolean =
+    isNullableAnyVal || (this is Scala3TypeRef.TopLevel && valueErasure != null)
