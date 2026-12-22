@@ -366,6 +366,12 @@ public data class Scala3DefDef(
      */
     val valueClassMemberBridge: Boolean = false,
     /**
+     * True for an open member of an ordinary class or an interface whose signature holds a class derived as a Scala
+     * `AnyVal` class: Scala links the typed name and kotlinc compiled the name-mangled host, which the emitter reaches
+     * through a bridge in both directions, so an override on either side is called by both.
+     */
+    val anyValDispatch: Boolean = false,
+    /**
      * The Kotlin source name of a [valueClassMangledHost] method whose Scala [name] differs from it -- a top-level
      * factory re-homed as companion `apply`. The runtime backing scans the host for `<hostSourceName>-<hash>`;
      * null means [name] is that prefix.
@@ -652,5 +658,8 @@ public data class Scala3EnumCase(
 /** True when a def's receiver, a parameter or the return type is a class that erases as a Scala `AnyVal` class. */
 public fun Scala3DefDef.erasesAnyVal(): Boolean =
     (listOfNotNull(receiverParam) + params).any { it.type.erasesAnyVal() } || returnType.erasesAnyVal()
+
+/** True when a value's type is a class that erases as a Scala `AnyVal` class. */
+public fun Scala3ValDef.erasesAnyVal(): Boolean = type.erasesAnyVal()
 
 private fun Scala3TypeRef.erasesAnyVal(): Boolean = this is Scala3TypeRef.TopLevel && valueErasure != null

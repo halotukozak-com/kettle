@@ -221,12 +221,31 @@ private fun KFunctionDecl.mentionsAnyVal(): Boolean =
     }
 
 /**
+ * True for an open, public member with a body whose signature holds a class derived as `AnyVal` in a shape the
+ * runtime backing can bridge in both directions: Scala links the typed name and kotlinc compiled the mangled host,
+ * so an override of either one has to reach the other. Every other value class position, a nullable one, a
+ * `suspend` or `vararg` member and a default argument keep the member final or refused.
+ */
+context(mapper: KotlinToScala3Mapper)
+internal fun KFunctionDecl.dispatchesAnyValOverride(): Boolean = mentionsAnyVal() && isOpenPlainMember() &&
+    (listOfNotNull(returnType) + valueParameters.map { it.type }).all { it.isOverridableAnyValPosition() }
+
+private fun KFunctionDecl.isOpenPlainMember(): Boolean =
+    !isAbstract && !isFinal && visibility == KVisibility.PUBLIC && !isSuspend && extensionReceiver == null &&
+        contextParameters.isEmpty() && typeParameters.isEmpty() && valueParameters.none { it.isVararg || it.hasDefault }
+
+/** A type that is no value class, or one derived as `AnyVal`, and not a `kotlin.Result`. */
+context(mapper: KotlinToScala3Mapper)
+private fun KTypeRef.isOverridableAnyValPosition(): Boolean =
+    !isResult && (!isValueClass || (isAnyValValueClass() && !isNullable))
+
+/**
  * An interface member with a body that takes or returns a value class derived as `AnyVal` is not derived yet: a
  * Scala implementor inherits it through a forwarder that would bypass a Kotlin override of the mangled method.
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.refuseAnyValInterfaceDefault(ownerFullName: NonEmptyString): Boolean {
-    if (isAbstract || !mentionsAnyVal()) return false
+    if (isAbstract || !mentionsAnyVal() || dispatchesAnyValOverride()) return false
     context(location) {
         mapper.refuse(
             UnsupportedConstruct.VALUE_CLASS,
@@ -234,25 +253,6 @@ internal fun KFunctionDecl.refuseAnyValInterfaceDefault(ownerFullName: NonEmptyS
             ownerFullName dot name,
             "is an interface member with a body that takes or returns a value class derived as a Scala AnyVal " +
                 "class, which is not supported yet",
-        )
-    }
-    return true
-}
-
-/** An abstract or interface property of a value class derived as `AnyVal` is not derived yet. */
-context(mapper: KotlinToScala3Mapper)
-internal fun KPropertyDecl.refuseAnyValInterfaceProperty(
-    ownerFullName: NonEmptyString,
-    ownerIsInterface: Boolean
-): Boolean {
-    if (!type.isAnyValValueClass() || !(ownerIsInterface || isAbstract)) return false
-    context(location) {
-        mapper.refuse(
-            UnsupportedConstruct.VALUE_CLASS,
-            "property",
-            ownerFullName dot name,
-            "is an abstract or interface property of a value class derived as a Scala AnyVal class, which is " +
-                "not supported yet",
         )
     }
     return true

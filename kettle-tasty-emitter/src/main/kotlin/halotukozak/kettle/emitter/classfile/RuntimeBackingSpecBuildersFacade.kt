@@ -17,6 +17,7 @@ import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValRole
+import halotukozak.kettle.model.scala3.erasesAnyVal
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.JvmInternalName
@@ -218,6 +219,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName)
         assumeNotNull(host)
         val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }.nn()
+        val getterName = value.jvmGetterName ?: kotlinGetterName(value.name)
 
         Forwarder(
             name = value.targetName ?: value.name,
@@ -228,9 +230,16 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             // metadata -- INCLUDING kotlinc's own mangle hash for a value-class-typed property
             // (`Duration.Companion.ZERO`'s real `getZERO-UwyO8pc`, measured) -- preferred over
             // the unmangled naming-convention guess, which only matches when no mangle applies.
-            hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
+            hostName = getterName,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
+            // The instance getter of a property typed by a value class derived as AnyVal is `getX-<hash>`, which the
+            // metadata of a companion does not carry; a top-level one keeps the plain name.
+            hostNameResolution = if (!value.jvmOwnerIsStatic && value.erasesAnyVal() && '-' !in "$getterName") {
+                HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+            } else {
+                HostNameResolution.EXACT
+            },
         )
     }
     // A module/object/companion's own MUTABLE value gets a setter forwarder too -- mirrors

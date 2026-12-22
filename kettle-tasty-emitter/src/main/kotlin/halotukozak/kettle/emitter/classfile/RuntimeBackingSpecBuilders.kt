@@ -166,7 +166,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         ?.filter { d ->
             (!classDef.isTrait || (d.isAbstract && d.erasesAnyVal())) &&
                 (!d.isAbstract || d.erasesAnyVal()) &&
-                d.valueClassMangledHost && !d.valueClassMemberBridge &&
+                d.valueClassMangledHost && !d.valueClassMemberBridge && !d.anyValDispatch &&
                 !d.bridgesGenericValueClass() && (!d.directBridgeReturn || d.suspendClause != null) &&
                 d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&
                 d.synthesis !is Scala3OperatorAlias &&
