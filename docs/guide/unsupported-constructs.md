@@ -80,6 +80,41 @@ No `apply` is generated for a value class with a `private` constructor or one de
 
 A Scala class can implement an abstract member of an interface or abstract class that takes or returns a value class and write the value class itself (`def handle(o: Ordinal)`). The Kotlin type keeps the typed member, adds a mangled `handle-<hash>` method that boxes its argument and calls it for Kotlin callers of a Scala implementor, and a typed default over the mangled one for Scala callers of a Kotlin implementor. This also holds for a member with a defaulted parameter, whose overloads that leave it out take the value class too, and for one with a `vararg` of another type next to the value class. An abstract `suspend` member is not bridged and keeps the erased underlying type, and so does a `vararg` of a non-generic value class itself. A Scala class can also override an `open` member with a body, or an interface default method, that takes or returns a value class, and Kotlin callers of the member reach the override. In the derived class file the Kotlin body moves to a private method and the mangled method calls the typed override when there is one; a `super` call from Scala or Kotlin still runs the inherited body. Finding the override uses reflection on each call from a subclass or implementor, which costs time on a hot path. The override stays a compile error (`cannot override final member`) for a `protected`, `internal`, `suspend` or `vararg` member and for a member the Kotlin type has no typed bridge for. A Scala override of the typed method is not reached by Kotlin callers when the class extends a Kotlin class, compiled without Kettle, that itself overrides the member. An `open` property of a value class type is typed as the underlying type in Scala and is emitted `final`, so a Scala override is a compile error (`cannot override final member`) instead of a silent miss by Kotlin callers; override it in Kotlin.
 
+## Value classes as Scala `AnyVal`
+
+With the `valueClassAnyVal` [feature](usage.md#features-gradle) on, a value class that is top-level, non-generic, has no supertype and wraps a primitive (`Int`, `Long`, `Short`, `Byte`, `Boolean`, `Char`, `Float`, `Double`) is a Scala `AnyVal` class. Any other value class keeps the representation described above.
+
+```kotlin
+@JvmInline
+value class Meters(val value: Double)
+
+class Box(val m: Meters) { var mutM: Meters = m }
+data class Pointy(val m: Meters)
+fun makeBox(v: Double): Box = Box(Meters(v))
+```
+
+```scala
+val b = Box(Meters(5.0))
+b.mutM = Meters(9.0)
+val p = Pointy(Meters(4.0)).copy(m = Meters(1.5))
+```
+
+What derives:
+
+- Top-level functions that take or return the class, also `suspend` and defaulted ones.
+- Non-null constructor parameters, properties (`val` and `var`) and `data class` and `enum class` entries that hold it.
+- The class's own public methods, also defaulted ones, and its read-only properties (`p.plus(q)`).
+- Members of classes, objects and interfaces that take or return it. An open member or an interface member with a body can be overridden from Scala, and a Kotlin override is reached from Scala callers.
+- A top-level function over such a class that shares its erased signature with another overload gets the class name appended to its Scala name (`describe$Cents`) and loses its operator alias. A member overload that shares one is skipped with a diagnostic. The curried form of a function over such a class is not generated.
+
+What is refused with a diagnostic:
+
+- A nullable position (a parameter, a return type, a property, a primary-constructor parameter), a `vararg` of it, a context parameter of it and a reified function over it.
+- A `suspend`, generic, context-parameter, `vararg` or extension member of the class itself, and a nullable property of it.
+- A `var` of it in an `object` or companion, because Kotlin mangles the setter name.
+- An interface member with a body that is `suspend`, `vararg` or defaulted.
+- A type parameter bounded by it.
+
 ## Annotation classes
 
 A Kotlin annotation class is not derived: no Scala definition is generated for it, and the front end reports its skip. Scala reads it from the compiled class file instead, so applying it works as for a Java annotation, with named arguments, including a defaulted parameter and a `KClass` parameter. The runtime-visible attribute on the Kotlin class is unchanged.
@@ -92,6 +127,7 @@ Limits of how a Kotlin `object`, a companion and a class constructor are derived
 
 - A member with the same name as a nested class or object of the same `object` (`fun Name(...)` next to `data class Name`): the member is the one `Registry.Name(...)` selects. The nested type stays usable as `new Registry.Name(...)` and in type positions, but its companion or object value, and so a `case Registry.Name(v)` pattern, is not reachable.
 - A `typealias` nested in an `object` is not exposed; members that mention it are typed with the aliased type.
+- A companion of a nested class or interface is reachable as `Outer.In.make()` and under its own name (`Outer.In.Companion.make()`, `Outer.In.Factory.make()` for `companion object Factory`), also two levels deep. A companion that implements an interface can be passed where that interface is expected.
 - A companion of an `enum class`: its declared members are callable as `Op.parse(...)`, but the bare enum name is not the companion instance.
 - A companion that declares `@JvmStatic`, `const` or `@JvmField` members, or a class that hosts nested declarations, data, value and sealed classes: the bare owner name is a Scala companion module, not Kotlin's own companion instance.
 - A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor of a top-level class derives, with its defaulted parameters, as in the secondary-constructor rule below.
@@ -214,6 +250,7 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 | A Kotlin `Array<T>` | Takes a reference array: pass `Array[Integer](1, 2)`, not `Array(1, 2)` |
 | An extension declared for both `Collection<T>` (or `Set<T>`) and `Iterable<T>` with one name, beside an overload that takes a collection (`plus(element)` and `plus(elements)` on a list, `plus(element)` and `minus(element)` on a set) | scalac reports `Ambiguous overload` on `list.plus(x)`, `set.plus(x)` and `set.minus(x)`, although the `Collection` or `Set` receiver is the more specific one. When the more specific receiver has two or more overloads of the name, scalac passes every applicable alternative to the next step instead of the narrowed ones, so the `Collection`/`Set` and `Iterable` extensions tie (reproduced in plain Scala 3.9.0 and a nightly, outside Kettle). Call `words.plusElement("c")`, or type the receiver as `Iterable[T]`: `(words: java.lang.Iterable[String]).plus("c")` |
 | A top-level function named like a sibling package (`resource` in `arrow-fx-coroutines`) | The dotted path names the package. Call it through the file facade: ``arrow.fx.coroutines.`Resource$package`.resource(...)`` |
+| Two Arrow jars that add top-level functions with the same name to one package: `arrow-core-high-arity` (`zipOrAccumulate`, 11 overloads) and `arrow-core-result4k` (`toEither`, 1) add to `arrow.core.raise`, which `arrow-core` also fills | Scala 3 keeps one `$package.tasty` definition per name across jars, so a consumer with such a pair on its classpath gets `Toplevel definition ... defined in` on the name. Within one module the definitions are merged; across jars they are not. 12 functions in total; the Arrow surface ratchet pins that count |
 | A function type with more than 22 parameters, the continuation included (`partially22Effect` in `arrow-core`) | Typed `kotlin.jvm.functions.FunctionN[R]`, without the parameter types, so a Scala lambda cannot be passed |
 
 ## Not supported, by design
