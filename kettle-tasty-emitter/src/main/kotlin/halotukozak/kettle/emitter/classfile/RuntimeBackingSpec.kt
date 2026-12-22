@@ -183,12 +183,17 @@ public sealed interface RuntimeBackingSpec {
 
     /** A derived `@JvmInline value class`'s companion `apply`, patched to box-impl. Its sidecar filename
      *  (`value_class`) deliberately sorts AFTER [ModuleFacade]'s (`module_facade`) in the sidecar walk, so
-     *  the companion module class already exists by the time this augments it. */
+     *  the companion module class already exists by the time this augments it.
+     *
+     *  [anyValAccessor] is the JVM name of the accessor scalac unboxes a Scala `AnyVal` class through, set exactly
+     *  when the class is derived as one: the root class then gets a public constructor and that accessor, and the
+     *  companion `apply` (when [moduleInternalName] is set) returns the unboxed value. */
     public data class ValueClass(
         override val rootInternalName: JvmInternalName,
         override val moduleInternalName: JvmInternalName?,
         override val simpleName: NonEmptyString,
         val accessors: List<Accessor> = [],
+        val anyValAccessor: NonEmptyString? = null,
     ) : RuntimeBackingSpec
 
     /** A class member method's own direct-position `kotlin.Result<T>` box/unbox bridge (root-direct).

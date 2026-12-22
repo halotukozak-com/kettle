@@ -109,8 +109,16 @@ public abstract class KettleFeaturesSpec
          */
         public abstract val suspendLambdaOverloads: Property<Boolean>
 
+        /**
+         * Whether a Kotlin `@JvmInline value class` of a supported shape (non-generic, top-level, no supertype,
+         * primitive underlying value) is derived as a Scala `AnyVal` class. Every library whose signatures name such a
+         * class needs the same setting. Off unless set.
+         */
+        public abstract val valueClassAnyVal: Property<Boolean>
+
         internal fun overrides(): KettleFeatureOverrides = KettleFeatureOverrides(
             curriedInline = curriedInline.orNull,
             suspendLambdaOverloads = suspendLambdaOverloads.orNull,
+            valueClassAnyVal = valueClassAnyVal.orNull,
         )
     }

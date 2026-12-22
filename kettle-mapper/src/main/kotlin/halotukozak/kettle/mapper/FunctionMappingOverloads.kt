@@ -253,12 +253,12 @@ internal fun KFunctionDecl.withCurriedTwins(
     jvmOwnerIsStatic: Boolean
 ): List<Scala3DefDef> {
     val curried = if (mapper.features.curriedInline) {
-        overloads.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
+        overloads.filterNot { it.erasesAnyVal() }.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
     } else {
         emptyList()
     }
     val suspending = if (mapper.features.suspendLambdaOverloads) {
-        overloads.mapNotNull { it.synthesizeSuspendLambdaInline(jvmOwnerIsStatic) }
+        overloads.filterNot { it.erasesAnyVal() }.mapNotNull { it.synthesizeSuspendLambdaInline(jvmOwnerIsStatic) }
     } else {
         emptyList()
     }

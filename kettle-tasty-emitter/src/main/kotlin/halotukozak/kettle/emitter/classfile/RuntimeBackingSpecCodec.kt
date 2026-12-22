@@ -370,6 +370,9 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         this +=
             "erasureoverload ${name.escapeSidecarName()} $descriptor ${hostName.escapeSidecarName()} $hostDescriptor"
     }
+    if (spec is ValueClass) {
+        spec.anyValAccessor?.let { this += "anyval $it" }
+    }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.
     if (spec is ValueClassErasureBridge) {

@@ -6,6 +6,7 @@ import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
+import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
@@ -21,6 +22,7 @@ import halotukozak.kettle.model.scala3.Scala3ValDef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.Scala3Variance
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
+import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -92,6 +94,18 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
 
 internal class EnumDecls(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef)
 
+context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
+private fun KClassDecl.refuseAnyValEnumCtorParam(type: KTypeRef) {
+    if (type.isAnyValValueClass()) {
+        mapper.refuseAndAbort(
+            UnsupportedConstruct.VALUE_CLASS,
+            "enum class",
+            fullName,
+            "a constructor parameter of a value class derived as a Scala AnyVal class is not supported yet",
+        )
+    }
+}
+
 /**
  * The enum root and its companion. [owner] is the outer class's companion reference when the enum is
  * declared inside a class body; the entries and member types then name the enum owner-qualified.
@@ -103,6 +117,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
 
         // An enum class is never a value class -- its own ctor param always erases.
         val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
+            refuseAnyValEnumCtorParam(type)
             val erased = Scala3TypeMapping.tableStakesValueClassUnderlying(type)
             if (erased == null) {
                 mapper.refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
@@ -285,11 +300,19 @@ internal fun mapValueClassCompanion(
     context(decl.location) {
         // A generic value class's `apply` is generic over the class's own type parameters: kotlinc's box-impl and
         // constructor-impl erase them uniformly to the bound, so the factory is a plain generic forwarder.
-        val selfType = Scala3TypeRef.inPackage(
-            pkg,
-            decl.simpleName,
-            typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
-        )
+        val selfType = if (classDef.isAnyValClass) {
+            Scala3TypeRef.TopLevel(
+                checkNotNull(pkg) { "${decl.fullName} is an AnyVal class without a package" },
+                decl.simpleName,
+                valueErasure = classDef.ctorParams.single().type,
+            )
+        } else {
+            Scala3TypeRef.inPackage(
+                pkg,
+                decl.simpleName,
+                typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
+            )
+        }
         // kotlinc's box-impl takes the nested chain's root type, not the declared value-class param type.
         val underlying = classDef.ctorParams.singleOrNull()?.let { param ->
             val rootType = decl.primaryConstructorParams

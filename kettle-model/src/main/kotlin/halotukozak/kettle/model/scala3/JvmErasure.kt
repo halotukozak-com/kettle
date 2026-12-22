@@ -143,7 +143,8 @@ public object JvmErasure {
             is Scala3TypeRef.ModuleSingleton -> Descriptor("L${internalNameOfFunction.callRecursive(ref)};")
 
             is Scala3TypeRef.TopLevel ->
-                hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
+                ref.valueErasure?.let { callRecursive(it, typeParamBounds, hostAliases) }
+                    ?: hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
                     ?: when {
                         ref.isApplied && ref.isScalaArray -> {
                             require(ref.typeArguments.size == 1) {

@@ -36,13 +36,49 @@ internal object ValueClassRuntimeBacking {
         val constructorDescriptor = Descriptor("(${underlying.descriptor})${underlying.descriptor}")
 
         val augmented = ClassFileEditor.augment(moduleClassBytes) {
-            method(ScalaRuntimeMemberNames.APPLY, applyDescriptor) {
-                visitVarInsn(Type.getType(underlying.descriptor).getOpcode(Opcode.ILOAD), 1)
-                visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.CONSTRUCTOR_IMPL, constructorDescriptor, false)
-                visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.BOX_IMPL, applyDescriptor, false)
-                visitInsn(Opcode.ARETURN)
+            if (spec.anyValAccessor != null) {
+                method(ScalaRuntimeMemberNames.APPLY, constructorDescriptor) {
+                    val underlyingType = Type.getType(underlying.descriptor)
+                    visitVarInsn(underlyingType.getOpcode(Opcode.ILOAD), 1)
+                    visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.CONSTRUCTOR_IMPL, constructorDescriptor, false)
+                    visitInsn(underlyingType.getOpcode(Opcode.IRETURN))
+                }
+            } else {
+                method(ScalaRuntimeMemberNames.APPLY, applyDescriptor) {
+                    visitVarInsn(Type.getType(underlying.descriptor).getOpcode(Opcode.ILOAD), 1)
+                    visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.CONSTRUCTOR_IMPL, constructorDescriptor, false)
+                    visitMethodInsn(Opcode.INVOKESTATIC, root, JvmNames.BOX_IMPL, applyDescriptor, false)
+                    visitInsn(Opcode.ARETURN)
+                }
             }
         }
         return BackingResult.Backed(Applied(augmented))
+    }
+
+    /**
+     * Prepares the root class of a value class derived as a Scala `AnyVal` class: scalac boxes it with
+     * `new X(v)`, so kotlinc's private constructor is widened to public, and unboxes it through the accessor of its
+     * constructor parameter, which is added next to kotlinc's own `unbox-impl`. The two Kotlin entry points
+     * (`box-impl`, `unbox-impl`) stay as they are.
+     */
+    fun applyToRoot(spec: RuntimeBackingSpec.ValueClass, rootClassBytes: ByteArray): BackingResult<ByteArray> {
+        val accessorName = spec.anyValAccessor ?: return BackingResult.Skipped(
+            "kettle: ${spec.rootInternalName} is not an AnyVal value class; root patch skipped",
+        )
+        val underlying = spec.accessors.singleOrNull() ?: return BackingResult.Skipped(
+            "kettle: ${spec.rootInternalName} AnyVal spec carries ${spec.accessors.size} accessors, expected 1; skipped",
+        )
+        val constructorKey = "<init>(${underlying.descriptor})V"
+        val widened = ClassFileEditor.widenToPublic(rootClassBytes, constructorKey)
+        val accessorDescriptor = Descriptor("()${underlying.descriptor}")
+        val root = spec.rootInternalName
+        val withAccessor = ClassFileEditor.augment(widened) {
+            method(accessorName, accessorDescriptor) {
+                visitVarInsn(Opcode.ALOAD, 0)
+                visitMethodInsn(Opcode.INVOKEVIRTUAL, root, JvmNames.UNBOX_IMPL, accessorDescriptor, false)
+                visitInsn(Type.getType(underlying.descriptor).getOpcode(Opcode.IRETURN))
+            }
+        }
+        return BackingResult.Backed(withAccessor)
     }
 }

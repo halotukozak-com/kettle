@@ -41,8 +41,9 @@ internal val KTypeRef.isBridgedGenericValueClass: Boolean
  * its underlying type ([Scala3TypeMapping.tableStakesValueClassUnderlying]). Such a position keeps the class's own
  * Scala type and is bridged like a generic one, where the function shape allows it.
  */
+context(mapper: KotlinToScala3Mapper)
 internal val KTypeRef.isBridgedNonGenericValueClass: Boolean
-    get() = !isNullable && Scala3TypeMapping.tableStakesValueClassUnderlying(this) != null
+    get() = !isNullable && !isAnyValValueClass() && Scala3TypeMapping.tableStakesValueClassUnderlying(this) != null
 
 /**
  * True when [type] at a direct position of this function keeps its own Scala type and is bridged at runtime:
@@ -50,6 +51,7 @@ internal val KTypeRef.isBridgedNonGenericValueClass: Boolean
  * backed ([nonGenericValueClassBridgeable]). A function that cannot be backed keeps erasing the non-generic class
  * to its underlying type.
  */
+context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
     type.isBridgedGenericValueClass ||
         (type.isBridgedNonGenericValueClass && nonGenericValueClassBridgeable(ownerIsValueClass))
@@ -61,6 +63,7 @@ internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Bo
  * the Continuation (see [bridgesReturn]). A member of a value class bridges it in a defaulted non-suspend member
  * without a vararg.
  */
+context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Boolean): Boolean =
     genericValueClassBridgeable(ownerIsValueClass) ||
         if (ownerIsValueClass) {
@@ -77,6 +80,7 @@ private val KFunctionDecl.bridgeableSuspendShape: Boolean
  * [bridgesPosition] for the return type. A suspend function delivers its result through the Continuation, so a
  * non-generic value-class return keeps its boxed class there instead of being bridged.
  */
+context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.bridgesReturn(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
     bridgesPosition(type, ownerIsValueClass) && !(isSuspend && type.isBridgedNonGenericValueClass)
 
@@ -85,6 +89,7 @@ internal fun KFunctionDecl.bridgesReturn(type: KTypeRef, ownerIsValueClass: Bool
  * array wrapper (`UInt` varargs arrive as `UIntArray`), which is not a bridgeable position: it keeps erasing to
  * the underlying array as before.
  */
+context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.bridgesParameter(param: KValueParam, ownerIsValueClass: Boolean): Boolean = (
     bridgesPosition(param.type, ownerIsValueClass) &&
         !(param.isVararg && param.type.isBridgedNonGenericValueClass)
@@ -103,25 +108,23 @@ private fun KFunctionDecl.bridgesNullableParameter(
 ): Boolean = type.isNullableBridgedGenericValueClass && !isVararg && !ownerIsValueClass && !isAbstract &&
     genericValueClassBridgeable(false) && valueParameters.none { it.hasDefault }
 
-/** [Scala3TypeMapping.tableStakesValueClassUnderlying] except where this function bridges [type]. */
+/**
+ * The erased reference for [type] at a direct position: the class itself for one derived as a Scala `AnyVal` class,
+ * else [Scala3TypeMapping.tableStakesValueClassUnderlying], and null where this function bridges [type].
+ */
+context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.erasedUnderlying(type: KTypeRef, ownerIsValueClass: Boolean): Scala3TypeRef? =
-    if (bridgesPosition(type, ownerIsValueClass)) null else Scala3TypeMapping.tableStakesValueClassUnderlying(type)
+    if (bridgesPosition(type, ownerIsValueClass)) null else type.erasedValueClassReference()
 
 /** [erasedUnderlying] for the return type, see [bridgesReturn]. */
+context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.erasedReturnUnderlying(ownerIsValueClass: Boolean): Scala3TypeRef? =
-    if (bridgesReturn(returnType, ownerIsValueClass)) {
-        null
-    } else {
-        Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
-    }
+    if (bridgesReturn(returnType, ownerIsValueClass)) null else returnType.erasedValueClassReference()
 
 /** [erasedUnderlying] for the value parameter [param]. */
+context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.erasedParameterUnderlying(param: KValueParam, ownerIsValueClass: Boolean): Scala3TypeRef? =
-    if (bridgesParameter(param, ownerIsValueClass)) {
-        null
-    } else {
-        Scala3TypeMapping.tableStakesValueClassUnderlying(param.type)
-    }
+    if (bridgesParameter(param, ownerIsValueClass)) null else param.type.erasedValueClassReference()
 
 /**
  * A nullable generic `@JvmInline value class` (`Box<String>?`) that kotlinc keeps boxed in every position, so
@@ -155,6 +158,7 @@ private val KTypeRef.isGenericValueClass: Boolean
  * erases the position to it, so the runtime backing uses it to tell same-named overloads over different value
  * classes apart.
  */
+context(mapper: KotlinToScala3Mapper)
 internal val KTypeRef.bridgedUnderlying: Scala3TypeRef?
     get() = if (isBridgedNonGenericValueClass) {
         Scala3TypeMapping.tableStakesValueClassUnderlying(this)
@@ -193,6 +197,7 @@ private fun KFunctionDecl.suspendGenericValueClassParameterBridgeable(ownerIsVal
  * it to a leading host parameter of the underlying type, which the bridge unboxes. A member of a value class has no
  * such bridge and keeps refusing it.
  */
+context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.bridgesContextParameter(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
     !ownerIsValueClass && (type.isBridgedGenericValueClass || type.isBridgedNonGenericValueClass) &&
         genericValueClassBridgeable(false)
@@ -309,6 +314,12 @@ private fun KFunctionDecl.mapErased(
         val reifiedClassParams = reifiedClassVariantParams(jvmOwnerIsStatic, ownerIsValueClass, memberOwner)
 
         val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded, reifiedClassParams)
+
+        this
+            .refuseUnsupportedAnyValPositions(
+                fullName,
+                jvmOwnerIsStatic && memberOwner == MemberOwner.OTHER && !ownerIsValueClass,
+            )
 
         val signature =
             erasePrimarySignature(

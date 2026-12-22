@@ -6,6 +6,7 @@ import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.model.scala3.Scala3Annotation
+import halotukozak.kettle.model.scala3.Scala3AnyValClass
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
@@ -99,7 +100,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         // PARAMs precede the parents, which precede the primary constructor DEFDEF, which precedes the
         // remaining members.
         val typeParams = cls.typeParams.map { types.classLevelTypeParam(it, cls, classLabel, "$classLabel:${it.name}") }
-        val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) }
+        val caseAccessors = cls.caseAccessors.map { caseAccessor(it, cls) } + anyValParamAccessors(cls)
         val parents = pickleParents(cls)
         val constructor = primaryConstructor(cls)
         val members = cls.typeAliases.map { typeAlias(it) } + pickleClassMembers(cls)
@@ -159,6 +160,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         //   plain trait     -> TRAIT
         //   private member  -> PRIVATE, LOCAL after any of the above
         // TRAIT after SEALED is safe because no shape combines TRAIT with any other flag.
+        if (cls.isAnyValClass) writeByte(TastyFormat.FINAL())
         if (cls.isCase) writeByte(TastyFormat.CASE())
         if (cls.isEnum) writeByte(TastyFormat.ENUM())
         if (cls.isSealed) writeByte(TastyFormat.SEALED())
@@ -374,7 +376,18 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
 
     /** The case-accessor flag set is exactly one flag, `CASEaccessor` — there is no `PARAMaccessor`
      *  accessor on `TastyFormat`. */
+
     private fun caseAccessorFlags(): ByteArray = buffer { writeByte(TastyFormat.CASEaccessor()) }
+
+    /** The `PARAM` of a Scala `AnyVal` class's one constructor parameter, which scalac unboxes the class through. */
+    private fun anyValParamAccessors(cls: Scala3ClassDef): List<ByteArray> {
+        val kind = cls.kind as? Scala3AnyValClass ?: return []
+        return cls.ctorParams.map { param ->
+            val nameRef = names.utf8(param.name.toString())
+            val flags = buffer { if (kind.underlyingIsPrivate) writeByte(TastyFormat.PRIVATE()) }
+            lengthFramed(TastyFormat.PARAM(), buffer { writeNat(nameRef) } + types.typeRef(param.type, cls) + flags)
+        }
+    }
 
     /**
      * The measured `VALDEF <name> ... OBJECT` + `TYPEDEF OBJECTCLASS(<name>) TEMPLATE(...) OBJECT` pair.

@@ -7,16 +7,19 @@ package halotukozak.kettle.model
 public data class KettleFeatureOverrides(
     val curriedInline: Boolean? = null,
     val suspendLambdaOverloads: Boolean? = null,
+    val valueClassAnyVal: Boolean? = null,
 ) {
     /** Every explicit entry as `name=value`, joined by commas, so an explicit `true` survives the round trip. */
     public fun render(): String = listOfNotNull(
         curriedInline?.let { "${KettleFeatures.CURRIED_INLINE}=$it" },
         suspendLambdaOverloads?.let { "${KettleFeatures.SUSPEND_LAMBDA_OVERLOADS}=$it" },
+        valueClassAnyVal?.let { "${KettleFeatures.VALUE_CLASS_ANY_VAL}=$it" },
     ).joinToString(",")
 
     public fun applyTo(base: KettleFeatures): KettleFeatures = base.copy(
         curriedInline = curriedInline ?: base.curriedInline,
         suspendLambdaOverloads = suspendLambdaOverloads ?: base.suspendLambdaOverloads,
+        valueClassAnyVal = valueClassAnyVal ?: base.valueClassAnyVal,
     )
 
     companion {
@@ -35,9 +38,11 @@ public data class KettleFeatureOverrides(
                     KettleFeatures.SUSPEND_LAMBDA_OVERLOADS ->
                         overrides.copy(suspendLambdaOverloads = parseBoolean(name, value))
 
+                    KettleFeatures.VALUE_CLASS_ANY_VAL -> overrides.copy(valueClassAnyVal = parseBoolean(name, value))
+
                     else -> throw IllegalArgumentException(
                         "kettle: unknown feature '$name'; known features: ${KettleFeatures.CURRIED_INLINE}, " +
-                            KettleFeatures.SUSPEND_LAMBDA_OVERLOADS,
+                            "${KettleFeatures.SUSPEND_LAMBDA_OVERLOADS}, ${KettleFeatures.VALUE_CLASS_ANY_VAL}",
                     )
                 }
             }

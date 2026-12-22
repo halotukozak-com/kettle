@@ -248,6 +248,32 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `parse of a rendered AnyVal value-class spec round-trips and renders the accessor line`() {
+        val spec = RuntimeBackingSpec.ValueClass(
+            rootInternalName = JvmInternalName("kettle/sample/Percent"),
+            moduleInternalName = JvmInternalName("kettle/sample/Percent\$"),
+            simpleName = NES("Percent"),
+            accessors = [RuntimeBackingSpec.Accessor(NES("value"), Descriptor("()I"))],
+            anyValAccessor = NES("kettle\$sample\$Percent\$\$value"),
+        )
+        val text = RuntimeBackingSpec.render(spec)
+        text shouldContain "anyval kettle\$sample\$Percent\$\$value"
+        RuntimeBackingSpec.parse(text) shouldEqual spec
+    }
+
+    @Test
+    fun `a value-class spec without an AnyVal accessor renders no anyval line`() {
+        val spec = RuntimeBackingSpec.ValueClass(
+            rootInternalName = JvmInternalName("kettle/sample/Percent"),
+            moduleInternalName = JvmInternalName("kettle/sample/Percent\$"),
+            simpleName = NES("Percent"),
+            accessors = [RuntimeBackingSpec.Accessor(NES("value"), Descriptor("()I"))],
+        )
+        RuntimeBackingSpec.render(spec) shouldNotContain "anyval"
+        RuntimeBackingSpec.parse(RuntimeBackingSpec.render(spec)) shouldEqual spec
+    }
+
+    @Test
     fun `parse of a rendered companion-creators spec round-trips`() {
         val spec = RuntimeBackingSpec.CompanionCreators(
             rootInternalName = JvmInternalName("kettle/sample/Counter\$Companion"),

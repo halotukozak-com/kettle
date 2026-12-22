@@ -281,6 +281,7 @@ internal class DirectResultBridges(
     val directBridgeNullableParamIndices: Set<Int>,
 )
 
+context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean): DirectResultBridges {
     fun KTypeRef.isBridged() = bridgesPosition(this, ownerIsValueClass)
     // A DIRECT, non-nullable kotlin.Result<T> reference -- the position real kotlinc compiles
@@ -436,6 +437,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
  * that method can be made to dispatch to a Scala override of the typed one ([dispatchesToOverride]), the override
  * works. Otherwise the member is pickled `final`, so the override is a compile error instead of a silent wrong result.
  */
+context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.refusesScalaOverride(
     ownerIsValueClass: Boolean,
     hostNameMangled: Boolean,

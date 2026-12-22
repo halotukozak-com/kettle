@@ -53,4 +53,14 @@ class KettleFeaturesTest {
         on.render() shouldEqual "suspendLambdaOverloads=true"
         KettleFeatures.parse(on.render()) shouldEqual on
     }
+
+    @Test
+    fun `valueClassAnyVal is off by default and round trips`() {
+        KettleFeatures().valueClassAnyVal shouldEqual false
+        val on = KettleFeatures(valueClassAnyVal = true)
+        on.render() shouldEqual "valueClassAnyVal=true"
+        KettleFeatures.parse(on.render()) shouldEqual on
+        KettleFeatureOverrides.parse("valueClassAnyVal=true") shouldEqual
+            KettleFeatureOverrides(valueClassAnyVal = true)
+    }
 }

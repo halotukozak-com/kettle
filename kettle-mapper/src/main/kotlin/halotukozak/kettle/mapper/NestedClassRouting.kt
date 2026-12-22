@@ -542,6 +542,17 @@ private fun KClassDecl.enumFacade(
     )
 }
 
+context(mapper: KotlinToScala3Mapper, _: BreakContext)
+private fun KClassDecl.mapTopLevelClassDef(
+    pkg: NonEmptyString?,
+    childIsEmittable: (KSealedSubclass) -> Boolean,
+    hostedHiddenChildren: Map<NonEmptyString, KSealedSubclass>,
+): Scala3ClassDef = if (isAnyValClass()) {
+    mapAnyValClassDef(pkg)
+} else {
+    mapClassDef(pkg, childIsEmittable, hostedHiddenChildren = hostedHiddenChildren).nn()
+}
+
 /**
  * Maps the class with its nested declarations hosted in its companion; nested children map first so the
  * class's sealed check sees which ones mapped.
@@ -576,7 +587,7 @@ private fun KClassDecl.buildCompanionObjectDef(
             mapper.isEmittableChild(sub)
     }
 
-    val classDef = mapClassDef(pkg, childIsEmittable, hostedHiddenChildren = hiddenChildren.hostedByKotlinName).nn()
+    val classDef = mapTopLevelClassDef(pkg, childIsEmittable, hiddenChildren.hostedByKotlinName)
     val companion = companion
     var objectDef = when {
         isData -> mapDataClassCompanion(pkg, this, classDef, companion).nn()
