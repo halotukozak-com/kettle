@@ -10,6 +10,7 @@ import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
+import halotukozak.kettle.model.scala3.erasesAnyVal
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.util.NES
@@ -101,20 +102,72 @@ context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 private fun List<Scala3DefDef>.resolveValueClassOverloadCollisionsUntwinned(
     ownerFullName: NonEmptyString
 ): List<Scala3DefDef> {
-    val plainKeys = filter { it.synthesis == null && !it.valueClassMangledHost }
-        .mapTo(mutableSetOf()) { it.jvmOverloadKey }
-    var skippingFamily = false
-    return filter { def ->
+    val collidingKeys = filter { it.synthesis == null && !it.valueClassMangledHost }
+        .mapTo(mutableSetOf()) { it.jvmOverloadKey } + sharedAnyValKeys()
+    var family = TwinFamily.KEPT
+    return mapNotNull { def ->
         if (def.synthesis == null) {
-            skippingFamily = def.isValueClassTwinOf(plainKeys)
-            if (skippingFamily) mapper.refuseValueClassCollision(ownerFullName, def)
+            family = def.classifyTwin(collidingKeys)
+            if (family == TwinFamily.SKIPPED) mapper.refuseValueClassCollision(ownerFullName, def)
         }
-        !skippingFamily
+        when {
+            family == TwinFamily.SKIPPED -> null
+
+            family == TwinFamily.RENAMED && def.synthesis == null -> def.withAnyValTwinName()
+
+            family == TwinFamily.RENAMED && def.synthesis is Scala3OperatorAlias ->
+                mapper.refuseRenamedOperatorAlias(ownerFullName, def)
+
+            else -> def
+        }
     }
 }
 
-private fun Scala3DefDef.isValueClassTwinOf(plainKeys: Set<NonEmptyString>): Boolean =
-    valueClassMangledHost && !valueClassMemberBridge && jvmOverloadKey in plainKeys
+/** What happens to a function, and the overloads synthesized from it, that may share its erased signature. */
+private enum class TwinFamily { KEPT, RENAMED, SKIPPED }
+
+private fun Scala3DefDef.classifyTwin(collidingKeys: Set<NonEmptyString>): TwinFamily = when {
+    !isValueClassTwinOf(collidingKeys) -> TwinFamily.KEPT
+    erasesAnyVal() && jvmOwnerIsStatic && suspendClause == null -> TwinFamily.RENAMED
+    else -> TwinFamily.SKIPPED
+}
+
+/** The erased signatures that more than one function over a class derived as `AnyVal` has, whatever their order. */
+private fun List<Scala3DefDef>.sharedAnyValKeys(): Set<NonEmptyString> = filter { it.synthesis == null }
+    .filter { it.valueClassMangledHost && it.erasesAnyVal() }
+    .groupingBy { it.jvmOverloadKey }
+    .eachCount()
+    .filterValues { it > 1 }
+    .keys
+
+private fun Scala3DefDef.isValueClassTwinOf(collidingKeys: Set<NonEmptyString>): Boolean =
+    valueClassMangledHost && (!valueClassMemberBridge || erasesAnyVal()) && jvmOverloadKey in collidingKeys
+
+/**
+ * Names a top-level function over a Scala `AnyVal` class apart from the overload it shares its erased signature
+ * with: scalac links a call by the erased signature alone, so each overload needs its own JVM name, and the
+ * forwarder the facade gets carries it.
+ */
+private fun Scala3DefDef.withAnyValTwinName(): Scala3DefDef {
+    val classNames = (listOfNotNull(receiverParam) + contextParams + params)
+        .map { it.type }
+        .filterIsInstance<Scala3TypeRef.TopLevel>()
+        .filter { it.valueErasure != null }
+        .map { it.simpleName }
+    return copy(targetName = NES("$name$" + classNames.joinToString("$")))
+}
+
+context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseRenamedOperatorAlias(
+    ownerFullName: NonEmptyString,
+    def: Scala3DefDef,
+): Nothing? = refuse(
+    UnsupportedConstruct.MEMBER_NAME_COLLISION,
+    "operator alias",
+    ownerFullName dot def.name,
+    "the alias of an overload over a value class derived as a Scala AnyVal class that shares its erased " +
+        "signature with another overload is skipped; call the overload by its name",
+)
 
 context(location: KSourceLocation)
 private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmptyString, def: Scala3DefDef) {

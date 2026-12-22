@@ -1,0 +1,1 @@
+base4,1;base5;1|base4,1;base5;1|scala(base4),101;scala(base5);101|leaf(middle(base4)),11;leaf(middle(base5));11|scala(middle(base4)),1;scala(middle(base5));1|default3,2;default5;2|kgreet(default3),2;kgreet(default5);2|loud(default3),2;loud(default5);2|default3,2;default5;2|scala(default3),102;scala(default5);102|scala(loud(default3)),2;scala(loud(default5));2

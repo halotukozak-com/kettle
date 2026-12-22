@@ -534,9 +534,11 @@ public sealed interface RuntimeBackingSpec {
         val boxedReturn: BoxedReturn? = null,
         /** The subset of [paramBridgedIndices] holding a nullable generic value class: a null argument is forwarded as null. */
         val paramNullableIndices: Set<Int> = [],
+        /** True when the real host is `<hostName>-<hash>`, which kotlinc gives a member over a value class derived as an `AnyVal` class. */
+        val hostMangled: Boolean = false,
     ) {
         init {
-            require(returnBridged || paramBridgedIndices.isNotEmpty() || name != hostName) {
+            require(returnBridged || paramBridgedIndices.isNotEmpty() || hostMangled || name != hostName) {
                 "$name: a DirectBoxBridge needs at least one bridged position (return or a parameter) " +
                     "or a real host name differing from its own -- otherwise it bridges nothing"
             }

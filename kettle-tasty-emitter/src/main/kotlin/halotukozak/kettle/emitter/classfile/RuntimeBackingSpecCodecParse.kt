@@ -206,9 +206,9 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             }
 
             line.startsWith("directboxbridge ") -> {
-                val [boxedReturn, allTokens] = splitBoxedReturn(
-                    line.removePrefix("directboxbridge ").split(" ").map { it.toNonEmpty() },
-                )
+                val lineTokens = line.removePrefix("directboxbridge ").split(" ").map { it.toNonEmpty() }
+                val hostMangled = lineTokens.last() == NES("hostmangled")
+                val [boxedReturn, allTokens] = splitBoxedReturn(if (hostMangled) lineTokens.dropLast(1) else lineTokens)
                 val hasNullParams = allTokens.size >= 2 && allTokens[allTokens.size - 2] == NES("nullparams")
                 val paramNullableIndices = if (hasNullParams) {
                     allTokens
@@ -266,6 +266,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                     reifiedKTypeParams = kTypes,
                     boxedReturn = boxedReturn,
                     paramNullableIndices = paramNullableIndices,
+                    hostMangled = hostMangled,
                 )
             }
 

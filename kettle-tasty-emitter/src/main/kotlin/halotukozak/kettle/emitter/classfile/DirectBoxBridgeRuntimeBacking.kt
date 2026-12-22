@@ -171,6 +171,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         hostClassBytes: ByteArray?,
         inheritedHosts: List<ByteArray> = [],
     ): BackingResult<RuntimeBackingSpec.DirectBoxBridge> {
+        if (bridge.hostMangled) return resolveMangledHost(bridge, hostClassBytes, inheritedHosts)
         val exact = verify(bridge, hostClassBytes, inheritedHosts)
         val shadowed = exact == null && isShadowedByPlainOverload(bridge)
         val mangledByReturn = isMangledByResultReturn(bridge, exact != null)
@@ -203,6 +204,40 @@ internal object DirectBoxBridgeRuntimeBacking {
             else -> BackingResult.Skipped(
                 "kettle: ${bridge.hostInternalName}.${bridge.hostName} matches several real members " +
                     "(${preferred.joinToString { it.first }}); skipped",
+            )
+        }
+    }
+
+    /**
+     * The host of a member over a value class derived as `AnyVal`, which kotlinc names `<hostName>-<hash>`: the only
+     * non-static method of that prefix with the bridge's own descriptor. Several of them are overloads over different
+     * value classes that this cannot tell apart, so the member is skipped.
+     */
+    private fun resolveMangledHost(
+        bridge: RuntimeBackingSpec.DirectBoxBridge,
+        hostClassBytes: ByteArray?,
+        inheritedHosts: List<ByteArray>,
+    ): BackingResult<RuntimeBackingSpec.DirectBoxBridge> {
+        val location = "${bridge.hostInternalName}.${bridge.hostName}"
+        if (hostClassBytes == null) {
+            return BackingResult.Skipped("kettle: $location has no compiled class file; skipped")
+        }
+        val candidates = scanCandidates(bridge, hostClassBytes, inheritedHosts).filter { it.first.contains('-') }
+        return when (candidates.size) {
+            1 -> BackingResult.Backed(
+                bridge.copy(
+                    hostName = NES(candidates.single().first),
+                    hostDescriptor = candidates.single().second.toDescriptor(),
+                ),
+            )
+
+            0 -> BackingResult.Skipped(
+                "kettle: $location has no name-mangled real member for its value class parameter; skipped",
+            )
+
+            else -> BackingResult.Skipped(
+                "kettle: $location matches several name-mangled real members " +
+                    "(${candidates.joinToString { it.first }}) that differ only by value class; skipped",
             )
         }
     }
@@ -706,7 +741,7 @@ internal object DirectBoxBridgeRuntimeBacking {
 
     /** An instance bridge over a value class, with neither `vararg` nor `suspend`, to a distinct method. */
     private fun hasReversibleShape(bridge: RuntimeBackingSpec.DirectBoxBridge): Boolean {
-        val overValueClass = bridge.returnBridged || bridge.paramBridgedIndices.isNotEmpty()
+        val overValueClass = bridge.returnBridged || bridge.paramBridgedIndices.isNotEmpty() || bridge.hostMangled
         val onReceiver = bridge.receiverSource == DefaultReceiverSource.ALOAD_THIS
         val plain = bridge.varargElementInternalName == null && bridge.boxedReturn == null
         if (!overValueClass || !onReceiver || !plain) return false

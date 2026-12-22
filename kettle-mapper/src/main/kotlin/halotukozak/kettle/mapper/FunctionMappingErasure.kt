@@ -422,6 +422,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         directBridgeContextIndices = bridges.directBridgeContextIndices,
         directBridgeUnderlying = bridges.directBridgeUnderlying,
         valueClassMemberBridge = valueClassMemberBridge,
+        anyValDispatch = !ownerIsValueClass && dispatchesAnyValOverride(),
         reifiedClassParams = reifiedClassParams,
         reifiedKTypeParams = reifiedKTypeParams,
         reifiedDelegateDescriptor = reifiedDelegateDescriptor.takeIf { reifiedClassParams.isNotEmpty() },
@@ -449,7 +450,7 @@ private fun KFunctionDecl.refusesScalaOverride(
     }
     val kotlinCallsAnotherMethod = hostNameMangled || bridgesReturn(returnType, ownerIsValueClass) ||
         returnType.isNullableBridgedGenericValueClass
-    return kotlinCallsAnotherMethod && !dispatchesToOverride(bridges)
+    return kotlinCallsAnotherMethod && !dispatchesToOverride(bridges) && !dispatchesAnyValOverride()
 }
 
 /**

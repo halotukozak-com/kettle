@@ -264,6 +264,65 @@ class AnyValMappingTest {
     }
 
     @Test
+    fun `an open interface member with a body over the class is derived open and marked for dispatch`() {
+        val sink = KClassDecl(
+            packageName = SAMPLE,
+            simpleName = NES("Sink"),
+            shape = KInterface(),
+            functions = [
+                fn("twice").copy(isFinal = false),
+                fn("spread", params = [KValueParam(NES("p"), PERCENT)]).copy(isFinal = false, isSuspend = true),
+            ],
+        )
+        val result = map(ON, [sink])
+        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Sink.spread", "not supported yet")
+        val twice = result.units
+            .single { it.unit.classDef?.simpleName == NES("Sink") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single()
+        twice.name shouldEqual NES("twice")
+        twice.anyValDispatch.shouldBeTrue()
+        twice.isFinal.shouldBeFalse()
+    }
+
+    @Test
+    fun `an abstract interface property of the class is derived`() {
+        val holder = KClassDecl(
+            packageName = SAMPLE,
+            simpleName = NES("Holder"),
+            shape = KInterface(),
+            properties = [KPropertyDecl(NES("p"), PERCENT, isAbstract = true)],
+        )
+        val result = map(ON, [percentClass(), holder])
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single { it.unit.classDef?.simpleName == NES("Holder") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .values
+            .map { it.name.toString() } shouldEqual ["p"]
+    }
+
+    @Test
+    fun `an overload of a top level function over the class gets its own JVM name beside a plain one`() {
+        val result = map(
+            ON,
+            [],
+            fn("describe", returnType = KTypeRef.STRING),
+            KFunctionDecl(
+                NES("describe"),
+                KTypeRef.STRING,
+                valueParameters = [KValueParam(NES("raw"), KTypeRef.INT)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        val describe = result.facadeMethods().filter { it.name == NES("describe") }
+        describe.map { it.targetName?.toString() } shouldEqual ["describe\$Percent", null]
+    }
+
+    @Test
     fun `a class property and constructor parameter of the class are unboxed and a nullable one is refused`() {
         val box = KClassDecl(
             packageName = SAMPLE,

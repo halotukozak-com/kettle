@@ -489,7 +489,6 @@ private fun KClassDecl.mapMemberProperties(isTrait: Boolean, nested: Boolean): L
     return properties
         .asSequence()
         .filter { it.visibility.isInheritedByScalaSubclass }
-        .filterNot { it.refuseAnyValInterfaceProperty(fullName, isTrait) }
         .mapNotNull {
             it.toScala3(
                 fullName,

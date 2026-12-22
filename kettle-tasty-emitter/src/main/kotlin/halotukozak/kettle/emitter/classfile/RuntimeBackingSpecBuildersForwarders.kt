@@ -704,7 +704,7 @@ internal fun buildDirectBoxBridge(
     companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
 ): DirectBoxBridge? = nullable {
-    assume(def.hasDirectBridge)
+    assume(def.hasDirectBridge || def.anyValDispatch)
     catchToNull {
         val leading = def.contextParams.map { it.type } + listOfNotNull(def.receiverParam?.type)
         val all = leading + def.params.map { it.type } + listOfNotNull(def.suspendClause?.param?.type)
@@ -763,6 +763,7 @@ internal fun buildDirectBoxBridge(
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
             boxedReturn = def.boxedReturn(),
+            hostMangled = def.anyValDispatch,
         )
     }
 }
