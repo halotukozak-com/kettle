@@ -6,6 +6,7 @@ import org.gradle.api.Project
 import org.gradle.api.file.Directory
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.JavaExec
+import org.gradle.jvm.tasks.Jar
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.jvm.toolchain.JavaToolchainService
 import org.gradle.process.CommandLineArgumentProvider
@@ -15,6 +16,7 @@ import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
 import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompileTool
+import java.io.File
 import java.util.Properties
 
 /**
@@ -116,10 +118,19 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
 
         val dependencies = kotlinCompilation.compileDependencyFiles
 
+        // kotlinx.atomicfu moves kotlinc's output to a directory of its own and rewrites it into the one that is packaged. The
+        // rewrite resolves every supertype of every class, so class files already patched with Scala supertypes would fail it;
+        // the pass runs on the rewritten classes instead.
+        val atomicfuTransform = project.tasks.named { it == atomicfuTransformName(classifier, kotlinCompilation) }
+        val classesDir: Provider<File> = project.provider {
+            val transform = atomicfuTransform.singleOrNull()
+            if (transform == null) destinationDir.get().asFile else transform.outputs.files.singleFile
+        }
+
         val attribution = project.tasks.register(taskName, JavaExec::class.java) { task ->
             task.group = "kettle"
             task.description = "Attaches TASTy attributes to the class files beside Kettle-emitted .tasty output"
-            task.dependsOn(kotlinCompilation.compileTaskProvider)
+            task.dependsOn(kotlinCompilation.compileTaskProvider, atomicfuTransform)
             task.classpath = toolClasspath
             task.javaLauncher.set(gradleJavaLauncher)
             task.mainClass.set(TASTY_ATTRIBUTION_MAIN_CLASS)
@@ -129,7 +140,7 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
             task.doFirst { classpathFile.writeText(dependencies.joinToString("\n") { it.absolutePath }) }
             task.argumentProviders.add(
                 CommandLineArgumentProvider {
-                    ["--classpath-file", classpathFile.absolutePath, destinationDir.get().asFile.absolutePath]
+                    ["--classpath-file", classpathFile.absolutePath, classesDir.get().absolutePath]
                 },
             )
             // The pass is idempotent by construction (it skips already-attributed class files), so always
@@ -138,10 +149,24 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
             task.outputs.upToDateWhen { false }
         }
 
+        // The transform itself depends on the compilation's classes task, so that one cannot wait for the attribution; the jar does,
+        // and only the main compilation is packaged. Which case applies is decided when the task graph is built, once the build has
+        // registered every task.
+        val hasTransform = project.provider { !atomicfuTransform.isEmpty() }
+        val isMain = kotlinCompilation.name == KotlinCompilation.MAIN_COMPILATION_NAME
         project.tasks.named(kotlinCompilation.compileAllTaskName).configure { classes ->
-            classes.dependsOn(attribution)
+            classes.dependsOn(project.provider { if (hasTransform.get()) emptyList() else listOf(attribution) })
+        }
+        if (isMain) {
+            project.tasks.withType(Jar::class.java).configureEach { jar ->
+                jar.dependsOn(project.provider { if (hasTransform.get()) listOf(attribution) else emptyList() })
+            }
         }
     }
+
+    private fun atomicfuTransformName(classifier: String, kotlinCompilation: KotlinCompilation<*>): String =
+        "transform" + classifier.replaceFirstChar { it.uppercase() } +
+            kotlinCompilation.name.replaceFirstChar { it.uppercase() } + "Atomicfu"
 
     companion {
         public const val TASTY_ATTRIBUTION_MAIN_CLASS: String =
