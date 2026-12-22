@@ -228,6 +228,11 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                             copyOverloads = cls.methods
                                 .mapNotNull { m -> m.synthesis as? Scala3CopyOverload }
                                 .map { CopyOverload(it.suppliedIndices) },
+                            facade = nestedCompanion?.let { companion ->
+                                RuntimeBackingSpec
+                                    .facadeForwarders(companion, companionOuterInternalName = nestedRootInternalName)
+                                    .takeUnless { it.isEmpty() }
+                            },
                         ),
                     ]
                 }
