@@ -113,6 +113,10 @@ internal fun buildDefaultForwarder(
                 valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) } ?: "L$host;"
             }
         }
+
+        // kotlinc keeps a nullable value class over a primitive boxed, where the Scala type erases to Object.
+        fun hostDescriptorOf(type: Scala3TypeRef) =
+            JvmDescriptors.descriptorOf(type, typeParamBounds, kotlincHost = type.isNullableAnyVal)
         val totalCount = def.params.size + forward.droppedParams.size
         require(
             Integer.bitCount(forward.mask) == forward.droppedParams.size && forward.mask ushr totalCount == 0,
@@ -132,7 +136,7 @@ internal fun buildDefaultForwarder(
                 val hostDescriptor = if (i in forward.droppedDirectResultIndices) {
                     underlyingDescriptor(i) ?: objectDescriptor
                 } else {
-                    JvmDescriptors.descriptorOf(type, typeParamBounds).toString()
+                    hostDescriptorOf(type).toString()
                 }
                 droppedHostDescriptors += hostDescriptor.toDescriptor()
                 hostDescriptor
@@ -141,16 +145,14 @@ internal fun buildDefaultForwarder(
                 if (index in def.directBridgeParamIndices) {
                     underlyingDescriptor(i)?.also { valueClassArgIndices += ownOffset + index } ?: objectDescriptor
                 } else {
-                    JvmDescriptors.descriptorOf(def.params[index].type, typeParamBounds)
+                    hostDescriptorOf(def.params[index].type)
                 }
             }
         }
         val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
         val bridgedReturn = continuationType == null && def.directBridgeReturn
         val underlyingReturn = underlyingDescriptor(Scala3DefDef.BRIDGE_RETURN)?.takeIf { bridgedReturn }
-        val contextDescriptors = contextTypes.joinToString("") {
-            JvmDescriptors.descriptorOf(it, typeParamBounds).toString()
-        }
+        val contextDescriptors = contextTypes.joinToString("") { hostDescriptorOf(it).toString() }
         val leadingDescriptors = if (leadingReceiver) {
             "$contextDescriptors$receiverDescriptor"
         } else {
@@ -162,7 +164,7 @@ internal fun buildDefaultForwarder(
                 if (bridgedReturn) {
                     underlyingReturn ?: objectDescriptor
                 } else {
-                    JvmDescriptors.descriptorOf(returnType, typeParamBounds)
+                    hostDescriptorOf(returnType)
                 }
             )
         DefaultForwarder(

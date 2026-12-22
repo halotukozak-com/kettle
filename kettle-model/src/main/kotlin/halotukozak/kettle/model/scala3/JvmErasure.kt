@@ -144,6 +144,7 @@ public object JvmErasure {
 
             is Scala3TypeRef.TopLevel ->
                 ref.valueErasure?.let { callRecursive(it, typeParamBounds, hostAliases) }
+                    ?: OBJECT_DESCRIPTOR.takeIf { ref.orNull }
                     ?: hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
                     ?: when {
                         ref.isApplied && ref.isScalaArray -> {
