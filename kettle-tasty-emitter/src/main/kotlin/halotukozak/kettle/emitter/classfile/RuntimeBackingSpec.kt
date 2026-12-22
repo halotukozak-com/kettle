@@ -189,7 +189,10 @@ public sealed interface RuntimeBackingSpec {
      *  when the class is derived as one: the root class then gets a public constructor and that accessor, and the
      *  companion `apply` (when [moduleInternalName] is set) returns the unboxed value. [anyValMembers] are the
      *  public members of such a class: scalac calls each as `name$extension(receiver, ...)` on the companion, so
-     *  the companion gets one forwarder per entry to kotlinc's own `name-impl` or `name-<hash>` of the root. */
+     *  the companion gets one forwarder per entry to kotlinc's own `name-impl` or `name-<hash>` of the root.
+     *  [anyValRootForwards] are the default-argument overloads of those members: kotlinc has no method for them,
+     *  so each companion forwarder boxes the receiver and calls the instance method the default-argument backing
+     *  patches onto the root. */
     public data class ValueClass(
         override val rootInternalName: JvmInternalName,
         override val moduleInternalName: JvmInternalName?,
@@ -197,7 +200,11 @@ public sealed interface RuntimeBackingSpec {
         val accessors: List<Accessor> = [],
         val anyValAccessor: NonEmptyString? = null,
         val anyValMembers: List<ValueClassMemberBridge> = [],
+        val anyValRootForwards: List<AnyValRootForward> = [],
     ) : RuntimeBackingSpec
+
+    /** An instance method of a value class's root, [name] with [descriptor], that its companion forwards to. */
+    public data class AnyValRootForward(val name: NonEmptyString, val descriptor: Descriptor)
 
     /** A class member method's own direct-position `kotlin.Result<T>` box/unbox bridge (root-direct).
      *  Named *Root* to avoid colliding with the nested [DirectBoxBridge] entry-payload type. */

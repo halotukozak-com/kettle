@@ -22,6 +22,7 @@ import halotukozak.kettle.util.NES
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -150,15 +151,13 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a nullable, suspend, defaulted or vararg position is refused`() {
+    fun `a nullable or vararg position is refused`() {
         val nullable = PERCENT.copy(isNullable = true)
         val result = map(
             ON,
             [],
             fn("nullableReturn", returnType = nullable),
             fn("nullableParam", params = [KValueParam(NES("p"), nullable)]),
-            fn("suspending", isSuspend = true),
-            fn("defaulted", params = [KValueParam(NES("p"), PERCENT, hasDefault = true)]),
             fn(
                 "spread",
                 params = [
@@ -170,10 +169,23 @@ class AnyValMappingTest {
                 ],
             ),
         )
-        for (name in listOf("nullableReturn", "nullableParam", "suspending", "defaulted", "spread")) {
+        for (name in listOf("nullableReturn", "nullableParam", "spread")) {
             result.diagnostics.shouldHaveDiagnosticContaining(name, "Scala AnyVal class")
         }
         result.facadeMethods().map { it.name.toString() } shouldEqual ["sanity"]
+    }
+
+    @Test
+    fun `a suspend or defaulted function over the class is derived`() {
+        val result = map(
+            ON,
+            [],
+            fn("suspending", isSuspend = true),
+            fn("defaulted", params = [KValueParam(NES("p"), PERCENT, hasDefault = true)]),
+        )
+        result.diagnostics.shouldBeEmpty()
+        result.facadeMethods().map { it.name.toString() }.shouldContain("suspending")
+        result.facadeMethods().map { it.name.toString() }.shouldContain("defaulted")
     }
 
     @Test
@@ -212,13 +224,22 @@ class AnyValMappingTest {
                 percentClass(
                     functions = [
                         fn("suspending", isSuspend = true, params = []),
-                        fn("defaulted", params = [KValueParam(NES("o"), PERCENT, hasDefault = true)]),
+                        fn(
+                            "spread",
+                            params = [
+                                KValueParam(
+                                    NES("o"),
+                                    KTypeRef(NES("kotlin"), NES("Array"), typeArguments = [PERCENT]),
+                                    varargElementType = PERCENT,
+                                ),
+                            ],
+                        ),
                     ],
                 ),
             ],
         )
         result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.suspending", "not supported yet")
-        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.defaulted", "not supported yet")
+        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.spread", "not supported yet")
     }
 
     @Test

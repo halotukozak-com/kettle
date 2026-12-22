@@ -97,8 +97,6 @@ internal fun KFunctionDecl.refuseUnsupportedAnyValPositions(fullName: NonEmptySt
     if ((direct + varargElements).none { it.isAnyValValueClass() }) return
     val shape = when {
         (direct + varargElements).any { it.isAnyValValueClass() && it.isNullable } -> "a nullable one"
-        isSuspend -> "a suspend function"
-        valueParameters.any { it.hasDefault } -> "a function with a default argument"
         varargElements.any { it.isAnyValValueClass() } -> "a vararg"
         contextParameters.any { it.type.isAnyValValueClass() } -> "a context parameter"
         typeParameters.any { it.isReified } -> "a reified function"
@@ -157,8 +155,6 @@ private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
         extensionReceiver != null -> "a member extension"
 
         contextParameters.isNotEmpty() -> "a member with a context parameter"
-
-        valueParameters.any { it.hasDefault } -> "a member with a default argument"
 
         valueParameters.any { it.isVararg } -> "a member with a vararg"
 

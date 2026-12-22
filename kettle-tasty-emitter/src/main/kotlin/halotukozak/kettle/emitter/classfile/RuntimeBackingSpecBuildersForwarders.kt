@@ -7,6 +7,7 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.AnyValRootForward
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.BoxedReturn
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CtorDefaultForwarder
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DefaultForwarder
@@ -552,6 +553,20 @@ internal fun buildValueClassMemberBridge(
             )
         }
     }
+}
+
+/**
+ * The root method a default-argument overload of a member of a value class derived as `AnyVal` forwards to: the
+ * instance method [buildDefaultForwarder] patches onto [host], named and described like the overload. Null for any
+ * other def.
+ */
+internal fun buildAnyValRootForward(
+    def: Scala3DefDef,
+    host: JvmInternalName,
+    underlying: Scala3Param,
+): AnyValRootForward? = ifOrNull(def.valueClassMemberBridge && def.synthesis is Scala3DefaultForward) {
+    buildDefaultForwarder(def, host, DefaultReceiverSource.ALOAD_THIS, valueClassUnderlying = underlying)
+        ?.let { AnyValRootForward(it.name, it.descriptor) }
 }
 
 /**

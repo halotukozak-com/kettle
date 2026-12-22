@@ -302,13 +302,18 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
             val members = valueClass.methods.mapNotNull {
                 buildValueClassMemberBridge(it, rootInternalName, parameter.name)
             }
+            val rootForwards = valueClass.methods.mapNotNull {
+                buildAnyValRootForward(it, rootInternalName, parameter)
+            }
             ValueClass(
                 rootInternalName = rootInternalName,
-                moduleInternalName = moduleInternalName.takeIf { constructionMethod != null || members.isNotEmpty() },
+                moduleInternalName = moduleInternalName
+                    .takeIf { constructionMethod != null || members.isNotEmpty() || rootForwards.isNotEmpty() },
                 simpleName = unit.rootName,
                 accessors = [Accessor(parameter.name, JvmDescriptors.descriptorOf(parameter.type))],
                 anyValAccessor = anyValAccessorName(valueClass, parameter.name),
                 anyValMembers = members,
+                anyValRootForwards = rootForwards,
             )
         } else {
             // The synthesized apply's own param already carries the root type box-impl takes.

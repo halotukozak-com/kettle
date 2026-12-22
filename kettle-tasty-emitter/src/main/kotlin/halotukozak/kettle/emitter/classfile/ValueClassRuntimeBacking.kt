@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -47,6 +48,14 @@ internal object ValueClassRuntimeBacking {
             for ([bridge, target] in members) {
                 method(extensionName(bridge), extensionDescriptor(underlying.descriptor, bridge.descriptor)) {
                     emitExtensionBody(bridge, target, underlying.descriptor)
+                }
+            }
+            for (forward in spec.anyValRootForwards) {
+                method(
+                    NES("${forward.name}\$extension"),
+                    extensionDescriptor(underlying.descriptor, forward.descriptor),
+                ) {
+                    emitRootForwardBody(forward, root, underlying.descriptor)
                 }
             }
             if (spec.anyValAccessor != null) {
@@ -124,6 +133,30 @@ internal object ValueClassRuntimeBacking {
             false,
         )
         visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
+    }
+
+    /** The body of a companion forwarder for a default-argument overload: box the receiver, call the root's method. */
+    private fun MethodVisitor.emitRootForwardBody(
+        forward: RuntimeBackingSpec.AnyValRootForward,
+        root: JvmInternalName,
+        receiverDescriptor: Descriptor,
+    ) {
+        val receiverType = Type.getType(receiverDescriptor)
+        visitVarInsn(receiverType.getOpcode(Opcode.ILOAD), 1)
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            root,
+            JvmNames.BOX_IMPL,
+            Descriptor("($receiverDescriptor)L$root;"),
+            false,
+        )
+        var slot = 1 + receiverType.size
+        for (argType in Type.getArgumentTypes(forward.descriptor)) {
+            visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
+            slot += argType.size
+        }
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, root, forward.name, forward.descriptor, false)
+        visitInsn(Type.getReturnType(forward.descriptor).getOpcode(Opcode.IRETURN))
     }
 
     /**
