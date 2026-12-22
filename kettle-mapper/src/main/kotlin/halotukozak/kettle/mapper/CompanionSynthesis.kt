@@ -396,7 +396,8 @@ internal fun mapValueClassCompanion(
  * `Ior.Right<B>`, `Ior.Both<A, B>`) has its own type parameter, so for this scope the Mirror
  * surface is skipped entirely rather than guessed at.
  */
-internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?): Scala3ObjectDef {
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?, existing: Scala3ObjectDef?): Scala3ObjectDef {
     val owner =
         // a nested case companion is only synthesized for a class that has an owner
         @Suppress("ForbiddenMethodCall")
@@ -410,13 +411,25 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?): Scala3Obj
         owner = owner,
     )
     val surface = caseClassCompanionSurface(selfType, ctorParams, typeParams)
-    return Scala3ObjectDef(
-        pkg,
-        simpleName,
-        traitParents = surface.mirrorTraitParents,
-        methods = surface.synthesized,
-        typeAliases = surface.mirrorTypeAliases,
-    )
+    return if (existing == null) {
+        Scala3ObjectDef(
+            pkg,
+            simpleName,
+            traitParents = surface.mirrorTraitParents,
+            methods = surface.synthesized,
+            typeAliases = surface.mirrorTypeAliases,
+        )
+    } else {
+        mergeSynthesizedIntoCompanion(
+            existing,
+            surface.synthesized,
+            "data class",
+            selfType.dottedName,
+            surface.mirrorTraitParents,
+            surface.mirrorTypeAliases,
+            distinctSignaturesCoexist = true,
+        ) { name -> "case-class $name" }
+    }
 }
 
 private class CaseClassCompanionSurface(
