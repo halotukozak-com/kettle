@@ -19,6 +19,8 @@ work="${2:-$root/build/community}/$library"
 repo="$root/build/kettle-test-repo"
 
 prop() { sed -n "s/^$1=//p" "$dir/library.properties"; }
+# The Gradle task that builds the jar: a Kotlin Multiplatform module has jvmJar, a plain Kotlin/JVM module has jar.
+jarTask="$(prop jarTask)"; jarTask="${jarTask:-jvmJar}"
 
 [ -d "$repo" ] || { echo "Kettle is not published to $repo" >&2; exit 2; }
 
@@ -38,7 +40,7 @@ git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
 (
   cd "$work/src"
   ./gradlew -I "$root/community/community.init.gradle" --no-scan --no-build-cache --no-configuration-cache --console=plain \
-    "$(prop project):jvmJar"
+    "$(prop project):$jarTask"
 ) 2>&1 | tee "$work/build.log"
 
 diagnostics="$(grep '^Kettle:' "$work/build.log" | grep -v '^Kettle: attributed' || true)"
@@ -53,10 +55,19 @@ jars=()
 for pattern in $(prop consumerJars); do
   for jar in "$work/src"/$pattern; do jars+=(--jar "$jar"); done
 done
+# Maven coordinates of the library's own dependencies that the consumer needs besides the stdlib.
+deps=()
+for coordinate in $(prop consumerDependencies); do deps+=(--dep "$coordinate"); done
+# Derived suspend functions mention types of Kettle's runtime, which a consumer then needs besides the library's jars.
+runtime=()
+if [ "$(prop consumerKettleRuntime)" = true ]; then
+  (cd "$root" && ./gradlew --no-daemon --console=plain :kettle-runtime:jar)
+  for jar in "$root"/kettle-runtime/build/libs/kettle-runtime-*.jar; do runtime+=(--jar "$jar"); done
+fi
 # Every member the derived TASTy declares must have a class file member, whether or not Use.scala calls it. A gap that is
 # known goes in <library>/known-missing-members.txt as `<member>|#<issue>`.
-classpath="$(scala-cli compile "$dir/Use.scala" --server=false -S "$scala" "${jars[@]}" \
-  --dep "org.jetbrains.kotlin:kotlin-stdlib:$kotlin" --print-classpath)"
+classpath="$(scala-cli compile "$dir/Use.scala" --server=false -S "$scala" "${jars[@]}" ${runtime[@]+"${runtime[@]}"} \
+  --dep "org.jetbrains.kotlin:kotlin-stdlib:$kotlin" ${deps[@]+"${deps[@]}"} --print-classpath)"
 known="-"
 [ -f "$dir/known-missing-members.txt" ] && known="$dir/known-missing-members.txt"
 for jar in "${jars[@]}"; do
@@ -64,6 +75,6 @@ for jar in "${jars[@]}"; do
   (cd "$root" && ./gradlew --no-daemon --console=plain :kettle-testkit:checkTastyMembers \
     -Pjar="$jar" -PknownGaps="$known" -Pclasspath="$classpath")
 done
-scala-cli run "$dir/Use.scala" --server=false -S "$scala" "${jars[@]}" \
-  --dep "org.jetbrains.kotlin:kotlin-stdlib:$kotlin" -O -Werror
+scala-cli run "$dir/Use.scala" --server=false -S "$scala" "${jars[@]}" ${runtime[@]+"${runtime[@]}"} \
+  --dep "org.jetbrains.kotlin:kotlin-stdlib:$kotlin" ${deps[@]+"${deps[@]}"} -O -Werror
 echo "== $library: ok"
