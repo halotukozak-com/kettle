@@ -377,6 +377,17 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
                         // owner once that sibling moves to the companion; it is dropped, not re-homed.
                         m.isInlineTwin -> Unit
 
+                        // A case class's companion is backed by forwarders that cannot rewrite a reified host into its
+                        // evidence-taking variant, and the function cannot stay beside the companion either.
+                        m.reifiedClassParams.isNotEmpty() && (result[targetIndex].unit as? Scala3ClassAndObjectUnit)
+                            ?.classDef?.isCase == true -> mapper.refuse(
+                            UnsupportedConstruct.REIFIED_TYPE_PARAMETER,
+                            "function",
+                            facade.fullName dot m.name,
+                            "a factory with a reified type parameter named like the case class ${m.name} cannot be " +
+                                "re-homed onto its companion as apply; it is skipped",
+                        )
+
                         else -> {
                             val moved = m.copy(
                                 name = ScalaRuntimeMemberNames.APPLY,

@@ -4,6 +4,7 @@ import halotukozak.kettle.model.KettlePluginCoordinates
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.file.Directory
+import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.JavaExec
 import org.gradle.jvm.tasks.Jar
@@ -122,6 +123,15 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
         // rewrite resolves every supertype of every class, so class files already patched with Scala supertypes would fail it;
         // the pass runs on the rewritten classes instead.
         val atomicfuTransform = project.tasks.named { it == atomicfuTransformName(classifier, kotlinCompilation) }
+        // The rewrite also loads the supertypes of the classes it meets in the dependencies, which Kettle has patched with Scala
+        // ones, so the Scala library has to be on its classpath. The task type is not on this plugin's classpath, hence reflection.
+        atomicfuTransform.configureEach { transform ->
+            transform.doFirst {
+                val read = transform.javaClass.getMethod("getClassPath")
+                val write = transform.javaClass.getMethod("setClassPath", FileCollection::class.java)
+                write.invoke(transform, (read.invoke(transform) as FileCollection) + toolClasspath)
+            }
+        }
         val classesDir: Provider<File> = project.provider {
             val transform = atomicfuTransform.singleOrNull()
             if (transform == null) destinationDir.get().asFile else transform.outputs.files.singleFile

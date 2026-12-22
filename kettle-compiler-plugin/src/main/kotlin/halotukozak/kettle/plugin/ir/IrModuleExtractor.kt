@@ -504,7 +504,9 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
     }
 
     private fun KTypeRef.markedIfBoxedOverrideOf(accessor: IrSimpleFunction?): KTypeRef =
-        if (dottedName in PRIMITIVE_BACKED_BUILTINS && accessor?.overridesBareGenericSupertypeReturn() == true) {
+        if (dottedName in PRIMITIVE_BACKED_BUILTINS &&
+            (accessor?.overridesBareGenericSupertypeReturn() == true || accessor?.overridesNullableReturn() == true)
+        ) {
             copy(overridesPrimitiveGenericSupertypeMember = true)
         } else {
             this
@@ -512,7 +514,7 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
 
     /**
      * True when [this@overridesBareGenericSupertypeReturn] overrides a member whose own DECLARED return
-     * type (on the overridden symbol's own owner) is nullable or a bare reference to one of that owner's own type
+     * type (on the overridden symbol's own owner) is a bare reference to one of that owner's own type
      * parameters -- e.g. `GRepo<T> { fun of(): T }`'s `of`, overridden by `AppliedIntRepo : GRepo<Int>`.
      * Only [IrSimpleFunction.overriddenSymbols] is read (each function's DIRECT overrides), matching real
      * kotlinc's own per-level override generation; a deeper (grandparent-interface) override chain is out
@@ -522,10 +524,12 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
         val overridden = symbol.owner
         val ownerClass = overridden.parent as? IrClass
         val classifier = overridden.returnType.classifierOrNull
-        // A nullable primitive (`Long?`) is boxed, and an override that narrows it to `Long` keeps the boxed return.
-        overridden.returnType.isMarkedNullable() ||
-            classifier is IrTypeParameterSymbol && ownerClass?.typeParameters?.any { it.symbol == classifier } == true
+        classifier is IrTypeParameterSymbol && ownerClass?.typeParameters?.any { it.symbol == classifier } == true
     }
+
+    /** A nullable primitive (`Long?`) is boxed, and an override that narrows it to `Long` keeps the boxed return. */
+    private fun IrSimpleFunction.overridesNullableReturn(): Boolean =
+        overriddenSymbols.any { it.owner.returnType.isMarkedNullable() }
 
     /**
      * The name Kettle gives an extension receiver in emitted TASTY.
@@ -599,7 +603,7 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
         return KPropertyDecl(
             name = NES(property.name.asString()),
             type = type.toKotlin().let {
-                if (property.origin.isDelegatedMember) {
+                if (property.origin.isDelegatedMember || property.getter?.overridesNullableReturn() == true) {
                     it.markedIfBoxedOverrideOf(property.getter)
                 } else {
                     it

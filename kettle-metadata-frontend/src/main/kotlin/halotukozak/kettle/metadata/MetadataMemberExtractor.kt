@@ -299,8 +299,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun extractOrdinaryProperty(property: KmProperty, ownerInternalName: JvmInternalName): KPropertyDecl {
         val getterDescriptor = property.getterSignature?.descriptor?.toDescriptor()
-        val boxedReturn =
-            property.kind == MemberKind.DELEGATION && returnsOwnBox(property.returnType, getterDescriptor)
+        val boxedReturn = returnsOwnBox(property.returnType, getterDescriptor)
         val type = property.returnType.toKotlin().let { t ->
             if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
         }
@@ -337,7 +336,7 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         generateSequence(RECEIVER_BASE_NAME) { it + "_" }.first { it !in takenNames }
 
     /** True when [descriptor]'s return is the JVM box of [type]'s own non-null primitive classifier (`kotlin/Int`
-     *  returned as `Ljava/lang/Integer;`): kotlinc boxes a delegated member that overrides a generic `T` return,
+     *  returned as `Ljava/lang/Integer;`): kotlinc boxes a member that overrides a generic `T` or nullable return,
      *  and the metadata descriptor is what it actually compiled -- including for classfile-less built-in
      *  supertypes (`List`, `Function1`) where no interface signature can be read. */
     private fun returnsOwnBox(type: KmType, descriptor: Descriptor?): Boolean = holds {
