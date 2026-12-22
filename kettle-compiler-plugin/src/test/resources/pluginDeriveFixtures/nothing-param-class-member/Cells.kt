@@ -6,8 +6,7 @@ class Accumulator {
     sealed class Value<out A> {
         abstract val value: A
 
-        @Suppress("NOTHING_TO_INLINE")
-        inline operator fun getValue(thisRef: Nothing?, property: KProperty<*>?): A = value
+        operator fun getValue(thisRef: Nothing?, property: KProperty<*>?): A = value
     }
 
     class Ok<out A>(override val value: A) : Value<A>()
