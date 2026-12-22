@@ -31,6 +31,8 @@ internal fun KFunctionDecl.synthesizeDefaultOverloads(
     directBridgeParamIndices: Set<Int>,
 ): List<Scala3DefDef> {
     if (receiverParam != null && !jvmOwnerIsStatic) return []
+    // Kotlin passes the omitted parameters to its `$default` bridge as the bits of one Int mask; a longer function gets a second one.
+    if (params.size > Int.SIZE_BITS) return []
     val forwarders = mutableListOf<Scala3DefDef>()
 
     // A strict TRAILING run of Kotlin default-valued value
