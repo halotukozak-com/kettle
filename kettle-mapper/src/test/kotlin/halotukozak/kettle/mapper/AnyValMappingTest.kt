@@ -243,6 +243,42 @@ class AnyValMappingTest {
     }
 
     @Test
+    fun `a class property and constructor parameter of the class are unboxed and a nullable one is refused`() {
+        val box = KClassDecl(
+            packageName = SAMPLE,
+            simpleName = NES("Box"),
+            shape = KPlainClass(),
+            properties = [
+                KPropertyDecl(NES("m"), PERCENT),
+                KPropertyDecl(NES("mutM"), PERCENT, isMutable = true),
+            ],
+            primaryConstructorParams = [KValueParam(NES("m"), PERCENT)],
+        )
+        val result = map(ON, [percentClass(), box])
+        result.diagnostics.shouldBeEmpty()
+        val classDef = result.units
+            .single { it.unit.classDef?.simpleName == NES("Box") }
+            .unit
+            .classDef
+            .shouldNotBeNull()
+        val ctorType = classDef.ctorParams.single().type
+        ctorType
+            .shouldBeInstanceOf<Scala3TypeRef.TopLevel>()
+            .valueErasure
+            .shouldNotBeNull()
+        classDef.values.map { it.name.toString() } shouldEqual ["m", "mutM"]
+
+        val nullable = box.copy(
+            simpleName = NES("NullableBox"),
+            properties = [KPropertyDecl(NES("m"), PERCENT.copy(isNullable = true))],
+            primaryConstructorParams = [KValueParam(NES("m"), PERCENT.copy(isNullable = true))],
+        )
+        map(ON, [percentClass(), nullable])
+            .diagnostics
+            .shouldHaveDiagnosticContaining("kettle.sample.NullableBox", "not supported yet")
+    }
+
+    @Test
     fun `a value class with a supertype, a type parameter, a reference underlying or in the kotlin package keeps its representation`() {
         val withSupertype = PERCENT.copy(valueClassHasExtraSupertype = true)
         val stringBacked = KTypeRef(SAMPLE, NES("Name"), isValueClass = true, valueClassUnderlying = KTypeRef.STRING)

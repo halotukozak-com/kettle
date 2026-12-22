@@ -85,13 +85,16 @@ private fun KPropertyDecl.refuseAbstractNullableResult(fullName: NonEmptyString,
     }
 }
 
-/** Refuses a property of a class derived as `AnyVal` unless it is a top-level, non-null, read-only one. */
+/**
+ * Refuses a nullable property of a class derived as `AnyVal`, and a mutable one with a static owner, whose setter name
+ * is mangled and has no instance forwarder.
+ */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KPropertyDecl.refuseUnsupportedAnyValProperty(fullName: NonEmptyString) {
+private fun KPropertyDecl.refuseUnsupportedAnyValProperty(fullName: NonEmptyString, jvmOwnerIsStatic: Boolean) {
     if (!type.isAnyValValueClass()) return
     val shape = when {
         type.isNullable -> "a nullable property"
-        isMutable -> "a mutable property, whose setter name is mangled"
+        isMutable && jvmOwnerIsStatic -> "a mutable property, whose setter name is mangled"
         else -> null
     }
     if (shape != null) {
@@ -122,7 +125,7 @@ internal fun KPropertyDecl.toScala3(
     isConstructorProperty: Boolean = false,
 ): Scala3ValDef? = nullable {
     context(location) {
-        refuseUnsupportedAnyValProperty(ownerFullName dot name)
+        refuseUnsupportedAnyValProperty(ownerFullName dot name, jvmOwnerIsStatic)
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
         val erased = erasedPropertyType(eraseValueClass)
         val hasOwnAccessor = erased == null && ownsAccessor(ownerIsValueClass)
