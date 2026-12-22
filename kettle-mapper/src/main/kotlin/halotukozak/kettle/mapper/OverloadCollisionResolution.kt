@@ -51,6 +51,7 @@ private fun List<Scala3DefDef>.resolveOperatorAliasCollisionsUntwinned(
 ): List<Scala3DefDef> = context(KSourceLocation.UNKNOWN) {
     val seenSignatures = mutableSetOf<OperatorSignature>()
     val realJvmKeys = filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.realJvmOverloadKey }
+    val boundedJvmKeys = filter { it.synthesis == null }.mapTo(mutableSetOf()) { it.boundedJvmOverloadKey }
     mapNotNull { method ->
         val signature = OperatorSignature(method.name, method.receiverParam?.type, method.params.map { it.type })
         val alias = method.synthesis
@@ -62,6 +63,15 @@ private fun List<Scala3DefDef>.resolveOperatorAliasCollisionsUntwinned(
                 ownerFullName dot method.name,
                 "is a name that encodes to the same JVM name '${scalaJvmName(method.name)}' as another " +
                     "member with the same erased parameters; it is skipped and the other member is kept",
+            )
+
+            alias is Scala3OperatorAlias && method.boundedJvmOverloadKey in boundedJvmKeys -> mapper.refuse(
+                UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                "operator alias",
+                ownerFullName dot method.name,
+                "the Scala alias '${method.name}' for Kotlin operator '${alias.realMethodName}' erases to the " +
+                    "same JVM signature as a plain-named member of the same owner; the alias is skipped, " +
+                    "the plain-named Kotlin methods are unaffected",
             )
 
             seenSignatures.add(signature) || alias !is Scala3OperatorAlias -> method
