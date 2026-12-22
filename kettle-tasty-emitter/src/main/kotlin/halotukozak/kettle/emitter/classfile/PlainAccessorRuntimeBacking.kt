@@ -92,7 +92,12 @@ internal object PlainAccessorRuntimeBacking {
         val name: NonEmptyString
         val descriptor: Descriptor
 
-        data class Field(override val name: NonEmptyString, override val descriptor: Descriptor) : ResolvedAccessor
+        data class Field(
+            override val name: NonEmptyString,
+            override val descriptor: Descriptor,
+            /** The real field's descriptor: a class where [descriptor] is `Object` for a nullable `AnyVal` class. */
+            val hostDescriptor: Descriptor = descriptor,
+        ) : ResolvedAccessor
 
         data class Getter(
             override val name: NonEmptyString,
@@ -216,7 +221,11 @@ internal object PlainAccessorRuntimeBacking {
             }
         }
 
-        else -> ResolvedAccessor.Field(accessor.name, real)
+        else -> if (accessor.nullableAnyVal) {
+            ResolvedAccessor.Field(accessor.name, accessor.descriptor, real)
+        } else {
+            ResolvedAccessor.Field(accessor.name, real)
+        }
     }
 
     /**
@@ -306,7 +315,7 @@ internal object PlainAccessorRuntimeBacking {
                     }
                 }
 
-                else -> if (real == accessor.descriptor.withHostNothing()) {
+                else -> if (real == accessor.descriptor.withHostNothing() || accessor.nullableAnyVal) {
                     ResolvedSetter.Field(accessor.name, accessor.descriptor, real)
                 } else {
                     ResolvedSetter.Field(accessor.name, real)
@@ -358,7 +367,8 @@ internal object PlainAccessorRuntimeBacking {
         method(accessor.name, accessor.descriptor.asNoArgMethodDescriptor()) {
             visitVarInsn(Opcode.ALOAD, 0)
             when (accessor) {
-                is ResolvedAccessor.Field -> visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.descriptor)
+                is ResolvedAccessor.Field ->
+                    visitFieldInsn(Opcode.GETFIELD, root, accessor.name, accessor.hostDescriptor)
 
                 is ResolvedAccessor.Getter -> {
                     visitMethodInsn(

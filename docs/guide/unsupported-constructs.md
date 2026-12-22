@@ -106,7 +106,8 @@ p.copy(m = Meters(1.5)).m.value.toString
 
 What derives:
 
-- Top-level functions that take or return the class, also `suspend` and defaulted ones.
+- Top-level functions that take or return the class, also `suspend`, defaulted and `reified` ones.
+- A nullable position (`Meters?` as a parameter, a return type, a receiver, a property or a primary-constructor parameter). It is `Meters | Null` in Scala and erases to `Object`: pass `null` or a `Meters` and read it back with `.nn` or a null check.
 - Non-null constructor parameters, properties (`val` and `var`) and `data class` and `enum class` entries that hold it.
 - The class's own public methods, also defaulted ones, and its read-only properties (`p.plus(q)`).
 - Members of classes, objects and interfaces that take or return it. An open member or an interface member with a body can be overridden from Scala, and a Kotlin override is reached from Scala callers.
@@ -114,8 +115,8 @@ What derives:
 
 What is refused with a diagnostic:
 
-- A nullable position (a parameter, a return type, a property, a primary-constructor parameter), a `vararg` of it, a context parameter of it and a reified function over it.
-- A `suspend`, generic, context-parameter, `vararg` or extension member of the class itself, and a nullable property of it.
+- A `vararg` of it and a context parameter of it.
+- A `suspend`, generic, context-parameter, `vararg` or extension member of the class itself, and a nullable value class in a member of the class itself.
 - A `var` of it in an `object` or companion, because Kotlin mangles the setter name.
 - An interface member with a body that is `suspend`, `vararg` or defaulted.
 - A type parameter bounded by it.

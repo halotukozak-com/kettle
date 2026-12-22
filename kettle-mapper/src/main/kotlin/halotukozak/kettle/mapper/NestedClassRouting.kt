@@ -230,6 +230,7 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     val hostedObjects = hostNestedObjects(emittableNested, pkg, selfRef)
     val hostedEnums = hostNestedEnums(emittableNested, pkg, selfRef)
     val hostedClasses = hostNestedClasses(emittableNested, pkg, selfRef)
+    val companionHosted = hostCompanionNestedDecls(pkg, selfRef)
     val classDef = mapClassDef(pkg, mapper::isEmittableChild, owner = ownerRef)
     if (classDef == null) {
         // The nested declarations are dropped with their owner, so none of them may be offered as a sealed child.
@@ -237,16 +238,16 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
         return null
     }
     mapper.hostedNestedNames += selfRef.dottedName
-    val nestedClasses =
-        hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef } + hostedObjects.map { it.classDef }
+    val nestedClasses = hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef } +
+        companionHosted.classes + hostedObjects.map { it.classDef }
     val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedObjects.mapNotNull { it.namespace } +
-        hostedEnums.map { it.objectDef }
+        hostedEnums.map { it.objectDef } + companionHosted.objects
     val kotlinCompanion = companion
     val ownCompanion = kotlinCompanion
         ?.let { mapObjectDef(pkg, simpleName, it, isSynthetic = false) }
         ?.withCompanionHandle(pkg, selfRef, kotlinCompanion, carriesInstanceMembers = true)
     val baseCompanion = when {
-        classDef.isCase -> classDef.nestedCaseCompanion(pkg)
+        classDef.isCase -> context(location) { classDef.nestedCaseCompanion(pkg, ownCompanion) }
         ownCompanion != null -> ownCompanion
         nestedClasses.isNotEmpty() || nestedObjects.isNotEmpty() -> Scala3ObjectDef(pkg, simpleName)
         else -> null
@@ -254,7 +255,8 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     val hostedCompanion = baseCompanion?.copy(
         nestedClasses = baseCompanion.nestedClasses + nestedClasses,
         nestedObjects = baseCompanion.nestedObjects + nestedObjects,
-        values = baseCompanion.values + hostedObjects.flatMap { it.values },
+        values = baseCompanion.values + hostedObjects.flatMap { it.values } + companionHosted.values,
+        typeAliases = baseCompanion.typeAliases + companionHosted.aliases,
     )
     return HostedClass(classDef, hostedCompanion)
 }

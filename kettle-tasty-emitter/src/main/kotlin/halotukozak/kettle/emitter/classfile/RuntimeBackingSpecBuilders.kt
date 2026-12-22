@@ -35,6 +35,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.erasesAnyVal
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -173,28 +174,34 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                 (d.receiverParam == null || d.erasesAnyVal())
         }?.mapNotNull { d ->
             catchToNull {
+                val facade = if (d.suspendClause != null) {
+                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                    @Suppress("ForbiddenMethodCall")
+                    requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
+                } else {
+                    memberDescriptor(d, kotlincHost = false)
+                }
                 ValueClassErasureForwarder(
                     scalaJvmName(d.name),
-                    if (d.suspendClause != null) {
-                        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                        @Suppress("ForbiddenMethodCall")
-                        requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
-                    } else {
-                        JvmDescriptors.methodDescriptor(
-                            (d.contextParams + listOfNotNull(d.receiverParam) + d.params).map { it.type },
-                            d.returnType,
-                        )
-                    },
+                    facade,
                     rootInternalName,
                     d.name,
                     d.boxedReturn() ?: d.boxedResultReturn(),
+                    if (d.suspendClause == null &&
+                        d.mentionsNullableAnyVal()
+                    ) {
+                        memberDescriptor(d, kotlincHost = true)
+                    } else {
+                        facade
+                    },
                 )
             }
         }.orEmpty()
         .toList()
     val erasedCtorDescriptor = classDef
         ?.takeIf {
-            !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed
+            !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed &&
+                it.ctorParams.none { param -> param.type.isNullableAnyVal }
         }?.let { cd ->
             catchToNull {
                 JvmDescriptors.methodDescriptor(
@@ -369,9 +376,21 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
 }
 
 /** The bridge for a class whose primary constructor takes a generic value class, or null when it takes none. */
+private fun Scala3DefDef.mentionsNullableAnyVal(): Boolean =
+    (contextParams + listOfNotNull(receiverParam) + params).any { it.type.isNullableAnyVal } ||
+        returnType.isNullableAnyVal
+
+private fun memberDescriptor(d: Scala3DefDef, kotlincHost: Boolean): Descriptor = JvmDescriptors.methodDescriptor(
+    (d.contextParams + listOfNotNull(d.receiverParam) + d.params).map { it.type },
+    d.returnType,
+    kotlincHost = kotlincHost,
+)
+
 private fun genericCtorBridgeOf(classDef: Scala3ClassDef): RuntimeBackingSpec.GenericCtorBridge? = classDef
-    .takeIf { it.genericValueClassCtorParams.isNotEmpty() }
-    ?.let { cd ->
+    .takeIf {
+        it.genericValueClassCtorParams.isNotEmpty() ||
+            (!it.isEnum && it.ctorParams.any { param -> param.type.isNullableAnyVal })
+    }?.let { cd ->
         catchToNull {
             RuntimeBackingSpec.GenericCtorBridge(
                 JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT, cd.facadeBounds),
@@ -379,6 +398,7 @@ private fun genericCtorBridgeOf(classDef: Scala3ClassDef): RuntimeBackingSpec.Ge
                     cd.ctorParams.mapIndexed { index, param -> cd.genericValueClassCtorParams[index] ?: param.type },
                     Scala3TypeRef.UNIT,
                     cd.hostBounds,
+                    kotlincHost = cd.ctorParams.any { param -> param.type.isNullableAnyVal },
                 ),
             )
         }
