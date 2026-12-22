@@ -376,6 +376,9 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     }
     if (spec is ValueClass) {
         spec.anyValAccessor?.let { this += "anyval $it" }
+        for ((name, descriptor) in spec.anyValRootForwards) {
+            this += "anyvalrootforward ${name.escapeSidecarName()} $descriptor"
+        }
     }
     // The erased-constructor access-widening descriptor, when this class's own primary constructor
     // erased a value-class parameter. Never contains a space.

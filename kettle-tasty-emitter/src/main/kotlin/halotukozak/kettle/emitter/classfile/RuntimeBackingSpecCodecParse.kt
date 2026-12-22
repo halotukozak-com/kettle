@@ -34,6 +34,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
     val directBoxBridges = mutableListOf<DirectBoxBridge>()
     val usingLastAdapters = mutableListOf<UsingLastAdapter>()
     val valueClassMemberBridges = mutableListOf<ValueClassMemberBridge>()
+    val anyValRootForwards = mutableListOf<AnyValRootForward>()
     val valueClassErasureForwarders = mutableListOf<ValueClassErasureForwarder>()
     val erasureOverloads = mutableListOf<ErasureOverload>()
     val varargCollisionDiagnostics = mutableListOf<String>()
@@ -289,6 +290,12 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 )
             }
 
+            line.startsWith("anyvalrootforward ") -> {
+                val parts = line.removePrefix("anyvalrootforward ").split(" ")
+                require(parts.size == 2) { "malformed anyvalrootforward line '$line'" }
+                anyValRootForwards += AnyValRootForward(NES(parts[0]).unescapeSidecarName(), parts[1].toDescriptor())
+            }
+
             line.startsWith("valueclasserasureforwarder ") -> {
                 val [boxedReturn, parts] = splitBoxedReturn(
                     line.removePrefix("valueclasserasureforwarder ").split(" ").map { NES(it) },
@@ -496,6 +503,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
             accessors = accessors,
             anyValAccessor = anyValAccessor,
             anyValMembers = valueClassMemberBridges,
+            anyValRootForwards = anyValRootForwards,
         )
 
         KIND_DIRECT_BOX_BRIDGE -> DirectBoxBridgeRoot(

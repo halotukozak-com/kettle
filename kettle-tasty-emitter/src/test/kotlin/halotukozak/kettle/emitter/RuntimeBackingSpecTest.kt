@@ -283,6 +283,23 @@ class RuntimeBackingSpecTest {
     }
 
     @Test
+    fun `parse of a rendered AnyVal value-class spec with default-argument root forwards round-trips`() {
+        val spec = RuntimeBackingSpec.ValueClass(
+            rootInternalName = JvmInternalName("kettle/sample/Percent"),
+            moduleInternalName = JvmInternalName("kettle/sample/Percent\$"),
+            simpleName = NES("Percent"),
+            accessors = [RuntimeBackingSpec.Accessor(NES("value"), Descriptor("()I"))],
+            anyValAccessor = NES("value"),
+            anyValRootForwards = [
+                RuntimeBackingSpec.AnyValRootForward(NES("plus"), Descriptor("(I)Ljava/lang/String;")),
+            ],
+        )
+        val text = RuntimeBackingSpec.render(spec)
+        text shouldContain "anyvalrootforward plus (I)Ljava/lang/String;"
+        RuntimeBackingSpec.parse(text) shouldEqual spec
+    }
+
+    @Test
     fun `a value-class spec without an AnyVal accessor renders no anyval line`() {
         val spec = RuntimeBackingSpec.ValueClass(
             rootInternalName = JvmInternalName("kettle/sample/Percent"),
