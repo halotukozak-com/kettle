@@ -1,0 +1,15 @@
+okio/Buffer.$minusdeprecated_getByte(J)B|#659
+okio/Buffer.getSize()J|#657
+okio/ByteString.$minusdeprecated_getByte(I)B|#659
+okio/ByteString.getSize()I|#657
+okio/FileSystem.read(Lokio/Path;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;|#659
+okio/FileSystem.write(Lokio/Path;ZLkotlin/jvm/functions/Function1;)Ljava/lang/Object;|#659
+okio/ForwardingSink.getDelegate()Lokio/Sink;|#657
+okio/ForwardingSource.getDelegate()Lokio/Source;|#657
+okio/GzipSink.getDeflater()Ljava/util/zip/Deflater;|#657
+okio/HashingSink.getHash()Lokio/ByteString;|#657
+okio/HashingSink$Companion.apply()Lokio/HashingSink;|#658
+okio/HashingSource.getHash()Lokio/ByteString;|#657
+okio/HashingSource$Companion.apply()Lokio/HashingSource;|#658
+okio/Pipe.getSink()Lokio/Sink;|#657
+okio/Pipe.getSource()Lokio/Source;|#657
