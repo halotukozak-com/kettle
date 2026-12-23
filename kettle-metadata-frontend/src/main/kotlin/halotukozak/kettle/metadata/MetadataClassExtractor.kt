@@ -207,7 +207,7 @@ internal class MetadataClassExtractor(
                         name != null && name != KOTLIN_ANY_CLASS_NAME
                     }
                     val superInterfaces = candidates.filter { !it.isAny && it.isInterface }.map { it.type.toKotlin() }
-                    // Mirrors IrModuleExtractor.overridesBareGenericSupertypeReturn via classpath-resolved KmClass
+                    // Mirrors IrModuleExtractor.overridesBoxedSupertypeReturn via classpath-resolved KmClass
                     // signature matching instead of IR's overriddenSymbols: for each implemented interface actually
                     // resolvable off the classpath (index.kmClassOf -- the SAME machinery isOuterGeneric already
                     // uses, spanning the full transitive classpath, not just this module), find its own declared
