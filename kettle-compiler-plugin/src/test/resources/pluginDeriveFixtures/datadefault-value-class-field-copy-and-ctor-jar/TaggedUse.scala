@@ -1,14 +1,16 @@
 package kettle.consumer.datadefault
 
+import kettle.sample.{Id, Tagged}
+
 object TaggedUse {
-  def a = new kettle.sample.Tagged(3)
-  def b = kettle.sample.Tagged(3)
-  def c = kettle.sample.Tagged(3, "x")
-  def d = kettle.sample.Tagged(3, "x").copy(id = 4)
-  def e = kettle.sample.Tagged(3, "x").copy(label = "y")
-  def f = kettle.sample.Tagged(3, "x").copy(4, "z")
+  def a = new Tagged(Id(3))
+  def b = Tagged(Id(3))
+  def c = Tagged(Id(3), "x")
+  def d = Tagged(Id(3), "x").copy(id = Id(4))
+  def e = Tagged(Id(3), "x").copy(label = "y")
+  def f = Tagged(Id(3), "x").copy(Id(4), "z")
   def run: Int = {
-    val t = new kettle.sample.Tagged(3).copy(id = 4)
-    t.id + t.label.length
+    val t = new Tagged(Id(3)).copy(id = Id(4))
+    t.id.raw + t.label.length
   }
 }
