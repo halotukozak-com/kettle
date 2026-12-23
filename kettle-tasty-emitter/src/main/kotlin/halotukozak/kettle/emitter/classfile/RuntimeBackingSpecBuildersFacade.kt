@@ -32,6 +32,7 @@ import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.substringAfterLast
+import halotukozak.kettle.util.toNonEmpty
 
 /**
  * The JVM name of the facade method a Scala call links to: the def's `@targetName` (a `@JvmName`-renamed overload
@@ -142,7 +143,12 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             // An @JvmName-renamed declaration's real compiled method name diverges
             // from its Kotlin source name (http4k's `@JvmName("create") operator fun invoke`) --
             // target the real name, falling back to `def.name` for every non-diverging member.
-            hostName = if (def.valueClassMangledHost) def.hostSourceName ?: def.name else def.jvmMethodName ?: def.name,
+            hostName = if (def.valueClassMangledHost) {
+                // A property accessor's Scala name (`x_=`) is not its compiled name (`setX`), which the metadata carries with the hash.
+                def.hostSourceName ?: def.jvmMethodName?.let { "$it".substringBefore('-').toNonEmpty() } ?: def.name
+            } else {
+                def.jvmMethodName ?: def.name
+            },
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
             // A value-class-erased `fun` forwards to kotlinc's name-mangled method.

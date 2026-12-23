@@ -526,6 +526,10 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             overridden.overridesBoxedSupertypeReturn()
     }
 
+    /** A nullable primitive (`Long?`) is boxed, and an override that narrows it to `Long` keeps the boxed return. */
+    private fun IrSimpleFunction.overridesNullableReturn(): Boolean =
+        overriddenSymbols.any { it.owner.returnType.isMarkedNullable() }
+
     /**
      * The name Kettle gives an extension receiver in emitted TASTY.
      *
@@ -598,7 +602,7 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
         return KPropertyDecl(
             name = NES(property.name.asString()),
             type = type.toKotlin().let {
-                if (property.origin.isDelegatedMember) {
+                if (property.origin.isDelegatedMember || property.getter?.overridesNullableReturn() == true) {
                     it.markedIfBoxedOverrideOf(property.getter)
                 } else {
                     it
