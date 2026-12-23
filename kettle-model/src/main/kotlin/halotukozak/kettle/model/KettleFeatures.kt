@@ -24,7 +24,7 @@ package halotukozak.kettle.model
 public data class KettleFeatures(
     val curriedInline: Boolean = false,
     val suspendLambdaOverloads: Boolean = false,
-    val valueClassAnyVal: Boolean = true,
+    val valueClassAnyVal: Boolean = false,
 ) {
     /** `name=value` entries joined by commas, or an empty string when nothing differs from the defaults. */
     public fun render(): String = listOfNotNull(
