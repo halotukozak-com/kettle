@@ -4,9 +4,9 @@ import kettle.sample.{Id, bump, orDefault, render}
 
 object Consumer {
   def run: String = {
-    val none: Id = null.asInstanceOf[Id]
+    val none: Id | Null = null
     List(
-      Id(7).bump(1).raw,
+      Id(7).bump(1).nn.raw,
       none.bump(1) == null,
       Id(5).orDefault(9).raw,
       none.orDefault(9).raw,
