@@ -303,7 +303,29 @@ class MetadataMemberExtractionTest {
     }
 
     @Test
-    fun `a DECLARATION property with a boxed getter descriptor is NOT flagged -- the box rule is DELEGATION-scoped`() {
+    fun `a DECLARATION var with a boxed getter descriptor is NOT flagged -- its setter stays unboxed`() {
+        val h = ReachHarness()
+        val w = KmProperty("w").apply {
+            kind = MemberKind.DECLARATION
+            modality = Modality.OPEN
+            isVar = true
+            returnType = intType()
+            getterSignature = JvmMethodSignature("getW", "()Ljava/lang/Integer;")
+        }
+
+        val decl = context(KSourceLocation.UNKNOWN, TypeParameterScope.EMPTY) {
+            h.extractor
+                .extractProperty(w, JvmInternalName("kettle/deleg/Whatever"))
+                .properties
+                .singleOrNull()
+        }
+
+        decl.shouldNotBeNull().type.shouldNotOverridePrimitiveGenericSupertypeMember()
+        decl.isOverride.shouldBeFalse()
+    }
+
+    @Test
+    fun `a DECLARATION val with a boxed getter descriptor is flagged on its own box`() {
         val h = ReachHarness()
         val w = KmProperty("w").apply {
             kind = MemberKind.DECLARATION
@@ -319,8 +341,7 @@ class MetadataMemberExtractionTest {
                 .singleOrNull()
         }
 
-        decl.shouldNotBeNull().type.shouldNotOverridePrimitiveGenericSupertypeMember()
-        decl.isOverride.shouldBeFalse()
+        decl?.type.shouldOverridePrimitiveGenericSupertypeMember()
     }
 
     @Test

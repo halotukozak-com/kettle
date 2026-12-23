@@ -386,6 +386,8 @@ private fun Scala3DefDef.defaultOverloads(
     mapped: List<Scala3Param>,
     secondary: Boolean = false,
 ): List<Scala3DefDef> {
+    // Kotlin passes the omitted parameters to its `$default` bridge as the bits of one Int mask; a longer constructor gets a second one.
+    if (mapped.size > Int.SIZE_BITS) return []
     val trailingDefaultRun = declared.asReversed().takeWhile { it.hasDefault }.size
     val trailingRunStart = mapped.size - trailingDefaultRun
     val nonTrailingDefaulted = (0 until trailingRunStart).filter { declared[it].hasDefault }

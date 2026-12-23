@@ -111,6 +111,8 @@ internal object Scala3TypeMapping {
         "kotlin.Char" to Scala3TypeRef.CHARACTER,
         "kotlin.Float" to Scala3TypeRef(javaLangPkg, NES("Float")),
         "kotlin.Double" to Scala3TypeRef(javaLangPkg, NES("Double")),
+        // `Unit?` is the `kotlin.Unit` object the host returns; only a non-null `Unit` return is `void`.
+        "kotlin.Unit" to Scala3TypeRef(NES("kotlin"), NES("Unit")),
     ).mapKeys { NES(it.key) }
 
     /**
