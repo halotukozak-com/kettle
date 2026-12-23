@@ -126,8 +126,6 @@ internal object PrivateStaticCopyRuntimeBacking {
         return visited
     }
 
-    private fun isPlatform(owner: JvmInternalName): Boolean = owner.startsWith("java/") || owner.startsWith("javax/")
-
     /** Finds what [body] reaches that the facade cannot, and the private statics to copy along. */
     private class Scan(private val access: ClassAccess, private val hostClassBytes: (JvmInternalName) -> ByteArray?,) :
         MethodVisitor(APIVersion.ASM9) {
@@ -148,7 +146,7 @@ internal object PrivateStaticCopyRuntimeBacking {
                 if (!element.startsWith('L')) return
                 JvmInternalName(element.removePrefix("L").removeSuffix(";"))
             }
-            if (!isPlatform(name) && !access.isPublicClass(name)) reject("$name is not public")
+            if (!access.isTrusted(name) && !access.isPublicClass(name)) reject("$name is not public")
         }
 
         override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) = requireClass(typeName)
@@ -159,7 +157,7 @@ internal object PrivateStaticCopyRuntimeBacking {
             name: NonEmptyString,
             descriptor: Descriptor,
         ) {
-            if (!isPlatform(owner) && !access.isPublicMember(owner, name, descriptor, isField = true)) {
+            if (!access.isTrusted(owner) && !access.isPublicMember(owner, name, descriptor, isField = true)) {
                 reject("field $owner.$name is not public")
             }
         }
@@ -176,7 +174,7 @@ internal object PrivateStaticCopyRuntimeBacking {
 
                 owner.toString().startsWith('[') -> requireClass(owner)
 
-                isPlatform(owner) || access.isPublicMember(owner, name, descriptor, isField = false) -> Unit
+                access.isTrusted(owner) || access.isPublicMember(owner, name, descriptor, isField = false) -> Unit
 
                 // An interface method may be inherited from a superinterface, and none of them is private.
                 opcode == Opcode.INVOKEINTERFACE && access.isPublicClass(owner) -> Unit

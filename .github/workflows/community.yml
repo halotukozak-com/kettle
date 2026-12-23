@@ -77,13 +77,15 @@ jobs:
 
       - uses: ./.github/actions/maven-mirror
 
-      # Java 8 is for libraries whose own build asks for a Java 8 toolchain (Arrow); the last version listed runs Gradle.
+      # Java 8 is for libraries whose own build asks for a Java 8 toolchain (Arrow), 21 for the ones whose Gradle build does not run on the newest JDK
+      # (kotlinx.coroutines); the last version listed runs Gradle.
       - name: Set up JDK
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: |
             8
+            21
             25
 
       - name: Set up Gradle
