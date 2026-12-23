@@ -299,7 +299,9 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
     context(location: KSourceLocation, scope: TypeParameterScope)
     private fun extractOrdinaryProperty(property: KmProperty, ownerInternalName: JvmInternalName): KPropertyDecl {
         val getterDescriptor = property.getterSignature?.descriptor?.toDescriptor()
-        val boxedReturn = returnsOwnBox(property.returnType, getterDescriptor)
+        // A `var` keeps its unboxed accessors beside a boxed bridge, so only a read-only property is told by its getter.
+        val boxedReturn = (property.kind == MemberKind.DELEGATION || !property.isVar) &&
+            returnsOwnBox(property.returnType, getterDescriptor)
         val type = property.returnType.toKotlin().let { t ->
             if (boxedReturn) t.copy(overridesPrimitiveGenericSupertypeMember = true) else t
         }
