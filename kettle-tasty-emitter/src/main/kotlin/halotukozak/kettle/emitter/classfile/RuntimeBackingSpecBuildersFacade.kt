@@ -438,7 +438,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             varargElementInternalName = descriptors.varargElementInternalName,
             hostInternalName = host,
             hostIsStatic = def.jvmOwnerIsStatic,
-            hostName = realName,
+            hostName = def.jvmMethodName ?: realName,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
         )

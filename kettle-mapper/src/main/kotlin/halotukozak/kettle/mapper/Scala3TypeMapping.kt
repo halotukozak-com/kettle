@@ -48,6 +48,11 @@ internal object Scala3TypeMapping {
 
     private val NOTHING_NAME = NES("kotlin.Nothing")
 
+    private val UNIT_NAME = NES("kotlin.Unit")
+
+    /** `Unit?` is the `kotlin.Unit` object's class on the JVM, where `Unit` is `void`. */
+    private val NULLABLE_UNIT = Scala3TypeRef(NES("kotlin"), NES("Unit"))
+
     private val BUILTINS: Map<NonEmptyString, Scala3TypeRef> = mapOf(
         "kotlin.Any" to Scala3TypeRef.OBJECT,
         "kotlin.Unit" to Scala3TypeRef.UNIT,
@@ -423,7 +428,7 @@ internal object Scala3TypeMapping {
         // triggers never disagree where they could both apply, so a plain `||` is enough.
         val nullableBox = ifOrNull(ref.isNullable || ref.overridesPrimitiveGenericSupertypeMember) {
             NULLABLE_PRIMITIVE_BOXES[ref.dottedName]
-        }
+        } ?: NULLABLE_UNIT.takeIf { ref.isNullable && ref.dottedName == UNIT_NAME }
         val builtin = BUILTINS[ref.dottedName]
         // One of Kotlin's 8 JVM-primitive-array types -> scala.Array[<element>], via the already-proven
         // Scala3TypeRef.array factory. Kept a SEPARATE lookup, not a BUILTINS row: the array target

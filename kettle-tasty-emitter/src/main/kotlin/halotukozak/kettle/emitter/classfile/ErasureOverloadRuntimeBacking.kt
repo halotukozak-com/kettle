@@ -76,6 +76,13 @@ internal object ErasureOverloadRuntimeBacking {
         }
     }
 
+    /**
+     * True for an overload that only gives a member renamed with `@JvmName` the name Scala calls it by, where the class
+     * declares a member of that name and signature itself: the call links to that member, so nothing is added.
+     */
+    private fun RuntimeBackingSpec.ErasureOverload.isDeclaredRename(table: ClassMemberTable): Boolean =
+        name != hostName && descriptor == hostDescriptor && table.methods.containsKey(NES("$name$descriptor"))
+
     private fun MethodVisitor.emitBody(
         overload: RuntimeBackingSpec.ErasureOverload,
         root: JvmInternalName,
@@ -123,7 +130,8 @@ internal object ErasureOverloadRuntimeBacking {
     ): BackingResult<RootBytesWithSkips> {
         val table = ClassMemberTable.read(rootClassBytes)
         val skipped = mutableListOf<String>()
-        val ok = spec.erasureOverloads.filterVerified(skipped) {
+        val pending = spec.erasureOverloads.filterNot { it.isDeclaredRename(table) }
+        val ok = pending.filterVerified(skipped) {
             verify(it, spec.rootInternalName, table)
         }
         if (ok.isEmpty()) {

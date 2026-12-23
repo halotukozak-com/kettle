@@ -547,7 +547,8 @@ private fun nameBridges(classDef: Scala3ClassDef, rootInternalName: JvmInternalN
             value.isAbstract && !value.directBridgeGetter && bridgeable && realGetterName != null &&
                 realGetterName != value.name,
         ) {
-            val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }
+            // A class type parameter erases to its bound in the real getter's descriptor.
+            val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type, classDef.hostBounds) }
             descriptor?.let {
                 DirectBoxBridge(
                     name = value.name,
@@ -571,17 +572,18 @@ private fun setterNameBridges(classDef: Scala3ClassDef, rootInternalName: JvmInt
     classDef.values.mapNotNull { value ->
         val bridgeable = value.isDeferredVar || (classDef.isTrait && value.isMutable && value.isAbstract)
         ifOrNull(bridgeable && !value.directBridgeGetter) {
-            catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }?.let {
-                DirectBoxBridge(
-                    name = scalaJvmName(NES("${value.name}_=")),
-                    descriptor = it,
-                    hostInternalName = rootInternalName,
-                    hostName = kotlinSetterName(value.name),
-                    hostDescriptor = it,
-                    returnBridged = false,
-                    receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                )
-            }
+            catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT, classDef.hostBounds) }
+                ?.let {
+                    DirectBoxBridge(
+                        name = scalaJvmName(NES("${value.name}_=")),
+                        descriptor = it,
+                        hostInternalName = rootInternalName,
+                        hostName = kotlinSetterName(value.name),
+                        hostDescriptor = it,
+                        returnBridged = false,
+                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    )
+                }
         }
     }
 
@@ -665,7 +667,8 @@ internal fun operatorAliasRootSpecFor(
     .filterNot { it.usingLast }
     .mapNotNull { def ->
         buildOperatorAlias(
-            def,
+            // A class type parameter erases to its bound in the real operator method's descriptor.
+            def.copy(typeParams = classDef.typeParams + def.typeParams),
             host = rootInternalName,
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )
