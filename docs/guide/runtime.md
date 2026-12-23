@@ -71,6 +71,8 @@ A derived abstract member or `fun interface` with a direct, non-null `Result` pa
 val sink: Sink = result => result.toTry.toString
 ```
 
+Elsewhere a `kotlin.Result` stays a `kotlin.Result`: a return type, a generic argument (`Producer<Result<Int>>`, `List<Result<Int>>`, `Holder<Result<Int>>`), a function-typed parameter and a receiver are boxed by Kotlin on the way in and out, so a failure read from them is an ordinary `kotlin.Result` and needs no cast and no `Result.wrap`.
+
 Such a member needs `kettle-runtime` on the compile and runtime classpath. Members of kotlin-stdlib and an abstract `resumeWith` keep `Object`.
 
 ## kettle-runtime-reflect
