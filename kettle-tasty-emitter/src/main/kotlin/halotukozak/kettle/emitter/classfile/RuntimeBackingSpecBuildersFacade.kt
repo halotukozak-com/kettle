@@ -281,8 +281,11 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
         assumeNotNull(value.jvmFieldName)
         val host = (value.jvmOwnerInternalName ?: objectDef.jvmFacadeInternalName).nn()
         val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }.nn()
-        // An object's instance and a namespace handle are not companion properties hoisted onto the outer class.
-        val hoistedOwner = companionOuterInternalName.takeIf { value.role == Scala3ValRole.MEMBER }
+        // An object's instance, a namespace handle and the term standing for a hosted object are not companion
+        // properties hoisted onto the outer class.
+        val hoistedOwner = companionOuterInternalName.takeIf {
+            value.role == Scala3ValRole.MEMBER && value.type !is Scala3TypeRef.ModuleSingleton
+        }
         FieldForwarder(
             name = value.targetName ?: value.name,
             descriptor = descriptor,
@@ -438,7 +441,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             varargElementInternalName = descriptors.varargElementInternalName,
             hostInternalName = host,
             hostIsStatic = def.jvmOwnerIsStatic,
-            hostName = realName,
+            hostName = def.jvmMethodName ?: realName,
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
         )

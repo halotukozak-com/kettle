@@ -62,13 +62,18 @@ import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.IrTypeProjection
+import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isNullableNothing
+import org.jetbrains.kotlin.ir.types.makeNullable
 import org.jetbrains.kotlin.ir.types.typeOrNull
+import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.util.classIdOrFail
 import org.jetbrains.kotlin.ir.util.fqNameWhenAvailable
+import org.jetbrains.kotlin.ir.util.isInterface
 import org.jetbrains.kotlin.ir.util.primaryConstructor
 import org.jetbrains.kotlin.load.java.JvmAbi
 import org.jetbrains.kotlin.types.Variance
@@ -500,25 +505,25 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
     }
 
     private fun KTypeRef.markedIfBoxedOverrideOf(accessor: IrSimpleFunction?): KTypeRef =
-        if (dottedName in PRIMITIVE_BACKED_BUILTINS && accessor?.overridesBareGenericSupertypeReturn() == true) {
+        if (dottedName in PRIMITIVE_BACKED_BUILTINS && accessor?.overridesBoxedSupertypeReturn() == true) {
             copy(overridesPrimitiveGenericSupertypeMember = true)
         } else {
             this
         }
 
     /**
-     * True when [this@overridesBareGenericSupertypeReturn] overrides a member whose own DECLARED return
-     * type (on the overridden symbol's own owner) is a bare reference to one of that owner's own type
-     * parameters -- e.g. `GRepo<T> { fun of(): T }`'s `of`, overridden by `AppliedIntRepo : GRepo<Int>`.
-     * Only [IrSimpleFunction.overriddenSymbols] is read (each function's DIRECT overrides), matching real
-     * kotlinc's own per-level override generation; a deeper (grandparent-interface) override chain is out
-     * of scope, matching this fix's own measured shape.
+     * True when [this@overridesBoxedSupertypeReturn] overrides, at any level, a member whose own DECLARED return type
+     * is not itself a non-null primitive-backed builtin -- a bare type parameter of the owner (`GRepo<T> { fun of(): T }`
+     * overridden by `AppliedIntRepo : GRepo<Int>`) or a reference type (`open fun valueToDB(): Any` overridden by
+     * `override fun valueToDB(): Int`). kotlinc compiles a primitive return that narrows a reference one as the box, and
+     * keeps the box in every further override of that member.
      */
-    private fun IrSimpleFunction.overridesBareGenericSupertypeReturn(): Boolean = overriddenSymbols.any { symbol ->
+    private fun IrSimpleFunction.overridesBoxedSupertypeReturn(): Boolean = overriddenSymbols.any { symbol ->
         val overridden = symbol.owner
-        val ownerClass = overridden.parent as? IrClass
-        val classifier = overridden.returnType.classifierOrNull
-        classifier is IrTypeParameterSymbol && ownerClass?.typeParameters?.any { it.symbol == classifier } == true
+        val returnType = overridden.returnType
+        returnType.isMarkedNullable() ||
+            returnType.classFqName?.asString()?.let { NES(it) } !in PRIMITIVE_BACKED_BUILTINS ||
+            overridden.overridesBoxedSupertypeReturn()
     }
 
     /**
@@ -599,7 +604,8 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
                     it
                 }
             },
-            isMutable = property.isVar,
+            // An internal setter is compiled under a mangled name that a consumer cannot call.
+            isMutable = property.isVar && property.setter?.visibility?.toKVisibility() != KVisibility.INTERNAL,
             isAbstract = property.modality == Modality.ABSTRACT,
             isFinal = property.modality == Modality.FINAL,
             visibility = property.visibility.toKVisibility(),
@@ -744,7 +750,15 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             }
             val classSymbol = classOrNull
                 ?: error("$this: type has neither a type-parameter nor a class classifier")
-            val classId = classSymbol.owner.classIdOrFail
+            val owner = classSymbol.owner
+            // An anonymous object has no class id, and kotlinc itself shows its supertype wherever the type is exposed.
+            if (owner.classId == null) {
+                val supertype = owner.superTypes.firstOrNull { it.classOrNull?.owner?.isInterface == false }
+                    ?: owner.superTypes.first()
+                val exposed = if (isMarkedNullable()) supertype.makeNullable() else supertype
+                return@DeepRecursiveFunction callRecursive(exposed)
+            }
+            val classId = owner.classIdOrFail
             val jvmActual = jvmActualOfExpectClass(classId.asSingleFqName().asString())
             val packageName = jvmActual?.substringBeforeLast('.') ?: classId.packageFqName.asString()
             val simpleName = jvmActual?.substringAfterLast('.') ?: classId.relativeClassName.asString()

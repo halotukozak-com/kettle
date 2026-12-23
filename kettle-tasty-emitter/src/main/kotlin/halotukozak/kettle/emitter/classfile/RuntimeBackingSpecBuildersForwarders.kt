@@ -354,12 +354,20 @@ private val Descriptor.hasScalaNothing: Boolean
     get() = "Lscala/runtime/Nothing$;" in toString() || "Lscala/runtime/Null$;" in toString()
 
 /**
+ * True for a primary member whose real JVM name differs from the one Scala sees and that has no `@targetName` of its
+ * own to reach the real method. A hyphen is kotlinc's value-class mangle, not an author's `@JvmName`.
+ */
+private val Scala3DefDef.isRenamedByJvmName: Boolean
+    get() = synthesis == null && targetName == null && jvmMethodName != null && jvmMethodName != name &&
+        '-' !in jvmMethodName.toString()
+
+/**
  * Builds the [RuntimeBackingSpec.ErasureOverload] for [def], an ordinary member of a class or interface whose
  * Scala-visible descriptor differs from the real host member's, because a type parameter erases to a different
  * bound in Scala than in kotlinc ([halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure]) or a `Nothing`
- * is called as `scala.runtime.Nothing$` where kotlinc has `Void`. Null for every other def: a synthesized one,
- * a constructor, a suspend, vararg, reified, value-class or direct-box shape (each has its own backing and its own
- * descriptor rules), and a def whose two descriptors agree. Never throws: a type that has no descriptor drops just this one entry.
+ * is called as `scala.runtime.Nothing$` where kotlinc has `Void`, or because `@JvmName` renamed the real member. Null
+ * for every other def: a synthesized one, a constructor, a suspend, vararg, reified, value-class or direct-box shape
+ * (each has its own backing and its own descriptor rules), and a def whose two descriptors and names agree. Never throws: a type that has no descriptor drops just this one entry.
  */
 internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.ErasureOverload? = nullable {
     assume(def.name != CONSTRUCTOR_NAME && def.suspendClause == null)
@@ -372,8 +380,10 @@ internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.Erasure
     val returnsNothing = descriptors.facade.hasScalaNothing
     // An operator alias is plain-backed everywhere except where `Nothing` makes its descriptor differ from the host's.
     assume(if (def.synthesis is Scala3OperatorAlias) returnsNothing else def.synthesis == null)
-    assume(def.typeParams.any { it.scalaErasure != null } || returnsNothing)
-    assume(descriptors.facade != descriptors.host)
+    // A member kotlinc compiled under another name than the one Scala calls needs its overload even where the descriptors agree.
+    val renamed = def.isRenamedByJvmName
+    assume(def.typeParams.any { it.scalaErasure != null } || returnsNothing || renamed)
+    assume(renamed || descriptors.facade != descriptors.host)
     RuntimeBackingSpec.ErasureOverload(
         name = scalaJvmName(def.name),
         descriptor = descriptors.facade,
