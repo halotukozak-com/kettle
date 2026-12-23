@@ -18,6 +18,7 @@ import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValDef
+import halotukozak.kettle.model.scala3.Scala3ValRole
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.JvmInternalName
@@ -230,6 +231,7 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     val hostedObjects = hostNestedObjects(emittableNested, pkg, selfRef)
     val hostedEnums = hostNestedEnums(emittableNested, pkg, selfRef)
     val hostedClasses = hostNestedClasses(emittableNested, pkg, selfRef)
+    val companionHosted = hostCompanionNestedDecls(pkg, selfRef)
     val classDef = mapClassDef(pkg, mapper::isEmittableChild, owner = ownerRef)
     if (classDef == null) {
         // The nested declarations are dropped with their owner, so none of them may be offered as a sealed child.
@@ -237,16 +239,16 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
         return null
     }
     mapper.hostedNestedNames += selfRef.dottedName
-    val nestedClasses =
-        hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef } + hostedObjects.map { it.classDef }
+    val nestedClasses = hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef } +
+        companionHosted.classes + hostedObjects.map { it.classDef }
     val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedObjects.mapNotNull { it.namespace } +
-        hostedEnums.map { it.objectDef }
+        hostedEnums.map { it.objectDef } + companionHosted.objects
     val kotlinCompanion = companion
     val ownCompanion = kotlinCompanion
         ?.let { mapObjectDef(pkg, simpleName, it, isSynthetic = false) }
         ?.withCompanionHandle(pkg, selfRef, kotlinCompanion, carriesInstanceMembers = true)
     val baseCompanion = when {
-        classDef.isCase -> classDef.nestedCaseCompanion(pkg)
+        classDef.isCase -> context(location) { classDef.nestedCaseCompanion(pkg, ownCompanion) }
         ownCompanion != null -> ownCompanion
         nestedClasses.isNotEmpty() || nestedObjects.isNotEmpty() -> Scala3ObjectDef(pkg, simpleName)
         else -> null
@@ -254,7 +256,8 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     val hostedCompanion = baseCompanion?.copy(
         nestedClasses = baseCompanion.nestedClasses + nestedClasses,
         nestedObjects = baseCompanion.nestedObjects + nestedObjects,
-        values = baseCompanion.values + hostedObjects.flatMap { it.values },
+        values = baseCompanion.values + hostedObjects.flatMap { it.values } + companionHosted.values,
+        typeAliases = baseCompanion.typeAliases + companionHosted.aliases,
     )
     return HostedClass(classDef, hostedCompanion)
 }
@@ -500,9 +503,35 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
         classes + hostedObjects.map { it.classDef },
         hostedClasses.mapNotNull { it.companion } + hostedObjects.mapNotNull { it.namespace } +
             hostedEnums.map { it.objectDef } + enumFacades,
-        hostedObjects.flatMap { it.values },
+        hostedObjects.flatMap { it.values } + bareTerms(prefix, ownerRef, hostedObjects, hostedClasses),
         aliases,
     )
+}
+
+/**
+ * The terms a Scala client writes for the declarations hosted under `<Companion>$<Name>`: `Widget.Reg` for an
+ * object and `Widget.Deep` for the companion of a class, each pointing at the prefixed object it stands for.
+ */
+private fun bareTerms(
+    prefix: String,
+    ownerRef: Scala3TypeRef,
+    hostedObjects: List<SingletonDecls>,
+    hostedClasses: List<HostedClass>,
+): List<Scala3ValDef> {
+    val objectTerms = hostedObjects.flatMap { it.values }.filter { it.role == Scala3ValRole.OBJECT_INSTANCE }.map {
+        it.copy(
+            name = NES(it.name.toString().removePrefix(prefix)),
+            type = Scala3TypeRef.ModuleSingleton(it.type),
+            role = Scala3ValRole.MEMBER,
+        )
+    }
+    val companionTerms = hostedClasses.mapNotNull { it.companion }.map {
+        moduleValue(
+            NES(it.simpleName.toString().removePrefix(prefix)),
+            Scala3TypeRef(null, it.simpleName, owner = ownerRef),
+        )
+    }
+    return objectTerms + companionTerms
 }
 
 /**

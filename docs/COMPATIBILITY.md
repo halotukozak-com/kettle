@@ -28,4 +28,4 @@ The two functions need a compiler fix that only 3.10.1 has ([scala/scala3#27176]
 
 ## Real-world validation
 
-Kettle is tested against real `arrow-core`: its source compiled with the plugin, and the published jar consumed through Gradle and sbt.
+Kettle is tested against real `arrow-core`: its source compiled with the plugin, and the published jar consumed through Gradle and sbt. Two companion artifacts, `arrow-core-high-arity` and `arrow-core-result4k`, add top-level functions to a package that `arrow-core` also fills, and Scala 3 cannot merge those across jars; see [the limit](guide/unsupported-constructs.md#limits-that-follow-from-a-jvm-or-scala-rule).

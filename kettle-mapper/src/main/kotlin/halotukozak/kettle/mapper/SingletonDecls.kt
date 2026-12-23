@@ -99,7 +99,7 @@ private fun instanceValue(ref: Scala3TypeRef, name: NonEmptyString) = Scala3ValD
 private fun namespaceHandle(ref: Scala3TypeRef, name: NonEmptyString) =
     moduleValue(namespaceHandleName(name), ref, Scala3ValRole.NAMESPACE_HANDLE)
 
-private fun moduleValue(
+internal fun moduleValue(
     name: NonEmptyString,
     ref: Scala3TypeRef,
     role: Scala3ValRole = Scala3ValRole.MEMBER,

@@ -264,9 +264,21 @@ internal object ModuleFacadeRuntimeBacking {
                 if (index in bridgedIndices) {
                     emitUnboxImpl()
                 }
-                host?.let { castNothingArg(type, it) }
+                host?.let {
+                    castNothingArg(type, it)
+                    castObjectToBoxedAnyVal(type, it)
+                }
             }
             slot += type.size
+        }
+    }
+
+    /** Emits `CHECKCAST` to [hostParam] when the facade passes `Object` for a nullable `AnyVal` class the host takes boxed. */
+    private fun MethodVisitor.castObjectToBoxedAnyVal(facadeParam: Type, hostParam: Type) {
+        if (facadeParam.descriptor == OBJECT_DESCRIPTOR && hostParam.descriptor != OBJECT_DESCRIPTOR &&
+            hostParam.descriptor.isReferenceDescriptor
+        ) {
+            visitTypeInsn(Opcode.CHECKCAST, hostParam.internalName)
         }
     }
 

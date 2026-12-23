@@ -101,9 +101,9 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is ValueClass -> spec.accessors
         else -> []
     }
-    for ((name, descriptor, isMutable, jvmGetterName) in accessors) {
+    for ((name, descriptor, isMutable, jvmGetterName, hostDescriptor) in accessors) {
         this += "accessor $name $descriptor${if (isMutable) " mutable" else ""}" +
-            (jvmGetterName?.let { " getter=$it" } ?: "")
+            (jvmGetterName?.let { " getter=$it" } ?: "") + (hostDescriptor?.let { " $HOST_FLAG$it" } ?: "")
     }
 
     if (spec is EnumClass) {
@@ -353,7 +353,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         hostDescriptor,
     ) in valueClassMemberBridges
     ) {
-        val bridgeSuffix = if (returnBridged || paramBridgedIndices.isNotEmpty()) {
+        val bridgeSuffix = if (returnBridged || paramBridgedIndices.isNotEmpty() || hostDescriptor != null) {
             " ${if (returnBridged) 1 else 0} " +
                 (if (paramBridgedIndices.isEmpty()) "-" else paramBridgedIndices.sorted().joinToString(",")) +
                 (hostDescriptor?.let { " $it" } ?: "")
@@ -366,9 +366,9 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     // One line per value-class erasure forwarder (an ORDINARY class's own member, never a value
     // class's own -- see valueclassmemberbridge above). Descriptors never contain a space.
     val valueClassErasureForwarders = if (spec is ValueClassErasureBridge) spec.valueClassErasureForwarders else []
-    for ((name, descriptor, hostInternalName, hostName, boxedReturn) in valueClassErasureForwarders) {
+    for ((name, descriptor, hostInternalName, hostName, boxedReturn, hostDescriptor) in valueClassErasureForwarders) {
         this += "valueclasserasureforwarder ${name.escapeSidecarName()} $descriptor $hostInternalName " +
-            hostName.escapeSidecarName() + boxedReturnSuffix(boxedReturn)
+            hostName.escapeSidecarName() + " $hostDescriptor" + boxedReturnSuffix(boxedReturn)
     }
     // One line per object-typed overload. Descriptors never contain a space.
     val erasureOverloads = if (spec is ErasureOverloadRoot) spec.erasureOverloads else []

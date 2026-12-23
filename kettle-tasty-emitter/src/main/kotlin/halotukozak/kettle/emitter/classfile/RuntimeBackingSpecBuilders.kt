@@ -35,6 +35,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
 import halotukozak.kettle.model.scala3.erasesAnyVal
 import halotukozak.kettle.model.scala3.scalaJvmName
+import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -173,28 +174,34 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
                 (d.receiverParam == null || d.erasesAnyVal())
         }?.mapNotNull { d ->
             catchToNull {
+                val facade = if (d.suspendClause != null) {
+                    // the value is set by the preceding pass; a missing one is a bug that must fail loudly
+                    @Suppress("ForbiddenMethodCall")
+                    requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
+                } else {
+                    memberDescriptor(d, kotlincHost = false)
+                }
                 ValueClassErasureForwarder(
                     scalaJvmName(d.name),
-                    if (d.suspendClause != null) {
-                        // the value is set by the preceding pass; a missing one is a bug that must fail loudly
-                        @Suppress("ForbiddenMethodCall")
-                        requireNotNull(VarargOverloadDisambiguation.descriptorsOf(d)).host
-                    } else {
-                        JvmDescriptors.methodDescriptor(
-                            (d.contextParams + listOfNotNull(d.receiverParam) + d.params).map { it.type },
-                            d.returnType,
-                        )
-                    },
+                    facade,
                     rootInternalName,
                     d.name,
                     d.boxedReturn() ?: d.boxedResultReturn(),
+                    if (d.suspendClause == null &&
+                        d.mentionsNullableAnyVal()
+                    ) {
+                        memberDescriptor(d, kotlincHost = true)
+                    } else {
+                        facade
+                    },
                 )
             }
         }.orEmpty()
         .toList()
     val erasedCtorDescriptor = classDef
         ?.takeIf {
-            !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed
+            !it.isValueClass && !it.isTrait && it.valueClassErasedCtor && !it.isAbstract && !it.isSealed &&
+                it.ctorParams.none { param -> param.type.isNullableAnyVal }
         }?.let { cd ->
             catchToNull {
                 JvmDescriptors.methodDescriptor(
@@ -369,9 +376,21 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
 }
 
 /** The bridge for a class whose primary constructor takes a generic value class, or null when it takes none. */
+internal fun Scala3DefDef.mentionsNullableAnyVal(): Boolean =
+    (contextParams + listOfNotNull(receiverParam) + params).any { it.type.isNullableAnyVal } ||
+        returnType.isNullableAnyVal
+
+internal fun memberDescriptor(d: Scala3DefDef, kotlincHost: Boolean): Descriptor = JvmDescriptors.methodDescriptor(
+    (d.contextParams + listOfNotNull(d.receiverParam) + d.params).map { it.type },
+    d.returnType,
+    kotlincHost = kotlincHost,
+)
+
 private fun genericCtorBridgeOf(classDef: Scala3ClassDef): RuntimeBackingSpec.GenericCtorBridge? = classDef
-    .takeIf { it.genericValueClassCtorParams.isNotEmpty() }
-    ?.let { cd ->
+    .takeIf {
+        it.genericValueClassCtorParams.isNotEmpty() ||
+            (!it.isEnum && it.ctorParams.any { param -> param.type.isNullableAnyVal })
+    }?.let { cd ->
         catchToNull {
             RuntimeBackingSpec.GenericCtorBridge(
                 JvmDescriptors.methodDescriptor(cd.ctorParams.map { it.type }, Scala3TypeRef.UNIT, cd.facadeBounds),
@@ -379,6 +398,7 @@ private fun genericCtorBridgeOf(classDef: Scala3ClassDef): RuntimeBackingSpec.Ge
                     cd.ctorParams.mapIndexed { index, param -> cd.genericValueClassCtorParams[index] ?: param.type },
                     Scala3TypeRef.UNIT,
                     cd.hostBounds,
+                    kotlincHost = cd.ctorParams.any { param -> param.type.isNullableAnyVal },
                 ),
             )
         }
@@ -527,14 +547,19 @@ private fun nameBridges(classDef: Scala3ClassDef, rootInternalName: JvmInternalN
             value.isAbstract && !value.directBridgeGetter && bridgeable && realGetterName != null &&
                 realGetterName != value.name,
         ) {
-            val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type) }
+            // A class type parameter erases to its bound in the real getter's descriptor.
+            val descriptor = catchToNull { JvmDescriptors.methodDescriptor([], value.type, classDef.hostBounds) }
             descriptor?.let {
                 DirectBoxBridge(
                     name = value.name,
                     descriptor = it,
                     hostInternalName = rootInternalName,
                     hostName = realGetterName,
-                    hostDescriptor = it,
+                    hostDescriptor = if (value.type.isNullableAnyVal) {
+                        JvmDescriptors.methodDescriptor([], value.type, kotlincHost = true)
+                    } else {
+                        it
+                    },
                     returnBridged = false,
                     receiverSource = DefaultReceiverSource.ALOAD_THIS,
                 )
@@ -551,17 +576,27 @@ private fun setterNameBridges(classDef: Scala3ClassDef, rootInternalName: JvmInt
     classDef.values.mapNotNull { value ->
         val bridgeable = value.isDeferredVar || (classDef.isTrait && value.isMutable && value.isAbstract)
         ifOrNull(bridgeable && !value.directBridgeGetter) {
-            catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT) }?.let {
-                DirectBoxBridge(
-                    name = scalaJvmName(NES("${value.name}_=")),
-                    descriptor = it,
-                    hostInternalName = rootInternalName,
-                    hostName = kotlinSetterName(value.name),
-                    hostDescriptor = it,
-                    returnBridged = false,
-                    receiverSource = DefaultReceiverSource.ALOAD_THIS,
-                )
-            }
+            catchToNull { JvmDescriptors.methodDescriptor([value.type], Scala3TypeRef.UNIT, classDef.hostBounds) }
+                ?.let {
+                    DirectBoxBridge(
+                        name = scalaJvmName(NES("${value.name}_=")),
+                        descriptor = it,
+                        hostInternalName = rootInternalName,
+                        hostName = kotlinSetterName(value.name),
+                        hostDescriptor = if (value.type.isNullableAnyVal) {
+                            JvmDescriptors.methodDescriptor(
+                                [value.type],
+                                Scala3TypeRef.UNIT,
+                                classDef.hostBounds,
+                                kotlincHost = true,
+                            )
+                        } else {
+                            it
+                        },
+                        returnBridged = false,
+                        receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                    )
+                }
         }
     }
 
@@ -645,7 +680,8 @@ internal fun operatorAliasRootSpecFor(
     .filterNot { it.usingLast }
     .mapNotNull { def ->
         buildOperatorAlias(
-            def,
+            // A class type parameter erases to its bound in the real operator method's descriptor.
+            def.copy(typeParams = classDef.typeParams + def.typeParams),
             host = rootInternalName,
             receiverSource = DefaultReceiverSource.ALOAD_THIS,
         )

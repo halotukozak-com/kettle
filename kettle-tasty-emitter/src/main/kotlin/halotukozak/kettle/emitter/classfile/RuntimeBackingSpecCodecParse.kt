@@ -59,7 +59,8 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 val parts = line.removePrefix("accessor ").split(" ")
                 val flags = parts.drop(2)
                 val getter = flags.singleOrNull { it.startsWith(GETTER_FLAG) }
-                require(parts.size >= 2 && flags.all { it == "mutable" || it == getter }) {
+                val host = flags.singleOrNull { it.startsWith(HOST_FLAG) }
+                require(parts.size >= 2 && flags.all { it == "mutable" || it == getter || it == host }) {
                     "malformed accessor line '$line'"
                 }
                 accessors += Accessor(
@@ -67,6 +68,7 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                     parts[1].toDescriptor(),
                     isMutable = "mutable" in flags,
                     jvmGetterName = getter?.removePrefix(GETTER_FLAG)?.let(::NES),
+                    hostDescriptor = host?.removePrefix(HOST_FLAG)?.toDescriptor(),
                 )
             }
 
@@ -301,13 +303,14 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
                 val [boxedReturn, parts] = splitBoxedReturn(
                     line.removePrefix("valueclasserasureforwarder ").split(" ").map { NES(it) },
                 )
-                require(parts.size == 4) { "malformed valueclasserasureforwarder line '$line'" }
+                require(parts.size == 5) { "malformed valueclasserasureforwarder line '$line'" }
                 valueClassErasureForwarders += ValueClassErasureForwarder(
                     name = parts[0].unescapeSidecarName(),
                     descriptor = parts[1].toDescriptor(),
                     hostInternalName = parts[2].toInternalName(),
                     hostName = parts[3].unescapeSidecarName(),
                     boxedReturn = boxedReturn,
+                    hostDescriptor = parts[4].toDescriptor(),
                 )
             }
 
@@ -571,3 +574,5 @@ private fun trailingNames(tokens: List<NonEmptyString>, tag: SidecarSuffixTag): 
     }
 
 private const val GETTER_FLAG = "getter="
+
+internal const val HOST_FLAG = "host="

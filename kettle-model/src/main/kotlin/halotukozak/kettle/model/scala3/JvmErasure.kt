@@ -103,9 +103,9 @@ public object JvmErasure {
      *
      * A BOUNDED type parameter erases to the raw erasure of the bound the caller supplies: the mapper's
      * `upperBound`, which puts a class bound first and otherwise keeps declaration order, matching kotlinc
-     * (the bound is resolved with an EMPTY map, so `typeParamBounds` is never forwarded through that
-     * recursive call; an `Array`'s own element type DOES get the caller's `typeParamBounds` forwarded, so a
-     * bounded vararg element erases to its bound too).
+     * (the bound is resolved with the remaining bounds, so `S : T` with `T : Number?` erases to `Number`; an
+     * `Array`'s own element type gets the caller's `typeParamBounds` forwarded too, so a bounded vararg element
+     * erases to its bound as well).
      *
      * `hostAliases` is consulted FIRST, ahead of [PRIMITIVES]/[REFERENCE_ALIASES], at every leaf reached by
      * the recursion (the alias expansion, the type-param bound, the Array element, and the raw
@@ -132,7 +132,10 @@ public object JvmErasure {
                 }
 
             is Scala3TypeRef.TypeParam ->
-                typeParamBounds[ref.simpleName]?.let { callRecursive(it, emptyMap(), hostAliases) } ?: OBJECT_DESCRIPTOR
+                typeParamBounds[ref.simpleName]?.let {
+                    callRecursive(it, typeParamBounds - ref.simpleName, hostAliases)
+                }
+                    ?: OBJECT_DESCRIPTOR
 
             is Scala3TypeRef.Nested -> Descriptor("L${internalNameOfFunction.callRecursive(ref)};")
 
@@ -144,6 +147,7 @@ public object JvmErasure {
 
             is Scala3TypeRef.TopLevel ->
                 ref.valueErasure?.let { callRecursive(it, typeParamBounds, hostAliases) }
+                    ?: OBJECT_DESCRIPTOR.takeIf { ref.orNull }
                     ?: hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
                     ?: when {
                         ref.isApplied && ref.isScalaArray -> {

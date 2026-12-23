@@ -24,6 +24,7 @@ import kotlin.metadata.KmProperty
 import kotlin.metadata.KmType
 import kotlin.metadata.MemberKind
 import kotlin.metadata.Modality
+import kotlin.metadata.Visibility
 import kotlin.metadata.isNullable
 import kotlin.metadata.isOperator
 import kotlin.metadata.isReified
@@ -308,7 +309,8 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         return KPropertyDecl(
             name = NES(property.name),
             type = type,
-            isMutable = property.isVar,
+            // An internal setter is compiled under a mangled name that a consumer cannot call.
+            isMutable = property.isVar && property.setter?.visibility != Visibility.INTERNAL,
             isAbstract = property.modality == Modality.ABSTRACT,
             isFinal = property.modality == Modality.FINAL,
             visibility = property.visibility.toKotlin(),

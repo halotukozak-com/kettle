@@ -72,45 +72,18 @@ context(mapper: KotlinToScala3Mapper)
 internal fun KTypeRef.anyValReference(): Scala3TypeRef {
     require(isAnyValValueClass()) { "$dottedName is not derived as a Scala AnyVal class" }
     val underlying = checkNotNull(valueClassUnderlying) { "$dottedName has no underlying type" }
-    return Scala3TypeRef.TopLevel(
-        checkNotNull(packageName) { "$dottedName has no package" },
-        simpleName,
-        valueErasure = underlying.toScala3(),
-    )
+    val pkg = checkNotNull(packageName) { "$dottedName has no package" }
+    return if (isNullable) {
+        Scala3TypeRef.TopLevel(pkg, simpleName, orNull = true)
+    } else {
+        Scala3TypeRef.TopLevel(pkg, simpleName, valueErasure = underlying.toScala3())
+    }
 }
 
 /** [anyValReference] for a class derived as `AnyVal`, else [Scala3TypeMapping.tableStakesValueClassUnderlying]. */
 context(mapper: KotlinToScala3Mapper)
 internal fun KTypeRef.erasedValueClassReference(): Scala3TypeRef? =
     if (isAnyValValueClass()) anyValReference() else Scala3TypeMapping.tableStakesValueClassUnderlying(this)
-
-/**
- * Refuses a function whose direct receiver, parameter or return type is a class derived as `AnyVal` in a shape that
- * is not supported yet: one that is not top-level, or is nullable, `suspend`, defaulted, `vararg`, contextual or
- * reified.
- */
-context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-internal fun KFunctionDecl.refuseUnsupportedAnyValPositions(fullName: NonEmptyString) {
-    val direct = listOfNotNull(returnType, extensionReceiver?.type) + valueParameters.map { it.type } +
-        contextParameters.map { it.type }
-    val varargElements = valueParameters.mapNotNull { it.varargElementType }
-    if ((direct + varargElements).none { it.isAnyValValueClass() }) return
-    val shape = when {
-        (direct + varargElements).any { it.isAnyValValueClass() && it.isNullable } -> "a nullable one"
-        varargElements.any { it.isAnyValValueClass() } -> "a vararg"
-        contextParameters.any { it.type.isAnyValValueClass() } -> "a context parameter"
-        typeParameters.any { it.isReified } -> "a reified function"
-        else -> null
-    }
-    if (shape != null) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "function",
-            fullName,
-            "takes or returns a value class derived as a Scala AnyVal class in a position that is not supported yet: $shape",
-        )
-    }
-}
 
 /**
  * The class an `AnyVal` value class derives to: one constructor parameter, a private constructor and its public
@@ -142,7 +115,7 @@ internal fun KClassDecl.mapAnyValClassDef(pkg: NonEmptyString?): Scala3ClassDef 
 private val ANY_MEMBERS: Set<String> = setOf("toString", "hashCode", "equals")
 
 context(mapper: KotlinToScala3Mapper)
-private fun KTypeRef.isUnsupportedAnyValMemberType(): Boolean = isValueClass && (isNullable || !isAnyValValueClass())
+private fun KTypeRef.isUnsupportedAnyValMemberType(): Boolean = isValueClass && !isAnyValValueClass()
 
 context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
@@ -154,12 +127,8 @@ private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
 
         extensionReceiver != null -> "a member extension"
 
-        contextParameters.isNotEmpty() -> "a member with a context parameter"
-
-        valueParameters.any { it.isVararg } -> "a member with a vararg"
-
         types.any { it.isUnsupportedAnyValMemberType() } ->
-            "a member whose signature holds a nullable value class or one not derived as a Scala AnyVal class"
+            "a member whose signature holds a value class not derived as a Scala AnyVal class"
 
         else -> null
     }
@@ -188,10 +157,7 @@ private fun KPropertyDecl.toAnyValGetter(ownerFullName: NonEmptyString, underlyi
     if (visibility != KVisibility.PUBLIC || name == underlying) return null
     val reason = when {
         isMutable -> "a mutable property, whose setter name is mangled"
-
-        type.isNullable || type.isUnsupportedAnyValMemberType() ->
-            "a nullable property or one holding a value class not derived as a Scala AnyVal class"
-
+        type.isUnsupportedAnyValMemberType() -> "a property holding a value class not derived as a Scala AnyVal class"
         else -> null
     }
     if (reason != null) {

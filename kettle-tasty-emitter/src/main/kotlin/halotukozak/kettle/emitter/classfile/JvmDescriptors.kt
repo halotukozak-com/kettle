@@ -9,6 +9,9 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
+/** The descriptor of `java.lang.Object`. */
+internal val OBJECT_DESCRIPTOR: Descriptor = Descriptor("Ljava/lang/Object;")
+
 /**
  * The erasure table: turns any [Scala3TypeRef] Kettle can pickle into the exact JVM descriptor its
  * erasure uses. TASTY carries types by name; bytecode carries them by descriptor. [descriptorOf] and
@@ -117,7 +120,13 @@ internal object JvmDescriptors {
         // Unless [moduleSingletons] asks for the Scala-visible shape, an emitted method names the object's own
         // class, the one kotlinc compiled the host code with: a module singleton (`X.type`) is pickled in the
         // TASTY, and its module-class descriptor is what scalac calls.
-        val erased = if (moduleSingletons) ref else ref.withObjectsAsHostClasses()
+        val withObjects = if (moduleSingletons) ref else ref.withObjectsAsHostClasses()
+        // kotlinc keeps a nullable value class over a primitive boxed, where scalac erases `X | Null` to Object.
+        val erased = if (kotlincHost && withObjects.isNullableAnyVal) {
+            (withObjects as Scala3TypeRef.TopLevel).copy(orNull = false)
+        } else {
+            withObjects
+        }
         return erased.descriptor(typeParamBounds, hostAliases)
     }
 

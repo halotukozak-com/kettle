@@ -332,6 +332,10 @@ internal object DefaultForwarderRuntimeBacking {
             emitUnboxValueClass(own, host)
         } else if (own.isBoxedResultOver(host)) {
             with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
+        } else if (own.descriptor == OBJECT_DESCRIPTOR && host.descriptor != OBJECT_DESCRIPTOR &&
+            host.descriptor.isReferenceDescriptor
+        ) {
+            visitTypeInsn(Opcode.CHECKCAST, host)
         }
     }
 
