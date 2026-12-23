@@ -47,6 +47,12 @@ git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
 ) 2>&1 | tee "$work/build.log"
 
 diagnostics="$(grep '^Kettle:' "$work/build.log" | grep -v '^Kettle: attributed' || true)"
+# A diagnostic that is known goes in <library>/known-diagnostics.txt as `<text of the message>|#<issue>`.
+if [ -f "$dir/known-diagnostics.txt" ]; then
+  while IFS= read -r known_line; do
+    diagnostics="$(printf '%s\n' "$diagnostics" | grep -vxF "Kettle: ${known_line%|#*}" || true)"
+  done < "$dir/known-diagnostics.txt"
+fi
 if [ -n "$diagnostics" ]; then
   echo "== $library: Kettle reported declarations it could not derive:" >&2
   echo "$diagnostics" >&2
