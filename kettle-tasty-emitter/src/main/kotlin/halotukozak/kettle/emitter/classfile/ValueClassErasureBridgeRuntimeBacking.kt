@@ -25,8 +25,6 @@ import halotukozak.kettle.util.plus
  * never guessed.
  */
 internal object ValueClassErasureBridgeRuntimeBacking {
-    private val OBJECT_DESCRIPTOR = Descriptor("Ljava/lang/Object;")
-
     // [apply]'s payload. `rootBytes` is the augmented root class.
 
     /**

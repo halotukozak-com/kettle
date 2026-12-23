@@ -101,9 +101,9 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         is ValueClass -> spec.accessors
         else -> []
     }
-    for ((name, descriptor, isMutable, jvmGetterName, nullableAnyVal) in accessors) {
+    for ((name, descriptor, isMutable, jvmGetterName, hostDescriptor) in accessors) {
         this += "accessor $name $descriptor${if (isMutable) " mutable" else ""}" +
-            (jvmGetterName?.let { " getter=$it" } ?: "") + if (nullableAnyVal) " nullableanyval" else ""
+            (jvmGetterName?.let { " getter=$it" } ?: "") + (hostDescriptor?.let { " $HOST_FLAG$it" } ?: "")
     }
 
     if (spec is EnumClass) {
@@ -353,7 +353,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         hostDescriptor,
     ) in valueClassMemberBridges
     ) {
-        val bridgeSuffix = if (returnBridged || paramBridgedIndices.isNotEmpty()) {
+        val bridgeSuffix = if (returnBridged || paramBridgedIndices.isNotEmpty() || hostDescriptor != null) {
             " ${if (returnBridged) 1 else 0} " +
                 (if (paramBridgedIndices.isEmpty()) "-" else paramBridgedIndices.sorted().joinToString(",")) +
                 (hostDescriptor?.let { " $it" } ?: "")

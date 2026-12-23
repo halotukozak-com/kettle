@@ -25,8 +25,6 @@ import halotukozak.kettle.util.reason
  * alongside the real method, and the dummy value passed for a dropped (mask-bit-set) parameter is ignored.
  */
 internal object DefaultForwarderRuntimeBacking {
-    private val OBJECT_DESCRIPTOR = Descriptor("Ljava/lang/Object;")
-
     private val REIFIED_RECEIVER_SOURCES = setOf(
         DefaultReceiverSource.NONE,
         DefaultReceiverSource.ALOAD_THIS,

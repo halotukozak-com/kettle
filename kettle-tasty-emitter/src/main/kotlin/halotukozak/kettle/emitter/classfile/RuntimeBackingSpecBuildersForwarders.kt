@@ -559,8 +559,12 @@ internal fun buildValueClassMemberBridge(
                 underlyingFieldName = underlyingFieldName,
                 returnBridged = def.directBridgeReturn,
                 paramBridgedIndices = bridgedParams.toSet(),
-                hostDescriptor = ifOrNull(def.bridgesGenericValueClass()) {
+                hostDescriptor = if (def.bridgesGenericValueClass()) {
                     genericHostDescriptor(def, descriptors.facade, bridgedParams.toSet(), leadingCount)
+                } else {
+                    ifOrNull(def.mentionsNullableAnyVal() && bridgedParams.isEmpty() && !def.directBridgeReturn) {
+                        memberDescriptor(def, kotlincHost = true)
+                    }
                 },
             )
         }

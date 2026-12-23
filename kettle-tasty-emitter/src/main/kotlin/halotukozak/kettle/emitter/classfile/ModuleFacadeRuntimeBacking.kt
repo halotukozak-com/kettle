@@ -184,7 +184,6 @@ internal object ModuleFacadeRuntimeBacking {
             Descriptor("Lscala/runtime/Null$;"),
         )
     private val JAVA_VOID_DESCRIPTOR = Descriptor("Ljava/lang/Void;")
-    private val OBJECT_DESCRIPTOR = Descriptor("Ljava/lang/Object;")
 
     /** Emits `CHECKCAST java/lang/Void` exactly when [facadeParam] is scalac's own `Nothing$` shape and
      *  [hostParam] is kotlinc's real `Void` shape -- the verifier rejects passing a `scala.runtime.Nothing$`

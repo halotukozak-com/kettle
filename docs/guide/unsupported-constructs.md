@@ -107,19 +107,22 @@ p.copy(m = Meters(1.5)).m.value.toString
 What derives:
 
 - Top-level functions that take or return the class, also `suspend`, defaulted and `reified` ones.
-- A nullable position (`Meters?` as a parameter, a return type, a receiver, a property or a primary-constructor parameter). It is `Meters | Null` in Scala and erases to `Object`: pass `null` or a `Meters` and read it back with `.nn` or a null check.
+- A nullable position (`Meters?` as a parameter, a return type, a receiver, a property or a primary-constructor parameter, also inside the members of the class itself and on an abstract, defaulted or delegated interface property). It is `Meters | Null` in Scala and erases to `Object`: pass `null` or a `Meters` and read it back with `.nn` or a null check.
 - Non-null constructor parameters, properties (`val` and `var`) and `data class` and `enum class` entries that hold it.
+- A context parameter of it, on a function, a member and a member of the class itself.
 - The class's own public methods, also defaulted ones, and its read-only properties (`p.plus(q)`).
 - Members of classes, objects and interfaces that take or return it. An open member or an interface member with a body can be overridden from Scala, and a Kotlin override is reached from Scala callers.
 - A top-level function over such a class that shares its erased signature with another overload gets the class name appended to its Scala name (`describe$Cents`) and loses its operator alias. A member overload that shares one is skipped with a diagnostic. The curried form of a function over such a class is not generated.
 
 What is refused with a diagnostic:
 
-- A `vararg` of it and a context parameter of it.
-- A `suspend`, generic, context-parameter, `vararg` or extension member of the class itself, and a nullable value class in a member of the class itself.
+- A `suspend`, generic or extension member of the class itself.
 - A `var` of it in an `object` or companion, because Kotlin mangles the setter name.
 - An interface member with a body that is `suspend`, `vararg` or defaulted.
 - A type parameter bounded by it.
+- `kotlin.time.Duration` and the unsigned types (`UInt`, `ULong`, `UByte`, `UShort`) keep their current representation: they live in the Kotlin standard library that Kettle derives once for every consumer, so their shape cannot depend on a consumer's feature setting.
+
+Kotlin does not allow a `vararg` of a user value class, so there is nothing to derive for it.
 
 ## Annotation classes
 
