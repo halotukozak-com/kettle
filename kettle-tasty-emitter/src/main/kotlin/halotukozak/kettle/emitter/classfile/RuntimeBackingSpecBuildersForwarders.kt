@@ -113,6 +113,10 @@ internal fun buildDefaultForwarder(
                 valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) } ?: "L$host;"
             }
         }
+
+        // kotlinc keeps a nullable value class over a primitive boxed, where the Scala type erases to Object.
+        fun hostDescriptorOf(type: Scala3TypeRef) =
+            JvmDescriptors.descriptorOf(type, typeParamBounds, kotlincHost = type.isNullableAnyVal)
         val totalCount = def.params.size + forward.droppedParams.size
         require(
             Integer.bitCount(forward.mask) == forward.droppedParams.size && forward.mask ushr totalCount == 0,
@@ -132,7 +136,7 @@ internal fun buildDefaultForwarder(
                 val hostDescriptor = if (i in forward.droppedDirectResultIndices) {
                     underlyingDescriptor(i) ?: objectDescriptor
                 } else {
-                    JvmDescriptors.descriptorOf(type, typeParamBounds).toString()
+                    hostDescriptorOf(type).toString()
                 }
                 droppedHostDescriptors += hostDescriptor.toDescriptor()
                 hostDescriptor
@@ -141,16 +145,14 @@ internal fun buildDefaultForwarder(
                 if (index in def.directBridgeParamIndices) {
                     underlyingDescriptor(i)?.also { valueClassArgIndices += ownOffset + index } ?: objectDescriptor
                 } else {
-                    JvmDescriptors.descriptorOf(def.params[index].type, typeParamBounds)
+                    hostDescriptorOf(def.params[index].type)
                 }
             }
         }
         val continuationDescriptor = continuationType?.let { JvmDescriptors.descriptorOf(it, typeParamBounds) } ?: ""
         val bridgedReturn = continuationType == null && def.directBridgeReturn
         val underlyingReturn = underlyingDescriptor(Scala3DefDef.BRIDGE_RETURN)?.takeIf { bridgedReturn }
-        val contextDescriptors = contextTypes.joinToString("") {
-            JvmDescriptors.descriptorOf(it, typeParamBounds).toString()
-        }
+        val contextDescriptors = contextTypes.joinToString("") { hostDescriptorOf(it).toString() }
         val leadingDescriptors = if (leadingReceiver) {
             "$contextDescriptors$receiverDescriptor"
         } else {
@@ -162,7 +164,7 @@ internal fun buildDefaultForwarder(
                 if (bridgedReturn) {
                     underlyingReturn ?: objectDescriptor
                 } else {
-                    JvmDescriptors.descriptorOf(returnType, typeParamBounds)
+                    hostDescriptorOf(returnType)
                 }
             )
         DefaultForwarder(
@@ -352,12 +354,20 @@ private val Descriptor.hasScalaNothing: Boolean
     get() = "Lscala/runtime/Nothing$;" in toString() || "Lscala/runtime/Null$;" in toString()
 
 /**
+ * True for a primary member whose real JVM name differs from the one Scala sees and that has no `@targetName` of its
+ * own to reach the real method. A hyphen is kotlinc's value-class mangle, not an author's `@JvmName`.
+ */
+private val Scala3DefDef.isRenamedByJvmName: Boolean
+    get() = synthesis == null && targetName == null && jvmMethodName != null && jvmMethodName != name &&
+        '-' !in jvmMethodName.toString()
+
+/**
  * Builds the [RuntimeBackingSpec.ErasureOverload] for [def], an ordinary member of a class or interface whose
  * Scala-visible descriptor differs from the real host member's, because a type parameter erases to a different
  * bound in Scala than in kotlinc ([halotukozak.kettle.model.scala3.Scala3TypeParam.scalaErasure]) or a `Nothing`
- * is called as `scala.runtime.Nothing$` where kotlinc has `Void`. Null for every other def: a synthesized one,
- * a constructor, a suspend, vararg, reified, value-class or direct-box shape (each has its own backing and its own
- * descriptor rules), and a def whose two descriptors agree. Never throws: a type that has no descriptor drops just this one entry.
+ * is called as `scala.runtime.Nothing$` where kotlinc has `Void`, or because `@JvmName` renamed the real member. Null
+ * for every other def: a synthesized one, a constructor, a suspend, vararg, reified, value-class or direct-box shape
+ * (each has its own backing and its own descriptor rules), and a def whose two descriptors and names agree. Never throws: a type that has no descriptor drops just this one entry.
  */
 internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.ErasureOverload? = nullable {
     assume(def.name != CONSTRUCTOR_NAME && def.suspendClause == null)
@@ -370,8 +380,10 @@ internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.Erasure
     val returnsNothing = descriptors.facade.hasScalaNothing
     // An operator alias is plain-backed everywhere except where `Nothing` makes its descriptor differ from the host's.
     assume(if (def.synthesis is Scala3OperatorAlias) returnsNothing else def.synthesis == null)
-    assume(def.typeParams.any { it.scalaErasure != null } || returnsNothing)
-    assume(descriptors.facade != descriptors.host)
+    // A member kotlinc compiled under another name than the one Scala calls needs its overload even where the descriptors agree.
+    val renamed = def.isRenamedByJvmName
+    assume(def.typeParams.any { it.scalaErasure != null } || returnsNothing || renamed)
+    assume(renamed || descriptors.facade != descriptors.host)
     RuntimeBackingSpec.ErasureOverload(
         name = scalaJvmName(def.name),
         descriptor = descriptors.facade,

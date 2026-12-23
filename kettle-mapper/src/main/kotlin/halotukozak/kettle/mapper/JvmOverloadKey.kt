@@ -27,6 +27,19 @@ private val Scala3DefDef.erasedParameters: String
             reifiedTagParams
     ).joinToString("", "(", ")") { it.type.descriptor() }
 
+/**
+ * [jvmOverloadKey] with each type parameter erased to its bound the way kotlinc erases it, so
+ * `fun <E : Expression<S>> update(value: E)` and `fun update(value: Expression<*>)` share a key.
+ */
+internal val Scala3DefDef.boundedJvmOverloadKey: NonEmptyString
+    get() {
+        val bounds = typeParams.associate { it.name to it.upperBound }
+        return name + (
+            listOfNotNull(receiverParam) + contextParams + params + listOfNotNull(suspendClause?.param) +
+                reifiedTagParams
+        ).joinToString("", "(", ")") { it.type.descriptor(bounds) }
+    }
+
 /** [jvmOverloadKey] of a [Scala3DefDef.usingLast] def in the clause order Scala declares, under its JVM name. */
 internal val Scala3DefDef.scalaOrderKey: NonEmptyString
     get() = (targetName ?: name) +

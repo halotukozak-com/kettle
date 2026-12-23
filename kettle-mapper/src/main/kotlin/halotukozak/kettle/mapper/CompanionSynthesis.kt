@@ -115,18 +115,6 @@ internal fun KClassDecl.mapEnumClass(pkg: NonEmptyString?): MappedUnit? = nullab
 
 internal class EnumDecls(val classDef: Scala3ClassDef, val objectDef: Scala3ObjectDef)
 
-context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KClassDecl.refuseAnyValEnumCtorParam(type: KTypeRef) {
-    if (type.isAnyValValueClass() && type.isNullable) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "enum class",
-            fullName,
-            "a nullable constructor parameter of a value class derived as a Scala AnyVal class is not supported yet",
-        )
-    }
-}
-
 /**
  * The enum root and its companion. [owner] is the outer class's companion reference when the enum is
  * declared inside a class body; the entries and member types then name the enum owner-qualified.
@@ -138,7 +126,6 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
 
         // An enum class is never a value class -- its own ctor param always erases.
         val mappedCtorParams = primaryConstructorParams.map { (name, type) ->
-            refuseAnyValEnumCtorParam(type)
             val erased = type.erasedValueClassReference()
             if (erased == null) {
                 mapper.refuseAndAbortIfUnrepresentable(type, "enum class", fullName)
@@ -396,7 +383,8 @@ internal fun mapValueClassCompanion(
  * `Ior.Right<B>`, `Ior.Both<A, B>`) has its own type parameter, so for this scope the Mirror
  * surface is skipped entirely rather than guessed at.
  */
-internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?): Scala3ObjectDef {
+context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
+internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?, existing: Scala3ObjectDef?): Scala3ObjectDef {
     val owner =
         // a nested case companion is only synthesized for a class that has an owner
         @Suppress("ForbiddenMethodCall")
@@ -410,13 +398,25 @@ internal fun Scala3ClassDef.nestedCaseCompanion(pkg: NonEmptyString?): Scala3Obj
         owner = owner,
     )
     val surface = caseClassCompanionSurface(selfType, ctorParams, typeParams)
-    return Scala3ObjectDef(
-        pkg,
-        simpleName,
-        traitParents = surface.mirrorTraitParents,
-        methods = surface.synthesized,
-        typeAliases = surface.mirrorTypeAliases,
-    )
+    return if (existing == null) {
+        Scala3ObjectDef(
+            pkg,
+            simpleName,
+            traitParents = surface.mirrorTraitParents,
+            methods = surface.synthesized,
+            typeAliases = surface.mirrorTypeAliases,
+        )
+    } else {
+        mergeSynthesizedIntoCompanion(
+            existing,
+            surface.synthesized,
+            "data class",
+            selfType.dottedName,
+            surface.mirrorTraitParents,
+            surface.mirrorTypeAliases,
+            distinctSignaturesCoexist = true,
+        ) { name -> "case-class $name" }
+    }
 }
 
 private class CaseClassCompanionSurface(

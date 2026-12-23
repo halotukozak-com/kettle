@@ -72,11 +72,12 @@ context(mapper: KotlinToScala3Mapper)
 internal fun KTypeRef.anyValReference(): Scala3TypeRef {
     require(isAnyValValueClass()) { "$dottedName is not derived as a Scala AnyVal class" }
     val underlying = checkNotNull(valueClassUnderlying) { "$dottedName has no underlying type" }
-    return Scala3TypeRef.TopLevel(
-        checkNotNull(packageName) { "$dottedName has no package" },
-        simpleName,
-        valueErasure = underlying.toScala3(),
-    )
+    val pkg = checkNotNull(packageName) { "$dottedName has no package" }
+    return if (isNullable) {
+        Scala3TypeRef.TopLevel(pkg, simpleName, orNull = true)
+    } else {
+        Scala3TypeRef.TopLevel(pkg, simpleName, valueErasure = underlying.toScala3())
+    }
 }
 
 /** [anyValReference] for a class derived as `AnyVal`, else [Scala3TypeMapping.tableStakesValueClassUnderlying]. */
@@ -86,8 +87,7 @@ internal fun KTypeRef.erasedValueClassReference(): Scala3TypeRef? =
 
 /**
  * Refuses a function whose direct receiver, parameter or return type is a class derived as `AnyVal` in a shape that
- * is not supported yet: one that is not top-level, or is nullable, `suspend`, defaulted, `vararg`, contextual or
- * reified.
+ * is not supported yet: a `vararg` or contextual one.
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 internal fun KFunctionDecl.refuseUnsupportedAnyValPositions(fullName: NonEmptyString) {
@@ -96,10 +96,8 @@ internal fun KFunctionDecl.refuseUnsupportedAnyValPositions(fullName: NonEmptySt
     val varargElements = valueParameters.mapNotNull { it.varargElementType }
     if ((direct + varargElements).none { it.isAnyValValueClass() }) return
     val shape = when {
-        (direct + varargElements).any { it.isAnyValValueClass() && it.isNullable } -> "a nullable one"
         varargElements.any { it.isAnyValValueClass() } -> "a vararg"
         contextParameters.any { it.type.isAnyValValueClass() } -> "a context parameter"
-        typeParameters.any { it.isReified } -> "a reified function"
         else -> null
     }
     if (shape != null) {
