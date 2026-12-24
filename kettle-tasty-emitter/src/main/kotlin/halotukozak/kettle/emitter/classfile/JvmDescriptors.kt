@@ -141,20 +141,31 @@ internal object JvmDescriptors {
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef> = emptyMap(),
         kotlincHost: Boolean = false,
         moduleSingletons: Boolean = false,
+        unitAsBoxed: Boolean = false,
     ): Descriptor = Descriptor(
-        params.joinToString("", "(", ")") { parameterDescriptor(it, typeParamBounds, kotlincHost, moduleSingletons) } +
+        params.joinToString("", "(", ")") {
+            parameterDescriptor(it, typeParamBounds, kotlincHost, moduleSingletons, unitAsBoxed)
+        } +
             descriptorOf(returnType, typeParamBounds, kotlincHost, moduleSingletons),
     )
 
-    /** A parameter of type `Unit` is the `kotlin.Unit` object on the JVM; `V` is valid only as a return type. */
+    /**
+     * A parameter of type `Unit` is the `kotlin.Unit` object on the JVM, or `scala.runtime.BoxedUnit` where
+     * [unitAsBoxed] asks for the shape scalac erases it to; `V` is valid only as a return type.
+     */
     private fun parameterDescriptor(
         ref: Scala3TypeRef,
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef>,
         kotlincHost: Boolean,
         moduleSingletons: Boolean,
+        unitAsBoxed: Boolean,
     ): String {
         val descriptor = descriptorOf(ref, typeParamBounds, kotlincHost, moduleSingletons).toString()
-        return if (descriptor == "V") "Lkotlin/Unit;" else descriptor
+        return when {
+            descriptor != "V" -> descriptor
+            unitAsBoxed -> "Lscala/runtime/BoxedUnit;"
+            else -> "Lkotlin/Unit;"
+        }
     }
 
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */
