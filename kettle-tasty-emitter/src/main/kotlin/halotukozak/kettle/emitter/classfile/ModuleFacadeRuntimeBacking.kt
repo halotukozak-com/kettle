@@ -26,9 +26,12 @@ import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
@@ -165,10 +168,10 @@ internal object ModuleFacadeRuntimeBacking {
                     Opcode.GETSTATIC,
                     checkNotNull(companionOuter) { "no companion owner for $host" },
                     checkNotNull(companionField) { "no companion field for $host" },
-                    Descriptor("L$host;"),
+                    host.asDescriptor(),
                 )
             } else {
-                visitor.visitFieldInsn(Opcode.GETSTATIC, host, JvmNames.INSTANCE, Descriptor("L$host;"))
+                visitor.visitFieldInsn(Opcode.GETSTATIC, host, JvmNames.INSTANCE, host.asDescriptor())
             }
         }
     }
@@ -178,27 +181,22 @@ internal object ModuleFacadeRuntimeBacking {
         slot + arg.size
     }
 
-    private val SCALA_NOTHING_DESCRIPTORS =
-        setOf(
-            Descriptor("Lscala/runtime/Nothing$;"),
-            Descriptor("Lscala/runtime/Null$;"),
-        )
-    private val JAVA_VOID_DESCRIPTOR = Descriptor("Ljava/lang/Void;")
-
     /** Emits `CHECKCAST java/lang/Void` exactly when [facadeParam] is scalac's own `Nothing$` shape and
      *  [hostParam] is kotlinc's real `Void` shape -- the verifier rejects passing a `scala.runtime.Nothing$`
      *  -typed reference where `java.lang.Void` is declared, even though a value of either type can only
      *  ever be `null`, so the cast never fails at runtime. */
     private fun MethodVisitor.castNothingArg(facadeParam: Type, hostParam: Type) {
-        if (facadeParam.descriptor in SCALA_NOTHING_DESCRIPTORS && hostParam.descriptor == JAVA_VOID_DESCRIPTOR) {
-            visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("java/lang/Void"))
+        if (facadeParam.descriptor in JvmTypes.SCALA_NOTHING_DESCRIPTORS &&
+            hostParam.descriptor == JvmTypes.VOID_DESCRIPTOR
+        ) {
+            visitTypeInsn(Opcode.CHECKCAST, JvmTypes.VOID)
         }
     }
 
     /** The return-position mirror of [castNothingArg]: emits `CHECKCAST scala/runtime/Nothing$` exactly
      *  when the real host method just returned a `Void` and the facade declares scalac's `Nothing$` shape. */
     private fun MethodVisitor.castNothingReturn(facadeReturn: Descriptor, hostReturn: Descriptor) {
-        if (hostReturn == JAVA_VOID_DESCRIPTOR && facadeReturn in SCALA_NOTHING_DESCRIPTORS) {
+        if (hostReturn == JvmTypes.VOID_DESCRIPTOR && facadeReturn in JvmTypes.SCALA_NOTHING_DESCRIPTORS) {
             visitTypeInsn(Opcode.CHECKCAST, Type.getType(facadeReturn).internalName)
         }
     }
@@ -206,15 +204,15 @@ internal object ModuleFacadeRuntimeBacking {
     /** Replaces the argument on the stack with `kotlin.Unit.INSTANCE` and returns true exactly when [facadeParam]
      *  is the `BoxedUnit` scalac erases `Unit` to and [hostParam] is kotlinc's `kotlin.Unit`. */
     private fun MethodVisitor.replaceBoxedUnitArg(facadeParam: Type, hostParam: Type): Boolean {
-        val replaced = facadeParam.descriptor == JvmDescriptors.BOXED_UNIT_DESCRIPTOR &&
-            hostParam.descriptor == JvmDescriptors.KOTLIN_UNIT_DESCRIPTOR
+        val replaced = facadeParam.descriptor == JvmTypes.SCALA_BOXED_UNIT_DESCRIPTOR &&
+            hostParam.descriptor == JvmTypes.KOTLIN_UNIT_DESCRIPTOR
         if (replaced) {
             visitInsn(Opcode.POP)
             visitFieldInsn(
                 Opcode.GETSTATIC,
-                JvmDescriptors.KOTLIN_UNIT_INTERNAL_NAME,
+                JvmTypes.KOTLIN_UNIT,
                 JvmNames.INSTANCE,
-                JvmDescriptors.KOTLIN_UNIT_DESCRIPTOR,
+                JvmTypes.KOTLIN_UNIT_DESCRIPTOR,
             )
         }
         return replaced
@@ -239,7 +237,7 @@ internal object ModuleFacadeRuntimeBacking {
     private fun isBoundErasureDivergence(facade: Type, host: Type): Boolean =
         facade.descriptor != host.descriptor && facade.descriptor.startsWith("L") &&
             host.descriptor.isReferenceDescriptor &&
-            host.descriptor != JAVA_VOID_DESCRIPTOR && facade.descriptor !in SCALA_NOTHING_DESCRIPTORS
+            host.descriptor != JvmTypes.VOID_DESCRIPTOR && facade.descriptor !in JvmTypes.SCALA_NOTHING_DESCRIPTORS
 
     /** [loadArgs], but casts each loaded argument from its facade-declared shape to its host-declared shape
      *  via [castNothingArg] -- a true no-op (zero extra bytecode) whenever [facadeParams] and
@@ -294,7 +292,8 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** Emits `CHECKCAST` to [hostParam] when the facade passes `Object` for a nullable `AnyVal` class the host takes boxed. */
     private fun MethodVisitor.castObjectToBoxedAnyVal(facadeParam: Type, hostParam: Type) {
-        if (facadeParam.descriptor == OBJECT_DESCRIPTOR && hostParam.descriptor != OBJECT_DESCRIPTOR &&
+        if (facadeParam.descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
+            hostParam.descriptor != JvmTypes.OBJECT_DESCRIPTOR &&
             hostParam.descriptor.isReferenceDescriptor
         ) {
             visitTypeInsn(Opcode.CHECKCAST, hostParam.internalName)
@@ -303,7 +302,7 @@ internal object ModuleFacadeRuntimeBacking {
 
     /** True when the facade takes a repeated parameter, a `Seq`, where the host declares the vararg array. */
     internal fun isSeqOverArray(facade: Type, host: Type): Boolean =
-        host.descriptor.toString().startsWith("[") && facade.descriptor == Descriptor("L$SCALA_SEQ_INTERNAL_NAME;")
+        host.descriptor.toString().startsWith("[") && facade.descriptor == SCALA_SEQ_INTERNAL_NAME.asDescriptor()
 
     /** [emitSeqToArray] for the host array type [host]. */
     internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, host: Type) {
@@ -371,14 +370,20 @@ internal object ModuleFacadeRuntimeBacking {
     internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, elementInternalName: JvmInternalName) {
         visitVarInsn(Opcode.ALOAD, seqSlot) // seq
         visitInsn(Opcode.DUP) // seq, seq
-        visitMethodInsn(Opcode.INVOKEINTERFACE, SCALA_SEQ_INTERNAL_NAME, NES("size"), Descriptor("()I"), true)
+        visitMethodInsn(
+            Opcode.INVOKEINTERFACE,
+            SCALA_SEQ_INTERNAL_NAME,
+            NES("size"),
+            JvmNames.NO_ARG_INT_DESCRIPTOR,
+            true,
+        )
         visitNewArray(elementInternalName) // seq, arr
         visitInsn(Opcode.DUP_X1) // arr, seq, arr
         visitMethodInsn(
             Opcode.INVOKEINTERFACE,
             SCALA_SEQ_INTERNAL_NAME,
             NES("copyToArray"),
-            Descriptor("(Ljava/lang/Object;)I"),
+            JvmNames.OBJECT_TO_INT_DESCRIPTOR,
             true,
         ) // arr, count
         visitInsn(Opcode.POP) // arr
@@ -416,7 +421,6 @@ internal object ModuleFacadeRuntimeBacking {
         }
     }
 
-    private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
     private fun readHostAccess(hostClassBytes: ByteArray) = buildMap {
@@ -455,7 +459,7 @@ internal object ModuleFacadeRuntimeBacking {
         classBytes: (JvmInternalName) -> ByteArray?,
     ): List<ByteArray> = generateSequence(hostBytes) { bytes ->
         val superName = ClassReader(bytes).superName
-        ifOrNull(superName != OBJECT_INTERNAL_NAME) { classBytes(superName) }
+        ifOrNull(superName != JvmTypes.OBJECT) { classBytes(superName) }
     }.drop(1).take(MAX_SUPERCLASS_CHAIN_HOPS).toList()
 
     /** A [RuntimeBackingSpec.Forwarder] that passed every verify-or-skip check: [effectiveHostName] is the
@@ -746,14 +750,14 @@ internal object ModuleFacadeRuntimeBacking {
                                     Opcode.GETSTATIC,
                                     companionOuterInternalName,
                                     companionFieldName,
-                                    Descriptor("L$hostInternalName;"),
+                                    hostInternalName.asDescriptor(),
                                 )
                             } else {
                                 visitFieldInsn(
                                     Opcode.GETSTATIC,
                                     hostInternalName,
                                     JvmNames.INSTANCE,
-                                    Descriptor("L$hostInternalName;"),
+                                    hostInternalName.asDescriptor(),
                                 )
                             }
                             if (varargElementInternalName != null) {
@@ -885,14 +889,14 @@ internal object ModuleFacadeRuntimeBacking {
                                             Opcode.GETSTATIC,
                                             forwarder.companionOuterInternalName,
                                             forwarder.companionFieldName,
-                                            Descriptor("L${forwarder.hostInternalName};"),
+                                            forwarder.hostInternalName.asDescriptor(),
                                         )
                                     } else {
                                         visitFieldInsn(
                                             Opcode.GETSTATIC,
                                             forwarder.hostInternalName,
                                             JvmNames.INSTANCE,
-                                            Descriptor("L${forwarder.hostInternalName};"),
+                                            forwarder.hostInternalName.asDescriptor(),
                                         )
                                     }
                                     loadArgsBridgingDirect(
@@ -1131,7 +1135,7 @@ internal object ModuleFacadeRuntimeBacking {
             // Doesn't fix the reverse direction: a facade instance passed into real Kotlin `is Off` is a
             // hard JVM `instanceof`, unaffected by this override. Still open.
             if (!augmentsObjectClass && base == null && hostClassBytes(spec.rootInternalName) != null) {
-                method(NES("equals"), Descriptor("(Ljava/lang/Object;)Z")) {
+                method(NES("equals"), JvmNames.OBJECT_TO_BOOLEAN_DESCRIPTOR) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Opcode.ALOAD, 1)
                     val notSameRef = Label()

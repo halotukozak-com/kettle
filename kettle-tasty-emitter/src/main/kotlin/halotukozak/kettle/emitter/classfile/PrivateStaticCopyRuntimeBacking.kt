@@ -11,6 +11,7 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Handle
@@ -96,7 +97,7 @@ internal object PrivateStaticCopyRuntimeBacking {
             found?.let { access ->
                 return Target(current, name, descriptor).takeIf { !access.isPublic && access.isStatic }
             }
-            if (current.toString() == "java/lang/Object") return null
+            if (current == JvmTypes.OBJECT) return null
             current = ClassReader(bytes).superName
         }
     }
@@ -202,7 +203,7 @@ internal object PrivateStaticCopyRuntimeBacking {
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
         ) {
-            if (bootstrapMethodHandle?.owner != "java/lang/invoke/StringConcatFactory") {
+            if (bootstrapMethodHandle?.owner != JvmTypes.STRING_CONCAT_FACTORY.toString()) {
                 reject("invokedynamic $name")
             }
         }

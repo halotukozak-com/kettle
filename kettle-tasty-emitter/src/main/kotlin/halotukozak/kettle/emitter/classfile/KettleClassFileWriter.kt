@@ -1,6 +1,7 @@
 package halotukozak.kettle.emitter.classfile
 
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
 import halotukozak.kettle.util.replace
@@ -32,7 +33,6 @@ public object KettleClassFileWriter {
     private const val CONSTANT_UTF8 = 1
     private const val CONSTANT_CLASS = 7
     private const val ACC_PUBLIC_SUPER = 0x0021
-    private const val OBJECT_INTERNAL_NAME = "java/lang/Object"
 
     /**
      * @param internalName JVM internal name, slash-separated, e.g. `kettle/emitted/Solo$`.
@@ -44,7 +44,7 @@ public object KettleClassFileWriter {
         writeShort(5) // constant_pool_count = entries + 1
         writeUtf8(internalName.toString()) // #1
         writeClassRef(1) // #2
-        writeUtf8(OBJECT_INTERNAL_NAME) // #3
+        writeUtf8(JvmTypes.OBJECT.toString()) // #3
         writeClassRef(3) // #4
         writeShort(ACC_PUBLIC_SUPER)
         writeShort(2) // this_class  -> #2

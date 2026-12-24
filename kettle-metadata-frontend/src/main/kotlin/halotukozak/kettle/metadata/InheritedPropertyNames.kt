@@ -1,6 +1,7 @@
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.toNonEmpty
@@ -51,7 +52,6 @@ internal class InheritedPropertyNames private constructor(
 
     companion {
         private const val KOTLIN_ANY: ClassName = "kotlin/Any"
-        private val JAVA_OBJECT = JvmInternalName("java/lang/Object")
 
         private val BUILTIN_PROPERTY_JVM_RENAMES: Map<NonEmptyString, NonEmptyString> = mapOf(
             NES("keys") to NES("keySet"),
@@ -131,7 +131,7 @@ internal class InheritedPropertyNames private constructor(
             while (pending.isNotEmpty()) {
                 val internalName = pending.removeFirst()
                 // Kotlin sees java.lang.Object as kotlin.Any, which declares no properties.
-                if (internalName != JAVA_OBJECT && visited.add(internalName)) {
+                if (internalName != JvmTypes.OBJECT && visited.add(internalName)) {
                     when (val resolved = index.resolve(internalName)) {
                         null -> incomplete = true
 

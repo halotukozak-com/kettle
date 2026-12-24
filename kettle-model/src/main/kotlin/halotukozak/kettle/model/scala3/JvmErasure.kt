@@ -5,8 +5,10 @@ import halotukozak.kettle.model.scala3.JvmErasure.REFERENCE_ALIASES
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.callRecursive
 import halotukozak.kettle.util.invoke
 import halotukozak.kettle.util.plus
@@ -35,8 +37,6 @@ import halotukozak.kettle.util.replace
  * pass a map).
  */
 public object JvmErasure {
-    internal val OBJECT_DESCRIPTOR: Descriptor = Descriptor("Ljava/lang/Object;")
-
     /** `Scala3TypeRef.dottedName` -> one-letter primitive descriptor. Written literally, not derived. */
     private val PRIMITIVES: Map<NonEmptyString, Descriptor> = listOf(
         "scala.Int" to "I",
@@ -52,11 +52,11 @@ public object JvmErasure {
 
     /** `Scala3TypeRef.dottedName` -> reference-descriptor alias, for names that are not their own class. */
     private val REFERENCE_ALIASES: Map<NonEmptyString, Descriptor> = mapOf(
-        "scala.Any" to OBJECT_DESCRIPTOR,
-        "scala.AnyRef" to OBJECT_DESCRIPTOR,
-        "java.lang.Object" to OBJECT_DESCRIPTOR,
-        "scala.Nothing" to Descriptor("Lscala/runtime/Nothing$;"),
-        "scala.Null" to Descriptor("Lscala/runtime/Null$;"),
+        "scala.Any" to JvmTypes.OBJECT_DESCRIPTOR,
+        "scala.AnyRef" to JvmTypes.OBJECT_DESCRIPTOR,
+        "java.lang.Object" to JvmTypes.OBJECT_DESCRIPTOR,
+        "scala.Nothing" to JvmTypes.SCALA_NOTHING_DESCRIPTOR,
+        "scala.Null" to JvmTypes.SCALA_NULL_DESCRIPTOR,
     ).mapKeys { NES(it.key) }
 
     private val internalNameOfFunction: DeepRecursiveFunction<Scala3TypeRef, JvmInternalName> =
@@ -135,19 +135,19 @@ public object JvmErasure {
                 typeParamBounds[ref.simpleName]?.let {
                     callRecursive(it, typeParamBounds - ref.simpleName, hostAliases)
                 }
-                    ?: OBJECT_DESCRIPTOR
+                    ?: JvmTypes.OBJECT_DESCRIPTOR
 
-            is Scala3TypeRef.Nested -> Descriptor("L${internalNameOfFunction.callRecursive(ref)};")
+            is Scala3TypeRef.Nested -> internalNameOfFunction.callRecursive(ref).asDescriptor()
 
             is Scala3TypeRef.BoundedWildcard -> callRecursive(ref.upperBound, typeParamBounds, hostAliases)
 
             // The module class of the object: what scalac erases `X.type` to. The host code kotlinc compiled
             // names the object's own class instead; see [Scala3TypeRef.withObjectsAsHostClasses].
-            is Scala3TypeRef.ModuleSingleton -> Descriptor("L${internalNameOfFunction.callRecursive(ref)};")
+            is Scala3TypeRef.ModuleSingleton -> internalNameOfFunction.callRecursive(ref).asDescriptor()
 
             is Scala3TypeRef.TopLevel ->
                 ref.valueErasure?.let { callRecursive(it, typeParamBounds, hostAliases) }
-                    ?: OBJECT_DESCRIPTOR.takeIf { ref.orNull }
+                    ?: JvmTypes.OBJECT_DESCRIPTOR.takeIf { ref.orNull }
                     ?: hostAliases[ref.dottedName] ?: PRIMITIVES[ref.dottedName] ?: REFERENCE_ALIASES[ref.dottedName]
                     ?: when {
                         ref.isApplied && ref.isScalaArray -> {

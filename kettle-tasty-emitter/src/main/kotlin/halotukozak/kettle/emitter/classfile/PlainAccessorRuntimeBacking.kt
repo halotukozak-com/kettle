@@ -7,6 +7,7 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -35,8 +36,6 @@ import halotukozak.kettle.util.NonEmptyString
  * `RuntimeBackingSpecTest` documents ("of returns null only for a plain class with a companion").
  */
 internal object PlainAccessorRuntimeBacking {
-    private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
-
     /** A box class descriptor -> its primitive descriptor and the `<primitive>Value` unboxing method. */
     private val UNBOXED = listOf(
         Triple("Ljava/lang/Boolean;", "Z", "booleanValue"),
@@ -49,24 +48,18 @@ internal object PlainAccessorRuntimeBacking {
         Triple("Ljava/lang/Double;", "D", "doubleValue"),
     ).associate { [box, primitive, method] -> Descriptor(box) to (Descriptor(primitive) to NES(method)) }
 
-    private val HOST_NOTHING_DESCRIPTORS =
-        setOf(
-            Descriptor("Lscala/runtime/Nothing$;"),
-            Descriptor("Lscala/runtime/Null$;"),
-        )
-
     /**
      * kotlinc erases a `Nothing`- or `Nothing?`-typed property to `java.lang.Void` on the host, where scalac keeps
      * `scala.runtime.Nothing$` and `scala.runtime.Null$`.
      */
     private fun Descriptor.withHostNothing(): Descriptor =
-        if (this in HOST_NOTHING_DESCRIPTORS) Descriptor("Ljava/lang/Void;") else this
+        if (this in JvmTypes.SCALA_NOTHING_DESCRIPTORS) JvmTypes.VOID_DESCRIPTOR else this
 
     private const val MAX_SUPERCLASS_CHAIN_HOPS = 16
 
     private fun superclassBytes(classBytes: ByteArray, hostClassBytes: (JvmInternalName) -> ByteArray?): ByteArray? {
         val superName = ClassReader(classBytes).superName
-        if (superName == OBJECT_INTERNAL_NAME) return null
+        if (superName == JvmTypes.OBJECT) return null
         return hostClassBytes(superName)
     }
 

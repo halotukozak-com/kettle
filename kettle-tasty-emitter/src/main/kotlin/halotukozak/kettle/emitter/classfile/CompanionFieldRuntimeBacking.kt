@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
 import halotukozak.kettle.util.assume

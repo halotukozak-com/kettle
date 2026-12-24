@@ -8,13 +8,15 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
-import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.RESULT_INTERNAL_NAME
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.emitSeqToArray
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.reason
 import halotukozak.kettle.util.toDescriptor
@@ -45,12 +47,9 @@ internal object DirectBoxBridgeRuntimeBacking {
      *  directly). `rootBytes` is the augmented root class. */
 
     private const val KETTLE_BODY_SUFFIX = "\$kettleBody"
-    private val CONTINUATION_DESCRIPTOR = Descriptor("Lkotlin/coroutines/Continuation;")
-    private val RESULT_INTERNAL_NAME = JvmInternalName("kotlin/Result")
     private val BOX_IMPL_DESCRIPTOR = Descriptor("(Ljava/lang/Object;)Lkotlin/Result;")
-    private val UNBOX_IMPL_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
-    private val COROUTINE_SUSPENDED_OWNER = JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt")
-    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
+    private val UNBOX_IMPL_DESCRIPTOR = JvmNames.NO_ARG_OBJECT_DESCRIPTOR
+    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = JvmNames.NO_ARG_OBJECT_DESCRIPTOR
 
     /**
      * Substitutes `Ljava/lang/Object;` at [paramIndices] -- 0-based positions in [descriptor]'s own
@@ -67,7 +66,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         if (paramIndices.isEmpty()) return descriptor
         val methodType = Type.getMethodType(descriptor)
         val params = methodType.argumentTypes.mapIndexed { index, type ->
-            if (index in paramIndices) Descriptor("Ljava/lang/Object;") else type.descriptor
+            if (index in paramIndices) JvmTypes.OBJECT_DESCRIPTOR else type.descriptor
         }
         return Descriptor("(${params.joinToString("")})${methodType.returnType.descriptor}")
     }
@@ -125,12 +124,12 @@ internal object DirectBoxBridgeRuntimeBacking {
     /** `INVOKEVIRTUAL kotlin/Result.unbox-impl` on the current top-of-stack value -- the unboxing step
      *  [emitBody] performs, also used by a suspend forwarder's parameter-loading loop ([ModuleFacadeRuntimeBacking]). */
     fun MethodVisitor.emitUnboxImpl() {
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, RESULT_INTERNAL_NAME, JvmNames.UNBOX_IMPL, UNBOX_IMPL_DESCRIPTOR, false)
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, JvmTypes.KOTLIN_RESULT, JvmNames.UNBOX_IMPL, UNBOX_IMPL_DESCRIPTOR, false)
     }
 
     /** `INVOKESTATIC kotlin/Result.box-impl` on the current top-of-stack raw value. */
     fun MethodVisitor.emitBoxImpl() {
-        visitMethodInsn(Opcode.INVOKESTATIC, RESULT_INTERNAL_NAME, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
+        visitMethodInsn(Opcode.INVOKESTATIC, JvmTypes.KOTLIN_RESULT, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
     }
 
     /**
@@ -146,7 +145,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitInsn(Opcode.DUP)
         visitMethodInsn(
             Opcode.INVOKESTATIC,
-            COROUTINE_SUSPENDED_OWNER,
+            JvmTypes.COROUTINE_INTRINSICS,
             NES("getCOROUTINE_SUSPENDED"),
             GET_COROUTINE_SUSPENDED_DESCRIPTOR,
             false,
@@ -155,7 +154,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitJumpInsn(Opcode.IF_ACMPNE, notSuspended)
         visitInsn(Opcode.ARETURN)
         visitLabel(notSuspended)
-        visitMethodInsn(Opcode.INVOKESTATIC, RESULT_INTERNAL_NAME, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
+        visitMethodInsn(Opcode.INVOKESTATIC, JvmTypes.KOTLIN_RESULT, JvmNames.BOX_IMPL, BOX_IMPL_DESCRIPTOR, false)
         visitInsn(Opcode.ARETURN)
     }
 
@@ -274,7 +273,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         missingPlainName: Boolean,
     ): Boolean = bridge.returnBridged && '-' !in "${bridge.hostName}" &&
         (missingPlainName || bridge.receiverSource != DefaultReceiverSource.NONE) &&
-        Type.getReturnType(bridge.descriptor).internalName == RESULT_INTERNAL_NAME
+        Type.getReturnType(bridge.descriptor).internalName == JvmTypes.KOTLIN_RESULT
 
     /**
      * A bridged parameter always name-mangles the real host, so a plain name that exists with the same descriptor
@@ -306,7 +305,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         val params = Type.getArgumentTypes(bridge.descriptor)
         val owners = bridge.paramBridgedIndices.map { params[it].internalName } +
             listOfNotNull(ifOrNull(bridge.returnBridged) { Type.getReturnType(bridge.descriptor).internalName })
-        return owners.any { it != RESULT_INTERNAL_NAME }
+        return owners.any { it != JvmTypes.KOTLIN_RESULT }
     }
 
     private fun erasedShapeMatches(
@@ -334,7 +333,7 @@ internal object DirectBoxBridgeRuntimeBacking {
 
     /** Equal, or an `Object` position that the real host erased to a bound (a bounded type parameter). */
     private fun Type.erasesTo(actual: Type): Boolean =
-        this == actual || (descriptor == Descriptor("Ljava/lang/Object;") && actual.isReference())
+        this == actual || (descriptor == JvmTypes.OBJECT_DESCRIPTOR && actual.isReference())
 
     private fun Type.isReference(): Boolean = sort == Type.Sort.OBJECT || sort == Type.Sort.ARRAY
 
@@ -483,7 +482,7 @@ internal object DirectBoxBridgeRuntimeBacking {
                     Opcode.GETSTATIC,
                     bridge.hostInternalName,
                     NES("INSTANCE"),
-                    Descriptor("L${bridge.hostInternalName};"),
+                    bridge.hostInternalName.asDescriptor(),
                 )
             }
 
@@ -492,7 +491,7 @@ internal object DirectBoxBridgeRuntimeBacking {
                     bridge.name,
                     bridge.companionOuterInternalName,
                     bridge.companionFieldName,
-                    Descriptor("L${bridge.hostInternalName};"),
+                    bridge.hostInternalName.asDescriptor(),
                 )
             }
 
@@ -577,8 +576,8 @@ internal object DirectBoxBridgeRuntimeBacking {
 
     /** A nullable `AnyVal` class is `Object` on the Scala side and the box class on the real host. */
     private fun MethodVisitor.emitCastToHostType(scalaType: Type, hostType: Type) {
-        if (scalaType.descriptor == OBJECT_DESCRIPTOR && hostType.descriptor.isReferenceDescriptor &&
-            hostType.descriptor != OBJECT_DESCRIPTOR
+        if (scalaType.descriptor == JvmTypes.OBJECT_DESCRIPTOR && hostType.descriptor.isReferenceDescriptor &&
+            hostType.descriptor != JvmTypes.OBJECT_DESCRIPTOR
         ) {
             visitTypeInsn(Opcode.CHECKCAST, hostType)
         }
@@ -606,9 +605,9 @@ internal object DirectBoxBridgeRuntimeBacking {
         visitVarInsn(Opcode.ALOAD, 0)
         visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            JvmInternalName("java/lang/Object"),
+            JvmTypes.OBJECT,
             NES("getClass"),
-            Descriptor("()Ljava/lang/Class;"),
+            JvmNames.NO_ARG_CLASS_DESCRIPTOR,
             false,
         )
     }
@@ -760,7 +759,7 @@ internal object DirectBoxBridgeRuntimeBacking {
         val plain = bridge.varargElementInternalName == null && bridge.boxedReturn == null
         if (!overValueClass || !onReceiver || !plain) return false
         val hostParams = Type.getArgumentTypes(bridge.hostDescriptor)
-        val suspends = hostParams.lastOrNull()?.descriptor == CONTINUATION_DESCRIPTOR
+        val suspends = hostParams.lastOrNull()?.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR
         val sameMethod = bridge.name == bridge.hostName && Type.getArgumentTypes(bridge.descriptor) == hostParams
         return !suspends && !sameMethod
     }

@@ -9,8 +9,11 @@ import halotukozak.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 
 /**
  * Generates real, executable JVM bytecode for the Scala 3 enum runtime protocol: the module class
@@ -30,8 +33,6 @@ import halotukozak.kettle.util.NonEmptyString
  */
 internal object EnumRuntimeBacking {
     private val MIRROR_SUM_INTERNAL_NAME = JvmInternalName($$"scala/deriving/Mirror$Sum")
-    private val SERIALIZABLE_INTERNAL_NAME = JvmInternalName("java/io/Serializable")
-    private val PRODUCT_INTERNAL_NAME = JvmInternalName("scala/Product")
     private val SCALA_ENUM_INTERNAL_NAME = JvmInternalName("scala/reflect/Enum")
     private val JAVA_LANG_ENUM_INTERNAL_NAME = JvmInternalName("java/lang/Enum")
 
@@ -83,7 +84,7 @@ internal object EnumRuntimeBacking {
 
         return ClassFileEditor.moduleClass(
             module,
-            [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
+            [MIRROR_SUM_INTERNAL_NAME, JvmTypes.SERIALIZABLE],
         ) {
             for (name in entryNames) {
                 field(name, rootDescriptor, AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL)
@@ -174,7 +175,13 @@ internal object EnumRuntimeBacking {
     ) {
         method(ScalaRuntimeMemberNames.ORDINAL, Descriptor("($rootDescriptor)I")) {
             visitVarInsn(Opcode.ALOAD, 1)
-            visitMethodInsn(Opcode.INVOKEVIRTUAL, root, ScalaRuntimeMemberNames.ORDINAL, Descriptor("()I"), false)
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                root,
+                ScalaRuntimeMemberNames.ORDINAL,
+                JvmNames.NO_ARG_INT_DESCRIPTOR,
+                false,
+            )
             visitInsn(Opcode.IRETURN)
         }
 
@@ -182,7 +189,7 @@ internal object EnumRuntimeBacking {
         // a Mirror.Sum-typed consumer resolves against the erased scala/deriving/Mirror$Sum method.
         method(
             ScalaRuntimeMemberNames.ORDINAL,
-            Descriptor("(Ljava/lang/Object;)I"),
+            JvmNames.OBJECT_TO_INT_DESCRIPTOR,
             access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
         ) {
             visitVarInsn(Opcode.ALOAD, 0)
@@ -243,7 +250,7 @@ internal object EnumRuntimeBacking {
         hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<Applied> {
         val root = spec.rootInternalName
-        val rootDescriptor = Descriptor("L$root;")
+        val rootDescriptor = root.asDescriptor()
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)
 
         for (name in spec.entryNames) {
@@ -256,7 +263,7 @@ internal object EnumRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
-            addInterfaces = [PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME],
+            addInterfaces = [JvmTypes.SCALA_PRODUCT, SCALA_ENUM_INTERNAL_NAME],
         ) {
             rootProtocolMethods(root)
         }
@@ -278,30 +285,30 @@ internal object EnumRuntimeBacking {
     }
 
     private fun ClassFileEditor.Emitter.rootProtocolMethods(root: JvmInternalName) {
-        method(NES("canEqual"), Descriptor("(Ljava/lang/Object;)Z")) {
+        method(NES("canEqual"), JvmNames.OBJECT_TO_BOOLEAN_DESCRIPTOR) {
             visitVarInsn(Opcode.ALOAD, 1)
             visitTypeInsn(Opcode.INSTANCEOF, root)
             visitInsn(Opcode.IRETURN)
         }
 
-        method(NES("productArity"), Descriptor("()I")) {
+        method(NES("productArity"), JvmNames.NO_ARG_INT_DESCRIPTOR) {
             pushInt(0)
             visitInsn(Opcode.IRETURN)
         }
 
         // Every call throws — arity is always 0 for the parameterless enums this covers (see file
         // KDoc).
-        method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, Descriptor("(I)Ljava/lang/Object;")) {
+        method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, JvmNames.INT_TO_OBJECT_DESCRIPTOR) {
             throwIndexOutOfBounds(indexSlot = 1)
         }
 
-        method(NES("productPrefix"), Descriptor("()Ljava/lang/String;")) {
+        method(NES("productPrefix"), JvmNames.NO_ARG_STRING_DESCRIPTOR) {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
                 JAVA_LANG_ENUM_INTERNAL_NAME,
                 NES("name"),
-                Descriptor("()Ljava/lang/String;"),
+                JvmNames.NO_ARG_STRING_DESCRIPTOR,
                 false,
             )
             visitInsn(Opcode.ARETURN)

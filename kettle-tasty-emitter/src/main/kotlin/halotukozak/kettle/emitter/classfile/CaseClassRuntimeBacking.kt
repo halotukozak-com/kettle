@@ -15,8 +15,11 @@ import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.model.scala3.isConstructor
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.plus
 import org.objectweb.asm.Label
 
@@ -36,9 +39,7 @@ import org.objectweb.asm.Label
  * `Point$.MODULE$`.
  */
 internal object CaseClassRuntimeBacking {
-    private val PRODUCT_INTERNAL_NAME = JvmInternalName("scala/Product")
     private val MIRROR_PRODUCT_INTERNAL_NAME = JvmInternalName($$"scala/deriving/Mirror$Product")
-    private val SERIALIZABLE_INTERNAL_NAME = JvmInternalName("java/io/Serializable")
     private val BOXES_RUNTIME_INTERNAL_NAME = JvmInternalName("scala/runtime/BoxesRunTime")
 
     /**
@@ -188,7 +189,7 @@ internal object CaseClassRuntimeBacking {
 
         return ClassFileEditor.moduleClass(
             module,
-            [MIRROR_PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
+            [MIRROR_PRODUCT_INTERNAL_NAME, JvmTypes.SERIALIZABLE],
         ) {
             applyUnapplyToStringMethods(spec, root, rootDesc, ctorDescriptor)
             reducedApplyMethods(defaultApplies, root, rootDesc)
@@ -219,7 +220,7 @@ internal object CaseClassRuntimeBacking {
             visitInsn(Opcode.ARETURN)
         }
 
-        method(ScalaRuntimeMemberNames.TO_STRING, Descriptor("()Ljava/lang/String;")) {
+        method(ScalaRuntimeMemberNames.TO_STRING, JvmNames.NO_ARG_STRING_DESCRIPTOR) {
             visitLdcInsn(spec.simpleName)
             visitInsn(Opcode.ARETURN)
         }
@@ -245,7 +246,8 @@ internal object CaseClassRuntimeBacking {
         rootDesc: String,
         ctorDescriptor: Descriptor,
     ) {
-        method(ScalaRuntimeMemberNames.FROM_PRODUCT, Descriptor("(L$PRODUCT_INTERNAL_NAME;)$rootDesc")) {
+        val productParam = JvmTypes.SCALA_PRODUCT.asDescriptor()
+        method(ScalaRuntimeMemberNames.FROM_PRODUCT, Descriptor("($productParam)$rootDesc")) {
             visitTypeInsn(Opcode.NEW, root)
             visitInsn(Opcode.DUP)
             for ([index, accessor] in spec.accessors.withIndex()) {
@@ -253,9 +255,9 @@ internal object CaseClassRuntimeBacking {
                 pushInt(index)
                 visitMethodInsn(
                     Opcode.INVOKEINTERFACE,
-                    PRODUCT_INTERNAL_NAME,
+                    JvmTypes.SCALA_PRODUCT,
                     ScalaRuntimeMemberNames.PRODUCT_ELEMENT,
-                    Descriptor("(I)Ljava/lang/Object;"),
+                    JvmNames.INT_TO_OBJECT_DESCRIPTOR,
                     true,
                 )
                 unbox(accessor.descriptor)
@@ -271,7 +273,7 @@ internal object CaseClassRuntimeBacking {
         // which resolves against the erased interface method, not the specialised one.
         method(
             ScalaRuntimeMemberNames.FROM_PRODUCT,
-            Descriptor("(L$PRODUCT_INTERNAL_NAME;)Ljava/lang/Object;"),
+            Descriptor("(${JvmTypes.SCALA_PRODUCT.asDescriptor()})Ljava/lang/Object;"),
             access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
         ) {
             visitVarInsn(Opcode.ALOAD, 0)
@@ -280,7 +282,7 @@ internal object CaseClassRuntimeBacking {
                 Opcode.INVOKEVIRTUAL,
                 module,
                 ScalaRuntimeMemberNames.FROM_PRODUCT,
-                Descriptor("(L$PRODUCT_INTERNAL_NAME;)$rootDesc"),
+                Descriptor("(${JvmTypes.SCALA_PRODUCT.asDescriptor()})$rootDesc"),
                 false,
             )
             visitInsn(Opcode.ARETURN)
@@ -400,7 +402,7 @@ internal object CaseClassRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
-            addInterfaces = [PRODUCT_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
+            addInterfaces = [JvmTypes.SCALA_PRODUCT, JvmTypes.SERIALIZABLE],
         ) {
             emitAccessorMethods(root, realAccessors, realDescriptors)
             emitCopyMethods(spec, root, memberCtorDescriptor, realAccessors, realDescriptors)
@@ -486,51 +488,51 @@ internal object CaseClassRuntimeBacking {
         realAccessors: List<RuntimeBackingSpec.Accessor>,
         fieldDescriptors: List<Descriptor>,
     ) {
-        method(NES("canEqual"), Descriptor("(Ljava/lang/Object;)Z")) {
+        method(NES("canEqual"), JvmNames.OBJECT_TO_BOOLEAN_DESCRIPTOR) {
             visitVarInsn(Opcode.ALOAD, 1)
             visitTypeInsn(Opcode.INSTANCEOF, root)
             visitInsn(Opcode.IRETURN)
         }
 
-        method(NES("productArity"), Descriptor("()I")) {
+        method(NES("productArity"), JvmNames.NO_ARG_INT_DESCRIPTOR) {
             pushInt(realAccessors.size)
             visitInsn(Opcode.IRETURN)
         }
 
-        method(NES("productPrefix"), Descriptor("()Ljava/lang/String;")) {
+        method(NES("productPrefix"), JvmNames.NO_ARG_STRING_DESCRIPTOR) {
             visitLdcInsn(spec.simpleName)
             visitInsn(Opcode.ARETURN)
         }
 
-        method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, Descriptor("(I)Ljava/lang/Object;")) {
+        method(ScalaRuntimeMemberNames.PRODUCT_ELEMENT, JvmNames.INT_TO_OBJECT_DESCRIPTOR) {
             emitProductElementSwitch(root, realAccessors, fieldDescriptors)
         }
 
-        method(NES("productElementName"), Descriptor("(I)Ljava/lang/String;")) {
+        method(NES("productElementName"), JvmNames.INT_TO_STRING_DESCRIPTOR) {
             emitProductElementNameSwitch(realAccessors)
         }
     }
 
     private fun ClassFileEditor.Emitter.emitProductIteratorMethods() {
-        method(NES("productIterator"), Descriptor("()Lscala/collection/Iterator;")) {
+        method(NES("productIterator"), JvmNames.NO_ARG_ITERATOR_DESCRIPTOR) {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                PRODUCT_INTERNAL_NAME,
+                JvmTypes.SCALA_PRODUCT,
                 NES("productIterator$"),
-                Descriptor("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
+                Descriptor("(${JvmTypes.SCALA_PRODUCT.asDescriptor()})Lscala/collection/Iterator;"),
                 true,
             )
             visitInsn(Opcode.ARETURN)
         }
 
-        method(NES("productElementNames"), Descriptor("()Lscala/collection/Iterator;")) {
+        method(NES("productElementNames"), JvmNames.NO_ARG_ITERATOR_DESCRIPTOR) {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                PRODUCT_INTERNAL_NAME,
+                JvmTypes.SCALA_PRODUCT,
                 NES("productElementNames$"),
-                Descriptor("(L$PRODUCT_INTERNAL_NAME;)Lscala/collection/Iterator;"),
+                Descriptor("(${JvmTypes.SCALA_PRODUCT.asDescriptor()})Lscala/collection/Iterator;"),
                 true,
             )
             visitInsn(Opcode.ARETURN)
@@ -547,7 +549,7 @@ internal fun MethodVisitor.throwIndexOutOfBounds(indexSlot: Int) {
         Opcode.INVOKESTATIC,
         JvmInternalName("java/lang/Integer"),
         NES("toString"),
-        Descriptor("(I)Ljava/lang/String;"),
+        JvmNames.INT_TO_STRING_DESCRIPTOR,
         false,
     )
     visitMethodInsn(

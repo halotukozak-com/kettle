@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.replace
@@ -724,11 +725,9 @@ public sealed interface RuntimeBackingSpec {
                     "descriptor; got descriptor=$descriptor hostDescriptor=$hostDescriptor"
             }
             val nothingVoidDivergence =
-                descriptor
-                    .toString()
-                    .replace("Lscala/runtime/Nothing$;", "Ljava/lang/Void;")
-                    .replace("Lscala/runtime/Null$;", "Ljava/lang/Void;") ==
-                    hostDescriptor.toString()
+                JvmTypes.SCALA_NOTHING_DESCRIPTORS.fold(descriptor.toString()) { replaced, nothing ->
+                    replaced.replace(nothing.toString(), JvmTypes.VOID_DESCRIPTOR.toString())
+                } == hostDescriptor.toString()
             require(
                 hostDescriptor == descriptor || varargElementInternalName != null || directBridged ||
                     reifiedClassParams.isNotEmpty() || nothingVoidDivergence ||

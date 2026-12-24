@@ -7,9 +7,12 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.reason
 
@@ -108,7 +111,6 @@ internal object DefaultForwarderRuntimeBacking {
 
     private const val DEFAULT_TAIL = "ILjava/lang/Object;)"
     private const val CLASS_TAG_DESCRIPTOR = "Lscala/reflect/ClassTag;"
-    private const val KTYPE_DESCRIPTOR = "Lkotlin/reflect/KType;"
 
     /**
      * The descriptor of the rewritten `$default` method a reified [forwarder] calls: the host's, with one `ClassTag` per
@@ -124,7 +126,13 @@ internal object DefaultForwarderRuntimeBacking {
         return Descriptor(
             descriptor.substring(0, tailStart) +
                 forwarder.reifiedClassParams.joinToString("") {
-                    if (it in forwarder.reifiedKTypeParams) KTYPE_DESCRIPTOR else CLASS_TAG_DESCRIPTOR
+                    if (it in
+                        forwarder.reifiedKTypeParams
+                    ) {
+                        JvmTypes.KTYPE_DESCRIPTOR.toString()
+                    } else {
+                        CLASS_TAG_DESCRIPTOR
+                    }
                 } +
                 descriptor.substring(tailStart),
         )
@@ -197,7 +205,7 @@ internal object DefaultForwarderRuntimeBacking {
                     Opcode.GETSTATIC,
                     forwarder.hostInternalName,
                     JvmNames.INSTANCE,
-                    Descriptor("L${forwarder.hostInternalName};"),
+                    forwarder.hostInternalName.asDescriptor(),
                 )
             }
 
@@ -206,7 +214,7 @@ internal object DefaultForwarderRuntimeBacking {
                     forwarder.name,
                     forwarder.companionOuterInternalName,
                     forwarder.companionFieldName,
-                    Descriptor("L${forwarder.hostInternalName};"),
+                    forwarder.hostInternalName.asDescriptor(),
                 )
             }
 
@@ -311,7 +319,7 @@ internal object DefaultForwarderRuntimeBacking {
             } else {
                 val facadeReturn = Type.getReturnType(forwarder.descriptor)
                 // kotlinc returns `Void` for a `Nothing` function where the Scala-visible method declares `Nothing$`.
-                if (hostReturn.descriptor == Descriptor("Ljava/lang/Void;") && facadeReturn != hostReturn) {
+                if (hostReturn.descriptor == JvmTypes.VOID_DESCRIPTOR && facadeReturn != hostReturn) {
                     visitTypeInsn(Opcode.CHECKCAST, facadeReturn.internalName)
                 }
                 visitInsn(hostReturn.getOpcode(Opcode.IRETURN))
@@ -337,7 +345,7 @@ internal object DefaultForwarderRuntimeBacking {
             emitUnboxValueClass(own, host)
         } else if (own.isBoxedResultOver(host)) {
             with(DirectBoxBridgeRuntimeBacking) { emitUnboxImpl() }
-        } else if (own.descriptor == OBJECT_DESCRIPTOR && host.descriptor != OBJECT_DESCRIPTOR &&
+        } else if (own.descriptor == JvmTypes.OBJECT_DESCRIPTOR && host.descriptor != JvmTypes.OBJECT_DESCRIPTOR &&
             host.descriptor.isReferenceDescriptor
         ) {
             visitTypeInsn(Opcode.CHECKCAST, host)
@@ -357,7 +365,7 @@ internal object DefaultForwarderRuntimeBacking {
 
     /** True when this new method's own type is `kotlin.Result` while the real host takes or returns bare `Object` there. */
     private fun Type.isBoxedResultOver(host: Type): Boolean =
-        descriptor == Descriptor("Lkotlin/Result;") && host.descriptor == Descriptor("Ljava/lang/Object;")
+        descriptor == JvmTypes.KOTLIN_RESULT.asDescriptor() && host.descriptor == JvmTypes.OBJECT_DESCRIPTOR
 
     /**
      * [RuntimeBackingSpec.DefaultForward] only: augments [rootClassBytes] (kotlinc's real, already-compiled

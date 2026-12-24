@@ -12,7 +12,6 @@ import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_CODE
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_DEBUG
 import halotukozak.kettle.emitter.asm.ParsingOptions.Companion.SKIP_FRAMES
 import halotukozak.kettle.emitter.classfile.DefaultReceiverSource
-import halotukozak.kettle.emitter.classfile.JvmNames
 import halotukozak.kettle.emitter.classfile.RuntimeBackingPass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec
 import halotukozak.kettle.emitter.classfile.TastyAttributionPass
@@ -32,6 +31,7 @@ import halotukozak.kettle.testkit.shouldHaveMethod
 import halotukozak.kettle.testkit.shouldNotHaveMethod
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.urlClassLoaderOf
