@@ -195,6 +195,7 @@ internal object PlainAccessorRuntimeBacking {
         return spec.accessors.mapNotNull { accessor ->
             when (val getter = accessor.jvmGetterName) {
                 null -> resolveOwnAccessor(accessor, fieldDescriptors, table)
+
                 else -> boxedTwin(accessor, getter, table) ?: nothingTwin(accessor, getter, table)
                     ?: mangledTwin(accessor, getter, table)
             }

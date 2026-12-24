@@ -437,7 +437,10 @@ internal class MetadataClassExtractor(
                                     overrides == true && overridesAliasedVar
                                 decl.copy(
                                     isOverride = decl.isOverride || overridesAliasedValueClassVar ||
-                                        ((decl.isAbstract || decl.type.hasPlainReferenceErasure()) && (overrides ?: true)),
+                                        (
+                                            (decl.isAbstract || decl.type.hasPlainReferenceErasure()) &&
+                                                (overrides ?: true)
+                                        ),
                                     overridesAliasedVar = overridesAliasedVar,
                                     jvmGetterName = if (overridesAliasedValueClassVar) {
                                         decl.jvmGetterName?.let { kotlinGetterName(decl.name) }
