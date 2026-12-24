@@ -4,6 +4,7 @@ import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.testkit.DerivedSurfaceScalac
 import halotukozak.kettle.testkit.ScalaOracle
 import halotukozak.kettle.testkit.TastyMemberExistence
+import io.kotest.assertions.withClue
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -82,6 +83,7 @@ class ArrowSurfaceRatchetTest {
             plain to derivedJars.getValue(artifact)
         }
         var measured = 0
+        val failing = mutableListOf<String>()
         for ((artifact, derived) in derivedJars) {
             val classpath = derivedStdlib +
                 (census.getValue(artifact) - plainJars.getValue(artifact)).map { derivedByPlain[it] ?: it } +
@@ -89,13 +91,14 @@ class ArrowSurfaceRatchetTest {
             val members = DerivedSurfaceScalac.listMembers(derived, classpath)
             val failedToReference = DerivedSurfaceScalac
                 .check(members, listOf(derived) + classpath, tmp.resolve("$artifact-check"))
-                .failed.size
+                .failed
             val misses = TastyMemberExistence.check(derived, classpath + ScalaOracle.classpathEntries).misses
-            println("[ArrowSurfaceRatchetTest] $artifact failed=$failedToReference missing=${misses.size}")
+            println("[ArrowSurfaceRatchetTest] $artifact failed=${failedToReference.size} missing=${misses.size}")
             misses.forEach { println("[ArrowSurfaceRatchetTest]   ${it.id}") }
-            measured += failedToReference + misses.size
+            failing += failedToReference.map { "$artifact scalac: $it" } + misses.map { "$artifact missing: ${it.id}" }
+            measured += failedToReference.size + misses.size
         }
         println("[ArrowSurfaceRatchetTest] measured=$measured pinned=$pinned")
-        measured shouldEqual pinned
+        withClue(failing.joinToString("\n", prefix = "failing members:\n")) { measured shouldEqual pinned }
     }
 }
