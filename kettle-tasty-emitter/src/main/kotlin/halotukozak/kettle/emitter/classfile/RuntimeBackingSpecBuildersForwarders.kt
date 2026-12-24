@@ -354,12 +354,27 @@ private val Descriptor.hasScalaNothing: Boolean
     get() = "Lscala/runtime/Nothing$;" in toString() || "Lscala/runtime/Null$;" in toString()
 
 /**
+ * True when the author named the real JVM method with a leading hyphen (`@JvmName("-read")`). Scala encodes that
+ * name as `$minusread`, which the class file does not declare, so a method under the encoded name is added.
+ */
+private val Scala3DefDef.hasLeadingHyphenJvmName: Boolean
+    get() = synthesis == null && jvmMethodName?.startsWith('-') == true
+
+/**
  * True for a primary member whose real JVM name differs from the one Scala sees and that has no `@targetName` of its
- * own to reach the real method. A hyphen is kotlinc's value-class mangle, not an author's `@JvmName`.
+ * own to reach the real method. A hyphen after the first character is kotlinc's value-class mangle, not an author's
+ * `@JvmName`.
  */
 private val Scala3DefDef.isRenamedByJvmName: Boolean
+    get() = hasLeadingHyphenJvmName || hasPlainRename
+
+private val Scala3DefDef.hasPlainRename: Boolean
     get() = synthesis == null && targetName == null && jvmMethodName != null && jvmMethodName != name &&
-        '-' !in jvmMethodName.toString()
+        '-' !in jvmMethodName.toString().drop(1)
+
+/** The name Scala calls this member by: a leading-hyphen `@JvmName` is linked through its `@targetName`. */
+private val Scala3DefDef.linkedName: NonEmptyString
+    get() = if (hasLeadingHyphenJvmName) targetName ?: name else name
 
 /**
  * Builds the [RuntimeBackingSpec.ErasureOverload] for [def], an ordinary member of a class or interface whose
@@ -385,7 +400,7 @@ internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.Erasure
     assume(def.typeParams.any { it.scalaErasure != null } || returnsNothing || renamed)
     assume(renamed || descriptors.facade != descriptors.host)
     RuntimeBackingSpec.ErasureOverload(
-        name = scalaJvmName(def.name),
+        name = scalaJvmName(def.linkedName),
         descriptor = descriptors.facade,
         hostName = def.jvmMethodName ?: def.aliasedMethodName ?: def.name,
         hostDescriptor = descriptors.host,
