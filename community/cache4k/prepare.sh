@@ -11,6 +11,16 @@ python3 - "$repo" <<'PY'
 import sys
 repo = sys.argv[1]
 
+# The build logic asks for a Java 23 toolchain from Azul, which no runner has; the JDK that runs Gradle compiles it.
+p = "build-logic/build.gradle.kts"
+s = open(p).read()
+s = s.replace(
+    "kotlin {\n    jvmToolchain {\n        languageVersion.set(JavaLanguageVersion.of(23))\n        vendor.set(JvmVendorSpec.AZUL)\n    }\n}\n\n",
+    "",
+    1,
+)
+open(p, "w").write(s)
+
 # The toolchain resolver plugin downloads JDKs, and its version is read from the version catalog; neither is needed.
 p = "build-logic/settings.gradle.kts"
 open(p, "w").write('''pluginManagement {
