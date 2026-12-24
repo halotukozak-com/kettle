@@ -657,7 +657,7 @@ public data class Scala3EnumCase(
 
 /** True when a def's receiver, a parameter or the return type is a class that erases as a Scala `AnyVal` class. */
 public fun Scala3DefDef.erasesAnyVal(): Boolean =
-    (listOfNotNull(receiverParam) + params).any { it.type.erasesAnyVal() } || returnType.erasesAnyVal()
+    (listOfNotNull(receiverParam) + contextParams + params).any { it.type.erasesAnyVal() } || returnType.erasesAnyVal()
 
 /** True when a value's type is a class that erases as a Scala `AnyVal` class. */
 public fun Scala3ValDef.erasesAnyVal(): Boolean = type.erasesAnyVal()
