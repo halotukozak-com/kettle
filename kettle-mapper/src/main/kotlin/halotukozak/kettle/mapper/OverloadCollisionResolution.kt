@@ -138,7 +138,7 @@ private enum class TwinFamily { KEPT, RENAMED, SKIPPED }
 
 private fun Scala3DefDef.classifyTwin(collidingKeys: Set<NonEmptyString>): TwinFamily = when {
     !isValueClassTwinOf(collidingKeys) -> TwinFamily.KEPT
-    erasesAnyVal() && jvmOwnerIsStatic && suspendClause == null -> TwinFamily.RENAMED
+    erasesAnyVal() && jvmOwnerIsStatic -> TwinFamily.RENAMED
     else -> TwinFamily.SKIPPED
 }
 

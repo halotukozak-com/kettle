@@ -15,7 +15,8 @@ object Consumer {
     val length = get(Future.fromSuspend(Name("abc").length(1)))
     val added: Id = get(Future.fromSuspend(new Counter(10).add(Id(5))))
     val found: Name = get(Future.fromSuspend(Registry.find(Name("x"))))
+    val byClass = get(Future.fromSuspend(tag(Id(1))))
     val byUnderlying = get(Future.fromSuspend(tag(1)))
-    s"${id.raw}|${name.text}|${doubled.raw}|$length|${added.raw}|${found.text}|$byUnderlying"
+    s"${id.raw}|${name.text}|${doubled.raw}|$length|${added.raw}|${found.text}|$byClass|$byUnderlying"
   }
 }

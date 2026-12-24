@@ -96,27 +96,27 @@ internal object SuspendRuntimeBacking {
         val table = ClassMemberTable.read(hostClassBytes)
         val hostName = forwarder.hostName
         val exactKey = NES("$hostName${forwarder.hostDescriptor}")
+        val mangled = if (forwarder.hostNameResolution == RuntimeBackingSpec.HostNameResolution.EXACT) {
+            emptyList()
+        } else {
+            table.mangledCandidates(hostName, forwarder.hostDescriptor, forwarder.hostIsStatic)
+        }
         val effectiveName = when {
+            mangled.size == 1 -> {
+                mangled.single()
+            }
+
             forwarder.hostNameResolution == RuntimeBackingSpec.HostNameResolution.EXACT ||
                 exactKey in table.methods -> {
                 hostName
             }
 
             else -> {
-                val candidates = table.mangledCandidates(
-                    forwarder.name,
-                    forwarder.hostDescriptor,
-                    forwarder.hostIsStatic,
+                return BackingResult.Skipped(
+                    "kettle: suspend forwarder ${forwarder.name} on ${forwarder.hostInternalName}: expected " +
+                        "exactly one name-mangled method matching '$hostName-*${forwarder.hostDescriptor}', " +
+                        "found ${mangled.size}: $mangled; skipped",
                 )
-                if (candidates.size != 1) {
-                    return BackingResult.Skipped(
-                        "kettle: suspend forwarder ${forwarder.name} on ${forwarder.hostInternalName}: expected " +
-                            "exactly one name-mangled method matching '${forwarder.name}-*" +
-                            "${forwarder.hostDescriptor}', " +
-                            "found ${candidates.size}: $candidates; skipped",
-                    )
-                }
-                candidates.single()
             }
         }
         val key = NES("$effectiveName${forwarder.hostDescriptor}")
