@@ -29,6 +29,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassRoot
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.toDescriptor

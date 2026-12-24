@@ -11,24 +11,24 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.CLASS_LITERAL_KIND
-import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.INTRINSICS
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
-import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
-import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
-import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SWITCH_BOOTSTRAPS
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
 import org.objectweb.asm.Type as AsmType
@@ -114,16 +114,8 @@ internal object ReifiedClassVariantRewriter {
 
     private val CLASS_TAG = JvmInternalName("scala/reflect/ClassTag")
     private val CAPTURED_TYPES = JvmInternalName("halotukozak/kettle/runtime/reflect/CapturedTypes")
-    private val METHOD_TYPE = JvmInternalName("java/lang/invoke/MethodType")
-    private val INIT = NES("<init>")
-    private val KTYPE = JvmInternalName("kotlin/reflect/KType")
     private val IS_MARKED_NULLABLE = NES("isMarkedNullable")
-    private val INSTANCE_FIELD = NES("INSTANCE")
-    private val UNIT = JvmInternalName("kotlin/Unit")
-    private val INLINE_MARKER = JvmInternalName("kotlin/jvm/internal/InlineMarker")
-    private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
     private const val DEFAULT_SUFFIX = "\$default"
-    private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
     private const val DEFAULT_TAIL_SLOTS = 2
 
     fun rewrite(
@@ -166,7 +158,7 @@ internal object ReifiedClassVariantRewriter {
         val hostParameterSlots = hostParameterTypes.sumOf { it.size }
         val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
             hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
-            hostParameterTypes.last().descriptor == Descriptor(OBJECT_DESCRIPTOR)
+            hostParameterTypes.last().descriptor == JvmTypes.OBJECT_DESCRIPTOR
         val tagSlot = if (isDefaultBridge) hostParameterSlots - DEFAULT_TAIL_SLOTS else hostParameterSlots
         ClassReader(hostBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
@@ -265,7 +257,7 @@ internal object ReifiedClassVariantRewriter {
                             descriptor: Descriptor,
                             isInterface: Boolean,
                         ) {
-                            if (owner == INTRINSICS && name == MARKER) holds = true
+                            if (owner == JvmTypes.INTRINSICS && name == MARKER) holds = true
                         }
                     }
                 }
@@ -468,21 +460,21 @@ internal object ReifiedClassVariantRewriter {
                 visitor.visitVarInsn(Opcode.ASTORE, raw)
                 visitor.visitMethodInsn(
                     Opcode.INVOKESTATIC,
-                    METHOD_TYPE,
+                    JvmTypes.METHOD_TYPE,
                     NES("methodType"),
                     Descriptor("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;"),
                     false,
                 )
                 visitor.visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    METHOD_TYPE,
+                    JvmTypes.METHOD_TYPE,
                     NES("wrap"),
                     Descriptor("()Ljava/lang/invoke/MethodType;"),
                     false,
                 )
                 visitor.visitMethodInsn(
                     Opcode.INVOKEVIRTUAL,
-                    METHOD_TYPE,
+                    JvmTypes.METHOD_TYPE,
                     NES("returnType"),
                     Descriptor("()Ljava/lang/Class;"),
                     false,
@@ -626,7 +618,14 @@ internal object ReifiedClassVariantRewriter {
                     val kType = kTypeSlot(pendingParameter)
                     ops += {
                         it.visitVarInsn(Opcode.ALOAD, kType)
-                        it.visitMethodInsn(Opcode.INVOKEINTERFACE, KTYPE, IS_MARKED_NULLABLE, Descriptor("()Z"), true)
+                        it
+                            .visitMethodInsn(
+                                Opcode.INVOKEINTERFACE,
+                                JvmTypes.KTYPE,
+                                IS_MARKED_NULLABLE,
+                                Descriptor("()Z"),
+                                true,
+                            )
                     }
                 }
 
@@ -674,7 +673,7 @@ internal object ReifiedClassVariantRewriter {
         }
 
         private fun rejectUnreachableBound(typeName: JvmInternalName) {
-            if (typeName != OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
+            if (typeName != JvmTypes.OBJECT && !access.isTrusted(typeName) && !access.isPublicClass(typeName)) {
                 reject("a bound $typeName, which is neither a platform or stdlib class nor a public class")
             }
         }
@@ -719,7 +718,7 @@ internal object ReifiedClassVariantRewriter {
             name: NonEmptyString,
             descriptor: Descriptor,
         ) {
-            if (opcode == Opcode.GETSTATIC && name == INSTANCE_FIELD && descriptor.toString() == "L$owner;" &&
+            if (opcode == Opcode.GETSTATIC && name == JvmNames.INSTANCE && descriptor == owner.asDescriptor() &&
                 needsClone(owner)
             ) {
                 if (cloner.clone(owner, singleton = true)) {
@@ -735,8 +734,9 @@ internal object ReifiedClassVariantRewriter {
             }
             val target = cloner.retarget(owner)
             val targetDescriptor = cloner.retarget(descriptor)
-            val unitAfterPop = opcode == Opcode.GETSTATIC && owner == UNIT && name == INSTANCE_FIELD &&
-                poppedSuspendResultIndex == ops.lastIndex && poppedSuspendResultIndex >= 0
+            val unitAfterPop =
+                opcode == Opcode.GETSTATIC && owner == JvmTypes.KOTLIN_UNIT && name == JvmNames.INSTANCE &&
+                    poppedSuspendResultIndex == ops.lastIndex && poppedSuspendResultIndex >= 0
             add { it.visitFieldInsn(opcode, target, name, targetDescriptor) }
             if (unitAfterPop) unitAfterPopIndex = ops.lastIndex
         }
@@ -748,25 +748,27 @@ internal object ReifiedClassVariantRewriter {
             descriptor: Descriptor,
             isInterface: Boolean,
         ) {
-            if (owner == INTRINSICS && name == MARKER) {
+            if (owner == JvmTypes.INTRINSICS && name == MARKER) {
                 openMarker()
                 return
             }
-            if (owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V") {
+            if (owner == JvmTypes.INTRINSICS && name == NEED_CLASS_REIFICATION &&
+                descriptor == JvmNames.NO_ARG_VOID_DESCRIPTOR
+            ) {
                 return
             }
             if (capturedState == CapturedNew.AWAIT_INIT) {
                 skipCapturedConstructor(opcode, owner, name, descriptor)
                 return
             }
-            if (opcode == Opcode.INVOKESPECIAL && name == INIT && cloner.isCloned(owner)) {
+            if (opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR_NAME && cloner.isCloned(owner)) {
                 replayClonedConstructorCall(owner, descriptor)
                 return
             }
             val declaring = capturedSuperclasses[owner] ?: owner
             when {
                 opcode == Opcode.INVOKESPECIAL &&
-                    !(name == INIT && (access.isTrusted(owner) || access.isPublicClass(owner))) ->
+                    !(name == CONSTRUCTOR_NAME && (access.isTrusted(owner) || access.isPublicClass(owner))) ->
                     reject("invokespecial $owner.$name$descriptor")
 
                 !access.isTrusted(declaring) && !access.isPublicMember(declaring, name, descriptor, isField = false) ->
@@ -783,7 +785,7 @@ internal object ReifiedClassVariantRewriter {
 
         /** A prologue-only replay ends with the first constructor call and returns what it built. */
         private fun endPrologueAfter(opcode: Opcode, name: NonEmptyString) {
-            if (!prologueOnly || sealed || opcode != Opcode.INVOKESPECIAL || name != INIT) return
+            if (!prologueOnly || sealed || opcode != Opcode.INVOKESPECIAL || name != CONSTRUCTOR_NAME) return
             add { it.visitInsn(Opcode.ARETURN) }
             prologueEnd = ops.lastIndex
         }
@@ -796,7 +798,7 @@ internal object ReifiedClassVariantRewriter {
             descriptor: Descriptor,
         ) {
             capturedState = CapturedNew.NONE
-            val isConstructor = opcode == Opcode.INVOKESPECIAL && name == INIT && owner == capturedClass
+            val isConstructor = opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR_NAME && owner == capturedClass
             if (!isConstructor || descriptor.toString() != "()V") {
                 reject(
                     "the captured class $capturedClass is constructed with $owner.$name$descriptor, " +
@@ -810,8 +812,8 @@ internal object ReifiedClassVariantRewriter {
          * kotlinc puts between a suspend call and the `pop` of its result. Read before the call's op is added.
          */
         private fun isSuspendCallOrItsMarker(owner: JvmInternalName, descriptor: Descriptor): Boolean =
-            descriptor.toString().endsWith(SUSPEND_DESCRIPTOR_TAIL) ||
-                (owner == INLINE_MARKER && suspendCallIndex >= 0 && suspendCallIndex == ops.lastIndex - 1)
+            descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) ||
+                (owner == JvmTypes.INLINE_MARKER && suspendCallIndex >= 0 && suspendCallIndex == ops.lastIndex - 1)
 
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
         private fun replayClonedSingleton(owner: JvmInternalName) {
@@ -821,7 +823,7 @@ internal object ReifiedClassVariantRewriter {
             add { it.visitInsn(Opcode.DUP) }
             add {
                 pushExtras(it, owner)
-                it.visitMethodInsn(Opcode.INVOKESPECIAL, target, INIT, constructor, false)
+                it.visitMethodInsn(Opcode.INVOKESPECIAL, target, CONSTRUCTOR_NAME, constructor, false)
             }
         }
 
@@ -834,7 +836,7 @@ internal object ReifiedClassVariantRewriter {
             val extended = cloner.withExtraParameters(descriptor, owner)
             add {
                 pushExtras(it, owner)
-                it.visitMethodInsn(Opcode.INVOKESPECIAL, target, INIT, extended, false)
+                it.visitMethodInsn(Opcode.INVOKESPECIAL, target, CONSTRUCTOR_NAME, extended, false)
             }
         }
 
@@ -913,7 +915,7 @@ internal object ReifiedClassVariantRewriter {
             bootstrapMethodHandle: Handle?,
             vararg bootstrapMethodArguments: Any?,
         ) {
-            val concat = bootstrapMethodHandle?.owner == STRING_CONCAT_FACTORY.toString() &&
+            val concat = bootstrapMethodHandle?.owner == JvmTypes.STRING_CONCAT_FACTORY.toString() &&
                 bootstrapMethodArguments.all { it is String || it is Int }
             val labels = typeSwitchLabels(bootstrapMethodHandle, bootstrapMethodArguments)
             if (concat || labels != null) {
@@ -928,7 +930,7 @@ internal object ReifiedClassVariantRewriter {
 
         /** The classes a `typeSwitch` bootstrap switches over, `null` for any other call or a non-class label. */
         private fun typeSwitchLabels(handle: Handle?, arguments: Array<out Any?>): List<JvmInternalName>? {
-            if (handle?.owner != SWITCH_BOOTSTRAPS.toString() || handle.name != "typeSwitch") return null
+            if (handle?.owner != JvmTypes.SWITCH_BOOTSTRAPS.toString() || handle.name != "typeSwitch") return null
             val types = arguments.filterIsInstance<AsmType>().filter { it.sort == AsmType.OBJECT }
             return types.takeIf { it.size == arguments.size }?.map { JvmInternalName(it.internalName) }
         }

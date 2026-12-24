@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Label
@@ -25,7 +26,6 @@ import org.objectweb.asm.Label
  * forwarder's own generic skip reason.
  */
 internal object SuspendRuntimeBacking {
-    private val COROUTINE_SUSPENDED_OWNER = JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt")
     private val GET_COROUTINE_SUSPENDED = NES("getCOROUTINE_SUSPENDED")
     private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
     private val BOX_IMPL = NES("box-impl")
@@ -43,7 +43,7 @@ internal object SuspendRuntimeBacking {
         visitInsn(Opcode.DUP)
         visitMethodInsn(
             Opcode.INVOKESTATIC,
-            COROUTINE_SUSPENDED_OWNER,
+            JvmTypes.COROUTINE_INTRINSICS,
             GET_COROUTINE_SUSPENDED,
             GET_COROUTINE_SUSPENDED_DESCRIPTOR,
             false,
@@ -63,7 +63,7 @@ internal object SuspendRuntimeBacking {
             visitLabel(present)
         }
         val root = Type.getType(boxed.rootDescriptor)
-        if (root.descriptor != OBJECT_DESCRIPTOR) {
+        if (root.descriptor != JvmTypes.OBJECT_DESCRIPTOR) {
             visitTypeInsn(Opcode.CHECKCAST, root)
         }
         visitMethodInsn(

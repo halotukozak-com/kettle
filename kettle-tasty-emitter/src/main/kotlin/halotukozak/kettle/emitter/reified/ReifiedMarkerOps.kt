@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Label
@@ -21,20 +22,13 @@ internal object ReifiedMarkerOps {
 
     private val NULLABLE_NAME_KINDS = setOf(AS_KIND, SAFE_AS_KIND, IS_KIND, TYPE_OF_KIND)
 
-    private val KTYPE = JvmInternalName("kotlin/reflect/KType")
     private val KCLASS = JvmInternalName("kotlin/reflect/KClass")
     private val KTYPE_PROJECTION = JvmInternalName("kotlin/reflect/KTypeProjection")
     private val REFLECTION = JvmInternalName("kotlin/jvm/internal/Reflection")
     private val JVM_CLASS_MAPPING = JvmInternalName("kotlin/jvm/JvmClassMappingKt")
 
-    val INTRINSICS = JvmInternalName("kotlin/jvm/internal/Intrinsics")
     val MARKER = NES("reifiedOperationMarker")
     val NEED_CLASS_REIFICATION = NES("needClassReification")
-    val OBJECT = JvmInternalName("java/lang/Object")
-    val CLASS = JvmInternalName("java/lang/Class")
-    val CLASS_DESCRIPTOR = Descriptor("Ljava/lang/Class;")
-    val STRING_CONCAT_FACTORY = JvmInternalName("java/lang/invoke/StringConcatFactory")
-    val SWITCH_BOOTSTRAPS = JvmInternalName("java/lang/runtime/SwitchBootstraps")
 
     /**
      * `x is T`, or with [nullable] `x is T?`: null is an instance, the shape kotlinc inlines
@@ -49,7 +43,13 @@ internal object ReifiedMarkerOps {
         }
         loadBoxed()
         visitInsn(Opcode.SWAP)
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("isInstance"), Descriptor("(Ljava/lang/Object;)Z"), false)
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            JvmTypes.CLASS,
+            NES("isInstance"),
+            Descriptor("(Ljava/lang/Object;)Z"),
+            false,
+        )
         if (!nullable) return
         visitJumpInsn(Opcode.GOTO, end)
         visitLabel(isNull)
@@ -64,12 +64,12 @@ internal object ReifiedMarkerOps {
         visitInsn(Opcode.SWAP)
         visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
-            CLASS,
+            JvmTypes.CLASS,
             NES("cast"),
             Descriptor("(Ljava/lang/Object;)Ljava/lang/Object;"),
             false,
         )
-        if (bound != OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
+        if (bound != JvmTypes.OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
     }
 
     /**
@@ -82,12 +82,18 @@ internal object ReifiedMarkerOps {
         visitInsn(Opcode.DUP)
         loadBoxed()
         visitInsn(Opcode.SWAP)
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, CLASS, NES("isInstance"), Descriptor("(Ljava/lang/Object;)Z"), false)
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            JvmTypes.CLASS,
+            NES("isInstance"),
+            Descriptor("(Ljava/lang/Object;)Z"),
+            false,
+        )
         visitJumpInsn(Opcode.IFNE, matched)
         visitInsn(Opcode.POP)
         visitInsn(Opcode.ACONST_NULL)
         visitLabel(matched)
-        if (bound != OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
+        if (bound != JvmTypes.OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
     }
 
     /**
@@ -101,7 +107,13 @@ internal object ReifiedMarkerOps {
         if (!nullable) return
         classOfType()
         loadType()
-        visitMethodInsn(Opcode.INVOKEINTERFACE, KTYPE, NES("getArguments"), Descriptor("()Ljava/util/List;"), true)
+        visitMethodInsn(
+            Opcode.INVOKEINTERFACE,
+            JvmTypes.KTYPE,
+            NES("getArguments"),
+            Descriptor("()Ljava/util/List;"),
+            true,
+        )
         visitInsn(Opcode.ICONST_0)
         visitTypeInsn(Opcode.ANEWARRAY, KTYPE_PROJECTION)
         visitMethodInsn(
@@ -128,7 +140,7 @@ internal object ReifiedMarkerOps {
     fun MethodVisitor.classOfType() {
         visitMethodInsn(
             Opcode.INVOKEINTERFACE,
-            KTYPE,
+            JvmTypes.KTYPE,
             NES("getClassifier"),
             Descriptor("()Lkotlin/reflect/KClassifier;"),
             true,

@@ -1,6 +1,7 @@
 package halotukozak.kettle.metadata
 
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.catchToNull
@@ -12,7 +13,7 @@ import org.objectweb.asm.tree.ClassNode
 import kotlin.metadata.jvm.KotlinClassMetadata
 import kotlin.metadata.jvm.Metadata
 
-public const val METADATA_DESC: String = "Lkotlin/Metadata;"
+public val METADATA_DESC: String = JvmTypes.KOTLIN_METADATA_DESCRIPTOR.toString()
 
 /** One compiled Kotlin/Java class, read once: its bytes, its ASM node, and its @Metadata (null if absent). */
 public class KotlinClassFile(

@@ -1,6 +1,9 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Opcodes
@@ -235,7 +238,12 @@ internal object ReifiedDelegation {
         return if (returnsUnit) {
             dropLast(1) + listOf(
                 InsnNode(Opcodes.POP),
-                FieldInsnNode(Opcodes.GETSTATIC, UNIT, "INSTANCE", "L$UNIT;"),
+                FieldInsnNode(
+                    Opcodes.GETSTATIC,
+                    UNIT,
+                    JvmNames.INSTANCE.toString(),
+                    JvmTypes.KOTLIN_UNIT_DESCRIPTOR.toString(),
+                ),
                 InsnNode(Opcodes.ARETURN),
             )
         } else {
@@ -395,17 +403,18 @@ internal object ReifiedDelegation {
             }
     }
 
-    private const val INLINE_MARKER = "kotlin/jvm/internal/InlineMarker"
-    private const val UNIT = "kotlin/Unit"
-    private const val UNIT_INSTANCE_KEY = "F${Opcodes.GETSTATIC},$UNIT,INSTANCE,L$UNIT;"
-    private const val INIT = "<init>"
-    private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
+    private val INLINE_MARKER = JvmTypes.INLINE_MARKER.toString()
+    private val UNIT = JvmTypes.KOTLIN_UNIT.toString()
+    private val UNIT_INSTANCE_KEY =
+        "F${Opcodes.GETSTATIC},$UNIT,${JvmNames.INSTANCE},${JvmTypes.KOTLIN_UNIT_DESCRIPTOR}"
+    private val INIT = CONSTRUCTOR_NAME.toString()
+    private val INTRINSICS = JvmTypes.INTRINSICS.toString()
     private const val REFLECTION = "kotlin/jvm/internal/Reflection"
-    private const val OBJECT = "java/lang/Object"
+    private val OBJECT = JvmTypes.OBJECT.toString()
     private const val DEFAULT_SUFFIX = "\$default"
 
     /** The instructions of one default block: load the mask, push the bit, `iand`, `ifeq`, push the constant, store. */
     private const val DEFAULT_BLOCK_LENGTH = 6
     private const val REIFIED_MARKER = "reifiedOperationMarker"
-    private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+    private val SUSPEND_DESCRIPTOR_TAIL = JvmTypes.SUSPEND_DESCRIPTOR_TAIL
 }

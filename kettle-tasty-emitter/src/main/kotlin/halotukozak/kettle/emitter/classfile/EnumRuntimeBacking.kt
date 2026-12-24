@@ -9,8 +9,10 @@ import halotukozak.kettle.emitter.classfile.EnumRuntimeBacking.pushInt
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 
 /**
  * Generates real, executable JVM bytecode for the Scala 3 enum runtime protocol: the module class
@@ -30,8 +32,6 @@ import halotukozak.kettle.util.NonEmptyString
  */
 internal object EnumRuntimeBacking {
     private val MIRROR_SUM_INTERNAL_NAME = JvmInternalName($$"scala/deriving/Mirror$Sum")
-    private val SERIALIZABLE_INTERNAL_NAME = JvmInternalName("java/io/Serializable")
-    private val PRODUCT_INTERNAL_NAME = JvmInternalName("scala/Product")
     private val SCALA_ENUM_INTERNAL_NAME = JvmInternalName("scala/reflect/Enum")
     private val JAVA_LANG_ENUM_INTERNAL_NAME = JvmInternalName("java/lang/Enum")
 
@@ -83,7 +83,7 @@ internal object EnumRuntimeBacking {
 
         return ClassFileEditor.moduleClass(
             module,
-            [MIRROR_SUM_INTERNAL_NAME, SERIALIZABLE_INTERNAL_NAME],
+            [MIRROR_SUM_INTERNAL_NAME, JvmTypes.SERIALIZABLE],
         ) {
             for (name in entryNames) {
                 field(name, rootDescriptor, AccessFlag.PUBLIC or AccessFlag.STATIC or AccessFlag.FINAL)
@@ -243,7 +243,7 @@ internal object EnumRuntimeBacking {
         hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<Applied> {
         val root = spec.rootInternalName
-        val rootDescriptor = Descriptor("L$root;")
+        val rootDescriptor = root.asDescriptor()
         val declaredEntryFields = readEntryFieldNames(rootClassBytes, rootDescriptor)
 
         for (name in spec.entryNames) {
@@ -256,7 +256,7 @@ internal object EnumRuntimeBacking {
 
         val augmentedRoot = ClassFileEditor.augment(
             rootClassBytes,
-            addInterfaces = [PRODUCT_INTERNAL_NAME, SCALA_ENUM_INTERNAL_NAME],
+            addInterfaces = [JvmTypes.SCALA_PRODUCT, SCALA_ENUM_INTERNAL_NAME],
         ) {
             rootProtocolMethods(root)
         }

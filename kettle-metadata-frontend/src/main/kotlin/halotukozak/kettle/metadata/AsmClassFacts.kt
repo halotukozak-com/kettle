@@ -1,7 +1,10 @@
 package halotukozak.kettle.metadata
 
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.nn
@@ -204,7 +207,9 @@ internal object AsmClassFacts {
      * superclass with a type variable as its only argument: what kotlinc writes for `object : Super<T>() {}`.
      */
     private fun isCapturedClass(node: ClassNode): Boolean = node.interfaces.isEmpty() && node.fields.isEmpty() &&
-        node.methods.all { it.name == "<init>" && it.desc == "()V" } &&
+        node.methods.all {
+            it.name == CONSTRUCTOR_NAME.toString() && it.desc == JvmNames.NO_ARG_VOID_DESCRIPTOR.toString()
+        } &&
         node.signature?.let { CAPTURED_SIGNATURE.matchEntire(it)?.groupValues?.get(1) } == node.superName
 
     /** The type variable the generic superclass of [node] is applied to, or null for a class that is not captured. */
@@ -269,7 +274,8 @@ internal object AsmClassFacts {
     }
 
     private fun FieldInsnNode.isUnitInstance(): Boolean =
-        opcode == Opcodes.GETSTATIC && owner == UNIT_OWNER && name == INSTANCE_FIELD && desc == "L$UNIT_OWNER;"
+        opcode == Opcodes.GETSTATIC && owner == UNIT_OWNER && name == INSTANCE_FIELD &&
+            desc == JvmTypes.KOTLIN_UNIT_DESCRIPTOR.toString()
 
     /** The local slot of the last `Continuation` parameter, which a `$default` sibling follows with its mask. */
     private fun MethodNode.continuationSlot(): Int {
@@ -368,7 +374,9 @@ internal object AsmClassFacts {
     ): Boolean {
         if (!visiting.add(name)) return true
         val node = classBytes(name)?.let(::readNode) ?: return false
-        val initializerNeedsReification = node.methods.any { it.name == "<clinit>" && it.callsNeedClassReification() }
+        val initializerNeedsReification = node.methods.any {
+            it.name == JvmNames.CLINIT.toString() && it.callsNeedClassReification()
+        }
         return isPlainOrSuspendLambda(node, ownerInternalName) &&
             !(node.signature?.let(::hasGenericSuperclass) ?: false) &&
             (singleton || !initializerNeedsReification) &&
@@ -389,7 +397,7 @@ internal object AsmClassFacts {
     }
 
     private fun isPlainOrSuspendLambda(node: ClassNode, ownerInternalName: JvmInternalName): Boolean = when {
-        !node.superName.startsWith(SUSPEND_BASE_PREFIX) -> {
+        !node.superName.startsWith(JvmTypes.COROUTINES_INTERNAL_PREFIX) -> {
             true
         }
 
@@ -400,7 +408,8 @@ internal object AsmClassFacts {
         else -> {
             val creates = node.methods.filter { it.name == "create" }
             val created = creates.flatMap { it.instantiatedFamily(ownerInternalName) }.toSet()
-            node.methods.count { it.name == "<init>" } == 1 && (creates.isEmpty() || created == setOf(node.name))
+            node.methods.count { it.name == CONSTRUCTOR_NAME.toString() } == 1 &&
+                (creates.isEmpty() || created == setOf(node.name))
         }
     }
 
@@ -483,20 +492,20 @@ internal object AsmClassFacts {
         }
     }
 
-    private const val INTRINSICS = "kotlin/jvm/internal/Intrinsics"
-    private const val STRING_CONCAT_FACTORY = "java/lang/invoke/StringConcatFactory"
-    private const val SWITCH_BOOTSTRAPS = "java/lang/runtime/SwitchBootstraps"
+    private val INTRINSICS = JvmTypes.INTRINSICS.toString()
+    private val STRING_CONCAT_FACTORY = JvmTypes.STRING_CONCAT_FACTORY.toString()
+    private val SWITCH_BOOTSTRAPS = JvmTypes.SWITCH_BOOTSTRAPS.toString()
     private const val TYPE_SWITCH = "typeSwitch"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
-    private const val INLINE_MARKER = "kotlin/jvm/internal/InlineMarker"
+    private val INLINE_MARKER = JvmTypes.INLINE_MARKER.toString()
     private const val BEFORE_SUSPEND_MARKER = 0
-    private const val CONTINUATION_DESCRIPTOR = "Lkotlin/coroutines/Continuation;"
-    private const val SUSPEND_DESCRIPTOR_TAIL = "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-    private const val INSTANCE_FIELD = "INSTANCE"
+    private val CONTINUATION_DESCRIPTOR = JvmTypes.CONTINUATION_DESCRIPTOR.toString()
+    private val SUSPEND_DESCRIPTOR_TAIL = JvmTypes.SUSPEND_DESCRIPTOR_TAIL
+    private val INSTANCE_FIELD = JvmNames.INSTANCE.toString()
     private const val NEED_CLASS_REIFICATION = "needClassReification"
-    private const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
-    private const val SUSPEND_LAMBDA = "kotlin/coroutines/jvm/internal/SuspendLambda"
-    private const val UNIT_OWNER = "kotlin/Unit"
+
+    private val SUSPEND_LAMBDA = JvmTypes.SUSPEND_LAMBDA.toString()
+    private val UNIT_OWNER = JvmTypes.KOTLIN_UNIT.toString()
 
     private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")
 

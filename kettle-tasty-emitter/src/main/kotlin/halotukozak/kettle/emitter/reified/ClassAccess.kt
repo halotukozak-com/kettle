@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.AccessFlag
 import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
@@ -39,7 +40,7 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
             if (!seen.add(declaring)) continue
             val bytes = bytesOf(declaring) ?: return false
             declaredAccess(bytes, name, descriptor, isField)?.let { return it.isPublic }
-            if (declaring == OBJECT) continue
+            if (declaring == JvmTypes.OBJECT) continue
             val reader = ClassReader(bytes)
             pending += reader.superName
             pending += reader.interfaces
@@ -81,6 +82,5 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
     private companion object {
         val PLATFORM_PREFIXES = listOf("java/", "javax/")
         val TRUSTED_PREFIXES = PLATFORM_PREFIXES + "kotlin/"
-        val OBJECT = JvmInternalName("java/lang/Object")
     }
 }

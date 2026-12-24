@@ -14,9 +14,12 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.abort
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.plus
 
 /**
@@ -36,7 +39,6 @@ import halotukozak.kettle.util.plus
  */
 internal object ClassFileEditor {
     private val CLASS_VERSION = ClassFileVersion.V1_8
-    private val OBJECT_INTERNAL_NAME = JvmInternalName("java/lang/Object")
 
     /** Builder handed to callers so no other file needs ASM types in its signature. */
     internal class Emitter internal constructor(private val cv: ClassVisitor, declared: Collection<NonEmptyString>) {
@@ -107,7 +109,7 @@ internal object ClassFileEditor {
         ClassWriter(
             flags,
             reader,
-            { type1, type2 -> if (type1 == type2) type1 else OBJECT_INTERNAL_NAME },
+            { type1, type2 -> if (type1 == type2) type1 else JvmTypes.OBJECT },
         )
 
     /** name+descriptor pairs already declared on [reader]'s class, via the shared `readDeclaredMembers` walker. */
@@ -255,7 +257,7 @@ internal object ClassFileEditor {
         interfaces: List<JvmInternalName>,
         build: Emitter.() -> Unit,
     ): ByteArray {
-        val selfDescriptor = Descriptor("L$internalName;")
+        val selfDescriptor = internalName.asDescriptor()
         return with(NonLoadingClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS)) {
             declareModuleShell(internalName, interfaces, selfDescriptor)
 
@@ -285,7 +287,7 @@ internal object ClassFileEditor {
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER or AccessFlag.SYNTHETIC,
             internalName,
             null,
-            OBJECT_INTERNAL_NAME,
+            JvmTypes.OBJECT,
             [],
         )
         for ([name, descriptor] in methods) {
@@ -316,7 +318,7 @@ internal object ClassFileEditor {
             AccessFlag.PUBLIC or AccessFlag.FINAL or AccessFlag.SUPER,
             internalName,
             null,
-            OBJECT_INTERNAL_NAME,
+            JvmTypes.OBJECT,
             interfaces,
         )
 
@@ -335,7 +337,7 @@ internal object ClassFileEditor {
             visitVarInsn(Opcode.ALOAD, 0)
             visitMethodInsn(
                 Opcode.INVOKESPECIAL,
-                OBJECT_INTERNAL_NAME,
+                JvmTypes.OBJECT,
                 CONSTRUCTOR_NAME,
                 JvmNames.NO_ARG_VOID_DESCRIPTOR,
                 false,

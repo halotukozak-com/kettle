@@ -13,22 +13,21 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.ParsingOptions
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.AS_KIND
-import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.CLASS_DESCRIPTOR
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.CLASS_LITERAL_KIND
-import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.INTRINSICS
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
-import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.OBJECT
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
-import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.STRING_CONCAT_FACTORY
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.toDescriptor
@@ -101,8 +100,8 @@ internal class AnonymousClassCloner(
 
     /** The constructor parameters the clone of [name] adds: the raw classes, the boxed ones, then the `KType`s. */
     fun extraParameters(name: JvmInternalName): NonEmptyString = NES(
-        CLASS_DESCRIPTOR.toString().repeat(2 * reified.size) +
-            if (carriesKTypes(name)) KTYPE_DESCRIPTOR.repeat(kTypeIndices.size) else "",
+        JvmTypes.CLASS_DESCRIPTOR.toString().repeat(2 * reified.size) +
+            if (carriesKTypes(name)) JvmTypes.KTYPE_DESCRIPTOR.toString().repeat(kTypeIndices.size) else "",
     )
 
     private fun extraSlots(name: JvmInternalName): Int =
@@ -197,11 +196,11 @@ internal class AnonymousClassCloner(
     }
 
     private fun coroutineRefusal(name: JvmInternalName, facts: ClassFacts): String? = when {
-        !facts.superName.startsWith(SUSPEND_BASE_PREFIX) -> {
+        !facts.superName.startsWith(JvmTypes.COROUTINES_INTERNAL_PREFIX) -> {
             null
         }
 
-        facts.superName != SUSPEND_LAMBDA -> {
+        facts.superName != JvmTypes.SUSPEND_LAMBDA -> {
             "$name extends ${facts.superName}, a coroutine state machine the clone does not rebuild"
         }
 
@@ -260,7 +259,7 @@ internal class AnonymousClassCloner(
     }
 
     private fun scan(bytes: ByteArray): ClassFacts {
-        var foundSuperName = OBJECT
+        var foundSuperName = JvmTypes.OBJECT
         var foundSignature: String? = null
         var markers = 0
         var typeOfMarkers = 0
@@ -286,7 +285,7 @@ internal class AnonymousClassCloner(
                     superName: JvmInternalName?,
                     interfaces: List<JvmInternalName>,
                 ) {
-                    foundSuperName = superName ?: OBJECT
+                    foundSuperName = superName ?: JvmTypes.OBJECT
                     foundSignature = signature
                     siblingPrefix = name.toString().substringBefore('$') + "$"
                 }
@@ -309,8 +308,8 @@ internal class AnonymousClassCloner(
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor {
-                    val inInitializer = name == CLASS_INITIALIZER
-                    if (name == CONSTRUCTOR) constructors++
+                    val inInitializer = name == JvmNames.CLINIT
+                    if (name == CONSTRUCTOR_NAME) constructors++
                     val createdHere = if (name == CREATE) {
                         createInstantiated ?: linkedSetOf<JvmInternalName>().also { createInstantiated = it }
                     } else {
@@ -341,7 +340,7 @@ internal class AnonymousClassCloner(
                             descriptor: Descriptor,
                             isInterface: Boolean,
                         ) {
-                            if (owner != INTRINSICS) return
+                            if (owner != JvmTypes.INTRINSICS) return
                             if (name == MARKER) {
                                 markers++
                                 if (markerKind == TYPE_OF_KIND) typeOfMarkers++
@@ -380,7 +379,7 @@ internal class AnonymousClassCloner(
         val bytes = inputBytes(name) ?: return null
         val writer = ClassWriter(
             ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS,
-            commonSuperClass = { _, _ -> OBJECT },
+            commonSuperClass = { _, _ -> JvmTypes.OBJECT },
         )
         ClassReader(bytes).accept(
             CloneVisitor(writer, name, renaming),
@@ -414,7 +413,7 @@ internal class AnonymousClassCloner(
         private val self: JvmInternalName,
         private val renaming: Renaming,
     ) : ClassVisitor(APIVersion.ASM9, writer) {
-        private var superName: JvmInternalName = OBJECT
+        private var superName: JvmInternalName = JvmTypes.OBJECT
         private var interfaces: List<JvmInternalName> = emptyList()
         private val cloneSelf = cloneName(self)
         private val isSingleton = self in singletons
@@ -427,7 +426,7 @@ internal class AnonymousClassCloner(
             superName: JvmInternalName?,
             interfaces: List<JvmInternalName>,
         ) {
-            this.superName = superName ?: OBJECT
+            this.superName = superName ?: JvmTypes.OBJECT
             this.interfaces = interfaces
             super.visit(
                 version,
@@ -457,7 +456,7 @@ internal class AnonymousClassCloner(
         override fun visitNestMember(nestMember: NonEmptyString) {}
 
         override fun visitAnnotation(descriptor: Descriptor, visible: Boolean): AnnotationVisitor? =
-            if (descriptor == KOTLIN_METADATA) null else super.visitAnnotation(descriptor, visible)
+            if (descriptor == JvmTypes.KOTLIN_METADATA_DESCRIPTOR) null else super.visitAnnotation(descriptor, visible)
 
         override fun visitField(
             access: AccessFlag,
@@ -465,7 +464,7 @@ internal class AnonymousClassCloner(
             descriptor: Descriptor,
             signature: String?,
             value: Any?,
-        ): FieldVisitor? = if (isSingleton && access.isStatic && name == INSTANCE_FIELD) {
+        ): FieldVisitor? = if (isSingleton && access.isStatic && name == JvmNames.INSTANCE) {
             null
         } else {
             super.visitField(access, name, renaming.descriptor(descriptor), signature, value)
@@ -478,8 +477,8 @@ internal class AnonymousClassCloner(
             signature: String?,
             exceptions: List<NonEmptyString>,
         ): MethodVisitor? {
-            if (isSingleton && name == CLASS_INITIALIZER) return null
-            val isConstructor = name == CONSTRUCTOR
+            if (isSingleton && name == JvmNames.CLINIT) return null
+            val isConstructor = name == CONSTRUCTOR_NAME
             val target = renaming.descriptor(descriptor).let {
                 if (isConstructor) withExtraParameters(it, self) else it
             }
@@ -511,7 +510,7 @@ internal class AnonymousClassCloner(
                         .visitField(
                             AccessFlag.PRIVATE or AccessFlag.FINAL,
                             kTypeField(i),
-                            Descriptor(KTYPE_DESCRIPTOR),
+                            JvmTypes.KTYPE_DESCRIPTOR,
                             null,
                             null,
                         )?.visitEnd()
@@ -522,7 +521,7 @@ internal class AnonymousClassCloner(
                     .visitField(
                         AccessFlag.PRIVATE or AccessFlag.FINAL,
                         rawField(i),
-                        CLASS_DESCRIPTOR,
+                        JvmTypes.CLASS_DESCRIPTOR,
                         null,
                         null,
                     )?.visitEnd()
@@ -530,7 +529,7 @@ internal class AnonymousClassCloner(
                     .visitField(
                         AccessFlag.PRIVATE or AccessFlag.FINAL,
                         boxedField(i),
-                        CLASS_DESCRIPTOR,
+                        JvmTypes.CLASS_DESCRIPTOR,
                         null,
                         null,
                     )?.visitEnd()
@@ -603,7 +602,7 @@ internal class AnonymousClassCloner(
 
         private fun loadField(field: NonEmptyString) {
             out.visitVarInsn(Opcode.ALOAD, 0)
-            out.visitFieldInsn(Opcode.GETFIELD, method.cloneSelf, field, CLASS_DESCRIPTOR)
+            out.visitFieldInsn(Opcode.GETFIELD, method.cloneSelf, field, JvmTypes.CLASS_DESCRIPTOR)
         }
 
         private fun loadRaw(parameter: Int) = if (method.isConstructor) {
@@ -625,7 +624,7 @@ internal class AnonymousClassCloner(
             out.visitVarInsn(Opcode.ALOAD, kTypeSlot(parameter))
         } else {
             out.visitVarInsn(Opcode.ALOAD, 0)
-            out.visitFieldInsn(Opcode.GETFIELD, method.cloneSelf, kTypeField(parameter), Descriptor(KTYPE_DESCRIPTOR))
+            out.visitFieldInsn(Opcode.GETFIELD, method.cloneSelf, kTypeField(parameter), JvmTypes.KTYPE_DESCRIPTOR)
         }
 
         /** The extras of the clone of [target], read from this method's own extras. */
@@ -645,16 +644,16 @@ internal class AnonymousClassCloner(
             for (i in reified.indices) {
                 out.visitVarInsn(Opcode.ALOAD, 0)
                 out.visitVarInsn(Opcode.ALOAD, rawSlot(i))
-                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, rawField(i), CLASS_DESCRIPTOR)
+                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, rawField(i), JvmTypes.CLASS_DESCRIPTOR)
                 out.visitVarInsn(Opcode.ALOAD, 0)
                 out.visitVarInsn(Opcode.ALOAD, boxedSlot(i))
-                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, boxedField(i), CLASS_DESCRIPTOR)
+                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, boxedField(i), JvmTypes.CLASS_DESCRIPTOR)
             }
             if (!carriesKTypes) return
             for (i in kTypeIndices) {
                 out.visitVarInsn(Opcode.ALOAD, 0)
                 out.visitVarInsn(Opcode.ALOAD, kTypeSlot(i))
-                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, kTypeField(i), Descriptor(KTYPE_DESCRIPTOR))
+                out.visitFieldInsn(Opcode.PUTFIELD, method.cloneSelf, kTypeField(i), JvmTypes.KTYPE_DESCRIPTOR)
             }
         }
 
@@ -717,7 +716,7 @@ internal class AnonymousClassCloner(
 
         private fun replaceCast(kind: Int?, bound: JvmInternalName) {
             pendingKind = null
-            if (bound != OBJECT && !mayReach(bound)) {
+            if (bound != JvmTypes.OBJECT && !mayReach(bound)) {
                 reject("a bound $bound, which is neither a platform or stdlib class nor a public class")
             }
             val boxed: MethodVisitor.() -> Unit = { loadBoxed(pendingParameter) }
@@ -774,14 +773,18 @@ internal class AnonymousClassCloner(
             descriptor: Descriptor,
             isInterface: Boolean,
         ) {
-            if (owner == INTRINSICS && name == MARKER) {
+            if (owner == JvmTypes.INTRINSICS && name == MARKER) {
                 openMarker()
                 return
             }
             beforeInstruction()
-            if (owner == INTRINSICS && name == NEED_CLASS_REIFICATION && descriptor.toString() == "()V") return
+            if (owner == JvmTypes.INTRINSICS && name == NEED_CLASS_REIFICATION &&
+                descriptor == JvmNames.NO_ARG_VOID_DESCRIPTOR
+            ) {
+                return
+            }
             when {
-                opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR -> {
+                opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR_NAME -> {
                     constructorCall(owner, descriptor, isInterface)
                 }
 
@@ -824,13 +827,13 @@ internal class AnonymousClassCloner(
                     out.visitMethodInsn(
                         Opcode.INVOKESPECIAL,
                         cloneName(owner),
-                        CONSTRUCTOR,
+                        CONSTRUCTOR_NAME,
                         withExtraParameters(renamedDescriptor, owner),
                         isInterface,
                     )
                 } else {
                     checkConstructorTarget(owner)
-                    out.visitMethodInsn(Opcode.INVOKESPECIAL, owner, CONSTRUCTOR, renamedDescriptor, isInterface)
+                    out.visitMethodInsn(Opcode.INVOKESPECIAL, owner, CONSTRUCTOR_NAME, renamedDescriptor, isInterface)
                 }
                 return
             }
@@ -843,13 +846,13 @@ internal class AnonymousClassCloner(
                 out.visitMethodInsn(
                     Opcode.INVOKESPECIAL,
                     method.cloneSelf,
-                    CONSTRUCTOR,
+                    CONSTRUCTOR_NAME,
                     withExtraParameters(renamedDescriptor, owner),
                     isInterface,
                 )
             } else {
                 checkConstructorTarget(owner)
-                out.visitMethodInsn(Opcode.INVOKESPECIAL, owner, CONSTRUCTOR, renamedDescriptor, isInterface)
+                out.visitMethodInsn(Opcode.INVOKESPECIAL, owner, CONSTRUCTOR_NAME, renamedDescriptor, isInterface)
                 storeTagClasses()
             }
         }
@@ -931,7 +934,7 @@ internal class AnonymousClassCloner(
             vararg bootstrapMethodArguments: Any?,
         ) {
             beforeInstruction()
-            val concat = bootstrapMethodHandle?.owner == STRING_CONCAT_FACTORY.toString() &&
+            val concat = bootstrapMethodHandle?.owner == JvmTypes.STRING_CONCAT_FACTORY.toString() &&
                 bootstrapMethodArguments.all { it is String || it is Int }
             if (concat) {
                 out.visitInvokeDynamicInsn(
@@ -982,14 +985,7 @@ internal class AnonymousClassCloner(
 
     private companion object {
         const val CLONE_SUFFIX = "\$ct"
-        const val SUSPEND_BASE_PREFIX = "kotlin/coroutines/jvm/internal/"
-        const val KTYPE_DESCRIPTOR = "Lkotlin/reflect/KType;"
-        val SUSPEND_LAMBDA = JvmInternalName("kotlin/coroutines/jvm/internal/SuspendLambda")
         val CREATE = NES("create")
-        val CONSTRUCTOR = NES("<init>")
-        val CLASS_INITIALIZER = NES("<clinit>")
-        val INSTANCE_FIELD = NES("INSTANCE")
-        val KOTLIN_METADATA = Descriptor("Lkotlin/Metadata;")
         val CLASS_IN_DESCRIPTOR = Regex("L([^;]+);")
     }
 }

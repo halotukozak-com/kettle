@@ -6,11 +6,9 @@ import halotukozak.kettle.model.scala3.JvmErasure.descriptor
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
-
-/** The descriptor of `java.lang.Object`. */
-internal val OBJECT_DESCRIPTOR: Descriptor = Descriptor("Ljava/lang/Object;")
 
 /**
  * The erasure table: turns any [Scala3TypeRef] Kettle can pickle into the exact JVM descriptor its
@@ -44,8 +42,8 @@ internal object JvmDescriptors {
      *  `java.lang.Void` for a `Nothing`-typed parameter or return, never `scala.runtime.Nothing$`. Passed
      *  as [JvmErasure.descriptorOf]'s `hostAliases` -- the only row kotlinc and scalac disagree on. */
     private val KOTLINC_HOST_ALIASES: Map<NonEmptyString, Descriptor> = mapOf(
-        NES("scala.Nothing") to Descriptor("Ljava/lang/Void;"),
-        NES("scala.Null") to Descriptor("Ljava/lang/Void;"),
+        NES("scala.Nothing") to JvmTypes.VOID_DESCRIPTOR,
+        NES("scala.Null") to JvmTypes.VOID_DESCRIPTOR,
     )
 
     private val UNBOX_METHODS: Map<Descriptor, NonEmptyString> = listOf(
@@ -91,7 +89,7 @@ internal object JvmDescriptors {
      * An UNBOUNDED parameter, or any caller that does not supply [typeParamBounds], keeps the default
      * Object erasure. The bound is looked up ONCE and resolved with an EMPTY map, which makes
      * unbounded-bound recursion structurally impossible (a bare-type-param bound falls straight through to
-     * [halotukozak.kettle.model.scala3.JvmErasure.OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through
+     * [JvmTypes.OBJECT_DESCRIPTOR]) -- do NOT pass [typeParamBounds] through
      * that inner recursive call. An `Array`'s
      * own element type erases with the SAME [typeParamBounds] map the caller supplied, so a bounded vararg
      * element (`vararg T` where `T : Comparable<T>`) erases to its bound too, exactly as kotlinc does.
@@ -152,9 +150,9 @@ internal object JvmDescriptors {
         typeParamBounds: Map<NonEmptyString, Scala3TypeRef>,
         kotlincHost: Boolean,
         moduleSingletons: Boolean,
-    ): String {
-        val descriptor = descriptorOf(ref, typeParamBounds, kotlincHost, moduleSingletons).toString()
-        return if (descriptor == "V") "Lkotlin/Unit;" else descriptor
+    ): Descriptor {
+        val descriptor = descriptorOf(ref, typeParamBounds, kotlincHost, moduleSingletons)
+        return if (descriptor == JvmTypes.VOID_PRIMITIVE) JvmTypes.KOTLIN_UNIT_DESCRIPTOR else descriptor
     }
 
     /** `"I"` -> `"java/lang/Integer"`; null when [descriptor] is not primitive. */

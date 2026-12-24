@@ -11,8 +11,10 @@ import halotukozak.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBackin
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.plus
 
 /**
@@ -69,7 +71,9 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         for ([index, argType] in Type.getArgumentTypes(forwarder.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
-            if (argType.descriptor == OBJECT_DESCRIPTOR && hostArgs[index].descriptor != OBJECT_DESCRIPTOR) {
+            if (argType.descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
+                hostArgs[index].descriptor != JvmTypes.OBJECT_DESCRIPTOR
+            ) {
                 visitTypeInsn(Opcode.CHECKCAST, hostArgs[index])
             }
         }
@@ -112,8 +116,8 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             ownerIsInterface,
         )
         val hostReturn = Type.getReturnType(forwarder.hostDescriptor)
-        if (Type.getReturnType(forwarder.descriptor).descriptor == OBJECT_DESCRIPTOR &&
-            hostReturn.descriptor != OBJECT_DESCRIPTOR
+        if (Type.getReturnType(forwarder.descriptor).descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
+            hostReturn.descriptor != JvmTypes.OBJECT_DESCRIPTOR
         ) {
             visitTypeInsn(Opcode.CHECKCAST, hostReturn)
         }
@@ -151,7 +155,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         val ctorKey = "<init>$ctorDesc"
         val twinDescriptor = "(" +
             Type.getArgumentTypes(ctorDesc).joinToString("") { it.descriptor } +
-            "Lkotlin/jvm/internal/DefaultConstructorMarker;)V"
+            "${JvmTypes.DEFAULT_CONSTRUCTOR_MARKER.asDescriptor()})V"
         val twinKey = "<init>$twinDescriptor"
         val flags = methodAccessFlags(bytes, [ctorKey, twinKey])
         val ctorAccess = flags[ctorKey]
@@ -198,8 +202,9 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                     for ([index, argType] in boxed.withIndex()) {
                         visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
                         slot += argType.size
-                        if (argType.descriptor == OBJECT_DESCRIPTOR && host[index].descriptor.isReferenceDescriptor &&
-                            host[index].descriptor != OBJECT_DESCRIPTOR
+                        if (argType.descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
+                            host[index].descriptor.isReferenceDescriptor &&
+                            host[index].descriptor != JvmTypes.OBJECT_DESCRIPTOR
                         ) {
                             visitTypeInsn(Opcode.CHECKCAST, host[index])
                         } else if (argType != host[index]) {

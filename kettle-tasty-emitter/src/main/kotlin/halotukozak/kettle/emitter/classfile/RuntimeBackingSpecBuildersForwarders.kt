@@ -31,8 +31,10 @@ import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.model.scala3.startsWithIsPrefix
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.assume
 import halotukozak.kettle.util.catchToNull
 import halotukozak.kettle.util.nn
@@ -43,7 +45,7 @@ import halotukozak.kettle.util.substring
 import halotukozak.kettle.util.toDescriptor
 
 /** kotlinc's real marker FQN for a defaulted-constructor synthetic overload (javap-measured). */
-private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = Descriptor("Lkotlin/jvm/internal/DefaultConstructorMarker;")
+private val DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR = JvmTypes.DEFAULT_CONSTRUCTOR_MARKER.asDescriptor()
 
 /**
  * Builds one [DefaultForwarder] for [def] (a default-argument overload (a trailing run, or one
@@ -73,7 +75,7 @@ internal fun buildDefaultForwarder(
     // returns Object, both in the new method itself and in the `$default` it forwards to.
     val continuationType = def.suspendClause?.param?.type
     val returnType = if (continuationType != null) Scala3TypeRef.OBJECT else def.returnType
-    val objectDescriptor = "Ljava/lang/Object;"
+    val objectDescriptor = JvmTypes.OBJECT_DESCRIPTOR
 
     // A bridged position of the `$default` host takes the value class's underlying type, or bare Object for
     // kotlin.Result; keys are the original parameter indices, BRIDGE_RECEIVER or BRIDGE_RETURN.
@@ -110,7 +112,8 @@ internal fun buildDefaultForwarder(
             }
 
             else -> {
-                valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) } ?: "L$host;"
+                valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) }
+                    ?: host.asDescriptor()
             }
         }
 
@@ -353,7 +356,7 @@ private fun encodedNameForwardDescriptor(def: Scala3DefDef): Descriptor? = nulla
 }
 
 private val Descriptor.hasScalaNothing: Boolean
-    get() = "Lscala/runtime/Nothing$;" in toString() || "Lscala/runtime/Null$;" in toString()
+    get() = JvmTypes.SCALA_NOTHING_DESCRIPTORS.any { it.toString() in toString() }
 
 /**
  * True when the author named the real JVM method with a leading hyphen (`@JvmName("-read")`). Scala encodes that
@@ -615,7 +618,7 @@ private fun genericHostDescriptor(
     val type = Type.getMethodType(facade)
 
     fun underlyingAt(key: Int) =
-        def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
+        def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: JvmTypes.OBJECT_DESCRIPTOR
 
     val params = type.argumentTypes.mapIndexed { index, argType ->
         if (index in bridgedIndices) underlyingAt(index - leadingCount) else argType.descriptor
@@ -762,14 +765,14 @@ internal fun buildDirectBoxBridge(
                     def.directBridgeReceiver && index == receiverOffset -> Scala3DefDef.BRIDGE_RECEIVER
                     else -> index - leading.size
                 }
-                def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: "Ljava/lang/Object;"
+                def.directBridgeUnderlying[key]?.let(JvmDescriptors::descriptorOf) ?: JvmTypes.OBJECT_DESCRIPTOR
             } else {
                 JvmDescriptors.descriptorOf(type, typeParamBounds)
             }
         }
         val hostReturnDescriptor = if (def.directBridgeReturn) {
             def.directBridgeUnderlying[Scala3DefDef.BRIDGE_RETURN]?.let(JvmDescriptors::descriptorOf)
-                ?: "Ljava/lang/Object;"
+                ?: JvmTypes.OBJECT_DESCRIPTOR
         } else {
             JvmDescriptors.descriptorOf(returnType, typeParamBounds)
         }
@@ -805,7 +808,7 @@ internal fun buildDirectBoxBridge(
 internal fun Scala3DefDef.boxedResultReturn(): BoxedReturn? = ifOrNull(
     suspendClause != null && valueClassMangledHost && directBridgeReturn && returnType.isKotlinResult(),
 ) {
-    BoxedReturn(JvmInternalName("kotlin/Result"), Descriptor("Ljava/lang/Object;"), false)
+    BoxedReturn(JvmTypes.KOTLIN_RESULT, JvmTypes.OBJECT_DESCRIPTOR, false)
 }
 
 private fun Scala3TypeRef.isKotlinResult(): Boolean = packageName == NES("kotlin") && simpleName == NES("Result")

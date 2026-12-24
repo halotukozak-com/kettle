@@ -4,6 +4,8 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.plus
@@ -140,9 +142,9 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         bridge.hostDescriptor?.let { return it }
         val type = Type.getMethodType(bridge.descriptor)
         val params = type.argumentTypes.mapIndexed { index, argType ->
-            if (index in bridge.paramBridgedIndices) "Ljava/lang/Object;" else argType.descriptor
+            if (index in bridge.paramBridgedIndices) JvmTypes.OBJECT_DESCRIPTOR else argType.descriptor
         }
-        val returnDescriptor = if (bridge.returnBridged) "Ljava/lang/Object;" else type.returnType.descriptor
+        val returnDescriptor = if (bridge.returnBridged) JvmTypes.OBJECT_DESCRIPTOR else type.returnType.descriptor
         return Descriptor("(${params.joinToString("")})$returnDescriptor")
     }
 
@@ -184,7 +186,9 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             if (index in bridge.paramBridgedIndices) {
                 emitUnboxParam(bridge, argType, hostParams[index])
-            } else if (argType.descriptor == OBJECT_DESCRIPTOR && hostParams[index].descriptor != OBJECT_DESCRIPTOR) {
+            } else if (argType.descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
+                hostParams[index].descriptor != JvmTypes.OBJECT_DESCRIPTOR
+            ) {
                 visitTypeInsn(Opcode.CHECKCAST, hostParams[index])
             }
             slot += argType.size

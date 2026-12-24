@@ -6,6 +6,8 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -125,7 +127,9 @@ internal object ValueClassRuntimeBacking {
         for ([index, argType] in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
-            if (argType.descriptor == OBJECT_DESCRIPTOR && targetArgs[index].descriptor != OBJECT_DESCRIPTOR) {
+            if (argType.descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
+                targetArgs[index].descriptor != JvmTypes.OBJECT_DESCRIPTOR
+            ) {
                 visitTypeInsn(Opcode.CHECKCAST, targetArgs[index])
             }
         }

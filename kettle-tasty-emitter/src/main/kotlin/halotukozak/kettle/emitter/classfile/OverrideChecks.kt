@@ -11,6 +11,8 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Label
@@ -38,7 +40,13 @@ internal class OverrideChecks(private val root: JvmInternalName) {
         val field = fields.getOrPut("$name" to "$descriptor") { NES("check${fields.size}") }
         visitFieldInsn(Opcode.GETSTATIC, holderInternalName, field, CLASS_VALUE_DESCRIPTOR)
         visitVarInsn(Opcode.ALOAD, 0)
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, OBJECT, NES("getClass"), Descriptor("()Ljava/lang/Class;"), false)
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            JvmTypes.OBJECT,
+            NES("getClass"),
+            Descriptor("()Ljava/lang/Class;"),
+            false,
+        )
         visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
             CLASS_VALUE,
@@ -53,7 +61,10 @@ internal class OverrideChecks(private val root: JvmInternalName) {
 
     /** The class file of the holder; call once every check has been emitted. */
     fun holderClassBytes(): ByteArray = with(
-        ClassWriter(ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS, commonSuperClass = { _, _ -> OBJECT }),
+        ClassWriter(
+            ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS,
+            commonSuperClass = { _, _ -> JvmTypes.OBJECT },
+        ),
     ) {
         visit(
             ClassFileVersion.V1_8,
@@ -62,8 +73,8 @@ internal class OverrideChecks(private val root: JvmInternalName) {
             superName = CLASS_VALUE,
         )
         val instanceField = AccessFlag.PRIVATE or AccessFlag.FINAL
-        visitField(instanceField, METHOD_NAME, STRING_DESCRIPTOR)
-        visitField(instanceField, METHOD_DESCRIPTOR, STRING_DESCRIPTOR)
+        visitField(instanceField, METHOD_NAME, JvmTypes.STRING_DESCRIPTOR)
+        visitField(instanceField, METHOD_DESCRIPTOR, JvmTypes.STRING_DESCRIPTOR)
         for (field in fields.values) {
             visitField(AccessFlag.STATIC or AccessFlag.FINAL, field, CLASS_VALUE_DESCRIPTOR)
         }
@@ -83,7 +94,7 @@ internal class OverrideChecks(private val root: JvmInternalName) {
             for ([slot, field] in [METHOD_NAME, METHOD_DESCRIPTOR].withIndex()) {
                 visitVarInsn(Opcode.ALOAD, 0)
                 visitVarInsn(Opcode.ALOAD, slot + 1)
-                visitFieldInsn(Opcode.PUTFIELD, holderInternalName, field, STRING_DESCRIPTOR)
+                visitFieldInsn(Opcode.PUTFIELD, holderInternalName, field, JvmTypes.STRING_DESCRIPTOR)
             }
             visitInsn(Opcode.RETURN)
             visitMaxs(0, 0)
@@ -121,34 +132,34 @@ internal class OverrideChecks(private val root: JvmInternalName) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 1)
             visitVarInsn(Opcode.ALOAD, 0)
-            visitFieldInsn(Opcode.GETFIELD, holderInternalName, METHOD_NAME, STRING_DESCRIPTOR)
+            visitFieldInsn(Opcode.GETFIELD, holderInternalName, METHOD_NAME, JvmTypes.STRING_DESCRIPTOR)
             visitVarInsn(Opcode.ALOAD, 0)
-            visitFieldInsn(Opcode.GETFIELD, holderInternalName, METHOD_DESCRIPTOR, STRING_DESCRIPTOR)
+            visitFieldInsn(Opcode.GETFIELD, holderInternalName, METHOD_DESCRIPTOR, JvmTypes.STRING_DESCRIPTOR)
             visitLdcInsn(Type.getObjectType(root))
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                JvmInternalName("java/lang/Class"),
+                JvmTypes.CLASS,
                 NES("getClassLoader"),
                 Descriptor("()Ljava/lang/ClassLoader;"),
                 false,
             )
             visitMethodInsn(
                 Opcode.INVOKESTATIC,
-                METHOD_TYPE,
+                JvmTypes.METHOD_TYPE,
                 NES("fromMethodDescriptorString"),
                 Descriptor("(Ljava/lang/String;Ljava/lang/ClassLoader;)Ljava/lang/invoke/MethodType;"),
                 false,
             )
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                METHOD_TYPE,
+                JvmTypes.METHOD_TYPE,
                 NES("parameterArray"),
                 Descriptor("()[Ljava/lang/Class;"),
                 false,
             )
             visitMethodInsn(
                 Opcode.INVOKEVIRTUAL,
-                JvmInternalName("java/lang/Class"),
+                JvmTypes.CLASS,
                 NES("getMethod"),
                 Descriptor("(Ljava/lang/String;[Ljava/lang/Class;)Ljava/lang/reflect/Method;"),
                 false,
@@ -174,12 +185,9 @@ internal class OverrideChecks(private val root: JvmInternalName) {
     }
 
     companion {
-        private val OBJECT = JvmInternalName("java/lang/Object")
         private val CLASS_VALUE = JvmInternalName("java/lang/ClassValue")
-        private val METHOD_TYPE = JvmInternalName("java/lang/invoke/MethodType")
         private val BOOLEAN = JvmInternalName("java/lang/Boolean")
         private val CLASS_VALUE_DESCRIPTOR = Descriptor("Ljava/lang/ClassValue;")
-        private val STRING_DESCRIPTOR = Descriptor("Ljava/lang/String;")
         private val BOOLEAN_DESCRIPTOR = Descriptor("Ljava/lang/Boolean;")
         private val METHOD_NAME = NES("methodName")
         private val METHOD_DESCRIPTOR = NES("methodDescriptor")

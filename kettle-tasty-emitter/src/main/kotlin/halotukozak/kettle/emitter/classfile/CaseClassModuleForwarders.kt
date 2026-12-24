@@ -8,8 +8,10 @@ import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitB
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingTrailingSeq
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.plus
 
 /** Loads [descriptors] onto the stack starting at [firstSlot], advancing by each type's real slot width. */
@@ -168,14 +170,14 @@ private fun MethodVisitor.loadHostInstance(
             Opcode.GETSTATIC,
             companionOuterInternalName,
             companionFieldName,
-            Descriptor("L$hostInternalName;"),
+            hostInternalName.asDescriptor(),
         )
     } else {
         visitFieldInsn(
             Opcode.GETSTATIC,
             hostInternalName,
             JvmNames.INSTANCE,
-            Descriptor("L$hostInternalName;"),
+            hostInternalName.asDescriptor(),
         )
     }
 }
