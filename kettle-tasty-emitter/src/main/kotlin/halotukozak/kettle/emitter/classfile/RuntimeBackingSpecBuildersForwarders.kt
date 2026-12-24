@@ -366,10 +366,11 @@ private val Scala3DefDef.hasLeadingHyphenJvmName: Boolean
  * `@JvmName`.
  */
 private val Scala3DefDef.isRenamedByJvmName: Boolean
-    get() = hasLeadingHyphenJvmName || (
-        synthesis == null && targetName == null && jvmMethodName != null && jvmMethodName != name &&
-            '-' !in jvmMethodName.toString().drop(1)
-        )
+    get() = hasLeadingHyphenJvmName || hasPlainRename
+
+private val Scala3DefDef.hasPlainRename: Boolean
+    get() = synthesis == null && targetName == null && jvmMethodName != null && jvmMethodName != name &&
+        '-' !in jvmMethodName.toString().drop(1)
 
 /** The name Scala calls this member by: a leading-hyphen `@JvmName` is linked through its `@targetName`. */
 private val Scala3DefDef.linkedName: NonEmptyString
