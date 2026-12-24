@@ -452,7 +452,7 @@ internal object ReifiedClassVariantRewriter {
                         Opcode.INVOKEINTERFACE,
                         CLASS_TAG,
                         NES("runtimeClass"),
-                        Descriptor("()Ljava/lang/Class;"),
+                        JvmNames.NO_ARG_CLASS_DESCRIPTOR,
                         true,
                     )
                 }
@@ -476,7 +476,7 @@ internal object ReifiedClassVariantRewriter {
                     Opcode.INVOKEVIRTUAL,
                     JvmTypes.METHOD_TYPE,
                     NES("returnType"),
-                    Descriptor("()Ljava/lang/Class;"),
+                    JvmNames.NO_ARG_CLASS_DESCRIPTOR,
                     false,
                 )
                 visitor.visitVarInsn(Opcode.ASTORE, boxed)
@@ -623,7 +623,7 @@ internal object ReifiedClassVariantRewriter {
                                 Opcode.INVOKEINTERFACE,
                                 JvmTypes.KTYPE,
                                 IS_MARKED_NULLABLE,
-                                Descriptor("()Z"),
+                                JvmNames.NO_ARG_BOOLEAN_DESCRIPTOR,
                                 true,
                             )
                     }
@@ -818,7 +818,7 @@ internal object ReifiedClassVariantRewriter {
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
         private fun replayClonedSingleton(owner: JvmInternalName) {
             val target = cloner.cloneName(owner)
-            val constructor = cloner.withExtraParameters(Descriptor("()V"), owner)
+            val constructor = cloner.withExtraParameters(JvmNames.NO_ARG_VOID_DESCRIPTOR, owner)
             add { it.visitTypeInsn(Opcode.NEW, target) }
             add { it.visitInsn(Opcode.DUP) }
             add {

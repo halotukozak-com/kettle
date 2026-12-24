@@ -5,6 +5,7 @@ package halotukozak.kettle.emitter.pickle
 import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3Annotation
 import halotukozak.kettle.model.scala3.Scala3AnyValClass
 import halotukozak.kettle.model.scala3.Scala3ClassDef
@@ -190,7 +191,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         val body = if (ann.argument == null) {
             ByteArray(0)
         } else {
-            val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(ann.type.dottedName))
+            val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME.toString()), names.qualified(ann.type.dottedName))
             val selectIn = buffer {
                 writeNat(ctorRef)
                 writeByte(TastyFormat.NEW())
@@ -288,7 +289,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
      */
     private fun classParentApply(parent: Scala3TypeRef, owner: Scala3ClassDef? = null): ByteArray {
         types.requireSupportedReference(parent)
-        val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME), names.qualified(parent.dottedName))
+        val ctorRef = names.signedRef(names.utf8(CONSTRUCTOR_NAME.toString()), names.qualified(parent.dottedName))
         val parentTree = types.typeRef(parent, owner, semantic = true)
         val ownerTree = if (parent.isApplied) {
             types.typeRef(parent.withTypeArguments([]), owner, semantic = true)
@@ -325,7 +326,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         }
         val clause = ctorParamClause(cls, ctorTypeParamLabels)
         val content = concatPicked(
-            listOf(plain(buffer { writeNat(names.utf8(CONSTRUCTOR_NAME)) })) + typeParams + listOf(
+            listOf(plain(buffer { writeNat(names.utf8(CONSTRUCTOR_NAME.toString())) })) + typeParams + listOf(
                 clause,
                 plain(types.typeRef(Scala3TypeRef.UNIT, owner = null)),
                 plain(
@@ -456,7 +457,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
             obj.fullName
         }
         val ctorRef = names.signedRef(
-            names.utf8(CONSTRUCTOR_NAME),
+            names.utf8(CONSTRUCTOR_NAME.toString()),
             names.objectClass(names.qualified(ctorResultDottedName)),
         )
         val initializer = constructorApply(ctorRef, moduleType)
@@ -638,7 +639,7 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
 
     private fun moduleConstructor(): ByteArray = lengthFramed(
         TastyFormat.DEFDEF(),
-        buffer { writeNat(names.utf8(CONSTRUCTOR_NAME)) } + buffer { writeByte(TastyFormat.EMPTYCLAUSE()) } +
+        buffer { writeNat(names.utf8(CONSTRUCTOR_NAME.toString())) } + buffer { writeByte(TastyFormat.EMPTYCLAUSE()) } +
             types.typeRef(
                 Scala3TypeRef.UNIT,
                 owner = null,
@@ -690,7 +691,6 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
     // ---- type parameters ----------------------------------------------------------------------
 
     companion {
-        internal const val CONSTRUCTOR_NAME = "<init>"
         internal const val SELF_NAME = "_"
 
         /**

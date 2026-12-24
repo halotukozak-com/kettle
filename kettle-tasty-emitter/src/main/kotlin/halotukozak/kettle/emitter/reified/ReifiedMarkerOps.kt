@@ -4,6 +4,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -47,7 +48,7 @@ internal object ReifiedMarkerOps {
             Opcode.INVOKEVIRTUAL,
             JvmTypes.CLASS,
             NES("isInstance"),
-            Descriptor("(Ljava/lang/Object;)Z"),
+            JvmNames.OBJECT_TO_BOOLEAN_DESCRIPTOR,
             false,
         )
         if (!nullable) return
@@ -86,7 +87,7 @@ internal object ReifiedMarkerOps {
             Opcode.INVOKEVIRTUAL,
             JvmTypes.CLASS,
             NES("isInstance"),
-            Descriptor("(Ljava/lang/Object;)Z"),
+            JvmNames.OBJECT_TO_BOOLEAN_DESCRIPTOR,
             false,
         )
         visitJumpInsn(Opcode.IFNE, matched)

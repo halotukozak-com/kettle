@@ -5,6 +5,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -27,7 +28,7 @@ import org.objectweb.asm.Label
  */
 internal object SuspendRuntimeBacking {
     private val GET_COROUTINE_SUSPENDED = NES("getCOROUTINE_SUSPENDED")
-    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
+    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = JvmNames.NO_ARG_OBJECT_DESCRIPTOR
     private val BOX_IMPL = NES("box-impl")
 
     /**

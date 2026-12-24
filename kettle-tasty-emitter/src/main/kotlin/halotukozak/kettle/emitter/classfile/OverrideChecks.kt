@@ -44,18 +44,18 @@ internal class OverrideChecks(private val root: JvmInternalName) {
             Opcode.INVOKEVIRTUAL,
             JvmTypes.OBJECT,
             NES("getClass"),
-            Descriptor("()Ljava/lang/Class;"),
+            JvmNames.NO_ARG_CLASS_DESCRIPTOR,
             false,
         )
         visitMethodInsn(
             Opcode.INVOKEVIRTUAL,
             CLASS_VALUE,
             NES("get"),
-            Descriptor("(Ljava/lang/Class;)Ljava/lang/Object;"),
+            JvmNames.CLASS_TO_OBJECT_DESCRIPTOR,
             false,
         )
         visitTypeInsn(Opcode.CHECKCAST, BOOLEAN)
-        visitMethodInsn(Opcode.INVOKEVIRTUAL, BOOLEAN, NES("booleanValue"), Descriptor("()Z"), false)
+        visitMethodInsn(Opcode.INVOKEVIRTUAL, BOOLEAN, NES("booleanValue"), JvmNames.NO_ARG_BOOLEAN_DESCRIPTOR, false)
         visitJumpInsn(Opcode.IFNE, elsewhere)
     }
 
@@ -86,7 +86,7 @@ internal class OverrideChecks(private val root: JvmInternalName) {
     }
 
     private fun ClassWriter.emitConstructor() {
-        val descriptor = Descriptor("(Ljava/lang/String;Ljava/lang/String;)V")
+        val descriptor = JvmNames.TWO_STRINGS_TO_VOID_DESCRIPTOR
         visitMethod(AccessFlag.PRIVATE, CONSTRUCTOR_NAME, descriptor)?.run {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
@@ -114,7 +114,7 @@ internal class OverrideChecks(private val root: JvmInternalName) {
                     Opcode.INVOKESPECIAL,
                     holderInternalName,
                     CONSTRUCTOR_NAME,
-                    Descriptor("(Ljava/lang/String;Ljava/lang/String;)V"),
+                    JvmNames.TWO_STRINGS_TO_VOID_DESCRIPTOR,
                     false,
                 )
                 visitFieldInsn(Opcode.PUTSTATIC, holderInternalName, field, CLASS_VALUE_DESCRIPTOR)
@@ -128,7 +128,7 @@ internal class OverrideChecks(private val root: JvmInternalName) {
     /** `type.getMethod(name, <parameters of descriptor>).getDeclaringClass() != root`. */
     private fun ClassWriter.emitComputeValue() {
         val access = AccessFlag.PROTECTED
-        visitMethod(access, NES("computeValue"), Descriptor("(Ljava/lang/Class;)Ljava/lang/Object;"))?.run {
+        visitMethod(access, NES("computeValue"), JvmNames.CLASS_TO_OBJECT_DESCRIPTOR)?.run {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 1)
             visitVarInsn(Opcode.ALOAD, 0)
@@ -168,7 +168,7 @@ internal class OverrideChecks(private val root: JvmInternalName) {
                 Opcode.INVOKEVIRTUAL,
                 JvmInternalName("java/lang/reflect/Method"),
                 NES("getDeclaringClass"),
-                Descriptor("()Ljava/lang/Class;"),
+                JvmNames.NO_ARG_CLASS_DESCRIPTOR,
                 false,
             )
             visitLdcInsn(Type.getObjectType(root))

@@ -351,14 +351,20 @@ internal object ModuleFacadeRuntimeBacking {
     internal fun MethodVisitor.emitSeqToArray(seqSlot: Int, elementInternalName: JvmInternalName) {
         visitVarInsn(Opcode.ALOAD, seqSlot) // seq
         visitInsn(Opcode.DUP) // seq, seq
-        visitMethodInsn(Opcode.INVOKEINTERFACE, SCALA_SEQ_INTERNAL_NAME, NES("size"), Descriptor("()I"), true)
+        visitMethodInsn(
+            Opcode.INVOKEINTERFACE,
+            SCALA_SEQ_INTERNAL_NAME,
+            NES("size"),
+            JvmNames.NO_ARG_INT_DESCRIPTOR,
+            true,
+        )
         visitNewArray(elementInternalName) // seq, arr
         visitInsn(Opcode.DUP_X1) // arr, seq, arr
         visitMethodInsn(
             Opcode.INVOKEINTERFACE,
             SCALA_SEQ_INTERNAL_NAME,
             NES("copyToArray"),
-            Descriptor("(Ljava/lang/Object;)I"),
+            JvmNames.OBJECT_TO_INT_DESCRIPTOR,
             true,
         ) // arr, count
         visitInsn(Opcode.POP) // arr
@@ -1110,7 +1116,7 @@ internal object ModuleFacadeRuntimeBacking {
             // Doesn't fix the reverse direction: a facade instance passed into real Kotlin `is Off` is a
             // hard JVM `instanceof`, unaffected by this override. Still open.
             if (!augmentsObjectClass && base == null && hostClassBytes(spec.rootInternalName) != null) {
-                method(NES("equals"), Descriptor("(Ljava/lang/Object;)Z")) {
+                method(NES("equals"), JvmNames.OBJECT_TO_BOOLEAN_DESCRIPTOR) {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Opcode.ALOAD, 1)
                     val notSameRef = Label()

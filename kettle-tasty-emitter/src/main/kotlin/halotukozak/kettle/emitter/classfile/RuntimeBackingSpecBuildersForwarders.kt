@@ -31,6 +31,7 @@ import halotukozak.kettle.model.scala3.scalaJvmName
 import halotukozak.kettle.model.scala3.startsWithIsPrefix
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -682,7 +683,7 @@ internal fun buildGetterBridge(
             hostName = value.jvmGetterName ?: kotlinGetterName(value.name),
             hostDescriptor = value.directBridgeUnderlying
                 ?.let { JvmDescriptors.methodDescriptor([], it) }
-                ?: Descriptor("()Ljava/lang/Object;"),
+                ?: JvmNames.NO_ARG_OBJECT_DESCRIPTOR,
             returnBridged = true,
             receiverSource = receiverSource,
             companionOuterInternalName = companionOuterInternalName,

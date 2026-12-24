@@ -8,8 +8,10 @@ import halotukozak.kettle.emitter.asm.ClassVisitor
 import halotukozak.kettle.emitter.asm.FieldVisitor
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.ParsingOptions
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -22,7 +24,6 @@ import halotukozak.kettle.util.NonEmptyString
  */
 internal object CapturedSuperclass {
     private val SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")
-    private val CONSTRUCTOR = NES("<init>")
 
     /** The superclass of a class of that shape and the name of the type variable it is applied to. */
     data class Captured(val superclass: JvmInternalName, val typeVariable: NonEmptyString)
@@ -68,7 +69,7 @@ internal object CapturedSuperclass {
                     signature: String?,
                     exceptions: List<NonEmptyString>,
                 ): MethodVisitor? {
-                    if (name != CONSTRUCTOR || descriptor.toString() != "()V") plain = false
+                    if (name != CONSTRUCTOR_NAME || descriptor != JvmNames.NO_ARG_VOID_DESCRIPTOR) plain = false
                     return null
                 }
             },

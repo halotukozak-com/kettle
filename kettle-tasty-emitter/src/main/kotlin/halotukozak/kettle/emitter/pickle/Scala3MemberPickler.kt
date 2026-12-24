@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.pickle
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.emitter.classfile.usingLastJvmName
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.model.scala3.Scala3CapturedSuperclassInline
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
@@ -44,7 +45,7 @@ internal class Scala3MemberPickler(
         val tpe = Scala3TypeRef.TopLevel(NES("scala.annotation"), simpleName)
         val typeTree = types.typeRef(tpe, owner = null)
         val ctorRef = names.signedRef(
-            names.utf8(Scala3TreePickler.CONSTRUCTOR_NAME),
+            names.utf8(CONSTRUCTOR_NAME.toString()),
             names.qualified(tpe.dottedName),
             [names.qualified(Scala3TypeRef.STRING.dottedName)],
         )
@@ -984,7 +985,7 @@ internal class Scala3MemberPickler(
                 plain(
                     buffer {
                         writeByte(TastyFormat.SELECT())
-                        writeNat(names.utf8("<init>"))
+                        writeNat(names.utf8(CONSTRUCTOR_NAME.toString()))
                         writeByte(TastyFormat.NEW())
                     },
                 ),
@@ -998,7 +999,7 @@ internal class Scala3MemberPickler(
         )
 
         val superConstructor = names.signedRef(
-            names.utf8("<init>"),
+            names.utf8(CONSTRUCTOR_NAME.toString()),
             names.qualified(raw.dottedName),
             emptyList(),
             superclass.typeArguments.size,
@@ -1028,7 +1029,7 @@ internal class Scala3MemberPickler(
             TastyFormat.DEFDEF(),
             plain(
                 buffer {
-                    writeNat(names.utf8("<init>"))
+                    writeNat(names.utf8(CONSTRUCTOR_NAME.toString()))
                     writeByte(TastyFormat.EMPTYCLAUSE())
                 } + types.typeRef(Scala3TypeRef.UNIT, owner = null),
             ),

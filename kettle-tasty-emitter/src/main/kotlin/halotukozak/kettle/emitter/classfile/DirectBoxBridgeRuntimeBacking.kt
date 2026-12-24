@@ -48,8 +48,8 @@ internal object DirectBoxBridgeRuntimeBacking {
 
     private const val KETTLE_BODY_SUFFIX = "\$kettleBody"
     private val BOX_IMPL_DESCRIPTOR = Descriptor("(Ljava/lang/Object;)Lkotlin/Result;")
-    private val UNBOX_IMPL_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
-    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = Descriptor("()Ljava/lang/Object;")
+    private val UNBOX_IMPL_DESCRIPTOR = JvmNames.NO_ARG_OBJECT_DESCRIPTOR
+    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = JvmNames.NO_ARG_OBJECT_DESCRIPTOR
 
     /**
      * Substitutes `Ljava/lang/Object;` at [paramIndices] -- 0-based positions in [descriptor]'s own
@@ -607,7 +607,7 @@ internal object DirectBoxBridgeRuntimeBacking {
             Opcode.INVOKEVIRTUAL,
             JvmTypes.OBJECT,
             NES("getClass"),
-            Descriptor("()Ljava/lang/Class;"),
+            JvmNames.NO_ARG_CLASS_DESCRIPTOR,
             false,
         )
     }

@@ -23,4 +23,28 @@ public object JvmNames {
 
     /** kotlinc's own instance unboxing method for a boxed value class / `kotlin.Result`. */
     public val UNBOX_IMPL: NonEmptyString = NES("unbox-impl")
+
+    public val OBJECT_TO_BOOLEAN_DESCRIPTOR: Descriptor = Descriptor("(Ljava/lang/Object;)Z")
+
+    public val NO_ARG_CLASS_DESCRIPTOR: Descriptor = Descriptor("()Ljava/lang/Class;")
+
+    public val NO_ARG_STRING_DESCRIPTOR: Descriptor = Descriptor("()Ljava/lang/String;")
+
+    public val NO_ARG_OBJECT_DESCRIPTOR: Descriptor = Descriptor("()Ljava/lang/Object;")
+
+    public val NO_ARG_INT_DESCRIPTOR: Descriptor = Descriptor("()I")
+
+    public val INT_TO_OBJECT_DESCRIPTOR: Descriptor = Descriptor("(I)Ljava/lang/Object;")
+
+    public val TWO_STRINGS_TO_VOID_DESCRIPTOR: Descriptor = Descriptor("(Ljava/lang/String;Ljava/lang/String;)V")
+
+    public val OBJECT_TO_INT_DESCRIPTOR: Descriptor = Descriptor("(Ljava/lang/Object;)I")
+
+    public val CLASS_TO_OBJECT_DESCRIPTOR: Descriptor = Descriptor("(Ljava/lang/Class;)Ljava/lang/Object;")
+
+    public val INT_TO_STRING_DESCRIPTOR: Descriptor = Descriptor("(I)Ljava/lang/String;")
+
+    public val NO_ARG_BOOLEAN_DESCRIPTOR: Descriptor = Descriptor("()Z")
+
+    public val NO_ARG_ITERATOR_DESCRIPTOR: Descriptor = Descriptor("()Lscala/collection/Iterator;")
 }

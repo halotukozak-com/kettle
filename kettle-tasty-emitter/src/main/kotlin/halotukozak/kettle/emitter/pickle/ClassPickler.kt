@@ -4,6 +4,7 @@ import dotty.tools.tasty.TastyBuffer
 import dotty.tools.tasty.TastyFormat
 import halotukozak.kettle.emitter.model.MinimalClassDef
 import halotukozak.kettle.emitter.stdlib.ResolvedStdlibRef
+import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 
 /**
  * Turns a [MinimalClassDef] into the bytes of a TASTY `ASTs` section.
@@ -56,8 +57,8 @@ internal class ClassPickler(private val names: NameTableWriter) {
         // Intern in exactly this order — the golden name-table indices depend on it.
         val packageRef = names.qualified(classDef.packageName)
         val classNameRef = names.utf8(classDef.simpleName.toString())
-        val parentCtorRef = names.signed("<init>", parent.dottedName)
-        val initRef = names.utf8(CONSTRUCTOR_NAME)
+        val parentCtorRef = names.signed(CONSTRUCTOR_NAME.toString(), parent.dottedName)
+        val initRef = names.utf8(CONSTRUCTOR_NAME.toString())
         val unitRef = names.utf8(UNIT_SIMPLE_NAME)
         val scalaPackageRef = names.utf8(SCALA_PACKAGE_NAME)
         val parentSimpleRef = names.utf8(parent.simpleName.toString())
@@ -104,7 +105,6 @@ internal class ClassPickler(private val names: NameTableWriter) {
     }
 
     companion {
-        internal const val CONSTRUCTOR_NAME = "<init>"
         internal const val UNIT_SIMPLE_NAME = "Unit"
         internal const val SCALA_PACKAGE_NAME = "scala"
     }
