@@ -111,6 +111,11 @@ public class KotlinToScala3Mapper(internal val features: KettleFeatures = Kettle
 
     internal val unsupported: MutableList<UnsupportedFeature> = []
 
+    /** Dot-qualified Kotlin names (`pkg.Widget.Companion.Row`) of the declarations hosted for a Kotlin companion as
+     * `Companion$Row` on the outer object; a reference to one names the hosted class directly, since the derived
+     * companion handle is a class and cannot serve as a type prefix. */
+    internal val companionHostedNames: MutableSet<NonEmptyString> = []
+
     /** Dot-qualified names (e.g. `"pkg.Outer.E"`) of nested `object`/`enum class` declarations whose own
      * mapping failed and so were never hosted. Consulted by [refuseAndAbortIfUnrepresentable] so any OTHER
      * declaration referencing such a nested type is refused too, instead of silently carrying a dangling

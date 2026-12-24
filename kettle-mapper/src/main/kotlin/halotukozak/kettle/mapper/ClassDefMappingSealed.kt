@@ -4,7 +4,6 @@
 
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KSealedSubclass
 import halotukozak.kettle.model.intermediate.KSourceLocation

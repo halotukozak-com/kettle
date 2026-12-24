@@ -1,6 +1,6 @@
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
+import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3In
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
@@ -191,10 +191,10 @@ class ValueClassOverloadCollisionTest {
                 overloads.size shouldEqual 2
                 val index = pair.leading.size
                 val duration = overloads.single { it.valueClassMangledHost }
-                duration.params[index].type shouldEqual DURATION.toScala3()
+                duration.params[index].type shouldEqual DURATION.toScala3In([])
                 duration.directBridgeParamIndices shouldEqual setOf(index)
                 val long = overloads.single { !it.valueClassMangledHost }
-                long.params[index].type shouldEqual KTypeRef.LONG.toScala3()
+                long.params[index].type shouldEqual KTypeRef.LONG.toScala3In([])
                 long.directBridgeParamIndices shouldEqual emptySet()
             }
         }
@@ -217,9 +217,9 @@ class ValueClassOverloadCollisionTest {
             .methods(Owner.TOP_LEVEL)
             .filter { it.name == NES("fixedRate") && it.valueClassMangledHost }
 
-        val duration = DURATION.toScala3()
-        val flag = KTypeRef.BOOLEAN.toScala3()
-        val block = BLOCK.toScala3()
+        val duration = DURATION.toScala3In([])
+        val flag = KTypeRef.BOOLEAN.toScala3In([])
+        val block = BLOCK.toScala3In([])
         durationFamily.map {
             it.params.map { p ->
                 p.type
@@ -244,7 +244,7 @@ class ValueClassOverloadCollisionTest {
 
         defs.size shouldEqual 2
         defs.forEach { def ->
-            def.params[0].type shouldEqual DURATION.toScala3()
+            def.params[0].type shouldEqual DURATION.toScala3In([])
             def.directBridgeParamIndices shouldEqual setOf(0)
         }
     }
@@ -262,13 +262,13 @@ class ValueClassOverloadCollisionTest {
             .methods(Owner.TOP_LEVEL)
             .single { it.name == NES("twice") }
 
-        def.returnType shouldEqual DURATION.toScala3()
-        def.receiverParam?.type shouldEqual DURATION.toScala3()
-        def.params.single().type shouldEqual DURATION.toScala3()
+        def.returnType shouldEqual DURATION.toScala3In([])
+        def.receiverParam?.type shouldEqual DURATION.toScala3In([])
+        def.params.single().type shouldEqual DURATION.toScala3In([])
         def.directBridgeReturn.shouldBeTrue()
         def.directBridgeReceiver.shouldBeTrue()
         def.directBridgeParamIndices shouldEqual setOf(0)
-        def.directBridgeUnderlying[0] shouldEqual KTypeRef.LONG.toScala3()
+        def.directBridgeUnderlying[0] shouldEqual KTypeRef.LONG.toScala3In([])
     }
 
     @Test

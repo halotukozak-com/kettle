@@ -2,7 +2,6 @@
 
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KSourceLocation
@@ -42,6 +41,7 @@ import halotukozak.kettle.util.nullable
  *  ordinary inheritance instead of needing an explicit cast). Falls back to `Object`, unchanged, for
  *  any superclass this mapper can't represent as a type -- a handle's own supertype is never worth
  *  aborting the whole derivation over. */
+context(mapper: KotlinToScala3Mapper)
 internal fun Scala3ObjectDef.withCompanionHandle(
     pkg: NonEmptyString?,
     ownerSimpleName: NonEmptyString,
@@ -53,6 +53,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
  * [carriesInstanceMembers] the handle also declares the companion's instance members, which the real class has, so
  * `Owner.Companion.member` resolves; a static or field-backed member stays on the owner.
  */
+context(mapper: KotlinToScala3Mapper)
 internal fun Scala3ObjectDef.withCompanionHandle(
     pkg: NonEmptyString?,
     owner: Scala3TypeRef,
