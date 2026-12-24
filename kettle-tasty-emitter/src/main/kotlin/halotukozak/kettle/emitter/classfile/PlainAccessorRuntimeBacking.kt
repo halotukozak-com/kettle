@@ -150,6 +150,10 @@ internal object PlainAccessorRuntimeBacking {
 
         val realAccessors = resolveAccessors(spec, table)
         val realSetters = resolveSetters(spec, table)
+        val alreadyBacked = spec.accessors.any { it.isDeclaredUnderItsJvmGetterName(table) }
+        if (realAccessors.isEmpty() && realSetters.isEmpty() && alreadyBacked) {
+            return BackingResult.Backed(rootClassBytes)
+        }
         if (realAccessors.isEmpty()) {
             return BackingResult.Skipped(
                 "kettle: $root has none of its expected fields or getter methods " +
@@ -178,6 +182,10 @@ internal object PlainAccessorRuntimeBacking {
         }
         return BackingResult.Backed(augmentedRoot)
     }
+
+    /** The class already declares the accessor under the renamed getter's name: the Scala member needs no forwarder. */
+    private fun RuntimeBackingSpec.Accessor.isDeclaredUnderItsJvmGetterName(table: ClassMemberTable): Boolean =
+        jvmGetterName != null && table.methods[NES("$jvmGetterName${descriptor.asNoArgMethodDescriptor()}")] == false
 
     private fun resolveAccessors(
         spec: RuntimeBackingSpec.PlainAccessors,

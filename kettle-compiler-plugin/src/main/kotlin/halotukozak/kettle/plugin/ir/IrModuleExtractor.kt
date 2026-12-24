@@ -616,12 +616,15 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             visibility = property.visibility.toKVisibility(),
             location = property.locationIn(file),
             // Pre-JVM-lowering IR names a getter `<get-x>`; the real compiled name follows kotlinc's
-            // own getX/isX convention (JvmAbi.getterName), not the IR symbol's raw name. A `const val`
+            // own getX/isX convention (JvmAbi.getterName) unless @JvmName renames it, not the IR symbol's raw
+            // name. A `const val`
             // compiles to a public static field and no getter at all, which the metadata front end reports
             // as the field name with no getter name, so the IR route reports the same. A `@JvmField` property has no
             // accessors either.
             jvmGetterName = ifOrNull(!property.isConst && !property.isJvmField()) {
-                property.getter?.let { JvmAbi.getterName(property.name.asString()) }?.toNonEmpty()
+                property.getter
+                    ?.let { it.jvmNameAnnotation ?: JvmAbi.getterName(property.name.asString()) }
+                    ?.toNonEmpty()
             },
             jvmFieldName = ifOrNull(property.isConst || property.isJvmField()) { NES(property.name.asString()) },
             isOverride = isOverride,
