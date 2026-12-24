@@ -2,7 +2,6 @@
 
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KSourceLocation

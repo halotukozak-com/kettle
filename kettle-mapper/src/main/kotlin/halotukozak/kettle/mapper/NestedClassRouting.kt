@@ -1,6 +1,5 @@
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KDeclKind
 import halotukozak.kettle.model.intermediate.KSealedSubclass
@@ -486,7 +485,7 @@ private fun KClassDecl.hostCompanionNestedDecls(pkg: NonEmptyString?, ownerRef: 
     val prefix = "${companion.simpleName}$"
     val nestedInCompanion = companion.emittableNestedDecls()
     for (decl in nestedInCompanion) {
-        Scala3TypeMapping.companionHostedNames.get() += ownerRef.dottedName dot companion.simpleName dot decl.simpleName
+        mapper.companionHostedNames += ownerRef.dottedName dot companion.simpleName dot decl.simpleName
     }
     val prefixed = nestedInCompanion.map { it.copy(simpleName = NES(prefix + it.simpleName)) }
     val hostedEnums = companion.hostNestedEnums(prefixed, pkg, ownerRef)

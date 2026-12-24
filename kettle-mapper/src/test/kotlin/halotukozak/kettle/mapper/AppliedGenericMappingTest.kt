@@ -1,6 +1,6 @@
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
+import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3In
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
@@ -31,7 +31,7 @@ class AppliedGenericMappingTest {
     @Test
     fun `an applied type maps with its arguments intact`() {
         val ref = KTypeRef(PKG, NES("Box"), typeArguments = [KTypeRef.STRING])
-        val result = ref.toScala3()
+        val result = ref.toScala3In([])
         result.packageName shouldEqual PKG
         result.simpleName shouldEqual NES("Box")
         result.typeArguments shouldEqual [Scala3TypeRef.STRING]
@@ -41,7 +41,7 @@ class AppliedGenericMappingTest {
     fun `a nested applied type maps recursively`() {
         val boxOfInt = KTypeRef(PKG, NES("Box"), typeArguments = [KTypeRef.INT])
         val boxOfBoxOfInt = KTypeRef(PKG, NES("Box"), typeArguments = [boxOfInt])
-        val result = boxOfBoxOfInt.toScala3()
+        val result = boxOfBoxOfInt.toScala3In([])
         result.typeArguments
             .single()
             .typeArguments
@@ -52,7 +52,7 @@ class AppliedGenericMappingTest {
     @Test
     fun `an applied builtin keeps its arguments`() {
         val listOfInt = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.INT])
-        val result = listOfInt.toScala3()
+        val result = listOfInt.toScala3In([])
         result.isApplied.shouldBeTrue()
         result.typeArguments shouldEqual [Scala3TypeRef.INT]
     }

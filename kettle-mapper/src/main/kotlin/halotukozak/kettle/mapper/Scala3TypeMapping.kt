@@ -33,18 +33,10 @@ import halotukozak.kettle.util.nullable
  */
 internal object Scala3TypeMapping {
     /**
-     * Dot-qualified Kotlin names (`pkg.Widget.Companion.Row`) of the declarations hosted for a Kotlin companion as
-     * `Companion$Row` on the outer object. A reference to one names the hosted class directly, since the derived
-     * companion handle is a class and cannot serve as a type prefix. Per thread, cleared by each mapper.
-     */
-    internal val companionHostedNames: ThreadLocal<MutableSet<NonEmptyString>> = ThreadLocal.withInitial { [] }
-
-    /**
      * [ref]'s simple name with the companion segment folded into the hosted class name:
      * `Widget.Companion.Row` becomes `Widget.Companion$Row`. Unchanged when no prefix of it is hosted.
      */
-    private fun hostedSimpleName(ref: KTypeRef): NonEmptyString {
-        val hosted = companionHostedNames.get()
+    private fun hostedSimpleName(ref: KTypeRef, hosted: Set<NonEmptyString>): NonEmptyString {
         val segments = ref.simpleName.split('.')
         val count = (2..segments.size).firstOrNull { ref.packageName dot segments.take(it).joinToString(".") in hosted }
             ?: return ref.simpleName
@@ -383,7 +375,7 @@ internal object Scala3TypeMapping {
         // underlying needs real boxing when nullable (falls through to class-derivation instead, see KDoc).
         assume(!ref.isNullable || underlying.dottedName !in NULLABLE_PRIMITIVE_BOXES)
 
-        underlying.toScala3() // reuses toScala3; underlying is a proven-representable type
+        underlying.toScala3In([]) // value-class underlyings are never declared in a companion
     }
 
     /**
@@ -407,15 +399,15 @@ internal object Scala3TypeMapping {
      * (`kotlin.collections.Map.Entry`, ...) are themselves nested classifiers, so a dotted name CAN be a
      * [BUILTINS] key. Anything dotted that misses the table still falls through to [ownerQualified] below.
      */
-    public fun KTypeRef.toScala3(): Scala3TypeRef {
+    public fun KTypeRef.toScala3In(hosted: Set<NonEmptyString>): Scala3TypeRef {
         // Checked once for the whole tree: the check itself recurses into every type argument. A generic value
         // class at the root is accepted here because the sites that bridge it run their own refusal first.
         val reason = unrepresentableInfo(this, genericValueClassBridged = true)?.reason
         require(reason == null) { reason.orEmpty() }
-        return toScala3(this)
+        return typeMapper(hosted)(this)
     }
 
-    private val toScala3 = DeepRecursiveFunction<KTypeRef, Scala3TypeRef> { ref ->
+    private fun typeMapper(hosted: Set<NonEmptyString>) = DeepRecursiveFunction<KTypeRef, Scala3TypeRef> { ref ->
         // A use site written through a platform-class alias (abbreviation != null) maps to the ALIAS name,
         // carrying the expansion (this ref, minus its own abbreviation) as aliasExpansion -- every erasure
         // function routes through that expansion, never this alias-named ref's own name. Checked first so
@@ -480,9 +472,9 @@ internal object Scala3TypeMapping {
             // `Unit` and `Nothing` (both Kotlin objects) through the builtin table, so they never reach here; a
             // nullable object keeps the ordinary reference, since `X.type` has no null value to carry.
             ref.isObject && !ref.isNullable ->
-                Scala3TypeRef.ModuleSingleton(ownerQualified(ref.packageName, hostedSimpleName(ref)))
+                Scala3TypeRef.ModuleSingleton(ownerQualified(ref.packageName, hostedSimpleName(ref, hosted)))
 
-            '.' in ref.simpleName -> ownerQualified(ref.packageName, hostedSimpleName(ref), mappedArguments)
+            '.' in ref.simpleName -> ownerQualified(ref.packageName, hostedSimpleName(ref, hosted), mappedArguments)
 
             // Above the numbered range only the result type argument survives, as for KFunction below.
             ref.isKotlinFunctionType && ref.isFunctionAboveNumberedRange() -> Scala3TypeRef(

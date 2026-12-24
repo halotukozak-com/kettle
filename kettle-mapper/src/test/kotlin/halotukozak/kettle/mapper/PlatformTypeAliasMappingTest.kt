@@ -1,6 +1,6 @@
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
+import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3In
 import halotukozak.kettle.mapper.Scala3TypeMapping.unrepresentableReason
 import halotukozak.kettle.mapper.support.mapAlias
 import halotukozak.kettle.model.intermediate.KSourceLocation
@@ -38,7 +38,7 @@ class PlatformTypeAliasMappingTest {
                 NES("AtomicsJvm"),
             ),
         )
-        val mapped = ref.toScala3()
+        val mapped = ref.toScala3In([])
         val expected = Scala3TypeRef(
             NES("kettle.aliasfix"),
             NES("AtomicRef"),
@@ -60,7 +60,7 @@ class PlatformTypeAliasMappingTest {
             NES("AtomicReference"),
             typeArguments = [typeParamT],
         )
-        val mapped = ref.toScala3()
+        val mapped = ref.toScala3In([])
         val expected = Scala3TypeRef(
             NES("java.util.concurrent.atomic"),
             NES("AtomicReference"),

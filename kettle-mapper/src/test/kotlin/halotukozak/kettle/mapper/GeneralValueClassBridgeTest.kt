@@ -1,6 +1,6 @@
 package halotukozak.kettle.mapper
 
-import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3
+import halotukozak.kettle.mapper.Scala3TypeMapping.toScala3In
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
@@ -79,14 +79,14 @@ class GeneralValueClassBridgeTest {
         BRIDGED_FAMILIES.map { (label, type) ->
             DynamicTest.dynamicTest(label) {
                 val def = map(fn(type))
-                def.returnType shouldEqual type.toScala3()
-                def.params.single().type shouldEqual type.toScala3()
-                def.receiverParam?.type shouldEqual type.toScala3()
+                def.returnType shouldEqual type.toScala3In([])
+                def.params.single().type shouldEqual type.toScala3In([])
+                def.receiverParam?.type shouldEqual type.toScala3In([])
                 def.directBridgeReturn.shouldBeTrue()
                 def.directBridgeReceiver.shouldBeTrue()
                 def.directBridgeParamIndices shouldEqual setOf(0)
                 def.directBridgeUnderlying[0] shouldEqual
-                    type.valueClassUnderlying.shouldNotBeNull().toScala3()
+                    type.valueClassUnderlying.shouldNotBeNull().toScala3In([])
                 def.valueClassMangledHost.shouldBeTrue()
             }
         }
@@ -97,17 +97,17 @@ class GeneralValueClassBridgeTest {
             DynamicTest.dynamicTest(label) {
                 val methods = mapAll(fn(type, hasDefault = true))
                 val primary = methods.single { it.synthesis == null }
-                primary.params.single().type shouldEqual type.toScala3()
+                primary.params.single().type shouldEqual type.toScala3In([])
                 primary.directBridgeParamIndices shouldEqual setOf(0)
                 primary.directBridgeReturn.shouldBeTrue()
                 primary.directBridgeReceiver.shouldBeTrue()
                 primary.valueClassMangledHost.shouldBeTrue()
                 val sibling = methods.single { it.synthesis is Scala3DefaultForward }
                 sibling.params shouldEqual emptyList()
-                sibling.receiverParam?.type shouldEqual type.toScala3()
-                sibling.returnType shouldEqual type.toScala3()
+                sibling.receiverParam?.type shouldEqual type.toScala3In([])
+                sibling.returnType shouldEqual type.toScala3In([])
                 (sibling.synthesis as Scala3DefaultForward).droppedDirectResultIndices shouldEqual setOf(0)
-                sibling.directBridgeUnderlying[0] shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
+                sibling.directBridgeUnderlying[0] shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3In([])
             }
         }
 
@@ -117,14 +117,14 @@ class GeneralValueClassBridgeTest {
             DynamicTest.dynamicTest(label) {
                 val def = map(fn(type, isAbstract = true))
                 def.isAbstract.shouldBeTrue()
-                def.returnType shouldEqual type.toScala3()
-                def.params.single().type shouldEqual type.toScala3()
-                def.receiverParam?.type shouldEqual type.toScala3()
+                def.returnType shouldEqual type.toScala3In([])
+                def.params.single().type shouldEqual type.toScala3In([])
+                def.receiverParam?.type shouldEqual type.toScala3In([])
                 def.directBridgeReturn.shouldBeTrue()
                 def.directBridgeReceiver.shouldBeTrue()
                 def.directBridgeParamIndices shouldEqual setOf(0)
                 def.directBridgeUnderlying[0] shouldEqual
-                    type.valueClassUnderlying.shouldNotBeNull().toScala3()
+                    type.valueClassUnderlying.shouldNotBeNull().toScala3In([])
                 def.valueClassMangledHost.shouldBeTrue()
             }
         }
@@ -136,14 +136,14 @@ class GeneralValueClassBridgeTest {
                 val methods = mapAll(fn(type, isAbstract = true, hasDefault = true))
                 val primary = methods.single { it.synthesis == null }
                 primary.isAbstract.shouldBeTrue()
-                primary.params.single().type shouldEqual type.toScala3()
+                primary.params.single().type shouldEqual type.toScala3In([])
                 primary.directBridgeParamIndices shouldEqual setOf(0)
                 primary.directBridgeReceiver.shouldBeTrue()
                 primary.directBridgeReturn.shouldBeTrue()
                 val sibling = methods.single { it.synthesis is Scala3DefaultForward }
                 sibling.isAbstract.shouldBeFalse()
-                sibling.receiverParam?.type shouldEqual type.toScala3()
-                sibling.returnType shouldEqual type.toScala3()
+                sibling.receiverParam?.type shouldEqual type.toScala3In([])
+                sibling.returnType shouldEqual type.toScala3In([])
             }
         }
 
@@ -151,7 +151,7 @@ class GeneralValueClassBridgeTest {
     fun `an abstract suspend shape keeps erasing to the underlying type`() = BRIDGED_FAMILIES.map { (label, type) ->
         DynamicTest.dynamicTest(label) {
             val def = map(fn(type, isSuspend = true, isAbstract = true))
-            def.params.single().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3()
+            def.params.single().type shouldEqual type.valueClassUnderlying.shouldNotBeNull().toScala3In([])
             def.directBridgeParamIndices shouldEqual emptySet()
             def.directBridgeReceiver.shouldBeFalse()
         }
@@ -164,14 +164,14 @@ class GeneralValueClassBridgeTest {
                 val function = fn(type, isSuspend = true, hasDefault = true).copy(returnType = KTypeRef.STRING)
                 val methods = mapAll(function)
                 val primary = methods.single { it.synthesis == null }
-                primary.params.single().type shouldEqual type.toScala3()
-                primary.receiverParam?.type shouldEqual type.toScala3()
+                primary.params.single().type shouldEqual type.toScala3In([])
+                primary.receiverParam?.type shouldEqual type.toScala3In([])
                 primary.directBridgeParamIndices shouldEqual setOf(0)
                 primary.directBridgeReceiver.shouldBeTrue()
                 primary.directBridgeReturn.shouldBeFalse()
                 primary.valueClassMangledHost.shouldBeTrue()
                 val sibling = methods.single { it.synthesis is Scala3DefaultForward }
-                sibling.receiverParam?.type shouldEqual type.toScala3()
+                sibling.receiverParam?.type shouldEqual type.toScala3In([])
                 (sibling.synthesis as Scala3DefaultForward).droppedDirectResultIndices shouldEqual setOf(0)
             }
         }
@@ -183,8 +183,8 @@ class GeneralValueClassBridgeTest {
                 DynamicTest.dynamicTest("$label default=$hasDefault") {
                     val def = mapAll(fn(type, isSuspend = true, hasDefault = hasDefault))
                         .single { it.synthesis == null }
-                    def.params.single().type shouldEqual type.toScala3()
-                    def.receiverParam?.type shouldEqual type.toScala3()
+                    def.params.single().type shouldEqual type.toScala3In([])
+                    def.receiverParam?.type shouldEqual type.toScala3In([])
                     def.directBridgeParamIndices shouldEqual setOf(0)
                     def.directBridgeReceiver.shouldBeTrue()
                     def.directBridgeReturn.shouldBeFalse()
@@ -215,9 +215,9 @@ class GeneralValueClassBridgeTest {
     @Test
     fun `a nested chain of value classes is bridged as its direct class over the root underlying type`() {
         val def = map(fn(CHAINED))
-        def.params.single().type shouldEqual CHAINED.toScala3()
+        def.params.single().type shouldEqual CHAINED.toScala3In([])
         def.directBridgeParamIndices shouldEqual setOf(0)
-        def.directBridgeUnderlying[0] shouldEqual KTypeRef.LONG.toScala3()
+        def.directBridgeUnderlying[0] shouldEqual KTypeRef.LONG.toScala3In([])
     }
 
     @Test
