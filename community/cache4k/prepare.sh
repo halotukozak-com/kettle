@@ -21,6 +21,16 @@ s = s.replace(
 )
 open(p, "w").write(s)
 
+# The convention plugin asks for the same toolchain.
+p = "build-logic/src/main/kotlin/io/github/reactivecircus/cache4k/buildlogic/convention/ConventionPlugin.kt"
+s = open(p).read()
+s = s.replace(
+    "    jvmToolchain {\n        languageVersion.set(JavaLanguageVersion.of(23))\n        vendor.set(JvmVendorSpec.AZUL)\n    }\n",
+    "",
+    1,
+)
+open(p, "w").write(s)
+
 # The toolchain resolver plugin downloads JDKs, and its version is read from the version catalog; neither is needed.
 p = "build-logic/settings.gradle.kts"
 open(p, "w").write('''pluginManagement {
