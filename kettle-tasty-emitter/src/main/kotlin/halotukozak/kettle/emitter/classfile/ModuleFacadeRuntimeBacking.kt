@@ -203,17 +203,19 @@ internal object ModuleFacadeRuntimeBacking {
         }
     }
 
-    private val BOXED_UNIT_DESCRIPTOR = Descriptor("Lscala/runtime/BoxedUnit;")
-    private val KOTLIN_UNIT_DESCRIPTOR = Descriptor("Lkotlin/Unit;")
-
     /** Replaces the argument on the stack with `kotlin.Unit.INSTANCE` and returns true exactly when [facadeParam]
      *  is the `BoxedUnit` scalac erases `Unit` to and [hostParam] is kotlinc's `kotlin.Unit`. */
     private fun MethodVisitor.replaceBoxedUnitArg(facadeParam: Type, hostParam: Type): Boolean {
-        val replaced = facadeParam.descriptor == BOXED_UNIT_DESCRIPTOR &&
-            hostParam.descriptor == KOTLIN_UNIT_DESCRIPTOR
+        val replaced = facadeParam.descriptor == JvmDescriptors.BOXED_UNIT_DESCRIPTOR &&
+            hostParam.descriptor == JvmDescriptors.KOTLIN_UNIT_DESCRIPTOR
         if (replaced) {
             visitInsn(Opcode.POP)
-            visitFieldInsn(Opcode.GETSTATIC, JvmInternalName("kotlin/Unit"), JvmNames.INSTANCE, KOTLIN_UNIT_DESCRIPTOR)
+            visitFieldInsn(
+                Opcode.GETSTATIC,
+                JvmDescriptors.KOTLIN_UNIT_INTERNAL_NAME,
+                JvmNames.INSTANCE,
+                JvmDescriptors.KOTLIN_UNIT_DESCRIPTOR,
+            )
         }
         return replaced
     }
