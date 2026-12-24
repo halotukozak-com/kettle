@@ -679,7 +679,7 @@ private fun KClassDecl.mapCompanionInstance(
     val keepsModule = isData || isValueClass || isSealed || !hostsNothing || fullName in mapper.topLevelMemberNames
     if (keepsModule) return null
     val creators = if (isConstructible) {
-        constructorApplies(classDef, primaryConstructorVisibility.isVisibleToScala) ?: return null
+        constructorApplies(classDef, primaryConstructorVisibility.isVisibleToScala, hasPrimaryConstructor) ?: return null
     } else {
         []
     }
