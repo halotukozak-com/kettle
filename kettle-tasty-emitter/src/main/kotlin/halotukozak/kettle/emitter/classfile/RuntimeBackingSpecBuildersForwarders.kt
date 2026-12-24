@@ -366,8 +366,13 @@ private val Scala3DefDef.hasLeadingHyphenJvmName: Boolean
  * `@JvmName`.
  */
 private val Scala3DefDef.isRenamedByJvmName: Boolean
-    get() = synthesis == null && targetName == null && jvmMethodName != null && jvmMethodName != name &&
+    get() = hasLeadingHyphenJvmName ||
+        synthesis == null && targetName == null && jvmMethodName != null && jvmMethodName != name &&
         '-' !in jvmMethodName.toString().drop(1)
+
+/** The name Scala calls this member by: a leading-hyphen `@JvmName` is linked through its `@targetName`. */
+private val Scala3DefDef.linkedName: NonEmptyString
+    get() = if (hasLeadingHyphenJvmName) targetName ?: name else name
 
 /**
  * Builds the [RuntimeBackingSpec.ErasureOverload] for [def], an ordinary member of a class or interface whose
@@ -389,11 +394,11 @@ internal fun buildErasureOverload(def: Scala3DefDef): RuntimeBackingSpec.Erasure
     // An operator alias is plain-backed everywhere except where `Nothing` makes its descriptor differ from the host's.
     assume(if (def.synthesis is Scala3OperatorAlias) returnsNothing else def.synthesis == null)
     // A member kotlinc compiled under another name than the one Scala calls needs its overload even where the descriptors agree.
-    val renamed = def.isRenamedByJvmName || def.hasLeadingHyphenJvmName
+    val renamed = def.isRenamedByJvmName
     assume(def.typeParams.any { it.scalaErasure != null } || returnsNothing || renamed)
     assume(renamed || descriptors.facade != descriptors.host)
     RuntimeBackingSpec.ErasureOverload(
-        name = scalaJvmName(if (def.hasLeadingHyphenJvmName) def.targetName ?: def.name else def.name),
+        name = scalaJvmName(def.linkedName),
         descriptor = descriptors.facade,
         hostName = def.jvmMethodName ?: def.aliasedMethodName ?: def.name,
         hostDescriptor = descriptors.host,
