@@ -1,2 +1,0 @@
-kettle: okio/HashingSink declares no <init>()V, so its creator on okio/HashingSink$Companion is skipped|#658
-kettle: okio/HashingSource declares no <init>()V, so its creator on okio/HashingSource$Companion is skipped|#658

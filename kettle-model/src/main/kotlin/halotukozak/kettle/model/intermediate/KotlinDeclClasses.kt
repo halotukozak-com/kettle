@@ -119,6 +119,8 @@ public data class KClassDecl(
      * only this field lets Kettle itself refuse constructing a non-public one.
      */
     val primaryConstructorVisibility: KVisibility = KVisibility.PUBLIC,
+    /** False for a class whose constructors are all secondary, so no zero-argument creator can stand for it. */
+    val hasPrimaryConstructor: Boolean = true,
     /** This class's SECONDARY constructors — see [KSecondaryConstructor]'s own KDoc for why this exists
      *  purely for diagnosis. */
     val secondaryConstructors: List<KSecondaryConstructor> = [],

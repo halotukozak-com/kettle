@@ -131,6 +131,7 @@ internal object ErasureOverloadRuntimeBacking {
         val table = ClassMemberTable.read(rootClassBytes)
         val skipped = mutableListOf<String>()
         val pending = spec.erasureOverloads.filterNot { it.isDeclaredRename(table) }
+        if (pending.isEmpty()) return BackingResult.Backed(RootBytesWithSkips(rootClassBytes, []))
         val ok = pending.filterVerified(skipped) {
             verify(it, spec.rootInternalName, table)
         }

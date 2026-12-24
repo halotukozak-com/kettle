@@ -446,6 +446,7 @@ internal class MetadataClassExtractor(
                         visibility = kmClass.visibility.toKotlin(),
                         location = contextOf<KSourceLocation>(),
                         primaryConstructorVisibility = primaryCtor?.visibility?.toKotlin() ?: KVisibility.PUBLIC,
+                        hasPrimaryConstructor = primaryCtor != null,
                     )
                 }
             }
