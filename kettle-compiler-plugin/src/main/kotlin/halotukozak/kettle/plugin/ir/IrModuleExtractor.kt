@@ -370,6 +370,7 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
                     },
                     primaryConstructorVisibility = irClass.primaryConstructor?.visibility?.toKVisibility()
                         ?: KVisibility.PUBLIC,
+                    hasPrimaryConstructor = irClass.primaryConstructor != null,
                     // A Kotlin `sealed class` cannot be instantiated — its Scala 3 counterpart is a
                     // `sealed abstract class`, so the ABSTRACT flag is set here too.
                     isAbstract = irClass.modality == Modality.ABSTRACT || irClass.modality == Modality.SEALED ||

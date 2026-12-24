@@ -4,8 +4,6 @@ okio/ForwardingSink.getDelegate()Lokio/Sink;|#657
 okio/ForwardingSource.getDelegate()Lokio/Source;|#657
 okio/GzipSink.getDeflater()Ljava/util/zip/Deflater;|#657
 okio/HashingSink.getHash()Lokio/ByteString;|#657
-okio/HashingSink$Companion.apply()Lokio/HashingSink;|#658
 okio/HashingSource.getHash()Lokio/ByteString;|#657
-okio/HashingSource$Companion.apply()Lokio/HashingSource;|#658
 okio/Pipe.getSink()Lokio/Sink;|#657
 okio/Pipe.getSource()Lokio/Source;|#657

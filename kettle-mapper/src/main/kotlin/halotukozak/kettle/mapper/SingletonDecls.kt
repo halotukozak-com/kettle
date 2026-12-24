@@ -159,7 +159,11 @@ internal class CompanionInstance(val namespace: Scala3ObjectDef, val holder: Sca
  * constructors are the primary one and the overloads Scala sees next to it. Null when the primary constructor is not
  * visible to Scala, since the owner then keeps a module whose creator application the Scala compiler derives itself.
  */
-internal fun constructorApplies(classDef: Scala3ClassDef, primaryIsVisible: Boolean): List<Scala3DefDef>? {
+internal fun constructorApplies(
+    classDef: Scala3ClassDef,
+    primaryIsVisible: Boolean,
+    hasPrimary: Boolean = true,
+): List<Scala3DefDef>? {
     if (!primaryIsVisible) return null
     val selfType = Scala3TypeRef.inPackage(
         classDef.packageName,
@@ -167,7 +171,7 @@ internal fun constructorApplies(classDef: Scala3ClassDef, primaryIsVisible: Bool
         typeArguments = classDef.typeParams.map { Scala3TypeRef.typeParam(it.name) },
     )
     val overloads = classDef.methods.filter { it.name.isConstructor }
-    val parameterLists = listOf(classDef.ctorParams) + overloads.map { it.params }
+    val parameterLists = (if (hasPrimary) listOf(classDef.ctorParams) else []) + overloads.map { it.params }
     return parameterLists.map {
         Scala3DefDef(
             name = ScalaRuntimeMemberNames.APPLY,
