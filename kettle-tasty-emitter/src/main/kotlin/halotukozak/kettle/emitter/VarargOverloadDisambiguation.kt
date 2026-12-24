@@ -83,6 +83,7 @@ internal object VarargOverloadDisambiguation {
             effectiveReturn,
             facadeBounds,
             moduleSingletons = true,
+            unitAsBoxed = true,
         )
         val varargIndex = def.params.indexOfFirst { it.isVararg }
         if (varargIndex < 0) return ForwarderDescriptors(facadeOwn, host, null)
@@ -101,6 +102,7 @@ internal object VarargOverloadDisambiguation {
                 effectiveReturn,
                 facadeBounds,
                 moduleSingletons = true,
+                unitAsBoxed = true,
             )
             val element = if (arrayDescriptor.isObjectArrayDescriptor) {
                 arrayDescriptor.removePrefix("[L").removeSuffix(";")

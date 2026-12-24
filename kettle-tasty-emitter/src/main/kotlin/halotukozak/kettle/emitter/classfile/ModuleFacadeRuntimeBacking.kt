@@ -201,6 +201,23 @@ internal object ModuleFacadeRuntimeBacking {
         }
     }
 
+    /** Replaces the argument on the stack with `kotlin.Unit.INSTANCE` and returns true exactly when [facadeParam]
+     *  is the `BoxedUnit` scalac erases `Unit` to and [hostParam] is kotlinc's `kotlin.Unit`. */
+    private fun MethodVisitor.replaceBoxedUnitArg(facadeParam: Type, hostParam: Type): Boolean {
+        val replaced = facadeParam.descriptor == JvmTypes.SCALA_BOXED_UNIT_DESCRIPTOR &&
+            hostParam.descriptor == JvmTypes.KOTLIN_UNIT_DESCRIPTOR
+        if (replaced) {
+            visitInsn(Opcode.POP)
+            visitFieldInsn(
+                Opcode.GETSTATIC,
+                JvmTypes.KOTLIN_UNIT,
+                JvmNames.INSTANCE,
+                JvmTypes.KOTLIN_UNIT_DESCRIPTOR,
+            )
+        }
+        return replaced
+    }
+
     /** Emits `CHECKCAST` to [hostParam] when the facade declares a different class for the argument than the
      *  host: a type parameter with several interface bounds erases to the interface dotc picks on the facade
      *  and to the first bound on the host. */
@@ -233,8 +250,10 @@ internal object ModuleFacadeRuntimeBacking {
         var slot = firstSlot
         for ([index, type] in facadeParams.withIndex()) {
             visitVarInsn(type.getOpcode(Opcode.ILOAD), slot)
-            castNothingArg(type, hostParam[index])
-            castBoundArg(type, hostParam[index])
+            if (!replaceBoxedUnitArg(type, hostParam[index])) {
+                castNothingArg(type, hostParam[index])
+                castBoundArg(type, hostParam[index])
+            }
             slot += type.size
         }
     }

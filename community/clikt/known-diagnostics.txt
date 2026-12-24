@@ -1,1 +1,0 @@
-kettle: expected com/github/ajalt/clikt/core/Context.fail$default(Lcom/github/ajalt/clikt/core/Context;Ljava/lang/String;ILjava/lang/Object;)Lscala/runtime/Nothing$;, but that host declares no such member (the real $default method genuinely does not exist -- most likely an abstract member); skipped|#662
