@@ -309,6 +309,11 @@ internal object DefaultForwarderRuntimeBacking {
                 with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
                 visitInsn(Opcode.ARETURN)
             } else {
+                val facadeReturn = Type.getReturnType(forwarder.descriptor)
+                // kotlinc returns `Void` for a `Nothing` function where the Scala-visible method declares `Nothing$`.
+                if (hostReturn.descriptor == Descriptor("Ljava/lang/Void;") && facadeReturn != hostReturn) {
+                    visitTypeInsn(Opcode.CHECKCAST, facadeReturn.internalName)
+                }
                 visitInsn(hostReturn.getOpcode(Opcode.IRETURN))
             }
         }
