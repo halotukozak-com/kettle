@@ -12,6 +12,7 @@ import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.assume
+import halotukozak.kettle.util.dot
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 
@@ -31,6 +32,28 @@ import halotukozak.kettle.util.nullable
  * it would pickle a signature the real compiled method does not have.
  */
 internal object Scala3TypeMapping {
+    /**
+     * Dot-qualified Kotlin names (`pkg.Widget.Companion.Row`) of the declarations hosted for a Kotlin companion as
+     * `Companion$Row` on the outer object. A reference to one names the hosted class directly, since the derived
+     * companion handle is a class and cannot serve as a type prefix. Per thread, cleared by each mapper.
+     */
+    internal val companionHostedNames: ThreadLocal<MutableSet<NonEmptyString>> = ThreadLocal.withInitial { [] }
+
+    /**
+     * [ref]'s simple name with the companion segment folded into the hosted class name:
+     * `Widget.Companion.Row` becomes `Widget.Companion$Row`. Unchanged when no prefix of it is hosted.
+     */
+    private fun hostedSimpleName(ref: KTypeRef): NonEmptyString {
+        val hosted = companionHostedNames.get()
+        val segments = ref.simpleName.split('.')
+        val count = (2..segments.size).firstOrNull { ref.packageName dot segments.take(it).joinToString(".") in hosted }
+            ?: return ref.simpleName
+        val folded = "${segments[count - 2]}$COMPANION_HOST_SEPARATOR${segments[count - 1]}"
+        return NES((segments.take(count - 2) + folded + segments.drop(count)).joinToString("."))
+    }
+
+    internal const val COMPANION_HOST_SEPARATOR: Char = '$'
+
     /**
      * Kotlin builtins that must NOT map identity. `kotlin.Any -> java.lang.Object` because every measured
      * Scala 3 class parent is `java.lang.Object`; `kotlin.String -> java.lang.String` because Scala's
@@ -457,9 +480,9 @@ internal object Scala3TypeMapping {
             // `Unit` and `Nothing` (both Kotlin objects) through the builtin table, so they never reach here; a
             // nullable object keeps the ordinary reference, since `X.type` has no null value to carry.
             ref.isObject && !ref.isNullable ->
-                Scala3TypeRef.ModuleSingleton(ownerQualified(ref.packageName, ref.simpleName))
+                Scala3TypeRef.ModuleSingleton(ownerQualified(ref.packageName, hostedSimpleName(ref)))
 
-            '.' in ref.simpleName -> ownerQualified(ref.packageName, ref.simpleName, mappedArguments)
+            '.' in ref.simpleName -> ownerQualified(ref.packageName, hostedSimpleName(ref), mappedArguments)
 
             // Above the numbered range only the result type argument survives, as for KFunction below.
             ref.isKotlinFunctionType && ref.isFunctionAboveNumberedRange() -> Scala3TypeRef(

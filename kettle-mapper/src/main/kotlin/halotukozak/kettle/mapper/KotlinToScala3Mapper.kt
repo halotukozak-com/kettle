@@ -111,6 +111,10 @@ public class KotlinToScala3Mapper(internal val features: KettleFeatures = Kettle
 
     internal val unsupported: MutableList<UnsupportedFeature> = []
 
+    init {
+        Scala3TypeMapping.companionHostedNames.get().clear()
+    }
+
     /** Dot-qualified names (e.g. `"pkg.Outer.E"`) of nested `object`/`enum class` declarations whose own
      * mapping failed and so were never hosted. Consulted by [refuseAndAbortIfUnrepresentable] so any OTHER
      * declaration referencing such a nested type is refused too, instead of silently carrying a dangling
