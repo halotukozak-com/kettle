@@ -115,12 +115,10 @@ internal fun buildDefaultForwarder(
         }
 
         // kotlinc keeps a nullable value class over a primitive boxed, where the Scala type erases to Object.
-        fun hostDescriptorOf(type: Scala3TypeRef) =
-            JvmDescriptors.descriptorOf(
-                type,
-                typeParamBounds,
-                kotlincHost = type.isNullableAnyVal || JvmDescriptors.descriptorOf(type, typeParamBounds).hasScalaNothing,
-            )
+        fun hostDescriptorOf(type: Scala3TypeRef): Descriptor {
+            val hasNothing = JvmDescriptors.descriptorOf(type, typeParamBounds).hasScalaNothing
+            return JvmDescriptors.descriptorOf(type, typeParamBounds, kotlincHost = type.isNullableAnyVal || hasNothing)
+        }
         val totalCount = def.params.size + forward.droppedParams.size
         require(
             Integer.bitCount(forward.mask) == forward.droppedParams.size && forward.mask ushr totalCount == 0,
