@@ -18,6 +18,7 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.plus
 import org.objectweb.asm.Label
 
@@ -244,7 +245,8 @@ internal object CaseClassRuntimeBacking {
         rootDesc: String,
         ctorDescriptor: Descriptor,
     ) {
-        method(ScalaRuntimeMemberNames.FROM_PRODUCT, Descriptor("(L$JvmTypes.SCALA_PRODUCT;)$rootDesc")) {
+        val productParam = JvmTypes.SCALA_PRODUCT.asDescriptor()
+        method(ScalaRuntimeMemberNames.FROM_PRODUCT, Descriptor("($productParam)$rootDesc")) {
             visitTypeInsn(Opcode.NEW, root)
             visitInsn(Opcode.DUP)
             for ([index, accessor] in spec.accessors.withIndex()) {
@@ -270,7 +272,7 @@ internal object CaseClassRuntimeBacking {
         // which resolves against the erased interface method, not the specialised one.
         method(
             ScalaRuntimeMemberNames.FROM_PRODUCT,
-            Descriptor("(L$JvmTypes.SCALA_PRODUCT;)Ljava/lang/Object;"),
+            Descriptor("(${JvmTypes.SCALA_PRODUCT.asDescriptor()})Ljava/lang/Object;"),
             access = AccessFlag.PUBLIC or AccessFlag.BRIDGE or AccessFlag.SYNTHETIC,
         ) {
             visitVarInsn(Opcode.ALOAD, 0)
@@ -279,7 +281,7 @@ internal object CaseClassRuntimeBacking {
                 Opcode.INVOKEVIRTUAL,
                 module,
                 ScalaRuntimeMemberNames.FROM_PRODUCT,
-                Descriptor("(L$JvmTypes.SCALA_PRODUCT;)$rootDesc"),
+                Descriptor("(${JvmTypes.SCALA_PRODUCT.asDescriptor()})$rootDesc"),
                 false,
             )
             visitInsn(Opcode.ARETURN)
@@ -517,7 +519,7 @@ internal object CaseClassRuntimeBacking {
                 Opcode.INVOKESTATIC,
                 JvmTypes.SCALA_PRODUCT,
                 NES("productIterator$"),
-                Descriptor("(L$JvmTypes.SCALA_PRODUCT;)Lscala/collection/Iterator;"),
+                Descriptor("(${JvmTypes.SCALA_PRODUCT.asDescriptor()})Lscala/collection/Iterator;"),
                 true,
             )
             visitInsn(Opcode.ARETURN)
@@ -529,7 +531,7 @@ internal object CaseClassRuntimeBacking {
                 Opcode.INVOKESTATIC,
                 JvmTypes.SCALA_PRODUCT,
                 NES("productElementNames$"),
-                Descriptor("(L$JvmTypes.SCALA_PRODUCT;)Lscala/collection/Iterator;"),
+                Descriptor("(${JvmTypes.SCALA_PRODUCT.asDescriptor()})Lscala/collection/Iterator;"),
                 true,
             )
             visitInsn(Opcode.ARETURN)
