@@ -6,6 +6,7 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KDeclKind
+import halotukozak.kettle.model.intermediate.KPropertyDecl
 import halotukozak.kettle.model.intermediate.KSealedSubclass
 import halotukozak.kettle.model.intermediate.KSecondaryConstructor
 import halotukozak.kettle.model.intermediate.KSourceLocation
@@ -483,6 +484,7 @@ private fun KClassDecl.mapMemberProperties(isTrait: Boolean, nested: Boolean): L
     return properties
         .asSequence()
         .filter { it.visibility.isInheritedByScalaSubclass }
+        .map { if (isData && it.name in ctorPropertyNames) it.withCaseAccessorType() else it }
         .mapNotNull {
             it.toScala3(
                 fullName,
@@ -501,6 +503,13 @@ private fun KClassDecl.mapMemberProperties(isTrait: Boolean, nested: Boolean): L
         .map { if (isData && it.name in ctorPropertyNames) it.copy(targetName = null) else it }
         .toList()
 }
+
+/**
+ * A data class constructor property is read through the case accessor, which returns the constructor parameter's own
+ * type, so a boxed getter of an override of a generic or `Any?` property must not make the property boxed as well.
+ */
+private fun KPropertyDecl.withCaseAccessorType(): KPropertyDecl =
+    copy(type = type.copy(overridesPrimitiveGenericSupertypeMember = false))
 
 /** The public and protected member functions of this class, with their synthesized overloads and aliases. */
 context(mapper: KotlinToScala3Mapper, _: KSourceLocation)
