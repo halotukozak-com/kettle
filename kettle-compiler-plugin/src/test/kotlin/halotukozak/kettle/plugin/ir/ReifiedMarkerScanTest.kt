@@ -32,8 +32,8 @@ class ReifiedMarkerScanTest {
             onIrModule = { module ->
                 captured = module.reifiedFunctionDecls().associate { function ->
                     function.name.asString() to TypeOfVerdict(
-                        function.reifiedMarkersAreSimple,
-                        function.reifiedTypeOfParameterNames.map { it.toString() },
+                        function.reifiedMarkersAreSimple(null),
+                        function.reifiedTypeOfParameterNames(null).map { it.toString() },
                     )
                 }
             },
@@ -42,7 +42,7 @@ class ReifiedMarkerScanTest {
     }
 
     private fun IrModuleFragment.reifiedFunctions(): Map<String, Verdict> = reifiedFunctionDecls()
-        .associate { it.name.asString() to Verdict(it.hostHoldsReifiedMarker, it.reifiedMarkersAreSimple) }
+        .associate { it.name.asString() to Verdict(it.hostHoldsReifiedMarker(null), it.reifiedMarkersAreSimple(null)) }
 
     private fun IrModuleFragment.reifiedFunctionDecls(): List<IrSimpleFunction> = files
         .flatMap { file -> file.declarations.flatMap { it.withNestedFunctions() } }

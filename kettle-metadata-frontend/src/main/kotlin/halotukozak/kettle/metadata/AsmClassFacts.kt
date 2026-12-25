@@ -115,6 +115,36 @@ internal object AsmClassFacts {
     }
 
     /**
+     * What the compiled body of the inline function [jvmName] with [jvmParameterCount] JVM parameters in the class
+     * [bytes] says about its reified type parameters: the marker kinds each one is used with, and whether every
+     * marker is one a variant can replay. Overloads of that name and arity must agree, `null` when they do not or
+     * when none exists. The body is read without the classes of its own, so one that instantiates a class of the
+     * host is not simple.
+     */
+    internal fun inlineCalleeFacts(
+        bytes: ByteArray,
+        jvmName: NonEmptyString,
+        jvmParameterCount: Int,
+    ): InlineCalleeFacts? {
+        val node = readNode(bytes)
+        val candidates = node.methods.filter {
+            it.name == jvmName.toString() && Type.getArgumentTypes(it.desc).size == jvmParameterCount
+        }
+        val facts = candidates.map { host ->
+            val methods = listOf(host) + defaultSiblings(node, jvmName, host)
+            val kinds = methods
+                .flatMap { it.instructions.filterIsInstance<MethodInsnNode>() }
+                .filter { it.isReifiedMarker() }
+                .mapNotNull { marker -> marker.markerName()?.removeSuffix("?")?.let { it to marker.markerKind() } }
+            InlineCalleeFacts(
+                markerKinds = kinds.groupBy({ it.first }, { it.second }).mapValues { (_, k) -> k.filterNotNull().toSet() },
+                markersAreSimple = reifiedMarkersAreSimple(bytes, jvmName, Descriptor(host.desc)),
+            )
+        }.distinct()
+        return facts.singleOrNull()
+    }
+
+    /**
      * The reified type parameters named by a `typeOf` marker (kind 6) of the host method [jvmName]`[descriptor]`, of
      * its `$default` siblings or of a class of the host's own that they instantiate, transitively and readable through
      * [classBytes], in first-appearance order; the nullable spelling `T?` names `T`. Empty when the method is not in
@@ -514,4 +544,24 @@ internal object AsmClassFacts {
 
     /** `reifiedOperationMarker` kinds: 1 as-cast, 2 safe cast, 3 is-check, 4 class literal, 6 typeOf. */
     private val SIMPLE_MARKER_KINDS = setOf(1, 2, 3, 4, TYPE_OF_MARKER_KIND)
+}
+
+/**
+ * What the compiled body of an inline function says about its reified type parameters, see
+ * [AsmClassFacts.inlineCalleeFacts].
+ */
+public data class InlineCalleeFacts(
+    /** The `reifiedOperationMarker` kinds each type parameter name is used with. */
+    public val markerKinds: Map<String, Set<Int>>,
+    /** Whether every marker of the body is one a variant can replay. */
+    public val markersAreSimple: Boolean,
+)
+
+/** Reads [InlineCalleeFacts] of inline functions of other modules off the compile classpath. */
+public class InlineCalleeReader(roots: List<java.nio.file.Path>) {
+    private val index by lazy { ClasspathIndex.of(roots) }
+
+    /** The facts of the inline function [jvmName] of the class [owner], `null` when they cannot be told. */
+    public fun factsOf(owner: JvmInternalName, jvmName: NonEmptyString, jvmParameterCount: Int): InlineCalleeFacts? =
+        index.bytesOf(owner)?.let { AsmClassFacts.inlineCalleeFacts(it, jvmName, jvmParameterCount) }
 }

@@ -1,7 +1,11 @@
 package halotukozak.kettle.plugin.ir
 
+import halotukozak.kettle.metadata.InlineCalleeFacts
+import halotukozak.kettle.metadata.InlineCalleeReader
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.toNonEmptyOrNull
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -9,6 +13,8 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.load.kotlin.JvmPackagePartSource
+import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrCallableReference
@@ -49,8 +55,8 @@ import org.jetbrains.kotlin.name.FqName
  * (`typeOf`, a delegating inline call). Any such use, including one inside a followed delegation callee, or any
  * call to a reified function the scan cannot follow, answers `true`; everything else answers `false`.
  */
-internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
-    get() = reifiedUseScan()?.found
+internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader?): Boolean? =
+    reifiedUseScan(callees)?.found
 
 /**
  * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is`, `as` and `as?` with the type
@@ -74,30 +80,22 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * converted to a SAM type, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
  * which kotlinc may regenerate) answers `false`.
  */
-internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
-    get() = reifiedUseScan()?.let {
-        val ok = it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
-        if (typeParameters.any { p -> p.isReified }) {
-            java.io.File("/tmp/kettle-reified-debug.txt").appendText(
-                "DBG ${kotlinFqName} found=${it.found} unclass=${it.unclassifiable} susp=$isSuspend suspOut=${it.suspendCallOutsideTail} " +
-                    "ok=$ok parent=${(parent as? IrClass)?.let { c -> c.kind.toString() + ":" + c.name + ":" + c.modality } ?: "toplevel"} " +
-                    "abstract=${modality} reasons=${it.dbgReasons}\n",
-            )
-        }
-        ok
+internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
+    reifiedUseScan(callees)?.let {
+        it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
     } == true
 
 /**
  * The reified type parameters a `typeOf` call in the body mentions, directly or through a followed delegation callee,
  * in first-appearance order.
  */
-internal val IrSimpleFunction.reifiedTypeOfParameterNames: List<NonEmptyString>
-    get() = reifiedUseScan()?.typeOfParameters.orEmpty().map { NES(it.owner.name.asString()) }
+internal fun IrSimpleFunction.reifiedTypeOfParameterNames(callees: InlineCalleeReader?): List<NonEmptyString> =
+    reifiedUseScan(callees)?.typeOfParameters.orEmpty().map { NES(it.owner.name.asString()) }
 
-private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
+private fun IrSimpleFunction.reifiedUseScan(callees: InlineCalleeReader?): ReifiedUseScan? {
     val reified = typeParameters.filter { it.isReified }.map { it.symbol }.toSet()
     if (reified.isEmpty() || body == null) return null
-    val scan = ReifiedUseScan(reified, host = this)
+    val scan = ReifiedUseScan(reified, callees, host = this)
     transformChildrenVoid(scan)
     return scan
 }
@@ -110,6 +108,7 @@ private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
  */
 private class ReifiedUseScan(
     private val reified: Set<IrTypeParameterSymbol>,
+    private val callees: InlineCalleeReader?,
     private val host: IrSimpleFunction? = null,
     inlinedBody: Boolean = false,
     private val typeOfOnly: Set<IrTypeParameterSymbol> = emptySet(),
@@ -215,7 +214,7 @@ private class ReifiedUseScan(
 
             callee.hasReifiedTypeParameter && clonedScope is IrClass -> markReifiedCallee(true)
 
-            callee.hasReifiedTypeParameter -> { dbgCallee = callee.kotlinFqName.asString() + "/body=" + (callee.body != null) + "/inline=" + callee.isInline + "/susp=" + callee.isSuspend; followDelegation(expression, callee) }
+            callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
         }
         markUnreachable(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
@@ -347,13 +346,18 @@ private class ReifiedUseScan(
      */
     private fun followDelegation(call: IrCall, callee: IrSimpleFunction) {
         val bound = call.boundReifiedArguments(callee)
-        if (bound.isEmpty() || !callee.isInline || callee.isSuspend || callee.body == null || callee in visiting) {
+        if (bound.isEmpty() || !callee.isInline || callee.isSuspend || callee in visiting) {
             markReifiedCallee(true)
             return
         }
         val typeOfOnly = bound.filterValues { !it.isBareReified || it.classifierOrNull in typeOfOnly }.keys
+        if (callee.body == null) {
+            followCompiledBody(callee, bound, typeOfOnly)
+            return
+        }
         val nested = ReifiedUseScan(
             bound.keys,
+            callees,
             inlinedBody = true,
             typeOfOnly = typeOfOnly,
             visiting = visiting + callee,
@@ -363,6 +367,30 @@ private class ReifiedUseScan(
         markUnclassifiable(nested.unclassifiable)
         addTypeOf(nested.typeOfParameters.flatMap { bound.getValue(it).reifiedMentions() })
         suspendCallOutsideTail = suspendCallOutsideTail || nested.suspendCallOutsideTail
+    }
+
+    /**
+     * Follows [callee], an inline function of another module whose body is not in the IR, through its compiled body
+     * on the compile classpath: the markers it holds for the parameters in [bound] are the ones kotlinc puts in the
+     * host when it inlines the call. A callee whose class file cannot be read counts as an unclassifiable use.
+     */
+    private fun followCompiledBody(
+        callee: IrSimpleFunction,
+        bound: Map<IrTypeParameterSymbol, IrType>,
+        typeOfOnly: Set<IrTypeParameterSymbol>,
+    ) {
+        val facts = callee.compiledFacts(callees)
+        if (facts == null || !facts.markersAreSimple) {
+            markReifiedCallee(true)
+            return
+        }
+        for ((parameter, argument) in bound) {
+            val kinds = facts.markerKinds[parameter.owner.name.asString()].orEmpty()
+            if (kinds.isEmpty()) continue
+            found = true
+            if (TYPE_OF_MARKER_KIND in kinds) addTypeOf(argument.reifiedMentions())
+            markUnclassifiable(parameter in typeOfOnly && (kinds - TYPE_OF_MARKER_KIND).isNotEmpty())
+        }
     }
 
     /** The callee's reified parameters whose type argument mentions one of this scan's reified parameters. */
@@ -378,20 +406,15 @@ private class ReifiedUseScan(
         markUnclassifiable(reifiedCallee)
     }
 
-    val dbgReasons = mutableListOf<String>()
-    var dbgCallee: String = ""
-
     private fun markUnclassifiable(condition: Boolean) {
-        if (condition) {
-            val f = Throwable().stackTrace.drop(1).first { it.methodName != "markUnclassifiable" }
-            val g = Throwable().stackTrace.drop(1).filter { it.methodName != "markUnclassifiable" }.drop(1).firstOrNull()
-            dbgReasons += "${f.methodName}:${f.lineNumber}<${g?.methodName}:${g?.lineNumber}>[$dbgCallee]"
-        }
         unclassifiable = unclassifiable || condition
     }
 
     private companion object {
         val TYPE_OF = FqName("kotlin.reflect.typeOf")
+
+        /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
+        const val TYPE_OF_MARKER_KIND = 6
         val CHECK_NOT_NULL = FqName("kotlin.internal.ir.CHECK_NOT_NULL")
         val SIMPLE_OPERATORS = setOf(
             IrTypeOperator.INSTANCEOF,
@@ -418,3 +441,20 @@ private class ReifiedUseScan(
             it.typeOrNull?.mentionsReified == true
         }
 }
+
+/**
+ * The compiled body of this inline function of another module, read off the compile classpath: its class is the one
+ * its container source names for a top-level function, or the class that declares it for a member.
+ */
+private fun IrSimpleFunction.compiledFacts(callees: InlineCalleeReader?): InlineCalleeFacts? {
+    val owner = compiledOwner() ?: return null
+    val parameterCount = regularParameters.size + contextParameters.size + (if (extensionReceiver != null) 1 else 0)
+    val jvmName = (jvmNameAnnotation ?: name.asString()).toNonEmptyOrNull() ?: return null
+    return callees?.factsOf(owner, jvmName, parameterCount)
+}
+
+private fun IrSimpleFunction.compiledOwner(): JvmInternalName? =
+    when (val container = parent) {
+        is IrClass -> container.classId?.asString()?.replace('.', '$')?.let(::JvmInternalName)
+        else -> (containerSource as? JvmPackagePartSource)?.className?.internalName?.let(::JvmInternalName)
+    }

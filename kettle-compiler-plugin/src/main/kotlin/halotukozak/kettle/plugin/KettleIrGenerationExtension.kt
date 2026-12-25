@@ -1,6 +1,7 @@
 package halotukozak.kettle.plugin
 
 import halotukozak.kettle.metadata.ClasspathExpectActuals
+import halotukozak.kettle.metadata.InlineCalleeReader
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.plugin.ir.IrModuleExtractor
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
@@ -31,9 +32,10 @@ internal class KettleIrGenerationExtension(
 ) : IrGenerationExtension {
     override fun generate(moduleFragment: IrModuleFragment, pluginContext: IrPluginContext) {
         onIrModule(moduleFragment)
-        System.err.println("DBGROOTS " + configuration.jvmClasspathRoots)
+        val classpath = configuration.jvmClasspathRoots.map(File::toPath)
         val module = IrModuleExtractor(
-            ClasspathExpectActuals(configuration.jvmClasspathRoots.map(File::toPath))::actualOf,
+            ClasspathExpectActuals(classpath)::actualOf,
+            InlineCalleeReader(classpath),
         ).extract(moduleFragment)
         onModuleExtracted(module)
         KettleTastyPipeline(configuration).run(module)
