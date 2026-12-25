@@ -28,7 +28,17 @@ s = s.replace("jvmToolchain(11)", "jvmToolchain(21)")
 open(p, "w").write(s)
 open("gradle.properties", "a").write("\nkotlin.jvm.target.validation.mode=warning\n")
 
-# Apply Kettle to the module, and resolve Kettle's runtime artifacts from the local repository only.
+# Hoplite's settings forbid repositories in a project, so the local repository is declared there, for the dependencies Kettle's
+# runtime artifacts are.
+s = open("settings.gradle.kts").read()
+s = s.replace(
+    "      mavenCentral()\n      mavenLocal()\n   }\n",
+    '      exclusiveContent {\n         forRepository { maven("%s") }\n         filter { includeGroupByRegex("com\\\\.halotukozak.*") }\n      }\n      mavenCentral()\n      mavenLocal()\n   }\n' % repo,
+    1,
+)
+open("settings.gradle.kts", "w").write(s)
+
+# Apply Kettle to the module.
 p = "hoplite-core/build.gradle.kts"
 s = open(p).read()
 s = s.replace(
@@ -36,13 +46,5 @@ s = s.replace(
     '   id("kotlin-conventions")\n   id("com.halotukozak.kettle") version "0.1.0-SNAPSHOT"\n',
     1,
 )
-s += '''
-repositories {
-   exclusiveContent {
-      forRepository { maven("%s") }
-      filter { includeGroupByRegex("com\\\\.halotukozak.*") }
-   }
-}
-''' % repo
 open(p, "w").write(s)
 PY

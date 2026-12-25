@@ -14,6 +14,8 @@ repo = sys.argv[1]
 p = "settings.gradle.kts"
 s = open(p).read()
 s = s.replace('plugins {\n    id("com.gradle.enterprise") version "3.14.1"\n}\n\n', '')
+i = s.index("gradleEnterprise {")
+s = s[:i]
 s = (
     'pluginManagement {\n    repositories {\n        gradlePluginPortal()\n        mavenCentral()\n        maven("%s") {\n'
     '            content { includeGroupByRegex("com\\\\.halotukozak.*") }\n        }\n    }\n}\n\n' % repo
