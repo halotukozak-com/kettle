@@ -166,8 +166,14 @@ internal fun buildDefaultForwarder(
         } else {
             "$receiverDescriptor$contextDescriptors"
         }
+        // kotlinc's static `constructor-impl$default` of a value class ends in the constructor marker, not `Object`.
+        val markerDescriptor = if (def.jvmMethodName == JvmNames.CONSTRUCTOR_IMPL) {
+            DEFAULT_CONSTRUCTOR_MARKER_DESCRIPTOR
+        } else {
+            JvmTypes.OBJECT_DESCRIPTOR
+        }
         val defaultMethodDescriptor = "($leadingDescriptors$fullParamDescriptors$continuationDescriptor" +
-            "ILjava/lang/Object;)" +
+            "I$markerDescriptor)" +
             (
                 if (bridgedReturn) {
                     underlyingReturn ?: objectDescriptor

@@ -265,7 +265,8 @@ public data class KSealedSubclass(
  * One Kotlin SECONDARY constructor (`constructor(...) : this(...)`). `KotlinToScala3Mapper` (`kettle-mapper`)
  * turns a [KVisibility.PUBLIC] one that carries a defaulted parameter into a declared `<init>` plus one
  * reduced-arity overload per omittable parameter set; a secondary constructor with no defaulted parameter
- * stays unrepresented.
+ * stays unrepresented. A top-level non-generic value class derives each public one as a companion `apply`
+ * overload instead.
  */
 public data class KSecondaryConstructor(
     val params: List<KValueParam>,

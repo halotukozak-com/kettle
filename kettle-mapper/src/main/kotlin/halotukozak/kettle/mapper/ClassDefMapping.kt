@@ -73,7 +73,9 @@ internal fun KClassDecl.mapClassDef(
 
         methods += synthesizeCtorDefaultOverloads(ctorParams.mapped, typeParams, nested)
 
-        diagnoseSecondaryConstructors(eligibleClass = !nested && !isValueClass)
+        if (!derivesSecondaryConstructorsAsFactories(nested)) {
+            diagnoseSecondaryConstructors(eligibleClass = !nested && !isValueClass)
+        }
 
         // Data classes: synthesize the full Scala 3 case-class member set fresh from the
         // constructor parameters rather than relabelling Kotlin's own componentN/copy/equals/hashCode —
@@ -417,6 +419,11 @@ private fun Scala3DefDef.defaultOverloads(
         }
     }
 }
+
+// A top-level, non-generic value class derives each public secondary constructor as a companion `apply`
+// (see mapValueClassCompanion), so none of them is diagnosed as refused here.
+private fun KClassDecl.derivesSecondaryConstructorsAsFactories(nested: Boolean): Boolean =
+    isValueClass && !nested && typeParameters.isEmpty()
 
 // A secondary constructor is derived when it is public, lives in a top-level non-value class (a second `<init>`
 // in a nested class's template crashes scalac's pattern matcher) and
