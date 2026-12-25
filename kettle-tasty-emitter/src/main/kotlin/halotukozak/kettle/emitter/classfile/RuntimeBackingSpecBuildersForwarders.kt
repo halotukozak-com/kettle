@@ -748,6 +748,7 @@ internal fun buildDirectBoxBridge(
     receiverSource: DefaultReceiverSource,
     companionOuterInternalName: JvmInternalName? = null,
     companionFieldName: NonEmptyString? = null,
+    ownerTypeParams: List<Scala3TypeParam> = [],
 ): DirectBoxBridge? = nullable {
     assume(def.hasDirectBridge || def.anyValDispatch)
     catchToNull {
@@ -761,12 +762,14 @@ internal fun buildDirectBoxBridge(
             ?.takeIf { it.varargElementInternalName != null }
         // A suspend def returns `T | CoroutineSuspended`, which erases to Object, and so does its real host.
         val returnType = if (def.suspendClause != null) Scala3TypeRef.OBJECT else def.returnType
-        val facadeBounds = def.typeParams.associate { it.name to (it.scalaErasure ?: it.upperBound) }
+        val facadeBounds = (ownerTypeParams + def.typeParams).associate {
+            it.name to (it.scalaErasure ?: it.upperBound)
+        }
         val descriptor = varargDescriptors?.facade
             ?: JvmDescriptors.methodDescriptor(all + def.reifiedTagParams.map { it.type }, returnType, facadeBounds)
         val receiverOffset = def.contextParams.size
         // kotlinc erases a bounded type parameter to its bound, also as a vararg element (`R...` is `Bound[]`).
-        val typeParamBounds = def.typeParams.associate { it.name to it.upperBound }
+        val typeParamBounds = (ownerTypeParams + def.typeParams).associate { it.name to it.upperBound }
         val hostParamDescriptors = all.mapIndexed { index, type ->
             if (index in bridged) {
                 val key = when {
