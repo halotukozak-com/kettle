@@ -215,7 +215,7 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
  * is machinery for the plugin's own `serializer()`, and nothing written in Scala can name it, so it is skipped
  * without a diagnostic.
  */
-private const val SERIALIZATION_PLUGIN_SERIALIZER_NAME = "\$serializer"
+private val SERIALIZATION_PLUGIN_SERIALIZER_NAME = NES("\$serializer")
 
 private class ClassWithCompanion(
     val classDef: Scala3ClassDef,
