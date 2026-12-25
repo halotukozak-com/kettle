@@ -6,8 +6,8 @@ import io.konform.validation.constraints.*
 
 @main def use(): Unit =
   val validation = Validation.invoke[String]: builder =>
-    val _ = minLength(builder, 3)
-    val _ = maxLength(builder, 6)
+    val _ = builder.minLength(3)
+    val _ = builder.maxLength(6)
     ()
 
   val good = validation.validate("kettle")
@@ -15,5 +15,5 @@ import io.konform.validation.constraints.*
 
   val bad = validation.validate("ab")
   assert(!bad.isValid)
-  assert(bad.getErrors().size() == 1)
+  assert(bad.errors.size() == 1)
   println("konform: ok")
