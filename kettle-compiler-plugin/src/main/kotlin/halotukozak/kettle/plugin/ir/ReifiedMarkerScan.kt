@@ -76,7 +76,15 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  */
 internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
     get() = reifiedUseScan()?.let {
-        it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
+        val ok = it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
+        if (typeParameters.any { p -> p.isReified }) {
+            java.io.File("/tmp/kettle-reified-debug.txt").appendText(
+                "DBG ${kotlinFqName} found=${it.found} unclass=${it.unclassifiable} susp=$isSuspend suspOut=${it.suspendCallOutsideTail} " +
+                    "ok=$ok parent=${(parent as? IrClass)?.let { c -> c.kind.toString() + ":" + c.name + ":" + c.modality } ?: "toplevel"} " +
+                    "abstract=${modality} reasons=${it.dbgReasons}\n",
+            )
+        }
+        ok
     } == true
 
 /**
@@ -207,7 +215,7 @@ private class ReifiedUseScan(
 
             callee.hasReifiedTypeParameter && clonedScope is IrClass -> markReifiedCallee(true)
 
-            callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
+            callee.hasReifiedTypeParameter -> { dbgCallee = callee.kotlinFqName.asString() + "/body=" + (callee.body != null) + "/inline=" + callee.isInline + "/susp=" + callee.isSuspend; followDelegation(expression, callee) }
         }
         markUnreachable(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
@@ -370,7 +378,15 @@ private class ReifiedUseScan(
         markUnclassifiable(reifiedCallee)
     }
 
+    val dbgReasons = mutableListOf<String>()
+    var dbgCallee: String = ""
+
     private fun markUnclassifiable(condition: Boolean) {
+        if (condition) {
+            val f = Throwable().stackTrace.drop(1).first { it.methodName != "markUnclassifiable" }
+            val g = Throwable().stackTrace.drop(1).filter { it.methodName != "markUnclassifiable" }.drop(1).firstOrNull()
+            dbgReasons += "${f.methodName}:${f.lineNumber}<${g?.methodName}:${g?.lineNumber}>[$dbgCallee]"
+        }
         unclassifiable = unclassifiable || condition
     }
 
