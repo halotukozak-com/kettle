@@ -26,6 +26,7 @@ import halotukozak.kettle.model.scala3.Scala3Variance
 import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
@@ -357,21 +358,68 @@ internal fun mapValueClassCompanion(
             )
             []
         }
+        val withSecondary = synthesized + decl.secondaryConstructorFactories(pkg)
         if (companion == null) {
-            ifOrNull(synthesized.isNotEmpty() || (classDef.isAnyValClass && classDef.methods.isNotEmpty())) {
-                Scala3ObjectDef(pkg, decl.simpleName, methods = synthesized)
+            ifOrNull(withSecondary.isNotEmpty() || (classDef.isAnyValClass && classDef.methods.isNotEmpty())) {
+                Scala3ObjectDef(pkg, decl.simpleName, methods = withSecondary)
             }
         } else {
             val mapped = mapObjectDef(pkg, decl.simpleName, companion, isSynthetic = false).nn()
             mergeSynthesizedIntoCompanion(
                 mapped,
-                synthesized,
+                withSecondary,
                 "value class",
                 decl.fullName,
                 distinctSignaturesCoexist = true,
             ) { "value-class construction entry point" }
         }
     }
+}
+
+/**
+ * One companion `apply` per public secondary constructor of a non-generic value class, with its omitted-default
+ * overloads: kotlinc compiles such a constructor to the static `constructor-impl` (name-mangled when a parameter is
+ * itself a value class) of the root class, which returns the underlying value that the factory boxes. The
+ * constructor is mapped as the function it compiles to, then re-homed as `apply` the way a same-named top-level
+ * factory is.
+ */
+context(mapper: KotlinToScala3Mapper)
+private fun KClassDecl.secondaryConstructorFactories(pkg: NonEmptyString?): List<Scala3DefDef> {
+    val underlying = primaryConstructorParams.singleOrNull()?.type
+    if (underlying == null || typeParameters.isNotEmpty()) return []
+    val self = KTypeRef(
+        pkg,
+        simpleName,
+        isValueClass = true,
+        valueClassUnderlying = underlying,
+        inEmptyPackage = pkg == null,
+    )
+    val root = if (pkg == null) {
+        JvmInternalName(simpleName.toString())
+    } else {
+        JvmInternalName("${pkg.toString().replace('.', '/')}/$simpleName")
+    }
+    val factories = secondaryConstructors
+        .filter { it.visibility == KVisibility.PUBLIC }
+        .flatMap { secondary ->
+            context(secondary.location) {
+                KFunctionDecl(
+                    name = simpleName,
+                    returnType = self,
+                    valueParameters = secondary.params,
+                    location = secondary.location,
+                ).toScala3(fullName)
+            }.map {
+                it.copy(
+                    name = ScalaRuntimeMemberNames.APPLY,
+                    jvmMethodName = JvmNames.CONSTRUCTOR_IMPL,
+                    hostSourceName = ifOrNull(it.valueClassMangledHost) { JvmNames.CONSTRUCTOR_IMPL },
+                    jvmOwnerInternalName = root,
+                    jvmOwnerIsStatic = true,
+                )
+            }
+        }
+    return context(location) { factories.resolveDefaultOverloadCollisions(fullName) }
 }
 
 /**

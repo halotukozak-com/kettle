@@ -93,6 +93,7 @@ public enum class UnsupportedConstruct(public val label: String) {
      * `(using DummyImplicit)` leaves the call ambiguous). `diagnoseSecondaryConstructors`: a public
      * secondary constructor with a defaulted parameter that sits in a nested class or takes a
      * value-class or unrepresentable parameter type. Other secondary constructors with defaults derive,
+     * a value class's as companion `apply` overloads,
      * as do interface, abstract and top-level extension members.
      */
     DEFAULT_ARGUMENT("default argument"),
