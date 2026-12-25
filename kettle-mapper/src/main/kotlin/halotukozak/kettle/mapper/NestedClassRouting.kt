@@ -169,17 +169,19 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
         .filter { it.isJvmPubliclyVisible() }
         .partition { Scala3TypeMapping.PLAIN_IDENTIFIER.matches(it.simpleName) }
     for (bad in oddlyNamed) {
-        context(bad.location) {
-            mapper.refuse(
-                UnsupportedConstruct.NESTED_TYPE_REFERENCE,
-                "nested class",
-                fullName dot bad.simpleName,
-                "its name `${bad.simpleName}` is not a plain identifier, so scalac would flat-encode it to a JVM " +
-                    "class " +
-                    "name other than the one kotlinc emitted and no Scala reference could reach the real class",
-            )
-        }
         mapper.refusedNestedTypeNames += fullName dot bad.simpleName
+        if (bad.simpleName != SERIALIZATION_PLUGIN_SERIALIZER_NAME) {
+            context(bad.location) {
+                mapper.refuse(
+                    UnsupportedConstruct.NESTED_TYPE_REFERENCE,
+                    "nested class",
+                    fullName dot bad.simpleName,
+                    "its name `${bad.simpleName}` is not a plain identifier, so scalac would flat-encode it to a JVM " +
+                        "class " +
+                        "name other than the one kotlinc emitted and no Scala reference could reach the real class",
+                )
+            }
+        }
     }
     val nestedDecls = plainNamed
         .asSequence()
@@ -207,6 +209,13 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
     }
     return nestedDecls - refusedInner.map { it.first }.toSet()
 }
+
+/**
+ * The nested class the kotlinx.serialization compiler plugin generates inside every `@Serializable` class. It
+ * is machinery for the plugin's own `serializer()`, and nothing written in Scala can name it, so it is skipped
+ * without a diagnostic.
+ */
+private const val SERIALIZATION_PLUGIN_SERIALIZER_NAME = "\$serializer"
 
 private class ClassWithCompanion(
     val classDef: Scala3ClassDef,
