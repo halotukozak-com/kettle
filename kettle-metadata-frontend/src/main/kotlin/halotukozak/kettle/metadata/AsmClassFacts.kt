@@ -117,8 +117,8 @@ internal object AsmClassFacts {
     /**
      * What the compiled body of the inline function [jvmName] with [jvmParameterCount] JVM parameters in the class
      * [bytes] says about its reified type parameters: the marker kinds each one is used with, and whether every
-     * marker is one a variant can replay. Overloads of that name and arity must agree, `null` when they do not or
-     * when none exists. The body is read without the classes of its own, so one that instantiates a class of the
+     * marker is one a variant can replay. Overloads of that name and arity that hold a marker must agree (those that
+     * hold none are other functions), `null` when they do not or when none exists. The body is read without the classes of its own, so one that instantiates a class of the
      * host is not simple.
      */
     internal fun inlineCalleeFacts(
@@ -140,8 +140,9 @@ internal object AsmClassFacts {
                 markerKinds = kinds.groupBy({ it.first }, { it.second }).mapValues { (_, k) -> k.filterNotNull().toSet() },
                 markersAreSimple = reifiedMarkersAreSimple(bytes, jvmName, Descriptor(host.desc)),
             )
-        }.distinct()
-        return facts.singleOrNull()
+        }
+        val reified = facts.filter { it.markerKinds.isNotEmpty() }
+        return (reified.ifEmpty { facts }).distinct().singleOrNull()
     }
 
     /**

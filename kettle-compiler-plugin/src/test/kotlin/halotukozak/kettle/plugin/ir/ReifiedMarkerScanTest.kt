@@ -124,7 +124,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `delegation the scan cannot follow stays unclassifiable`() {
+    fun `delegation the scan cannot follow stays unclassifiable, a lambda class of the followed callee is simple`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -147,7 +147,7 @@ class ReifiedMarkerScanTest {
         verdicts["viaNestedArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaNullableArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaOtherModule"] shouldEqual Verdict(holdsMarker = true, simple = false)
-        verdicts["viaRegeneratedLambda"]?.simple shouldEqual false
+        verdicts["viaRegeneratedLambda"]?.simple shouldEqual true
     }
 
     @Test

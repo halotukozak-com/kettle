@@ -140,7 +140,8 @@ private class ReifiedUseScan(
 
     /** The object expression or the host-level lambda whose class the post-compile rewrite clones. */
     private var clonedScope: IrDeclaration? = null
-    private var inlinedLambdaDepth = if (inlinedBody) 1 else 0
+    private val followedBodyDepth = if (inlinedBody) 1 else 0
+    private var inlinedLambdaDepth = followedBodyDepth
     private var tryDepth = 0
 
     /** Suspend calls whose value a `return` from [host] outside every `try` and inlined lambda hands back directly. */
@@ -259,7 +260,7 @@ private class ReifiedUseScan(
                 inlinedLambdaDepth--
             }
         }
-        if (clonedScope != null || inlinedLambdaDepth > 0 || expression in regeneratedLambdas) {
+        if (clonedScope != null || inlinedLambdaDepth > followedBodyDepth || expression in regeneratedLambdas) {
             unclassifiable = true
             return super.visitFunctionExpression(expression)
         }
@@ -347,12 +348,14 @@ private class ReifiedUseScan(
 
     /**
      * Scans the body of [callee], a reified function [call] reaches, with its reified parameters bound to this
-     * scan's; a callee that binds none of them, or that the scan cannot follow, counts as an unclassifiable use. A
+     * scan's; a callee that binds none of them is called with concrete types, which kotlinc resolves when it inlines
+     * the call, so it leaves no marker for this function; one the scan cannot follow counts as an unclassifiable use. A
      * `typeOf` in the callee counts as one here, naming the parameters of this scan its type argument mentions.
      */
     private fun followDelegation(call: IrCall, callee: IrSimpleFunction) {
         val bound = call.boundReifiedArguments(callee)
-        if (bound.isEmpty() || !callee.isInline || callee.isSuspend || callee in visiting) {
+        if (bound.isEmpty()) return
+        if (!callee.isInline || callee.isSuspend || callee in visiting) {
             markReifiedCallee(true)
             return
         }
