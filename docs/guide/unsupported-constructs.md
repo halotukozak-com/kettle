@@ -112,7 +112,7 @@ What derives:
 - A context parameter of it, on a function, a member and a member of the class itself.
 - The class's own public methods, also defaulted ones, and its read-only properties (`p.plus(q)`).
 - Members of classes, objects and interfaces that take or return it. An open member or an interface member with a body can be overridden from Scala, and a Kotlin override is reached from Scala callers.
-- A top-level function over such a class that shares its erased signature with another overload gets the class name appended to its Scala name (`describe$Cents`) and loses its operator alias. A member overload that shares one is skipped with a diagnostic. The curried form of a function over such a class is not generated.
+- A top-level function over such a class that shares its erased signature with another overload gets the class name appended to its Scala name (`describe$Cents`) and loses its operator alias. A member overload that shares one is skipped with a diagnostic. With `curriedInline` on, a trailing-lambda function over such a class also gets its curried form.
 
 What is refused with a diagnostic:
 
