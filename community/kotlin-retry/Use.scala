@@ -12,12 +12,12 @@ import com.github.michaelbull.retry.policy.*
   assert(failed.number == 0)
 
   val stop = stopAtAttempts[String](3)
-  assert(stop(failed) == ContinueRetrying)
-  assert(stop(failed.copy("boom", 3, 0L, 0L)) == StopRetrying)
+  assert(stop.invoke(failed) == ContinueRetrying)
+  assert(stop.invoke(failed.copy("boom", 3, 0L, 0L)) == StopRetrying)
 
   val delay = constantDelay[String](50L)
-  assert(delay(failed) == RetryAfter(50L))
+  assert(delay.invoke(failed) == RetryAfter(50L))
 
   val both = stop.plus(delay)
-  assert(both(failed) == RetryAfter(50L))
+  assert(both.invoke(failed) == RetryAfter(50L))
   println("kotlin-retry: ok")
