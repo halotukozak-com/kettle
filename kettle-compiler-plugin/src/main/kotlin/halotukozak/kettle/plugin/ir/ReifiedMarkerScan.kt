@@ -62,8 +62,10 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is`, `as` and `as?` with the type
  * parameter itself as the operand (`T?` included), a class reference to it, or a `typeOf` outside a cloned class. A lambda
  * passed to a plain parameter of an inline function is part of the body, because kotlinc inlines it; a smart cast to
- * the type parameter and an unchecked cast to a type that only mentions it in a type argument leave no marker. A call
- * to another inline reified function of the same module is followed into its body, which kotlinc inlines: each of
+ * the type parameter, the null check of a platform-typed result and an unchecked cast to a type that only mentions it
+ * in a type argument leave no marker. A call to another inline reified function is followed into its body, which
+ * kotlinc inlines: of the same module from the IR, of another module from its compiled body on the compile
+ * classpath ([InlineCalleeReader]). Each of
  * the callee's reified parameters must receive either a type that does not mention the caller's reified parameters
  * or exactly one of them, and the callee body must itself be simple under the inlined-lambda rules; a parameter that
  * receives a type only mentioning them (`List<T>`, `T?`) may reach nothing but `typeOf`. An object expression is
@@ -73,11 +75,10 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * reaches only public or internal members outside itself; the host may call its members but not keep it in a
  * variable of the object's own class. A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
- * or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
+ * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`.
- * Anything the scan cannot classify from IR (a reified
- * callee whose body is not visible or is suspend; a lambda passed to a `crossinline` parameter or
- * converted to a SAM type, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
+ * Anything the scan cannot classify (a reified
+ * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
  * which kotlinc may regenerate) answers `false`.
  */
 internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
@@ -126,7 +127,7 @@ private class ReifiedUseScan(
 
     private val inlinedLambdas = mutableSetOf<IrFunctionExpression>()
 
-    /** Lambdas kotlinc compiles into a class of another function's (a crossinline argument) or a SAM wrapper. */
+    /** Lambdas kotlinc compiles into a class of another function's: a crossinline argument. */
     private val regeneratedLambdas = mutableSetOf<IrFunctionExpression>()
 
     /** The object expression or the host-level lambda whose class the post-compile rewrite clones. */
@@ -187,12 +188,9 @@ private class ReifiedUseScan(
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
         val operand = expression.typeOperand.classifierOrNull
-        if (operand in reified && expression.operator != IrTypeOperator.IMPLICIT_CAST) {
+        if (operand in reified && expression.operator !in MARKER_FREE_OPERATORS) {
             found = true
             markUnclassifiable(expression.operator !in SIMPLE_OPERATORS || operand in typeOfOnly)
-        }
-        if (expression.operator == IrTypeOperator.SAM_CONVERSION) {
-            (expression.argument as? IrFunctionExpression)?.let { regeneratedLambdas += it }
         }
         return super.visitTypeOperator(expression)
     }
@@ -416,6 +414,12 @@ private class ReifiedUseScan(
         /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
         const val TYPE_OF_MARKER_KIND = 6
         val CHECK_NOT_NULL = FqName("kotlin.internal.ir.CHECK_NOT_NULL")
+
+        /**
+         * Operators on a value of a reified type that kotlinc compiles without a marker: a smart cast, and the null
+         * check of a platform-typed Java result (`Class<T>.cast`, `Mockito.mock`) that becomes `T`.
+         */
+        val MARKER_FREE_OPERATORS = setOf(IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.IMPLICIT_NOTNULL)
         val SIMPLE_OPERATORS = setOf(
             IrTypeOperator.INSTANCEOF,
             IrTypeOperator.NOT_INSTANCEOF,
