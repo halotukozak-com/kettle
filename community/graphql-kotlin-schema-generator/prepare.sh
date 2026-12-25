@@ -24,6 +24,7 @@ p = "buildSrc/src/main/kotlin/com.expediagroup.graphql.conventions.gradle.kts"
 s = open(p).read()
 s = s.replace("jvmToolchain(17)", "jvmToolchain(21)")
 open(p, "w").write(s)
+open("gradle.properties", "a").write("\nkotlin.jvm.target.validation.mode=warning\n")
 
 # Apply Kettle to the module, and resolve Kettle's runtime artifacts from the local repository only.
 p = "generator/graphql-kotlin-schema-generator/build.gradle.kts"
