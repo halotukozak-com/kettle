@@ -37,7 +37,7 @@ class ReifiedTypeParameterAcceptanceTest {
 
             inline fun <reified T> classNameOfT(): String = typeOf<T>().toString()
 
-            inline fun <reified T> filteredOfT(): String = listOf<Any?>("x").filterIsInstance<T>().toString()
+            inline fun <reified T : Enum<T>> enumsOfT(): String = enumValues<T>().toList().toString()
 
             fun greet(name: String): String = "hello " + name
             """
@@ -46,15 +46,16 @@ class ReifiedTypeParameterAcceptanceTest {
     private fun fixture(tmp: Path) = KettleEmittedClasspath.from(tmp, "Reified.kt" to FIXTURE_SOURCE.trimIndent())
 
     @Test
-    fun `a reified function that delegates to a reified function of another module is refused with a located warning`(
+    fun `a reified function that delegates to a reified function with an unsupported use is refused with a located warning`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
         // An is-check is rewritten into a ClassTag-taking variant and so is no longer refused.
         out.kettleWarnings shouldHaveNoEntryContaining "isInstanceOfT"
-        // A typeOf is rewritten into a KTypeOf-taking variant; a callee body outside the module stays hidden.
+        // A typeOf is rewritten into a KTypeOf-taking variant.
         out.kettleWarnings shouldHaveNoEntryContaining "classNameOfT"
-        out.kettleWarnings.shouldHaveEntryContainingAll("filteredOfT", "reified type parameter")
+        // enumValues has no rewrite, so the function that calls it stays refused.
+        out.kettleWarnings.shouldHaveEntryContainingAll("enumsOfT", "reified type parameter")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.
         out.kettleWarnings shouldHaveNoEntryContaining "greet"
