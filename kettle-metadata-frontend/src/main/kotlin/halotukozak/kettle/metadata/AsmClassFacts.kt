@@ -137,7 +137,9 @@ internal object AsmClassFacts {
                 .filter { it.isReifiedMarker() }
                 .mapNotNull { marker -> marker.markerName()?.removeSuffix("?")?.let { it to marker.markerKind() } }
             InlineCalleeFacts(
-                markerKinds = kinds.groupBy({ it.first }, { it.second }).mapValues { (_, k) -> k.filterNotNull().toSet() },
+                markerKinds = kinds.groupBy({ it.first }, { it.second }).mapValues { (_, k) ->
+                    k.filterNotNull().toSet()
+                },
                 markersAreSimple = reifiedMarkersAreSimple(bytes, jvmName, Descriptor(host.desc)),
             )
         }
@@ -563,6 +565,10 @@ public class InlineCalleeReader(roots: List<java.nio.file.Path>) {
     private val index by lazy { ClasspathIndex.of(roots) }
 
     /** The facts of the inline function [jvmName] of the class [owner], `null` when they cannot be told. */
-    public fun factsOf(owner: JvmInternalName, jvmName: NonEmptyString, jvmParameterCount: Int): InlineCalleeFacts? =
+    public fun factsOf(
+        owner: JvmInternalName,
+        jvmName: NonEmptyString,
+        jvmParameterCount: Int
+    ): InlineCalleeFacts? =
         index.bytesOf(owner)?.let { AsmClassFacts.inlineCalleeFacts(it, jvmName, jvmParameterCount) }
 }

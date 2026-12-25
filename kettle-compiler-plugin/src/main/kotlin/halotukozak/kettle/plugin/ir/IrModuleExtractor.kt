@@ -2,6 +2,7 @@
 
 package halotukozak.kettle.plugin.ir
 
+import halotukozak.kettle.metadata.InlineCalleeReader
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KClassShape
 import halotukozak.kettle.model.intermediate.KDeclKind
@@ -39,7 +40,6 @@ import halotukozak.kettle.util.invoke
 import halotukozak.kettle.util.nn
 import halotukozak.kettle.util.nullable
 import halotukozak.kettle.util.toNonEmpty
-import halotukozak.kettle.metadata.InlineCalleeReader
 import halotukozak.kettle.util.toNonEmptyOrNull
 import org.jetbrains.kotlin.backend.jvm.lower.getFileClassInfo
 import org.jetbrains.kotlin.descriptors.ClassKind

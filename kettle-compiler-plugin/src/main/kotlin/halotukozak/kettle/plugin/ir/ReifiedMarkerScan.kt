@@ -13,8 +13,6 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.load.kotlin.JvmPackagePartSource
-import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrCallableReference
@@ -39,10 +37,12 @@ import org.jetbrains.kotlin.ir.types.isAny
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.typeOrNull
+import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.util.isAnonymousObject
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.load.kotlin.JvmPackagePartSource
 import org.jetbrains.kotlin.name.FqName
 
 /**
@@ -460,8 +460,12 @@ private fun IrSimpleFunction.compiledFacts(callees: InlineCalleeReader?): Inline
     return callees?.factsOf(owner, jvmName, parameterCount)
 }
 
-private fun IrSimpleFunction.compiledOwner(): JvmInternalName? =
-    when (val container = parent) {
-        is IrClass -> container.classId?.asString()?.replace('.', '$')?.let(::JvmInternalName)
-        else -> (containerSource as? JvmPackagePartSource)?.className?.internalName?.let(::JvmInternalName)
-    }
+private fun IrSimpleFunction.compiledOwner(): JvmInternalName? = when (val container = parent) {
+    is IrClass ->
+        container.classId
+            ?.asString()
+            ?.replace('.', '$')
+            ?.let(::JvmInternalName)
+
+    else -> (containerSource as? JvmPackagePartSource)?.className?.internalName?.let(::JvmInternalName)
+}
