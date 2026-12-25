@@ -1,0 +1,1 @@
+function ByteString.ByteString: its overload taking a value class erased to the same Scala signature as another overload of the same name (for example a kotlin.time.Duration overload beside a Long one) is skipped together with its default-argument overloads, and the other overload is kept [at ByteString.kt] [member name collision with a synthesized member]|#680

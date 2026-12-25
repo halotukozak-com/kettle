@@ -3,7 +3,7 @@
 Real Kotlin libraries, built from source with Kettle's Gradle plugin applied. A library passes when
 
 - its build succeeds,
-- Kettle prints nothing about a declaration it could not derive (every such message starts with `Kettle:`, apart from the
+- Kettle prints nothing about a declaration it could not derive (every such message starts with `Kettle:` or, as a compiler warning, `w: Kettle:`, apart from the
   one `Kettle: attributed ...` summary line) other than the messages listed in `known-diagnostics.txt` (`<message text after "Kettle: ">|#<issue>`), and
 - every member the derived TASTy declares has a matching class file member (`TastyMemberExistence`, see
   `docs/contributing/tasty-member-check.md`), apart from the ones listed in `known-missing-members.txt` (`<member>|#<issue>`), and
