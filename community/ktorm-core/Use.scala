@@ -4,13 +4,13 @@
 import org.ktorm.schema.*
 
 class Users extends Table[Nothing]("t_user", null, null, null, null):
-  val id = int("id")
-  val name = varchar("name")
+  val id = this.int("id")
+  val name = this.varchar("name")
 
 @main def use(): Unit =
   val users = new Users()
-  assert(users.getTableName() == "t_user")
-  assert(users.getColumns().size() == 2)
-  assert(users.id.getName() == "id")
-  assert(users.name.getName() == "name")
+  assert(users.tableName == "t_user")
+  assert(users.columns.size() == 2)
+  assert(users.id.name == "id")
+  assert(users.name.name == "name")
   println("ktorm-core: ok")
