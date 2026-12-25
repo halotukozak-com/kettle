@@ -1,0 +1,2 @@
+com/github/ajalt/colormath/model/RGBInt.toHex()Ljava/lang/String;|#688
+com/github/ajalt/colormath/model/RGBInt.toHex(Z)Ljava/lang/String;|#688
