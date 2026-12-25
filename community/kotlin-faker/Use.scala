@@ -3,7 +3,7 @@
 import io.github.serpro69.kfaker.{Faker, FakerConfig}
 
 @main def use(): Unit =
-  val config = FakerConfig.Companion.builder().withRandomSeed(42L).build()
+  val config = FakerConfig.builder().withRandomSeed(42L).build()
   assert(config.locale == "en")
 
   val faker = new Faker(config)
