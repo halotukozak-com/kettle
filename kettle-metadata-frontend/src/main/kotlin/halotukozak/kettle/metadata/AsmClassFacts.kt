@@ -26,6 +26,7 @@ import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.MethodNode
 import org.objectweb.asm.tree.TypeInsnNode
 import org.objectweb.asm.tree.VarInsnNode
+import kotlin.metadata.jvm.KotlinClassMetadata
 
 /**
  * The one place this module reads a JVM-level fact that `@Metadata` genuinely does not carry: `SourceFile`,
@@ -568,7 +569,19 @@ public class InlineCalleeReader(roots: List<java.nio.file.Path>) {
     public fun factsOf(
         owner: JvmInternalName,
         jvmName: NonEmptyString,
-        jvmParameterCount: Int
-    ): InlineCalleeFacts? =
-        index.bytesOf(owner)?.let { AsmClassFacts.inlineCalleeFacts(it, jvmName, jvmParameterCount) }
+        jvmParameterCount: Int,
+    ): InlineCalleeFacts? {
+        val bytes = index.bytesOf(owner) ?: return null
+        return AsmClassFacts.inlineCalleeFacts(bytes, jvmName, jvmParameterCount)
+            ?: multifilePartsOf(bytes).firstNotNullOfOrNull { part ->
+                index.bytesOf(part)?.let { AsmClassFacts.inlineCalleeFacts(it, jvmName, jvmParameterCount) }
+            }
+    }
+
+    /** The part classes a multi-file facade delegates to; older compilers name the facade as a function's owner. */
+    private fun multifilePartsOf(facade: ByteArray): List<JvmInternalName> =
+        (MetadataReader.read(facade).metadata as? KotlinClassMetadata.MultiFileClassFacade)
+            ?.partClassNames
+            .orEmpty()
+            .map(::JvmInternalName)
 }
