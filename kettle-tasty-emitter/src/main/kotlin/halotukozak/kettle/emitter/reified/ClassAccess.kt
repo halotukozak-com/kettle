@@ -16,10 +16,24 @@ import halotukozak.kettle.util.abort
  * of the input) is read from the running JVM.
  */
 internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArray?) {
-    fun isTrusted(owner: JvmInternalName): Boolean = TRUSTED_PREFIXES.any { owner.startsWith(it) }
+    fun isTrusted(owner: JvmInternalName): Boolean =
+        elementClassOf(owner)?.let { element -> TRUSTED_PREFIXES.any { element.startsWith(it) } } ?: true
 
-    fun isPublicClass(owner: JvmInternalName): Boolean =
-        classBytes(owner)?.let { ClassReader(it).access.isPublic } ?: false
+    fun isPublicClass(owner: JvmInternalName): Boolean {
+        val element = elementClassOf(owner) ?: return true
+        return classBytes(element)?.let { ClassReader(it).access.isPublic } ?: false
+    }
+
+    /** The class an array name is made of, or null for an array of a primitive; a plain class name is itself. */
+    private fun elementClassOf(owner: JvmInternalName): JvmInternalName? {
+        if (!owner.startsWith('[')) return owner
+        val element = owner.trimStart('[')
+        return if (element.startsWith('L') && element.endsWith(';')) {
+            JvmInternalName(element.substring(1, element.length - 1))
+        } else {
+            null
+        }
+    }
 
     /**
      * The owner is a public class and the first class or interface up its superclass chain and its superinterfaces

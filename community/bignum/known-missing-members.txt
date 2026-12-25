@@ -1,0 +1,1 @@
+com/ionspin/kotlin/bignum/ByteArrayDeserializable.fromUByteArray(Lkotlin/UByteArray;Lcom/ionspin/kotlin/bignum/integer/Sign;)Lcom/ionspin/kotlin/bignum/BigNumber;|#698
