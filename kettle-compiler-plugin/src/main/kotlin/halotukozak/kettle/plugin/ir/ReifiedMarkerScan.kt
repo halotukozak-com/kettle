@@ -83,15 +83,7 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  */
 internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
     reifiedUseScan(callees)?.let {
-        val ok = it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
-        if (typeParameters.any { p -> p.isReified }) {
-            java.io.File("/tmp/kettle-reified-debug.txt").appendText(
-                "DBG ${kotlinFqName} found=${it.found} unclass=${it.unclassifiable} susp=$isSuspend suspOut=${it.suspendCallOutsideTail} " +
-                    "ok=$ok parent=${(parent as? IrClass)?.let { c -> c.kind.toString() + ":" + c.name + ":" + c.modality } ?: "toplevel"} " +
-                    "abstract=${modality} reasons=${it.dbgReasons}\n",
-            )
-        }
-        ok
+        it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
     } == true
 
 /**
@@ -221,7 +213,7 @@ private class ReifiedUseScan(
 
             callee.hasReifiedTypeParameter && clonedScope is IrClass -> markReifiedCallee(true)
 
-            callee.hasReifiedTypeParameter -> { dbgCallee = callee.kotlinFqName.asString() + "/body=" + (callee.body != null) + "/inline=" + callee.isInline + "/susp=" + callee.isSuspend; followDelegation(expression, callee) }
+            callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
         }
         markUnreachable(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
@@ -389,10 +381,6 @@ private class ReifiedUseScan(
         typeOfOnly: Set<IrTypeParameterSymbol>,
     ) {
         val facts = callee.compiledFacts(callees)
-        java.io.File("/tmp/kettle-reified-debug.txt").appendText(
-            "CALLEE ${callee.kotlinFqName} owner=${callee.dbgOwner()} src=${callee.containerSource?.javaClass?.simpleName} " +
-                "facts=$facts\n",
-        )
         if (facts == null || !facts.markersAreSimple) {
             markReifiedCallee(true)
             return
@@ -419,15 +407,7 @@ private class ReifiedUseScan(
         markUnclassifiable(reifiedCallee)
     }
 
-    val dbgReasons = mutableListOf<String>()
-    var dbgCallee: String = ""
-
     private fun markUnclassifiable(condition: Boolean) {
-        if (condition) {
-            val f = Throwable().stackTrace.drop(1).first { it.methodName != "markUnclassifiable" }
-            val g = Throwable().stackTrace.drop(1).filter { it.methodName != "markUnclassifiable" }.drop(1).firstOrNull()
-            dbgReasons += "${f.methodName}:${f.lineNumber}<${g?.methodName}:${g?.lineNumber}>[$dbgCallee]"
-        }
         unclassifiable = unclassifiable || condition
     }
 
@@ -485,7 +465,3 @@ private fun IrSimpleFunction.compiledOwner(): JvmInternalName? =
         is IrClass -> container.classId?.asString()?.replace('.', '$')?.let(::JvmInternalName)
         else -> (containerSource as? JvmPackagePartSource)?.className?.internalName?.let(::JvmInternalName)
     }
-
-private fun IrSimpleFunction.dbgOwner(): String = "${parent.javaClass.simpleName}/" + (containerSource?.let { c ->
-    runCatching { (c as? JvmPackagePartSource)?.className?.internalName + "|" + (c as? JvmPackagePartSource)?.facadeClassName?.internalName }.getOrNull() + "|" + c
-} ?: "nosrc")

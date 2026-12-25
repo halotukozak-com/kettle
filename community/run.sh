@@ -46,8 +46,6 @@ git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
     "$(prop project):$jarTask"
 ) 2>&1 | tee "$work/build.log"
 
-[ -f /tmp/kettle-reified-debug.txt ] && { echo "=== KETTLE REIFIED DEBUG"; sort -u /tmp/kettle-reified-debug.txt; echo "=== END"; } || true
-[ -f /tmp/kettle-reified-debug.txt ] && { echo "=== KETTLE REIFIED DEBUG"; sort -u /tmp/kettle-reified-debug.txt; echo "=== END"; } || true
 # Kotlin prints a compiler warning with a "w: " prefix, so a Kettle warning is counted the same as a plain message.
 diagnostics="$(sed 's/^w: Kettle:/Kettle:/' "$work/build.log" | grep '^Kettle:' | grep -v '^Kettle: attributed' || true)"
 # A diagnostic that is known goes in <library>/known-diagnostics.txt as `<text of the message>|#<issue>`.
