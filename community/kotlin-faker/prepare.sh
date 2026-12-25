@@ -12,6 +12,13 @@ repo = sys.argv[1]
 p = "settings.gradle.kts"
 s = open(p).read()
 s = s.replace('    id("org.gradle.toolchains.foojay-resolver-convention") version "0.8.0"\n', '')
+# The semantic versioning plugin of the settings is on the Gradle plugin portal, which has to be searched next to the mirror.
+s = s.replace(
+    "import io.github.serpro69.semverkt.gradle.plugin.SemverPluginExtension\n",
+    "import io.github.serpro69.semverkt.gradle.plugin.SemverPluginExtension\n\n"
+    "pluginManagement {\n    repositories {\n        gradlePluginPortal()\n        mavenCentral()\n    }\n}\n",
+    1,
+)
 open(p, "w").write(s)
 
 # Kettle's Gradle plugin and compiler plugin come from the local repository, and only from there. The repositories are
