@@ -17,6 +17,7 @@ import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
+import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.util.DeepRecursiveFunction3
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
@@ -428,14 +429,24 @@ internal class MetadataClassExtractor(
                             }.map { decl ->
                                 // An unreadable supertype counts as an override, the side that never patches a
                                 // bridge over an inherited final accessor. A property whose getter erases to Nothing or a
-                                // mangled value class keeps the alias the emitter already links against.
+                                // mangled value class keeps the alias the emitter already links against, except a
+                                // value class var that overrides an aliased var, which must repeat the inherited alias.
+                                val overrides = inheritedProperties.overrides(decl.name, decl.jvmGetterName)
+                                val overridesAliasedVar = inheritedProperties.overridesAliasedVar(decl.name)
+                                val overridesAliasedValueClassVar = decl.isMutable && decl.type.isValueClass &&
+                                    overrides == true && overridesAliasedVar
                                 decl.copy(
-                                    isOverride = decl.isOverride ||
+                                    isOverride = decl.isOverride || overridesAliasedValueClassVar ||
                                         (
                                             (decl.isAbstract || decl.type.hasPlainReferenceErasure()) &&
-                                                (inheritedProperties.overrides(decl.name, decl.jvmGetterName) ?: true)
+                                                (overrides ?: true)
                                         ),
-                                    overridesAliasedVar = inheritedProperties.overridesAliasedVar(decl.name),
+                                    overridesAliasedVar = overridesAliasedVar,
+                                    jvmGetterName = if (overridesAliasedValueClassVar) {
+                                        decl.jvmGetterName?.let { kotlinGetterName(decl.name) }
+                                    } else {
+                                        decl.jvmGetterName
+                                    },
                                 )
                             }.toList(),
                         primaryConstructorParams = ctorParams,

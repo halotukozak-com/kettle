@@ -195,7 +195,9 @@ internal object PlainAccessorRuntimeBacking {
         return spec.accessors.mapNotNull { accessor ->
             when (val getter = accessor.jvmGetterName) {
                 null -> resolveOwnAccessor(accessor, fieldDescriptors, table)
+
                 else -> boxedTwin(accessor, getter, table) ?: nothingTwin(accessor, getter, table)
+                    ?: mangledTwin(accessor, getter, table)
             }
         }
     }
@@ -287,6 +289,23 @@ internal object PlainAccessorRuntimeBacking {
         } else {
             null
         }
+    }
+
+    /**
+     * `override var v: Id` of a generic `Cell<Id>` compiles to the name-mangled `getV-hash()I` next to a boxed `getV()`,
+     * while the Scala member is named after the getter and erases to `getV()I`; the twin calls the mangled getter.
+     */
+    private fun mangledTwin(
+        accessor: RuntimeBackingSpec.Accessor,
+        getterName: NonEmptyString,
+        table: ClassMemberTable,
+    ): ResolvedAccessor.Getter? {
+        val descriptor = accessor.descriptor.asNoArgMethodDescriptor()
+        if (table.methods[NES("$getterName$descriptor")] != null) return null
+        return table
+            .mangledCandidates(getterName, descriptor, static = false)
+            .singleOrNull()
+            ?.let { real -> ResolvedAccessor.Getter(getterName, accessor.descriptor, real, accessor.descriptor) }
     }
 
     private fun resolveSetters(

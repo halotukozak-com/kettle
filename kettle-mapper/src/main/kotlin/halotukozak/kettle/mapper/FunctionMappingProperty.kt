@@ -105,6 +105,11 @@ private fun KPropertyDecl.refuseUnsupportedAnyValProperty(fullName: NonEmptyStri
     }
 }
 
+/** An AnyVal-typed var that overrides an aliased var repeats the alias, or scalac sees an unrelated second var. */
+context(mapper: KotlinToScala3Mapper)
+private fun KPropertyDecl.repeatsAliasedAnyValVar(): Boolean =
+    isMutable && isOverride && overridesAliasedVar && !type.isNullable && type.isAnyValValueClass()
+
 context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.erasedPropertyType(eraseValueClass: Boolean): Scala3TypeRef? =
     if (type.isAnyValValueClass()) {
@@ -174,7 +179,7 @@ internal fun KPropertyDecl.toScala3(
             // emitter reaches through a name bridge instead.
             targetName = ifOrNull(
                 !isPlainVar && ((isAbstract && !abstractAccessorBridged) || isOverride) && !bridgedGetter &&
-                    erased == null,
+                    (erased == null || repeatsAliasedAnyValVar()),
             ) {
                 jvmGetterName
             },
