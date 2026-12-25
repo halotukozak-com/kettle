@@ -9,7 +9,7 @@ inline fun <E, reified T : Throwable, A> ((Raise<E>) -> A).catchOnly(crossinline
         try {
             this(raise)
         } catch (t: Throwable) {
-            if (t is T && arrayOf<Any?>(raise, t).size == 2) raise.recover(t) else throw t
+            if (t is T && (t as Any) !is Array<*>) raise.recover(t) else throw t
         }
     }
 
