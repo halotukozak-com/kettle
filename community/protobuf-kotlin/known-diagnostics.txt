@@ -1,0 +1,1 @@
+function Anies.unpack: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Anies.kt:45] [reified type parameter]|#677

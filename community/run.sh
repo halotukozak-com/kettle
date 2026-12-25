@@ -4,7 +4,7 @@
 #   community/run.sh <library> [workdir]
 #
 # A library passes when the build succeeds, Kettle prints nothing but its "attributed" summary line (every message
-# Kettle prints about a declaration it could not derive starts with "Kettle:"), and the Scala consumer in
+# Kettle prints about a declaration it could not derive starts with "Kettle:" or, as a compiler warning, "w: Kettle:"), and the Scala consumer in
 # <library>/Use.scala compiles with -Werror and runs.
 #
 # The library is built at its newest release, not at a pinned commit.
@@ -46,7 +46,8 @@ git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
     "$(prop project):$jarTask"
 ) 2>&1 | tee "$work/build.log"
 
-diagnostics="$(grep '^Kettle:' "$work/build.log" | grep -v '^Kettle: attributed' || true)"
+# Kotlin prints a compiler warning with a "w: " prefix, so a Kettle warning is counted the same as a plain message.
+diagnostics="$(sed 's/^w: Kettle:/Kettle:/' "$work/build.log" | grep '^Kettle:' | grep -v '^Kettle: attributed' || true)"
 # A diagnostic that is known goes in <library>/known-diagnostics.txt as `<text of the message>|#<issue>`.
 if [ -f "$dir/known-diagnostics.txt" ]; then
   while IFS= read -r known_line; do
