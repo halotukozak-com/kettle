@@ -113,8 +113,10 @@ internal fun buildDefaultForwarder(
             }
 
             else -> {
-                valueClassUnderlying?.let { JvmDescriptors.descriptorOf(it.type, typeParamBounds) }
-                    ?: host.asDescriptor()
+                valueClassUnderlying?.let {
+                    val underlyingType = JvmDescriptors.descriptorOf(it.type, typeParamBounds)
+                    CompanionFieldRuntimeBacking.unsignedUnderlying(underlyingType) ?: underlyingType
+                } ?: host.asDescriptor()
             }
         }
 
