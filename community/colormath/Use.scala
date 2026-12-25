@@ -9,6 +9,6 @@ import com.github.ajalt.colormath.model.*
   assert(red.toHex(true, RenderCondition.AUTO) == "#ff0000")
 
   val hsl = red.toHSL()
-  assert(hsl.getH() == 0f)
+  assert(hsl.h == 0f)
   assert(hsl.toSRGB().toHex(true, RenderCondition.AUTO) == "#ff0000")
   println("colormath: ok")
