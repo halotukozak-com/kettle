@@ -1,7 +1,11 @@
 package halotukozak.kettle.plugin.ir
 
+import halotukozak.kettle.metadata.InlineCalleeFacts
+import halotukozak.kettle.metadata.InlineCalleeReader
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.toNonEmptyOrNull
 import org.jetbrains.kotlin.descriptors.DescriptorVisibilities
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrClass
@@ -33,10 +37,12 @@ import org.jetbrains.kotlin.ir.types.isAny
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.typeOrNull
+import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.util.isAnonymousObject
 import org.jetbrains.kotlin.ir.util.kotlinFqName
 import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
 import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.load.kotlin.JvmPackagePartSource
 import org.jetbrains.kotlin.name.FqName
 
 /**
@@ -49,15 +55,17 @@ import org.jetbrains.kotlin.name.FqName
  * (`typeOf`, a delegating inline call). Any such use, including one inside a followed delegation callee, or any
  * call to a reified function the scan cannot follow, answers `true`; everything else answers `false`.
  */
-internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
-    get() = reifiedUseScan()?.found
+internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader?): Boolean? =
+    reifiedUseScan(callees)?.found
 
 /**
  * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is`, `as` and `as?` with the type
  * parameter itself as the operand (`T?` included), a class reference to it, or a `typeOf` outside a cloned class. A lambda
  * passed to a plain parameter of an inline function is part of the body, because kotlinc inlines it; a smart cast to
- * the type parameter and an unchecked cast to a type that only mentions it in a type argument leave no marker. A call
- * to another inline reified function of the same module is followed into its body, which kotlinc inlines: each of
+ * the type parameter, the null check of a platform-typed result and an unchecked cast to a type that only mentions it
+ * in a type argument leave no marker. A call to another inline reified function is followed into its body, which
+ * kotlinc inlines: of the same module from the IR, of another module from its compiled body on the compile
+ * classpath ([InlineCalleeReader]). Each of
  * the callee's reified parameters must receive either a type that does not mention the caller's reified parameters
  * or exactly one of them, and the callee body must itself be simple under the inlined-lambda rules; a parameter that
  * receives a type only mentioning them (`List<T>`, `T?`) may reach nothing but `typeOf`. An object expression is
@@ -67,15 +75,14 @@ internal val IrSimpleFunction.hostHoldsReifiedMarker: Boolean?
  * reaches only public or internal members outside itself; the host may call its members but not keep it in a
  * variable of the object's own class. A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
- * or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
+ * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`.
- * Anything the scan cannot classify from IR (a reified
- * callee whose body is not visible or is suspend; a lambda passed to a `crossinline` parameter or
- * converted to a SAM type, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
+ * Anything the scan cannot classify (a reified
+ * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
  * which kotlinc may regenerate) answers `false`.
  */
-internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
-    get() = reifiedUseScan()?.let {
+internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
+    reifiedUseScan(callees)?.let {
         it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
     } == true
 
@@ -83,13 +90,13 @@ internal val IrSimpleFunction.reifiedMarkersAreSimple: Boolean
  * The reified type parameters a `typeOf` call in the body mentions, directly or through a followed delegation callee,
  * in first-appearance order.
  */
-internal val IrSimpleFunction.reifiedTypeOfParameterNames: List<NonEmptyString>
-    get() = reifiedUseScan()?.typeOfParameters.orEmpty().map { NES(it.owner.name.asString()) }
+internal fun IrSimpleFunction.reifiedTypeOfParameterNames(callees: InlineCalleeReader?): List<NonEmptyString> =
+    reifiedUseScan(callees)?.typeOfParameters.orEmpty().map { NES(it.owner.name.asString()) }
 
-private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
+private fun IrSimpleFunction.reifiedUseScan(callees: InlineCalleeReader?): ReifiedUseScan? {
     val reified = typeParameters.filter { it.isReified }.map { it.symbol }.toSet()
     if (reified.isEmpty() || body == null) return null
-    val scan = ReifiedUseScan(reified, host = this)
+    val scan = ReifiedUseScan(reified, callees, host = this)
     transformChildrenVoid(scan)
     return scan
 }
@@ -102,6 +109,7 @@ private fun IrSimpleFunction.reifiedUseScan(): ReifiedUseScan? {
  */
 private class ReifiedUseScan(
     private val reified: Set<IrTypeParameterSymbol>,
+    private val callees: InlineCalleeReader?,
     private val host: IrSimpleFunction? = null,
     inlinedBody: Boolean = false,
     private val typeOfOnly: Set<IrTypeParameterSymbol> = emptySet(),
@@ -119,12 +127,13 @@ private class ReifiedUseScan(
 
     private val inlinedLambdas = mutableSetOf<IrFunctionExpression>()
 
-    /** Lambdas kotlinc compiles into a class of another function's (a crossinline argument) or a SAM wrapper. */
+    /** Lambdas kotlinc compiles into a class of another function's: a crossinline argument. */
     private val regeneratedLambdas = mutableSetOf<IrFunctionExpression>()
 
     /** The object expression or the host-level lambda whose class the post-compile rewrite clones. */
     private var clonedScope: IrDeclaration? = null
-    private var inlinedLambdaDepth = if (inlinedBody) 1 else 0
+    private val followedBodyDepth = if (inlinedBody) 1 else 0
+    private var inlinedLambdaDepth = followedBodyDepth
     private var tryDepth = 0
 
     /** Suspend calls whose value a `return` from [host] outside every `try` and inlined lambda hands back directly. */
@@ -180,12 +189,9 @@ private class ReifiedUseScan(
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
         val operand = expression.typeOperand.classifierOrNull
-        if (operand in reified && expression.operator != IrTypeOperator.IMPLICIT_CAST) {
+        if (operand in reified && expression.operator !in MARKER_FREE_OPERATORS) {
             found = true
             markUnclassifiable(expression.operator !in SIMPLE_OPERATORS || operand in typeOfOnly)
-        }
-        if (expression.operator == IrTypeOperator.SAM_CONVERSION) {
-            (expression.argument as? IrFunctionExpression)?.let { regeneratedLambdas += it }
         }
         return super.visitTypeOperator(expression)
     }
@@ -246,7 +252,7 @@ private class ReifiedUseScan(
                 inlinedLambdaDepth--
             }
         }
-        if (clonedScope != null || inlinedLambdaDepth > 0 || expression in regeneratedLambdas) {
+        if (clonedScope != null || inlinedLambdaDepth > followedBodyDepth || expression in regeneratedLambdas) {
             unclassifiable = true
             return super.visitFunctionExpression(expression)
         }
@@ -334,18 +340,25 @@ private class ReifiedUseScan(
 
     /**
      * Scans the body of [callee], a reified function [call] reaches, with its reified parameters bound to this
-     * scan's; a callee that binds none of them, or that the scan cannot follow, counts as an unclassifiable use. A
+     * scan's; a callee that binds none of them is called with concrete types, which kotlinc resolves when it inlines
+     * the call, so it leaves no marker for this function; one the scan cannot follow counts as an unclassifiable use. A
      * `typeOf` in the callee counts as one here, naming the parameters of this scan its type argument mentions.
      */
     private fun followDelegation(call: IrCall, callee: IrSimpleFunction) {
         val bound = call.boundReifiedArguments(callee)
-        if (bound.isEmpty() || !callee.isInline || callee.isSuspend || callee.body == null || callee in visiting) {
+        if (bound.isEmpty()) return
+        if (!callee.isInline || callee.isSuspend || callee in visiting) {
             markReifiedCallee(true)
             return
         }
         val typeOfOnly = bound.filterValues { !it.isBareReified || it.classifierOrNull in typeOfOnly }.keys
+        if (callee.body == null) {
+            followCompiledBody(callee, bound, typeOfOnly)
+            return
+        }
         val nested = ReifiedUseScan(
             bound.keys,
+            callees,
             inlinedBody = true,
             typeOfOnly = typeOfOnly,
             visiting = visiting + callee,
@@ -355,6 +368,30 @@ private class ReifiedUseScan(
         markUnclassifiable(nested.unclassifiable)
         addTypeOf(nested.typeOfParameters.flatMap { bound.getValue(it).reifiedMentions() })
         suspendCallOutsideTail = suspendCallOutsideTail || nested.suspendCallOutsideTail
+    }
+
+    /**
+     * Follows [callee], an inline function of another module whose body is not in the IR, through its compiled body
+     * on the compile classpath: the markers it holds for the parameters in [bound] are the ones kotlinc puts in the
+     * host when it inlines the call. A callee whose class file cannot be read counts as an unclassifiable use.
+     */
+    private fun followCompiledBody(
+        callee: IrSimpleFunction,
+        bound: Map<IrTypeParameterSymbol, IrType>,
+        typeOfOnly: Set<IrTypeParameterSymbol>,
+    ) {
+        val facts = callee.compiledFacts(callees)
+        if (facts == null || !facts.markersAreSimple) {
+            markReifiedCallee(true)
+            return
+        }
+        for ((parameter, argument) in bound) {
+            val kinds = facts.markerKinds[parameter.owner.name.asString()].orEmpty()
+            if (kinds.isEmpty()) continue
+            found = true
+            if (TYPE_OF_MARKER_KIND in kinds) addTypeOf(argument.reifiedMentions())
+            markUnclassifiable(parameter in typeOfOnly && (kinds - TYPE_OF_MARKER_KIND).isNotEmpty())
+        }
     }
 
     /** The callee's reified parameters whose type argument mentions one of this scan's reified parameters. */
@@ -376,7 +413,16 @@ private class ReifiedUseScan(
 
     private companion object {
         val TYPE_OF = FqName("kotlin.reflect.typeOf")
+
+        /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
+        const val TYPE_OF_MARKER_KIND = 6
         val CHECK_NOT_NULL = FqName("kotlin.internal.ir.CHECK_NOT_NULL")
+
+        /**
+         * Operators on a value of a reified type that kotlinc compiles without a marker: a smart cast, and the null
+         * check of a platform-typed Java result (`Class<T>.cast`, `Mockito.mock`) that becomes `T`.
+         */
+        val MARKER_FREE_OPERATORS = setOf(IrTypeOperator.IMPLICIT_CAST, IrTypeOperator.IMPLICIT_NOTNULL)
         val SIMPLE_OPERATORS = setOf(
             IrTypeOperator.INSTANCEOF,
             IrTypeOperator.NOT_INSTANCEOF,
@@ -401,4 +447,25 @@ private class ReifiedUseScan(
         get() = classifierOrNull in reified || (this as? IrSimpleType)?.arguments.orEmpty().any {
             it.typeOrNull?.mentionsReified == true
         }
+}
+
+/**
+ * The compiled body of this inline function of another module, read off the compile classpath: its class is the one
+ * its container source names for a top-level function, or the class that declares it for a member.
+ */
+private fun IrSimpleFunction.compiledFacts(callees: InlineCalleeReader?): InlineCalleeFacts? {
+    val owner = compiledOwner() ?: return null
+    val parameterCount = regularParameters.size + contextParameters.size + (if (extensionReceiver != null) 1 else 0)
+    val jvmName = (jvmNameAnnotation ?: name.asString()).toNonEmptyOrNull() ?: return null
+    return callees?.factsOf(owner, jvmName, parameterCount)
+}
+
+private fun IrSimpleFunction.compiledOwner(): JvmInternalName? = when (val container = parent) {
+    is IrClass ->
+        container.classId
+            ?.asString()
+            ?.replace('.', '$')
+            ?.let(::JvmInternalName)
+
+    else -> (containerSource as? JvmPackagePartSource)?.className?.internalName?.let(::JvmInternalName)
 }

@@ -32,8 +32,8 @@ class ReifiedMarkerScanTest {
             onIrModule = { module ->
                 captured = module.reifiedFunctionDecls().associate { function ->
                     function.name.asString() to TypeOfVerdict(
-                        function.reifiedMarkersAreSimple,
-                        function.reifiedTypeOfParameterNames.map { it.toString() },
+                        function.reifiedMarkersAreSimple(null),
+                        function.reifiedTypeOfParameterNames(null).map { it.toString() },
                     )
                 }
             },
@@ -42,7 +42,7 @@ class ReifiedMarkerScanTest {
     }
 
     private fun IrModuleFragment.reifiedFunctions(): Map<String, Verdict> = reifiedFunctionDecls()
-        .associate { it.name.asString() to Verdict(it.hostHoldsReifiedMarker, it.reifiedMarkersAreSimple) }
+        .associate { it.name.asString() to Verdict(it.hostHoldsReifiedMarker(null), it.reifiedMarkersAreSimple(null)) }
 
     private fun IrModuleFragment.reifiedFunctionDecls(): List<IrSimpleFunction> = files
         .flatMap { file -> file.declarations.flatMap { it.withNestedFunctions() } }
@@ -124,7 +124,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `delegation the scan cannot follow stays unclassifiable`() {
+    fun `delegation the scan cannot follow stays unclassifiable, a lambda class of the followed callee is simple`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -147,7 +147,7 @@ class ReifiedMarkerScanTest {
         verdicts["viaNestedArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaNullableArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaOtherModule"] shouldEqual Verdict(holdsMarker = true, simple = false)
-        verdicts["viaRegeneratedLambda"]?.simple shouldEqual false
+        verdicts["viaRegeneratedLambda"]?.simple shouldEqual true
     }
 
     @Test
@@ -337,7 +337,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a lambda kotlinc regenerates stays unclassifiable`() {
+    fun `a crossinline lambda and nested lambdas stay unclassifiable, a SAM lambda is simple`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -367,7 +367,6 @@ class ReifiedMarkerScanTest {
         )
         val refused = listOf(
             "viaCrossinline",
-            "viaSam",
             "nestedInInlined",
             "nestedLambda",
             "typeOfInside",
@@ -376,6 +375,7 @@ class ReifiedMarkerScanTest {
         for (name in refused) {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
         }
+        withClue("viaSam") { verdicts["viaSam"]?.simple shouldEqual true }
     }
 
     @Test
