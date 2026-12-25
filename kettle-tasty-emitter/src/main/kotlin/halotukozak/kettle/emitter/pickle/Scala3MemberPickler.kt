@@ -1058,9 +1058,13 @@ internal class Scala3MemberPickler(
 
     /**
      * The dotted name of the class [ref] erases to in a signed name: a type parameter erases to its erasure bound
-     * (`Object` when unbounded), anything else to its own class.
+     * (`Object` when unbounded), an `AnyVal` class to its underlying type (`Object` when nullable), anything else to its own class.
      */
     private fun Scala3DefDef.erasedName(ref: Scala3TypeRef): NonEmptyString {
+        if (ref is Scala3TypeRef.TopLevel) {
+            if (ref.isNullableAnyVal) return Scala3TypeRef.OBJECT.dottedName
+            ref.valueErasure?.let { return it.dottedName }
+        }
         val typeParam =
             typeParams.firstOrNull { ref.isTypeParamRef && it.name == ref.simpleName } ?: return ref.dottedName
         val bound = typeParam.scalaErasure ?: typeParam.upperBound

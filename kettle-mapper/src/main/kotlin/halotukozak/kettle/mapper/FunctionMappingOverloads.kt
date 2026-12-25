@@ -256,7 +256,7 @@ internal fun KFunctionDecl.withCurriedTwins(
     jvmOwnerIsStatic: Boolean
 ): List<Scala3DefDef> {
     val curried = if (mapper.features.curriedInline) {
-        overloads.filterNot { it.erasesAnyVal() }.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
+        overloads.mapNotNull { synthesizeCurriedInline(it, jvmOwnerIsStatic) }
     } else {
         emptyList()
     }

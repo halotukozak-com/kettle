@@ -107,12 +107,12 @@ p.copy(m = Meters(1.5)).m.value.toString
 What derives:
 
 - Top-level functions that take or return the class, also `suspend`, defaulted and `reified` ones.
-- A nullable position (`Meters?` as a parameter, a return type, a receiver, a property or a primary-constructor parameter, also inside the members of the class itself and on an abstract, defaulted or delegated interface property). It is `Meters | Null` in Scala and erases to `Object`: pass `null` or a `Meters` and read it back with `.nn` or a null check.
+- A nullable position (`Meters?` as a parameter, a return type, a receiver, a property or a primary-constructor parameter, also inside the members of the class itself and on an abstract, defaulted or delegated interface property). It is `Meters | Null` in Scala and erases to `Object`: pass `null` or a `Meters` and read it back with `.nn` or a null check. Scala 3 has no way to make `Meters | Null` unbox, since a value class cannot erase to its underlying type once it is a union member, so the nullable form is boxed and the caller must unwrap it (`.nn`, `match`, or `Option(x)`); a null-friendly overload would collide with the erased `Object` signature.
 - Non-null constructor parameters, properties (`val` and `var`) and `data class` and `enum class` entries that hold it.
 - A context parameter of it, on a function, a member and a member of the class itself.
 - The class's own public methods, also defaulted ones, and its read-only properties (`p.plus(q)`).
 - Members of classes, objects and interfaces that take or return it. An open member or an interface member with a body can be overridden from Scala, and a Kotlin override is reached from Scala callers.
-- A top-level function over such a class that shares its erased signature with another overload gets the class name appended to its Scala name (`describe$Cents`) and loses its operator alias. A member overload that shares one is skipped with a diagnostic. The curried form of a function over such a class is not generated.
+- A top-level function over such a class that shares its erased signature with another overload gets the class name appended to its Scala name (`describe$Cents`) and loses its operator alias. A member overload that shares one is skipped with a diagnostic. With `curriedInline` on, a trailing-lambda function over such a class also gets its curried form.
 
 What is refused with a diagnostic:
 
