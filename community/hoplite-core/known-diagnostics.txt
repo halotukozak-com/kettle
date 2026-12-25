@@ -1,0 +1,1 @@
+function Decoder.map: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compiled fallback method has no representable runtime shape [at Decoder.kt:60] [reified type parameter]|#677

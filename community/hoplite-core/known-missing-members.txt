@@ -1,0 +1,3 @@
+com/sksamuel/hoplite/BooleanNode.value()Ljava/lang/Boolean;|#694
+com/sksamuel/hoplite/DoubleNode.value()Ljava/lang/Double;|#694
+com/sksamuel/hoplite/LongNode.value()Ljava/lang/Long;|#694
