@@ -285,28 +285,16 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
 
 /**
  * [Scala3DefDef.usingLast] defs declare their parameters in another order than the compiled method, so two that
- * differ there can still be one signature in Scala. A synthesized overload gives way to a declared one silently,
- * because omitting its parameter reaches the declared overload, as it does in Kotlin; it is refused only when an
- * earlier synthesized overload holds the signature. Two declared ones are left to `withUniformContextLayout`.
+ * differ there can still be one signature in Scala. A synthesized overload gives way to a declared one; two declared
+ * ones are left to `withUniformContextLayout`.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 private fun List<Scala3DefDef>.withoutScalaOrderCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> {
-    val declared = filter { it.usingLast && it.synthesis == null }.mapTo(mutableSetOf()) { it.scalaOrderKey }
-    val synthesized = mutableSetOf<NonEmptyString>()
+    val seen = filter { it.usingLast && it.synthesis == null }.mapTo(mutableSetOf()) { it.scalaOrderKey }
     return filter { def ->
-        val key = def.scalaOrderKey
-        when {
-            !def.usingLast || def.synthesis == null -> true
-
-            key in declared -> false
-
-            synthesized.add(key) -> true
-
-            else -> {
-                mapper.refuseDefaultCollision(ownerFullName, def, key)
-                false
-            }
-        }
+        val free = !def.usingLast || def.synthesis == null || seen.add(def.scalaOrderKey)
+        if (!free) mapper.refuseDefaultCollision(ownerFullName, def, def.scalaOrderKey)
+        free
     }
 }
 
