@@ -10,6 +10,7 @@ import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3KTypeInline
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
@@ -355,8 +356,12 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
             context(KSourceLocation(file.fileName, 0)) {
                 val pkg = facade.packageName
                 val keptMethods = mutableListOf<Scala3DefDef>()
+                val twinOfFlat = facade.methods
+                    .mapNotNull { twin -> (twin.synthesis as? Scala3KTypeInline)?.let { it.flatName to twin.name } }
+                    .toMap()
                 for (m in facade.methods) {
-                    val targetIndex = companionIndex[pkg dot m.name]
+                    val factoryName = twinOfFlat[m.name] ?: m.name
+                    val targetIndex = companionIndex[pkg dot factoryName]
                     when {
                         targetIndex == null -> keptMethods += m
 
@@ -374,23 +379,24 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
                         }
 
                         // An inline twin calls its flat sibling on the facade object, which is no longer its
-                        // owner once that sibling moves to the companion; it is dropped, not re-homed.
-                        m.isInlineTwin -> Unit
+                        // owner once that sibling moves to the companion; it is dropped, not re-homed. The twin of a
+                        // `KTypeOf` evidence method moves with its flat sibling, which keeps its name.
+                        m.isInlineTwin && m.synthesis !is Scala3KTypeInline -> Unit
 
                         else -> {
                             val moved = m.copy(
-                                name = ScalaRuntimeMemberNames.APPLY,
+                                name = if (m.name in twinOfFlat) m.name else ScalaRuntimeMemberNames.APPLY,
                                 jvmMethodName = m.jvmMethodName ?: m.name,
                                 hostSourceName = ifOrNull(m.valueClassMangledHost) { m.name },
                                 jvmOwnerInternalName = m.jvmOwnerInternalName ?: facade.jvmFacadeInternalName,
                                 jvmOwnerIsStatic = true,
                             )
-                            val key = moved.jvmOverloadKey
+                            val key = moved.jvmOverloadKey.takeUnless { moved.isInlineTwin }
                             val targetUnit = checkNotNull(result[targetIndex].unit as? Scala3ClassAndObjectUnit) {
                                 "companionIndex entry $pkg.${m.name} -> $targetIndex has no objectDef"
                             }
                             val targetObjectDef = targetUnit.objectDef
-                            if (targetObjectDef.methods.any { it.jvmOverloadKey == key }) {
+                            if (key != null && targetObjectDef.methods.any { it.jvmOverloadKey == key }) {
                                 mapper.refuse(
                                     UnsupportedConstruct.MEMBER_NAME_COLLISION,
                                     "function",
