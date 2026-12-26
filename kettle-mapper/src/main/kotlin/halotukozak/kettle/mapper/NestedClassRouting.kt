@@ -150,7 +150,7 @@ internal fun KClassDecl.mapTopLevelClass(pkg: NonEmptyString?): List<MappedUnit>
 }.orEmpty()
 
 /** Scala can call an `internal` constructor as it can a public one. */
-private val KVisibility?.isVisibleToScala: Boolean
+internal val KVisibility?.isVisibleToScala: Boolean
     get() = this == KVisibility.PUBLIC || this == KVisibility.INTERNAL
 
 /** Whether Scala can construct this class, which then needs `apply` members on its companion for `Owner(...)`. */

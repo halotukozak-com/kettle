@@ -37,13 +37,9 @@
 *|memberValueClassReified_C/NAMED|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|memberValueClassReified_C/POSITIONAL|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|objectGenericValueClassProjection_DVL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
-*|objectGenericValueClassSuspend_/NAMED|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
-*|objectGenericValueClassSuspend_/POSITIONAL|refused|.objectGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and propert
 *|objectIntProjection_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
 *|objectValueClassSuspend_DVLC/EMPTY_VARARG|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/OMITTED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/POSITIONAL|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
-*|topGenericValueClassSuspend_/NAMED|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
-*|topGenericValueClassSuspend_/POSITIONAL|refused|.topGenericValueClassSuspend_: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and property p
 *|topValueClassNone_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]

@@ -6,6 +6,7 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
+import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitUnboxedValueClassReturn
 import halotukozak.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.resolve
 import halotukozak.kettle.emitter.classfile.ValueClassErasureBridgeRuntimeBacking.widenErasedCtor
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -115,6 +116,11 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             forwarder.descriptor,
             ownerIsInterface,
         )
+        val boxedReturn = forwarder.boxedReturn
+        if (boxedReturn != null) {
+            emitUnboxedValueClassReturn(boxedReturn)
+            return@with
+        }
         val hostReturn = Type.getReturnType(forwarder.hostDescriptor)
         if (Type.getReturnType(forwarder.descriptor).descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
             hostReturn.descriptor != JvmTypes.OBJECT_DESCRIPTOR

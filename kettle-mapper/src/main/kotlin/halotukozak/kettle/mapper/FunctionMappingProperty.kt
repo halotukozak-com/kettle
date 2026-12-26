@@ -66,11 +66,11 @@ private fun KPropertyDecl.refusesScalaOverride(callsMangledGetter: Boolean): Boo
     !isAbstract && (isFinal || callsMangledGetter)
 
 /**
- * kotlinc mangles the getter of a `Result` member and erases its type to `Object`. A constructor property is left
- * alone: its constructor stores the box Scala passes, which a bridged getter would box a second time.
+ * kotlinc mangles the getter of a `Result` member and erases its type to `Object`. A constructor property too: the
+ * constructor Scala calls unboxes the `Result` into the erased one, so the getter boxes it back.
  */
-private fun KPropertyDecl.hasMangledResultGetter(ownerIsValueClass: Boolean, isConstructorProperty: Boolean): Boolean =
-    !ownerIsValueClass && !isConstructorProperty && jvmGetterName != null && type.isDirectResult
+private fun KPropertyDecl.hasMangledResultGetter(ownerIsValueClass: Boolean): Boolean =
+    !ownerIsValueClass && jvmGetterName != null && type.isDirectResult
 
 context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
 private fun KPropertyDecl.refuseAbstractNullableResult(fullName: NonEmptyString, ownerIsValueClass: Boolean) {
@@ -134,7 +134,7 @@ internal fun KPropertyDecl.toScala3(
         val hasOwnAccessor = erased == null && ownsAccessor(ownerIsValueClass)
         // kotlinc's accessors of a value class property take and return the underlying type.
         val underlying = bridgedValueClassUnderlying(hasOwnAccessor, ownerIsValueClass, isConstructorProperty)
-        val bridgedGetter = underlying != null || hasMangledResultGetter(ownerIsValueClass, isConstructorProperty) ||
+        val bridgedGetter = underlying != null || hasMangledResultGetter(ownerIsValueClass) ||
             (hasOwnAccessor && type.isBridgedGenericValueClass)
         refuseAbstractNullableResult(ownerFullName dot name, ownerIsValueClass)
         if (erased == null) {
