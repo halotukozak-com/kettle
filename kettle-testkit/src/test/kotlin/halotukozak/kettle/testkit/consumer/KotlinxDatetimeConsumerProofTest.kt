@@ -353,11 +353,11 @@ class KotlinxDatetimeConsumerProofTest {
     // ---------------------------------------------------------------------------------------------------
     // The declared zero-arg UtcOffset() and the zero-arg overload synthesized from the other file's
     // all-defaulted UtcOffset(hours, minutes, seconds) share one erasure; the declared one must win so
-    // every arity stays callable.
+    // every arity stays callable, and nothing is reported as skipped.
     // ---------------------------------------------------------------------------------------------------
     @Test
     @Timeout(value = 20, unit = TimeUnit.MINUTES)
-    fun `UtcOffset's cross-file factory merge skips only the synthesized zero-arg copy`(
+    fun `UtcOffset's cross-file factory merge skips nothing`(
         @TempDir tmp: Path,
     ) {
         val d = derive(tmp)
@@ -372,21 +372,11 @@ class KotlinxDatetimeConsumerProofTest {
         }
         println(content)
 
-        // 2026-11-12: the cross-file merge now keeps both facades' overloads under the host facade, so the
-        // redundant zero-arg copy is refused once, as an occupied companion apply(), attributed to the host.
-        val occupiedApplyRefusals = utcOffsetEntries.filter {
-            $$"kotlinx.datetime.UtcOffset$package.UtcOffset:" in it && "an existing apply already occupies" in it
-        }
         withClue(
-            "expected exactly one occupied-apply refusal for the redundant zero-arg UtcOffset() copy\n\n$content",
-        ) {
-            occupiedApplyRefusals shouldHaveSize 1
-        }
-        withClue(
-            $$"no other UtcOffset$package.UtcOffset overload and no UtcOffsetJvm$package entry may be skipped" +
+            $$"no UtcOffset$package.UtcOffset overload and no UtcOffsetJvm$package entry may be skipped" +
                 "\n\n$content",
         ) {
-            utcOffsetEntries.filter { $$"UtcOffset$package.UtcOffset:" in it } shouldEqual occupiedApplyRefusals
+            utcOffsetEntries.filter { $$"UtcOffset$package.UtcOffset:" in it } shouldHaveSize 0
         }
     }
 
