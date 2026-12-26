@@ -551,14 +551,18 @@ class CompanionFactoryRelocationTest {
                     packageName = PKG,
                     simpleName = NES("Key"),
                     shape = KPlainClass(isData = true),
-                    primaryConstructorParams = [KValueParam(NES("name"), KTypeRef.STRING)],
+                    typeParameters = [KTypeParam(NES("T"), upperBounds = [KTypeRef.ANY])],
+                    primaryConstructorParams = [
+                        KValueParam(NES("name"), KTypeRef.STRING),
+                        KValueParam(NES("type"), KTypeRef(NES("kotlin.reflect"), NES("KType"))),
+                    ],
                 ),
             ],
             topLevelFunctions = [
                 KFunctionDecl(
                     NES("Key"),
                     keyRef,
-                    typeParameters = [KTypeParam(NES("T"), isReified = true)],
+                    typeParameters = [KTypeParam(NES("T"), upperBounds = [KTypeRef.ANY], isReified = true)],
                     valueParameters = [KValueParam(NES("name"), KTypeRef.STRING)],
                     hostHoldsReifiedMarker = true,
                     reifiedMarkersAreSimple = true,
