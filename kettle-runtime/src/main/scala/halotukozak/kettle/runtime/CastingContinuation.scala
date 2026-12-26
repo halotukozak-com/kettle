@@ -14,7 +14,7 @@ import scala.annotation.targetName
  */
 final class CastingContinuation(delegate: Continuation[Object], target: Class[?]) extends Continuation[Object]:
   @targetName("getContext")
-  override def context: CoroutineContext = delegate.context
+  override val context: CoroutineContext = delegate.context
 
   // The real JVM parameter is a raw Object: a success is the bare value, a failure a `Result$Failure` wrapper.
   override def resumeWith(result: Object): Unit =
