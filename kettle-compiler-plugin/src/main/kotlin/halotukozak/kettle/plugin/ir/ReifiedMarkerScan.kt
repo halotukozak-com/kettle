@@ -291,16 +291,13 @@ private class ReifiedUseScan(
         this is IrCall && symbol.owner.let { it.isSuspend && !it.isInline }
 
     private fun IrStatement.containsSuspendingCall(): Boolean {
-        var calls = false
-        accept(
-            object : IrElementTransformerVoid() {
-                override fun visitCall(expression: IrCall): IrExpression {
-                    if (expression.symbol.owner.isSuspend) calls = true
-                    return super.visitCall(expression)
-                }
-            },
-            null,
-        )
+        var calls = this is IrCall && symbol.owner.isSuspend
+        transformChildrenVoid(object : IrElementTransformerVoid() {
+            override fun visitCall(expression: IrCall): IrExpression {
+                if (expression.symbol.owner.isSuspend) calls = true
+                return super.visitCall(expression)
+            }
+        })
         return calls
     }
 
