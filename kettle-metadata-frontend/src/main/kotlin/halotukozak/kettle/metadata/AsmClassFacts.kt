@@ -21,6 +21,7 @@ import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.InsnNode
 import org.objectweb.asm.tree.IntInsnNode
 import org.objectweb.asm.tree.InvokeDynamicInsnNode
+import org.objectweb.asm.tree.JumpInsnNode
 import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.MethodNode
@@ -301,10 +302,29 @@ internal object AsmClassFacts {
      */
     private fun MethodInsnNode.returnsResultOrUnit(): Boolean {
         val next = nextRealInsnSkippingInlineMarkers()
-        if (next?.opcode == Opcodes.ARETURN) return true
+        if (next?.opcode == Opcodes.ARETURN || next.isReifiedAsCastThenReturn()) return true
         if (next?.opcode != Opcodes.POP || !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)) return false
         val unit = next.nextRealInsn()
         return unit is FieldInsnNode && unit.isUnitInstance() && unit.nextRealInsn()?.opcode == Opcodes.ARETURN
+    }
+
+    /**
+     * The `as T` of a reified type parameter, returned straight away: `iconst kind; ldc "T"; reifiedOperationMarker;
+     * checkcast; areturn`. The variant casts the value of a direct return itself and has the callee resume its caller
+     * through a continuation that casts too.
+     */
+    private fun AbstractInsnNode?.isReifiedAsCastThenReturn(): Boolean {
+        if (this?.isMarkerArgument() != true) return false
+        val marker = nextRealInsn()?.nextRealInsn() as? MethodInsnNode ?: return false
+        val cast = marker.nextRealInsn()
+        return marker.isReifiedMarker() && marker.markerKind() == AS_MARKER_KIND &&
+            cast?.opcode == Opcodes.CHECKCAST && cast.nextRealInsnSkippingNops()?.opcode == Opcodes.ARETURN
+    }
+
+    private fun AbstractInsnNode.nextRealInsnSkippingNops(): AbstractInsnNode? {
+        var next = nextRealInsn()
+        while (next != null && (next.opcode == Opcodes.NOP || next.isJumpToNextInsn())) next = next.nextRealInsn()
+        return next
     }
 
     private fun FieldInsnNode.isUnitInstance(): Boolean =
@@ -330,6 +350,8 @@ internal object AsmClassFacts {
 
                 next is MethodInsnNode && next.owner == INLINE_MARKER -> next = next.next
 
+                next.opcode == Opcodes.NOP || next.isJumpToNextInsn() -> next = next.next
+
                 next.isMarkerArgument() ->
                     if (next.next.isInlineMarkerCall()) next = next.next else return next
 
@@ -347,6 +369,10 @@ internal object AsmClassFacts {
         }
         return previous
     }
+
+    /** The `goto` that older kotlinc lines leave after an inlined call, to the instruction that follows it anyway. */
+    private fun AbstractInsnNode.isJumpToNextInsn(): Boolean =
+        this is JumpInsnNode && opcode == Opcodes.GOTO && label.nextRealInsn() == nextRealInsn()
 
     private fun AbstractInsnNode.isMarkerArgument(): Boolean =
         (this is InsnNode && opcode in Opcodes.ICONST_0..Opcodes.ICONST_5) ||
@@ -545,6 +571,7 @@ internal object AsmClassFacts {
     private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")
 
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
+    private const val AS_MARKER_KIND = 1
     private const val TYPE_OF_MARKER_KIND = 6
 
     /**

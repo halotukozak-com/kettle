@@ -1,0 +1,1 @@
+sync=ok:text=true|async=ok:text=true|throw=ex:IllegalStateException=true|asyncThrow=ex:IllegalStateException=true|wrong=ex:ClassCastException=true|asyncWrong=ex:ClassCastException=true|null=ok:null=true|asyncNull=ok:null=true|int=ok:7=true|asyncInt=ok:7=true

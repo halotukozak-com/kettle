@@ -6,7 +6,6 @@ import halotukozak.kettle.testkit.DerivedJarResult
 import halotukozak.kettle.testkit.ScalaOracle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
@@ -112,15 +111,6 @@ class KtorServerCoreRealLibraryConsumerProofTest {
 
         d.skipped.filter { "RoutingBuilder" in it || "RoutingRoot" in it }.shouldBeEmpty()
 
-        // The report names a top-level member by its source file stem ("ApplicationReceiveFunctions.receive"), not
-        // by the JVM facade class ("ApplicationReceiveFunctionsKt"). The reified receive functions really are
-        // refused, so a non-empty ApplicationReceiveFunctions.* set proves the exact-name check below is
-        // matching the real key format.
-        val receiveRefusals = d.mapperUnsupported
-            .map { it.declarationName.toString() }
-            .filter { it.startsWith("ApplicationReceiveFunctions.") }
-        println("KTOR-SERVER-CORE-RECEIVE-REFUSALS: $receiveRefusals")
-        receiveRefusals.shouldNotBeEmpty()
         withClue("a mapperUnsupported entry names route/routing exactly: ${d.mapperUnsupported.map { it.render() }}") {
             d.mapperUnsupported
                 .filter {
