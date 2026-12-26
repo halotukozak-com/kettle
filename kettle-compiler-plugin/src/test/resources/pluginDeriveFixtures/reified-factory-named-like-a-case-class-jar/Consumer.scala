@@ -1,11 +1,7 @@
 package kettle.consumer.reifiedcasefactory
 
-import kettle.sample.Key
-
 object Consumer {
   def run: String =
-    val user = Key[String]("user")
-    val count = Key[Int]("count")
-    val viaCtor = Key[String]("plain", user.`type`)
-    s"${user.name}:${user.`type`}|${count.name}:${count.`type`}|${viaCtor == user.copy(name = "plain")}"
+    Class.forName("kettle.sample.Key$").getMethods.filter(_.getName == "apply").map(_.toGenericString).sorted.mkString("|") + "#" +
+      Class.forName("kettle.sample.KeyKt").getMethods.map(_.toGenericString).sorted.mkString("|")
 }
