@@ -62,7 +62,8 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
 
 /**
  * Whether every reified use in the body is one the bytecode rewrite handles: `is`, `!is`, `as` and `as?` with the type
- * parameter itself as the operand (`T?` included), a class reference to it, or a `typeOf` outside a cloned class. A lambda
+ * parameter itself as the operand (`T?` included), a class reference to it, `arrayOf`, `arrayOfNulls`, `enumValues`
+ * or `enumValueOf` of it, or a `typeOf` outside a cloned class. A lambda
  * passed to a plain parameter of an inline function is part of the body, because kotlinc inlines it; a smart cast to
  * the type parameter, the null check of a platform-typed result and an unchecked cast to a type that only mentions it
  * in a type argument leave no marker. A call to another inline reified function is followed into its body, which
@@ -73,14 +74,14 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * receives a type only mentioning them (`List<T>`, `T?`) may reach nothing but `typeOf`. An object expression is
  * part of the body when the post-compile clone of its class can rebuild it: its
  * supertypes are interfaces, and its body holds only the simple operators above, no `typeOf` or reified callee, no
- * nested object, non-inlined lambda, callable reference, local function, suspend function or default value, and
+ * nested object, callable reference, local function, suspend function that suspends or default value, and
  * reaches only public or internal members outside itself; the host may call its members but not keep it in a
  * variable of the object's own class. A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`.
  * Anything the scan cannot classify (a reified
- * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
+ * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda or a followed callee,
  * which kotlinc may regenerate) answers `false`.
  */
 internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
@@ -230,6 +231,8 @@ private class ReifiedUseScan(
             // The `!!` intrinsic declares a reified type parameter but compiles to a plain null check.
             callee.kotlinFqName == CHECK_NOT_NULL -> Unit
 
+            callee.kotlinFqName in ELEMENT_TYPE_INTRINSICS -> useElementTypeIntrinsic(expression)
+
             callee.hasReifiedTypeParameter && clonedScope is IrClass -> markReifiedCallee(true)
 
             callee.hasReifiedTypeParameter -> followDelegation(expression, callee)
@@ -241,6 +244,18 @@ private class ReifiedUseScan(
             suspendCallOutsideTail = true
         }
         return super.visitCall(expression)
+    }
+
+    /**
+     * `arrayOf`, `arrayOfNulls`, `enumValues` and `enumValueOf` have no body to read: kotlinc replaces the call by
+     * an array creation or an enum lookup of the type argument, behind a marker of its own, when that argument is
+     * one of the reified parameters. Any other argument leaves no marker.
+     */
+    private fun useElementTypeIntrinsic(call: IrCall) {
+        val argument = call.firstTypeArgument?.classifierOrNull ?: return
+        if (argument !in reified) return
+        found = true
+        markUnclassifiable(argument in typeOfOnly)
     }
 
     override fun visitConstructorCall(expression: IrConstructorCall): IrExpression {
@@ -273,11 +288,21 @@ private class ReifiedUseScan(
                 inlinedLambdaDepth--
             }
         }
-        if (clonedScope != null || inlinedLambdaDepth > followedBodyDepth || expression in regeneratedLambdas) {
+        if (clonedScope != null && expression !in regeneratedLambdas) return visitNestedLambda(expression)
+        if (inlinedLambdaDepth > followedBodyDepth || expression in regeneratedLambdas) {
             unclassifiable = true
             return super.visitFunctionExpression(expression)
         }
         return inClonedScope(expression.function) { super.visitFunctionExpression(expression) }
+    }
+
+    /**
+     * A lambda inside a cloned class compiles into a class of its own that the clone instantiates, and clones in
+     * turn, so its body follows the rules of the class around it.
+     */
+    private fun visitNestedLambda(expression: IrFunctionExpression): IrExpression {
+        inClonedScope(expression.function) { expression.transformChildrenVoid(this) }
+        return expression
     }
 
     override fun visitClass(declaration: IrClass): IrStatement {
@@ -310,11 +335,23 @@ private class ReifiedUseScan(
                 !declaration.origin.isLocalFunctionForLambda
             val ownSuspendLambda = declaration.isSuspend && declaration == clonedScope
             markUnclassifiable(
-                local || (declaration.isSuspend && !ownSuspendLambda) ||
+                local || (declaration.isSuspend && !ownSuspendLambda && declaration.suspends()) ||
                     declaration.regularParameters.any { it.defaultValue != null },
             )
         }
         return super.visitSimpleFunction(declaration)
+    }
+
+    /** Whether the body calls a suspend function, which makes kotlinc compile it into a state machine. */
+    private fun IrSimpleFunction.suspends(): Boolean {
+        var calls = false
+        transformChildrenVoid(object : IrElementTransformerVoid() {
+            override fun visitCall(expression: IrCall): IrExpression {
+                if (expression.symbol.owner.isSuspend) calls = true
+                return super.visitCall(expression)
+            }
+        })
+        return calls
     }
 
     override fun visitVariable(declaration: IrVariable): IrStatement {
@@ -439,6 +476,12 @@ private class ReifiedUseScan(
 
         /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
         const val TYPE_OF_MARKER_KIND = 6
+        val ELEMENT_TYPE_INTRINSICS = setOf(
+            FqName("kotlin.arrayOf"),
+            FqName("kotlin.arrayOfNulls"),
+            FqName("kotlin.enumValues"),
+            FqName("kotlin.enumValueOf"),
+        )
         val CHECK_NOT_NULL = FqName("kotlin.internal.ir.CHECK_NOT_NULL")
 
         /**

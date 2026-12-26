@@ -15,18 +15,25 @@ import org.objectweb.asm.Label
  * [loadBoxed] pushes the boxed class of the type parameter, the value to test or cast is already on the stack.
  */
 internal object ReifiedMarkerOps {
+    const val NEW_ARRAY_KIND = 0
     const val AS_KIND = 1
     const val SAFE_AS_KIND = 2
     const val IS_KIND = 3
     const val CLASS_LITERAL_KIND = 4
+    const val ENUM_KIND = 5
     const val TYPE_OF_KIND = 6
 
-    private val NULLABLE_NAME_KINDS = setOf(AS_KIND, SAFE_AS_KIND, IS_KIND, TYPE_OF_KIND)
+    val CLASS_VARIANT_KINDS =
+        setOf(NEW_ARRAY_KIND, AS_KIND, SAFE_AS_KIND, IS_KIND, CLASS_LITERAL_KIND, ENUM_KIND, TYPE_OF_KIND)
+
+    private val NULLABLE_NAME_KINDS = setOf(NEW_ARRAY_KIND, AS_KIND, SAFE_AS_KIND, IS_KIND, TYPE_OF_KIND)
 
     private val KCLASS = JvmInternalName("kotlin/reflect/KClass")
     private val KTYPE_PROJECTION = JvmInternalName("kotlin/reflect/KTypeProjection")
     private val REFLECTION = JvmInternalName("kotlin/jvm/internal/Reflection")
     private val JVM_CLASS_MAPPING = JvmInternalName("kotlin/jvm/JvmClassMappingKt")
+
+    private val REFLECT_ARRAY = JvmInternalName("java/lang/reflect/Array")
 
     val MARKER = NES("reifiedOperationMarker")
     val NEED_CLASS_REIFICATION = NES("needClassReification")
@@ -71,6 +78,36 @@ internal object ReifiedMarkerOps {
             false,
         )
         if (bound != JvmTypes.OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
+    }
+
+    /**
+     * `arrayOfNulls<T>(n)` and the other array creations of a reified element type: turns the length on the stack into
+     * an array of the boxed class, then `checkcast`s to an array of [elements] (the placeholder's element type).
+     */
+    fun MethodVisitor.newArray(elements: JvmInternalName, loadBoxed: MethodVisitor.() -> Unit) {
+        loadBoxed()
+        visitInsn(Opcode.SWAP)
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            REFLECT_ARRAY,
+            NES("newInstance"),
+            Descriptor("(Ljava/lang/Class;I)Ljava/lang/Object;"),
+            false,
+        )
+        visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("[L$elements;"))
+    }
+
+    /** `enumValues<T>()`: the constants of the boxed enum class, as an array of [elements]. */
+    fun MethodVisitor.enumConstants(elements: JvmInternalName, loadBoxed: MethodVisitor.() -> Unit) {
+        loadBoxed()
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            JvmTypes.CLASS,
+            NES("getEnumConstants"),
+            Descriptor("()[Ljava/lang/Object;"),
+            false,
+        )
+        visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("[L$elements;"))
     }
 
     /**

@@ -230,7 +230,17 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     val hostedEnums = hostNestedEnums(emittableNested, pkg, selfRef)
     val hostedClasses = hostNestedClasses(emittableNested, pkg, selfRef)
     val companionHosted = hostCompanionNestedDecls(pkg, selfRef)
-    val classDef = mapClassDef(pkg, mapper::isEmittableChild, owner = ownerRef)
+    val hiddenChildren = if (isSealed) {
+        hostHiddenChildren(pkg, selfRef, selfRef.pathWithin(pkg), null)
+    } else {
+        NO_HIDDEN_CHILDREN
+    }
+    val classDef = mapClassDef(
+        pkg,
+        { sub -> mapper.isEmittableChild(sub) },
+        owner = ownerRef,
+        hostedHiddenChildren = hiddenChildren.hostedByKotlinName,
+    )
     if (classDef == null) {
         // The nested declarations are dropped with their owner, so none of them may be offered as a sealed child.
         mapper.hostedNestedNames.removeAll { it.toString().startsWith("${selfRef.dottedName}.") }
@@ -238,9 +248,9 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     }
     mapper.hostedNestedNames += selfRef.dottedName
     val nestedClasses = hostedClasses.map { it.classDef } + hostedEnums.map { it.classDef } +
-        companionHosted.classes + hostedObjects.map { it.classDef }
+        hiddenChildren.classes + companionHosted.classes + hostedObjects.map { it.classDef }
     val nestedObjects = hostedClasses.mapNotNull { it.companion } + hostedObjects.mapNotNull { it.namespace } +
-        hostedEnums.map { it.objectDef } + companionHosted.objects
+        hostedEnums.map { it.objectDef } + hiddenChildren.objects + companionHosted.objects
     val kotlinCompanion = companion
     val ownCompanion = kotlinCompanion
         ?.let { mapObjectDef(pkg, simpleName, it, isSynthetic = false) }
@@ -384,6 +394,31 @@ private fun KClassDecl.hiddenChildDecl(sub: KSealedSubclass, ownerHidden: Boolea
 }
 
 /**
+ * The declaration of sealed child [sub] when it is nested in another class of this module that is not public, so
+ * the class that holds it is never emitted and the child cannot be reached from where it is declared; null otherwise.
+ */
+context(mapper: KotlinToScala3Mapper)
+private fun foreignHiddenChildDecl(sub: KSealedSubclass): KClassDecl? = nullable {
+    assume(!sub.isTopLevel)
+    val path = sub.type.simpleName
+        .toString()
+        .split('.')
+    val outerName = sub.type
+        .copy(simpleName = NES(path.first()))
+        .dottedName
+    val outer = mapper.topLevelDeclsByFullName[outerName].nn()
+    assume(outer.visibility != KVisibility.PUBLIC)
+    val child = path.drop(1).fold(outer) { holder, name ->
+        holder.nested.firstOrNull { it.simpleName.toString() == name }.nn()
+    }
+    assume(child.isJvmPubliclyVisible())
+    child
+}
+
+private fun Scala3TypeRef.pathWithin(pkg: NonEmptyString?): NonEmptyString =
+    NES(dottedName.toString().removePrefix(pkg?.let { "$it." }.orEmpty()))
+
+/**
  * Hosts each non-public child of this sealed type under [ownerRef] (path [hostPath]) as a private declaration,
  * so the type keeps `sealed` and a client's match over only the visible children draws the compiler's own
  * exhaustivity warning. A child whose bare name would collide with another nested declaration is left out,
@@ -401,12 +436,14 @@ private fun KClassDecl.hostHiddenChildren(
     val hosted = mutableMapOf<NonEmptyString, KSealedSubclass>()
     val takenNames = nested.map { it.simpleName }.toMutableSet()
     for (sub in sealedSubclasses) {
-        val decl = hiddenChildDecl(sub, ownerHidden = parentRewrite != null) ?: continue
-        if (sub.isTopLevel && decl.simpleName in takenNames) continue
+        val own = hiddenChildDecl(sub, ownerHidden = parentRewrite != null)
+        val decl = own ?: foreignHiddenChildDecl(sub) ?: continue
+        val rehosted = sub.isTopLevel || own == null
+        if (rehosted && decl.simpleName in takenNames) continue
         val member = decl.mapHiddenChild(pkg, ownerRef, hostPath, parentRewrite) ?: continue
         classes += member.classes
         objects += member.objects
-        if (sub.isTopLevel || parentRewrite != null) {
+        if (rehosted || parentRewrite != null) {
             takenNames += decl.simpleName
             hosted[sub.type.dottedName] =
                 sub.copy(type = sub.type.copy(simpleName = hostPath dot decl.simpleName), isTopLevel = false)
