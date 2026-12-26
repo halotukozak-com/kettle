@@ -21,7 +21,6 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 
 private val PKG = NES("kettle.sample")
@@ -206,11 +205,11 @@ class ConstructorDefaultMappingTest {
     }
 
     @Test
-    fun `a colliding constructor overload is refused with a located DEFAULT_ARGUMENT diagnostic`() {
+    fun `a colliding constructor overload is kept behind an omission marker`() {
         // class Clash(val a: Int, val b: Int = 1, val c: Int, val d: Int = 2): drop-d yields (III) and
         // drop-b yields (III) too -- first-seen (drop-d, from the trailing run) wins and drop-b is
-        // refused. The NEW drop-b-and-d combo [a,c] erases to (II), distinct from both, so it survives
-        // alongside the suffix sibling -- the same shape the function-path mixed-JVM-type test pins
+        // kept behind the omission marker. The NEW drop-b-and-d combo [a,c] erases to (II), distinct from both, so
+        // it survives alongside the suffix sibling -- the same shape the function-path mixed-JVM-type test pins
         // without a collision.
         val decl = KClassDecl(
             packageName = PKG,
@@ -226,14 +225,12 @@ class ConstructorDefaultMappingTest {
         )
         val result = mapModule(decl)
 
-        val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
-        val rendered = refusal.render()
-        rendered shouldContain "kettle.sample.Clash"
-        rendered shouldContain "[default argument]"
+        result.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT } shouldEqual []
 
         val overloads = result.ctorOverloads()
-        overloads.map { it.params.map { p -> p.name.toString() } } shouldEqual [["a", "b", "c"], ["a", "c"]]
-        overloads.map { (it.synthesis as? Scala3DefaultForward)?.mask } shouldEqual [8, 10]
+        overloads.map { it.params.map { p -> p.name.toString() } }.toSet() shouldEqual
+            setOf(listOf("a", "b", "c"), listOf("a", "c", "d", "omitted"), listOf("a", "c"))
+        overloads.single { it.params.any { p -> p.isOmissionMarker } }.params.last().isVararg shouldEqual true
     }
 
     @Test

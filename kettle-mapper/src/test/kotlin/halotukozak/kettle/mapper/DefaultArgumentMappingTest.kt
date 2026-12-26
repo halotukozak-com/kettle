@@ -501,11 +501,11 @@ class DefaultArgumentMappingTest {
     }
 
     @Test
-    fun `an erased-signature collision refuses that overload with a located DEFAULT_ARGUMENT diagnostic`() {
+    fun `an erased-signature collision keeps that overload behind an omission marker`() {
         // fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2): trailing run is 1 (d), so the drop-d suffix
         // [a,b,c] and the drop-b single [a,c,d] both erase to (III) -- first-seen (drop-d) wins and
-        // drop-b is refused. The NEW drop-b-and-d combo [a,c] erases to (II), distinct from both, so it
-        // survives alongside the suffix sibling (the same "single non-trailing default plus a trailing
+        // drop-b is kept behind the omission marker. The NEW drop-b-and-d combo [a,c] erases to (II), distinct from
+        // both, so it survives alongside the suffix sibling (the same "single non-trailing default plus a trailing
         // suffix" shape the mixed-JVM-type test above pins without a collision).
         val result = mapHolder(
             KFunctionDecl(
@@ -522,15 +522,16 @@ class DefaultArgumentMappingTest {
             holderName = "Clash",
         )
 
-        val refusal = result.unsupported.single { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT }
-        val rendered = refusal.render()
-        rendered shouldContain "kettle.sample.Clash.clash"
-        rendered shouldContain "[default argument]"
-        rendered shouldContain "Clash.kt:3"
+        result.unsupported.filter { it.construct == UnsupportedConstruct.DEFAULT_ARGUMENT } shouldEqual []
 
         val overloads = result.methods().filter { it.name == NES("clash") }
-        overloads.map { m -> m.params.map { it.name.toString() } } shouldEqual
-            [["a", "b", "c", "d"], ["a", "b", "c"], ["a", "c"]]
+        overloads.map { m -> m.params.map { it.name.toString() } }.toSet() shouldEqual
+            setOf(
+                listOf("a", "b", "c", "d"),
+                listOf("a", "b", "c"),
+                listOf("a", "c", "d", "omitted"),
+                listOf("a", "c"),
+            )
         val dropBoth = overloads.single { it.params.map { p -> p.name.toString() } == ["a", "c"] }
         (dropBoth.synthesis as? Scala3DefaultForward)?.mask shouldEqual 10
     }
