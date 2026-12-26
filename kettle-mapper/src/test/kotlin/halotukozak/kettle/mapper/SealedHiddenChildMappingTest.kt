@@ -427,4 +427,75 @@ class SealedHiddenChildMappingTest {
         val result = fileWith(PKG, sealedShape(child("Ghost"))).mapped()
         result.unsupported.map { it.construct } shouldContain UnsupportedConstruct.SEALED_HIERARCHY_NOT_EMITTABLE
     }
+
+    @Test
+    fun `a hidden child of a nested sealed interface is hosted in the nested interface's companion`() {
+        val nestedRef = KTypeRef(PKG, NES("Builder.WithDate"))
+        val hidden = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("AbstractWithDate"),
+            shape = KInterface(),
+            superInterfaces = [nestedRef],
+            visibility = KVisibility.INTERNAL,
+        )
+        val withDate = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("WithDate"),
+            shape = KInterface(isSealed = true, sealedSubclasses = [child("AbstractWithDate")]),
+        )
+        val builder = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Builder"),
+            shape = KInterface(isSealed = true, sealedSubclasses = [KSealedSubclass(nestedRef, isTopLevel = false)]),
+            nested = [withDate],
+        )
+
+        val result = fileWith(PKG, builder, hidden).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val objectDef = result.units
+            .single { it.unit.rootName == NES("Builder") }
+            .unit.objectDef
+            .shouldNotBeNull()
+        objectDef.nestedClasses.single { it.simpleName == NES("WithDate") }.isSealed.shouldBeTrue()
+        val hosted = objectDef.nestedObjects
+            .single { it.simpleName == NES("WithDate") }
+            .nestedClasses
+            .single()
+        hosted.simpleName shouldEqual NES("AbstractWithDate")
+        hosted.isPrivate.shouldBeTrue()
+    }
+
+    @Test
+    fun `a child nested in a non-public class is hosted privately in the sealed type's companion`() {
+        val format = KClassDecl(
+            packageName = PKG,
+            simpleName = NES("Format"),
+            shape = KPlainClass(),
+            superClass = KTypeRef.ANY,
+            visibility = KVisibility.INTERNAL,
+            nested = [
+                KClassDecl(
+                    packageName = PKG,
+                    simpleName = NES("Impl"),
+                    shape = KPlainClass(),
+                    superInterfaces = [SHAPE_REF],
+                ),
+            ],
+        )
+        val shape = sealedShape(KSealedSubclass(KTypeRef(PKG, NES("Format.Impl")), isTopLevel = false))
+
+        val result = fileWith(PKG, shape, format).mapped()
+
+        result.unsupported.shouldBeEmpty()
+        val unit = result.units.single { it.unit.rootName == NES("Shape") }.unit
+        unit.classDef
+            .shouldNotBeNull()
+            .isSealed
+            .shouldBeTrue()
+        unit.objectDef
+            .shouldNotBeNull()
+            .nestedClasses
+            .map { it.simpleName } shouldContainExactly [NES("Impl")]
+    }
 }
