@@ -1,5 +1,6 @@
 package halotukozak.kettle.plugin.ir
 
+import org.jetbrains.kotlin.builtins.StandardNames
 import org.jetbrains.kotlin.ir.declarations.IrAnnotationContainer
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationOrigin
 import org.jetbrains.kotlin.ir.declarations.IrFunction
@@ -7,6 +8,7 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.hasAnnotation
@@ -53,3 +55,16 @@ internal val IrSimpleFunction.jvmNameAnnotation: String?
     get() = annotations
         .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
         ?.firstConstantString
+
+/** Whether the function is `@Deprecated(level = DeprecationLevel.HIDDEN)`: no caller can name it. */
+internal val IrSimpleFunction.isHiddenDeprecated: Boolean
+    get() {
+        val deprecated = annotations.firstOrNull { it.type.classFqName == StandardNames.FqNames.deprecated }
+        val level = deprecated?.getValueArgument(2) as? IrGetEnumValue
+        val levelName = level
+            ?.symbol
+            ?.owner
+            ?.name
+            ?.asString()
+        return levelName == DeprecationLevel.HIDDEN.name
+    }

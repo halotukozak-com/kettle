@@ -455,7 +455,7 @@ private fun KotlinToScala3Mapper.refuseConstructorCollision(
  * suspend-ness, and equal context, receiver and value parameter types once each side's type parameters are
  * renamed by position.
  */
-private fun Scala3DefDef.sameScalaCallShape(other: Scala3DefDef): Boolean = typeParams.size == other.typeParams.size &&
+internal fun Scala3DefDef.sameScalaCallShape(other: Scala3DefDef): Boolean = typeParams.size == other.typeParams.size &&
     (suspendClause != null) == (other.suspendClause != null) &&
     parameterTypesByPosition() == other.parameterTypesByPosition()
 

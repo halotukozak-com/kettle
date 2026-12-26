@@ -1,6 +1,7 @@
 package halotukozak.kettle.plugin.compat
 
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
+import org.jetbrains.kotlin.builtins.StandardNames
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.jetbrains.kotlin.config.CompilerConfiguration
@@ -17,6 +18,7 @@ import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetEnumValue
 import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classFqName
 import org.jetbrains.kotlin.ir.util.hasAnnotation
@@ -91,4 +93,15 @@ internal object CurrentCompat : KettleCompat {
     override fun jvmNameOf(function: IrSimpleFunction): String? = function.annotations
         .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
         ?.let(::firstConstantString)
+
+    override fun isHiddenDeprecated(function: IrSimpleFunction): Boolean {
+        val deprecated = function.annotations.firstOrNull { it.type.classFqName == StandardNames.FqNames.deprecated }
+        val level = deprecated?.let { it.arguments.getOrNull(2) } as? IrGetEnumValue
+        val levelName = level
+            ?.symbol
+            ?.owner
+            ?.name
+            ?.asString()
+        return levelName == DeprecationLevel.HIDDEN.name
+    }
 }

@@ -23,6 +23,10 @@ internal val KmFunction.jvmName: NonEmptyString?
 internal val KmFunction.erasedDescriptor: Descriptor?
     get() = signature?.descriptor?.toDescriptor()
 
+/** The `name + descriptor` of the JVM method this function compiles to, the key [AsmClassFacts.hiddenMethodsOf] lists. */
+internal val KmFunction.jvmMethodKey: String?
+    get() = signature?.let { it.name + it.descriptor }
+
 internal val KmProperty.getterName: NonEmptyString?
     get() = getterSignature?.name?.toNonEmpty()
 

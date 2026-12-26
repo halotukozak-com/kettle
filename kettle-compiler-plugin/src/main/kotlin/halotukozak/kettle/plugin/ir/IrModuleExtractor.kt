@@ -692,6 +692,7 @@ internal class IrModuleExtractor(
      * [KSecondaryConstructor][halotukozak.kettle.model.intermediate.KSecondaryConstructor]'s own KDoc.
      */
     private fun IrSimpleFunction.isEligibleMember(): Boolean = !isFakeOverride &&
+        !isHiddenDeprecated &&
         correspondingPropertySymbol == null &&
         !isSynthesizedDataClassMember() &&
         !isSynthesizedEnumMember()
