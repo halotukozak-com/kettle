@@ -348,14 +348,16 @@ internal fun mapValueClassCompanion(
                 ),
             ]
         } else {
-            mapper.refuse(
-                UnsupportedConstruct.VALUE_CLASS,
-                "class",
-                decl.fullName,
-                "its primary constructor is not public; construction is refused even though the class " +
-                    "itself is represented -- only a public-constructor @JvmInline value class can be " +
-                    "constructed from Scala",
-            )
+            // A private constructor is no gap: Kotlin offers no construction to its callers either.
+            if (decl.primaryConstructorVisibility == KVisibility.INTERNAL) {
+                mapper.refuse(
+                    UnsupportedConstruct.VALUE_CLASS,
+                    "class",
+                    decl.fullName,
+                    "its primary constructor is internal and the class is in the empty package, so Scala has " +
+                        "no package to scope the construction entry point to",
+                )
+            }
             []
         }
         val withSecondary = synthesized + decl.secondaryConstructorFactories(pkg)
