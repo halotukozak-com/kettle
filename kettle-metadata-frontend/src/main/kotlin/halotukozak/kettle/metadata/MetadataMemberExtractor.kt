@@ -85,14 +85,14 @@ internal class MetadataMemberExtractor(types: MetadataTypeMapper, private val di
         owner: OwnerFacts = OwnerFacts.NONE,
         hostBytes: () -> ByteArray? = { null },
         classBytes: (JvmInternalName) -> ByteArray? = { null },
-        syntheticMethods: Set<String> = emptySet(),
+        hiddenMethods: Set<String> = emptySet(),
     ): KFunctionDecl? = when (fn.kind) {
         MemberKind.FAKE_OVERRIDE ->
             diagnostics
                 .skip(NES(fn.name), "MemberKind.${fn.kind} function, not a declared member")
 
         // A `@Deprecated(level = HIDDEN)` function: no caller can name it, and it can share a name with the visible one.
-        else if (fn.jvmMethodKey in syntheticMethods) -> null
+        else if (fn.jvmMethodKey in hiddenMethods) -> null
 
         else if (isSynthesizedMember(fn.kind, owner)) -> {
             // Kotlin's own synthesized data-class member (copy/componentN/equals/hashCode/toString) --

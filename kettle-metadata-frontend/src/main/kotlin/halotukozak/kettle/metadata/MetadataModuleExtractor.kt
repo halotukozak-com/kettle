@@ -77,7 +77,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
             fileName: NonEmptyString,
             metadata: KotlinClassMetadata.MultiFileClassPart,
             packageName: NonEmptyString?,
-            syntheticMethods: Set<String>,
+            hiddenMethods: Set<String>,
         ) = context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
             val facadeInternalName = metadata.facadeClassName
                 .takeIf { it.isNotBlank() }
@@ -118,7 +118,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     owner = OwnerFacts.NONE,
                     hostBytes = { index.bytesOf(internalName) },
                     classBytes = index::bytesOf,
-                    syntheticMethods = syntheticMethods,
+                    hiddenMethods = hiddenMethods,
                 )
             }
             val extractedProperties = metadata.kmPackage.properties.map {
@@ -194,7 +194,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         // The facade class's OWN internal name -- for a plain (non-multifile) file facade, that
                         // is simply this very entry's own internal name.
                         group.facadeInternalName = internalName
-                        val syntheticMethods = AsmClassFacts.syntheticMethodsOf(classFile.node)
+                        val hiddenMethods = AsmClassFacts.hiddenMethodsOf(classFile.node)
                         group.functions += metadata.kmPackage.functions.mapNotNull {
                             members.extractFunction(
                                 it,
@@ -202,7 +202,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                                 owner = OwnerFacts.NONE,
                                 hostBytes = { index.bytesOf(internalName) },
                                 classBytes = index::bytesOf,
-                                syntheticMethods = syntheticMethods,
+                                hiddenMethods = hiddenMethods,
                             )
                         }
                         val extractedProperties = metadata.kmPackage.properties.map {
@@ -221,7 +221,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                         fileName,
                         metadata,
                         packageNameOf(internalName, classFile),
-                        AsmClassFacts.syntheticMethodsOf(classFile.node),
+                        AsmClassFacts.hiddenMethodsOf(classFile.node),
                     )
                 }
 
