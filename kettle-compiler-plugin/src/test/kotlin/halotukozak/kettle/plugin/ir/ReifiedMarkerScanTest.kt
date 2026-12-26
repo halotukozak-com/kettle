@@ -471,6 +471,40 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a suspend lambda of the host may hold typeOf and suspend calls that are not tail calls`() {
+        val names = typeOfNames(
+            """
+            package kettle.sample
+
+            import kotlin.reflect.typeOf
+
+            fun <R> suspendRun(f: suspend () -> R): suspend () -> R = f
+
+            suspend fun respond(v: String): String = v
+
+            inline fun <reified U> typeName(): String = typeOf<U>().toString()
+
+            suspend inline fun <reified U> typeNameLater(): String = respond(typeName<U>())
+
+            inline fun <reified T> typeOfInSuspend(): suspend () -> String = suspendRun { typeOf<T>().toString() }
+
+            inline fun <reified T> calleeInSuspend(): suspend () -> String = suspendRun { respond(typeName<List<T>>()) }
+
+            inline fun <reified T> suspendCalleeInSuspend(): suspend () -> String =
+                suspendRun { respond(typeNameLater<T>()) }
+
+            inline fun <reified T> typeOfInObject(): () -> String = object : () -> String {
+                override fun invoke(): String = typeOf<T>().toString()
+            }
+            """,
+        )
+        names["typeOfInSuspend"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["calleeInSuspend"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["suspendCalleeInSuspend"] shouldEqual TypeOfVerdict(simple = true, typeOfNames = ["T"])
+        names["typeOfInObject"]?.simple shouldEqual false
+    }
+
+    @Test
     fun `a suspend host is simple when every suspend call is a tail call that kotlinc returns unchanged`() {
         val verdicts = verdicts(
             """
