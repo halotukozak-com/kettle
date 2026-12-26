@@ -13,6 +13,7 @@ import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KObject
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KPropertyDecl
+import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
@@ -537,5 +538,44 @@ class CompanionFactoryRelocationTest {
         val feature = result.unsupported.single { it.construct == UnsupportedConstruct.MEMBER_NAME_COLLISION }
         feature.declarationKind shouldEqual NES("property")
         feature.declarationName shouldEqual NES($$"$$PKG.CfgHolder$package.Cfg")
+    }
+
+    @Test
+    fun `a reified factory named like a data class becomes an evidence-taking apply on its companion`() {
+        val keyRef = KTypeRef(PKG, NES("Key"))
+        val keyFile = KFileDecl(
+            PKG,
+            NES("Key.kt"),
+            classes = [
+                KClassDecl(
+                    packageName = PKG,
+                    simpleName = NES("Key"),
+                    shape = KPlainClass(isData = true),
+                    primaryConstructorParams = [KValueParam(NES("name"), KTypeRef.STRING)],
+                ),
+            ],
+            topLevelFunctions = [
+                KFunctionDecl(
+                    NES("Key"),
+                    keyRef,
+                    typeParameters = [KTypeParam(NES("T"), isReified = true)],
+                    valueParameters = [KValueParam(NES("name"), KTypeRef.STRING)],
+                    hostHoldsReifiedMarker = true,
+                    reifiedMarkersAreSimple = true,
+                ),
+            ],
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/KeyKt"),
+        )
+
+        val result = KModule([keyFile]).mapped()
+
+        val applies = result.units
+            .single { it.unit.fullName == NES("$PKG.Key") }
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .filter { it.name == NES("apply") }
+        result.unsupported.map { it.toString() }.shouldBeEmpty()
+        applies.map { it.reifiedClassParams } shouldEqual [[], [NES("T")]]
     }
 }
