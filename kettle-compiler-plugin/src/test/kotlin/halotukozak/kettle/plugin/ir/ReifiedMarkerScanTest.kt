@@ -334,6 +334,35 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `the class literal of an array of the type parameter is simple through a same-module callee`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified U : Any> classOf(): Any = U::class
+
+            inline fun <reified U> isInstance(x: Any?): Boolean = x is U
+
+            inline fun <reified T> viaCallee(): Any = classOf<Array<T>>()
+
+            inline fun <reified T> nestedViaCallee(): Any = classOf<Array<Array<T>>>()
+
+            inline fun <reified T> arrayIsCheck(x: Any?): Boolean = isInstance<Array<T>>(x)
+
+            inline fun <reified T> nullableElement(): Any = classOf<Array<T?>>()
+
+            inline fun <reified T> listClass(): Any = classOf<List<T>>()
+            """,
+        )
+        for (name in listOf("viaCallee", "nestedViaCallee")) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
+        }
+        for (name in listOf("arrayIsCheck", "nullableElement", "listClass")) {
+            withClue(name) { verdicts[name]?.simple shouldEqual false }
+        }
+    }
+
+    @Test
     fun `a lambda inside an object expression follows the rules of the object expression`() {
         val verdicts = verdicts(
             """

@@ -18,6 +18,7 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATIO
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEW_ARRAY_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.arrayClass
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.castSuspendResult
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
@@ -315,6 +316,7 @@ internal object ReifiedClassVariantRewriter {
         private var enumArrayOpen = false
         private var pendingParameter = 0
         private var pendingNullable = false
+        private var pendingArrayRank = 0
         private var lastReturnIndex = -1
 
         /** Set once a prologue-only replay has seen the constructor call that ends it; later instructions are dropped. */
@@ -639,8 +641,14 @@ internal object ReifiedClassVariantRewriter {
             val pendingKind = pendingKind
             if (pendingKind == CLASS_LITERAL_KIND && value is AsmType && value.sort == AsmType.OBJECT) {
                 this.pendingKind = null
-                val cls = rawClassSlot(pendingParameter)
-                ops += { it.visitVarInsn(Opcode.ALOAD, cls) }
+                val rank = pendingArrayRank
+                if (rank > 0) {
+                    val boxed = boxedClassSlot(pendingParameter)
+                    ops += { it.arrayClass(rank) { visitVarInsn(Opcode.ALOAD, boxed) } }
+                } else {
+                    val cls = rawClassSlot(pendingParameter)
+                    ops += { it.visitVarInsn(Opcode.ALOAD, cls) }
+                }
                 return
             }
             val const = lastConst
@@ -967,6 +975,7 @@ internal object ReifiedClassVariantRewriter {
                     pendingKind = kind
                     pendingParameter = parameterIndex
                     pendingNullable = (kind == TYPE_OF_KIND || kind == IS_KIND) && name.endsWith("?")
+                    pendingArrayRank = ReifiedMarkerOps.arrayRank(name, kind)
                     if (kind == TYPE_OF_KIND) typeOfReached += parameterIndex
                 }
             }
