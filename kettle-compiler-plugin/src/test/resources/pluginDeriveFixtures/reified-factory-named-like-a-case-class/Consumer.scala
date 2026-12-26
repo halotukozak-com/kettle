@@ -1,7 +1,10 @@
 package kettle.consumer.reifiedcasefactory
 
+import kettle.sample.Key
+
 object Consumer {
   def run: String =
-    Class.forName("kettle.sample.Key$").getMethods.filter(_.getName == "apply").map(_.toGenericString).sorted.mkString("|") + "#" +
-      Class.forName("kettle.sample.KeyKt").getMethods.map(_.toGenericString).sorted.mkString("|")
+    val user = Key[String]("user")
+    val count = Key[Int]("count")
+    s"${user.name}:${user.info.getKotlinType}|${count.name}:${count.info.getKotlinType}"
 }
