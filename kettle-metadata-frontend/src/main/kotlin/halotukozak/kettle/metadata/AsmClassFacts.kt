@@ -53,6 +53,13 @@ internal object AsmClassFacts {
         Nesting(JvmInternalName(outerName), entry.innerName, entry.isStatic)
     }
 
+    /**
+     * The `name + descriptor` of every `ACC_SYNTHETIC` method of the class. kotlinc marks a function that is
+     * `@Deprecated(level = HIDDEN)` this way, and `@Metadata` still lists it among the declared functions.
+     */
+    internal fun syntheticMethodsOf(node: ClassNode): Set<String> =
+        node.methods.filter { it.isSynthetic }.mapTo(mutableSetOf()) { it.name + it.desc }
+
     /** Every nested/inner class's own internal name found in this class's `InnerClasses` table — the fallback
      * `KEnumEntry.hasBodyOverride` reads when `@Metadata` cannot distinguish a bodied enum entry. */
     internal fun innerClassNamesOf(node: ClassNode): List<String> = node.innerClasses.orEmpty().map { it.name }

@@ -10,6 +10,7 @@ import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3ClassAndObjectUnit
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3ObjectUnit
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
@@ -402,22 +403,33 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
                                 "companionIndex entry $pkg.${m.name} -> $targetIndex has no objectDef"
                             }
                             val targetObjectDef = targetUnit.objectDef
-                            if (targetObjectDef.methods.any { it.jvmOverloadKey == key }) {
-                                mapper.refuse(
-                                    UnsupportedConstruct.MEMBER_NAME_COLLISION,
-                                    "function",
-                                    facade.fullName dot m.name,
-                                    "re-homing it onto companion object ${m.name} as apply would produce the JVM " +
-                                        "signature $key, which an existing apply already occupies; this overload is " +
-                                        "skipped",
-                                )
-                            } else {
-                                result[targetIndex] = result[targetIndex].copy(
-                                    unit = targetUnit.copy(
-                                        objectDef = targetObjectDef.copy(methods = targetObjectDef.methods + moved),
-                                    ),
-                                )
+                            val occupant = targetObjectDef.methods.firstOrNull { it.jvmOverloadKey == key }
+                            val relocated = when {
+                                occupant == null -> targetObjectDef.methods + moved
+
+                                // A declared overload wins over a default-argument overload of another facade:
+                                // Kotlin resolves the call to the one that needs no default.
+                                occupant.synthesis is Scala3DefaultForward && moved.synthesis == null ->
+                                    targetObjectDef.methods.map { if (it === occupant) moved else it }
+
+                                moved.synthesis is Scala3DefaultForward && occupant.sameScalaCallShape(moved) ->
+                                    targetObjectDef.methods
+
+                                else -> {
+                                    mapper.refuse(
+                                        UnsupportedConstruct.MEMBER_NAME_COLLISION,
+                                        "function",
+                                        facade.fullName dot m.name,
+                                        "re-homing it onto companion object ${m.name} as apply would produce the " +
+                                            "JVM signature $key, which an existing apply already occupies; this " +
+                                            "overload is skipped",
+                                    )
+                                    targetObjectDef.methods
+                                }
                             }
+                            result[targetIndex] = result[targetIndex].copy(
+                                unit = targetUnit.copy(objectDef = targetObjectDef.copy(methods = relocated)),
+                            )
                         }
                     }
                 }

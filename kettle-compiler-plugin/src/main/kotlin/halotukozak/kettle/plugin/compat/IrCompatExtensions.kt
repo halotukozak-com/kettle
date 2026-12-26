@@ -53,5 +53,8 @@ internal val IrType.isNullable: Boolean
 internal val IrSimpleFunction.jvmNameAnnotation: String?
     get() = KettleCompats.current.jvmNameOf(this)
 
+internal val IrSimpleFunction.isHiddenDeprecated: Boolean
+    get() = KettleCompats.current.isHiddenDeprecated(this)
+
 internal val IrConstructorCall.firstConstantString: String?
     get() = KettleCompats.current.firstConstantString(this)
