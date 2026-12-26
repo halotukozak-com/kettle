@@ -312,6 +312,54 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `array creation and enum lookup of the type parameter are simple, of any other type they leave no marker`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified T> nulls(size: Int): Array<T?> = arrayOfNulls<T>(size)
+
+            inline fun <reified T> pair(a: T, b: T): Array<T> = arrayOf(a, b)
+
+            inline fun <reified T : Enum<T>> names(): List<String> = enumValues<T>().map { it.name }
+
+            inline fun <reified T : Enum<T>> parse(name: String): T = enumValueOf<T>(name)
+
+            inline fun <reified T> unrelated(size: Int): Int = arrayOfNulls<String>(size).size
+            """,
+        )
+        for (name in listOf("nulls", "pair", "names", "parse")) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
+        }
+        verdicts["unrelated"] shouldEqual Verdict(holdsMarker = false, simple = false)
+    }
+
+    @Test
+    fun `a suspend member of an object expression is simple only while it makes no suspend call`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            interface Matcher {
+                suspend fun match(value: Any?): Boolean
+            }
+
+            suspend fun pause(): Boolean = true
+
+            inline fun <reified T> plainSuspend(): Matcher = object : Matcher {
+                override suspend fun match(value: Any?): Boolean = value is T
+            }
+
+            inline fun <reified T> suspending(): Matcher = object : Matcher {
+                override suspend fun match(value: Any?): Boolean = value is T && pause()
+            }
+            """,
+        )
+        verdicts["plainSuspend"]?.simple shouldEqual true
+        verdicts["suspending"]?.simple shouldEqual false
+    }
+
+    @Test
     fun `a lambda compiled into a class of the host's own is simple`() {
         val verdicts = verdicts(
             """
