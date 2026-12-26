@@ -141,7 +141,7 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.reifiedKTypeParams shouldEqual [NES("T")]
         method.contextParams.map { it.name } shouldEqual [NES("logger")]
     }
@@ -193,7 +193,7 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.reifiedClassParams shouldEqual [NES("T")]
         method.reifiedKTypeParams shouldEqual [NES("T")]
         method.reifiedTagParams.map { it.name } shouldEqual [NES("evidence\$1")]
@@ -265,7 +265,8 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .filter { it.name == NES("isA") }
+            .filter { it.reifiedKTypeParams.isNotEmpty() }
+        methods.size shouldEqual 2
         methods.map { it.reifiedKTypeParams }.distinct() shouldEqual [[NES("T")]]
     }
 
@@ -279,7 +280,7 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.reifiedKTypeParams shouldEqual [NES("T")]
         method.suspendClause.shouldNotBeNull()
     }
@@ -313,7 +314,7 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.params.map { it.isVararg } shouldEqual [true]
         method.reifiedKTypeParams shouldEqual [NES("T")]
     }
@@ -334,6 +335,15 @@ class ReifiedTypeParameterMappingTest {
             .methods
             .single { it.name == NES("isA") }
             .reifiedClassParams shouldEqual [NES("T")]
+    }
+
+    @Test
+    fun `a reified member of a nested class maps with its evidence parameter`() {
+        val nested = KClassDecl(PKG, NES("Inner"), KPlainClass(), functions = [isA(simple = true)])
+        val host = KClassDecl(PKG, NES("Host"), KPlainClass(), nested = [nested])
+        val result = KModule([KFileDecl(PKG, NES("Host.kt"), classes = [host])]).mapped()
+
+        result.unsupported.shouldBeEmpty()
     }
 
     @Test
@@ -370,7 +380,7 @@ class ReifiedTypeParameterMappingTest {
         val method = result
             .objectClass()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.jvmOwnerIsStatic shouldEqual false
         method.reifiedClassParams shouldEqual [NES("T")]
         method.reifiedKTypeParams shouldEqual [NES("T")]

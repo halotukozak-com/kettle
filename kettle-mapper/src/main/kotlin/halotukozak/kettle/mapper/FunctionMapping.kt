@@ -410,8 +410,7 @@ private fun KFunctionDecl.underOperatorName(
 private fun List<Scala3DefDef>.withKTypeTwins(): List<Scala3DefDef> = flatMap { def ->
     val twinnable = def.reifiedKTypeParams.isNotEmpty() &&
         def.reifiedKTypeParams == def.reifiedClassParams &&
-        def.reifiedCapturedSuperclasses.isEmpty() &&
-        def.suspendClause == null
+        def.reifiedCapturedSuperclasses.isEmpty()
     if (!twinnable) return@flatMap listOf(def)
     val shape = def.params.joinToString { it.type.toString() }
     val flatName = NES("${def.name}\$ktype\$${shape.hashCode().toUInt()}")
@@ -464,9 +463,14 @@ private fun KFunctionDecl.usingClauseStaysLeadingReason(
 private fun KFunctionDecl.instanceMemberLeadingReason(ownerIsValueClass: Boolean, memberOwner: MemberOwner): String? =
     when {
         ownerIsValueClass -> "it is a value class member"
+
         memberOwner == MemberOwner.ENUM -> "it is a member of an enum class or of its companion"
-        memberOwner == MemberOwner.OTHER -> "it is a member of an interface or of a nested class"
+
+        memberOwner == MemberOwner.OTHER || memberOwner == MemberOwner.NESTED_CLASS ->
+            "it is a member of an interface or of a nested class"
+
         extensionReceiver != null -> "it is a member extension"
+
         else -> null
     }
 

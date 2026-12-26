@@ -79,7 +79,7 @@ Two interface members returning `kotlin.Result` are refused with a named diagnos
 
 ## kettle-runtime-reflect
 
-`KTypeOf[T]` gives the `kotlin.reflect.KType` that kotlinc's `typeOf<T>()` gives, equal under `==` and `hashCode`. Summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter; it is a `KType`. `KClassOf[T]` gives the `KClass` of `T::class` in the same way and is the classifier of the `KTypeOf[T]`, so no extra macro runs. `T::class.java` is `kotlin.jvm.JvmClassMappingKt.getJavaClass(summon[KClassOf[T]])`. It is a separate artifact because it brings a macro with it, which a project that only calls `suspend` functions does not need. Code that calls a function derived with `KTypeOf` or with a captured superclass type needs it on the compile classpath.
+`KTypeOf[T]` gives the `kotlin.reflect.KType` that kotlinc's `typeOf<T>()` gives, equal under `==` and `hashCode`. Summon it with `summon[KTypeOf[T]]` or take it as a `using` parameter; it is a `KType`. `KClassOf[T]` gives the `KClass` of `T::class` in the same way and is the classifier of the `KTypeOf[T]`, so no extra macro runs. `T::class.java` is `kotlin.jvm.JvmClassMappingKt.getJavaClass(summon[KClassOf[T]])`. It is a separate artifact because it brings a macro with it, which a project that only calls `suspend` functions does not need. A function that asks for `typeOf` derives as an `inline` method that passes the `KTypeOf` given, so only a call of that method, or of one with a captured superclass type, needs it on the compile classpath.
 
 Limits of `KTypeOf`:
 

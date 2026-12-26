@@ -780,8 +780,10 @@ internal class Scala3MemberPickler(
         val receiver = def.receiverParam
         val labels = (listOfNotNull(receiver) + def.params).indices.map { "ktype$scopeId:$it" }
         val contextLabels = def.contextParams.indices.map { "ktype$scopeId:context$it" }
+        val completionLabel = "ktype$scopeId:completion"
         val clauses =
-            capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, contextLabels)
+            capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, contextLabels) +
+                listOfNotNull(completionClause(def, owner, completionLabel, typeParamLabels))
         val select = plain(
             buffer {
                 writeByte(TastyFormat.SELECT())
@@ -804,10 +806,16 @@ internal class Scala3MemberPickler(
         } else {
             receiverApplied
         }
+        val completion = def.suspendClause?.let { capturedArgument(completionLabel) }
         val evidence = twin.evidenceTypeParams.map { kTypeOfGiven(typeParamLabels.getValue(it)) }
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
-            concatPicked([capturedApply(ownApplied, evidence), pickleDefDefReturnType(def, owner, typeParamLabels)]),
+            concatPicked(
+                [
+                    capturedApply(ownApplied, listOfNotNull(completion) + evidence),
+                    pickleDefDefReturnType(def, owner, typeParamLabels),
+                ],
+            ),
         )
         return CurriedInlinePicked(clauses, typed)
     }
