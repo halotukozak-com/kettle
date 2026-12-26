@@ -258,11 +258,9 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
     ownerIsValueClass: Boolean,
     memberOwner: MemberOwner = MemberOwner.OTHER,
 ): List<NonEmptyString> {
-    val hostIsReachable = jvmOwnerIsStatic || (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
-        (
-            memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature &&
-                (reifiedKTypeParameterNames.isEmpty() || reifiedCapturedSuperclasses.isNotEmpty())
-        )
+    val hostIsReachable = jvmOwnerIsStatic ||
+        (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
+        (memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature)
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
