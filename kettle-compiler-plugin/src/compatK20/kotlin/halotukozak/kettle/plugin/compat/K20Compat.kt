@@ -91,7 +91,12 @@ public object K20Compat : KettleCompat {
 
     override fun isHiddenDeprecated(function: IrSimpleFunction): Boolean {
         val deprecated = function.annotations.firstOrNull { it.type.classFqName == StandardNames.FqNames.deprecated }
-        val level = deprecated?.getValueArgument(2) as? IrGetEnumValue
-        return level?.symbol?.owner?.name?.asString() == DeprecationLevel.HIDDEN.name
+        val level = deprecated?.let { it.getValueArgument(2) } as? IrGetEnumValue
+        val levelName = level
+            ?.symbol
+            ?.owner
+            ?.name
+            ?.asString()
+        return levelName == DeprecationLevel.HIDDEN.name
     }
 }

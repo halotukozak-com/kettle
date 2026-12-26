@@ -133,6 +133,16 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
             group.typeAliases += types.publicTypeAliases(metadata.kmPackage.typeAliases)
         }
 
+        /** The `SourceFile` a declaration is grouped under, or null, with a diagnostic, when the class has none. */
+        fun sourceFileOrSkip(internalName: JvmInternalName, classFile: KotlinClassFile): NonEmptyString? =
+            classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
+                diagnostics.skip(
+                    internalName.toNonEmptyString(),
+                    "no SourceFile attribute -- cannot group into a KFileDecl",
+                )
+                null
+            }
+
         // Step 1: enumerate + bucket. Every entry under `target` (never a classpath-only root) is read
         // EXACTLY ONCE through MetadataReader.read (`parsed` above, shared with the alias pre-pass) -- the
         // SAME read gives both the ClassNode (AsmClassFacts facts below) and the KotlinClassMetadata (the
@@ -173,24 +183,12 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                     // `.`-prefixed package name).
                     if (metadata.kmClass.name.isLocalClassName()) return
                     val decl = classExtractor.extractClass(classFile, metadata.kmClass) ?: return
-                    val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
-                        diagnostics.skip(
-                            internalName.toNonEmptyString(),
-                            "no SourceFile attribute -- cannot group into a KFileDecl",
-                        )
-                        return
-                    }
+                    val fileName = sourceFileOrSkip(internalName, classFile) ?: return
                     groupFor(decl.packageName, fileName).classes += decl
                 }
 
                 is KotlinClassMetadata.FileFacade -> {
-                    val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
-                        diagnostics.skip(
-                            internalName.toNonEmptyString(),
-                            "no SourceFile attribute -- cannot group into a KFileDecl",
-                        )
-                        return
-                    }
+                    val fileName = sourceFileOrSkip(internalName, classFile) ?: return
                     context(KSourceLocation(fileName, 0), TypeParameterScope.EMPTY) {
                         val group = groupFor(packageNameOf(internalName, classFile), fileName)
                         // The facade class's OWN internal name -- for a plain (non-multifile) file facade, that
@@ -217,13 +215,7 @@ public class MetadataModuleExtractor(private val index: ClasspathIndex) {
                 }
 
                 is KotlinClassMetadata.MultiFileClassPart -> {
-                    val fileName = classFile.node.sourceFile?.toNonEmptyOrNull() ?: run {
-                        diagnostics.skip(
-                            internalName.toNonEmptyString(),
-                            "no SourceFile attribute -- cannot group into a KFileDecl",
-                        )
-                        return
-                    }
+                    val fileName = sourceFileOrSkip(internalName, classFile) ?: return
                     extractMultiFilePart(
                         internalName,
                         fileName,
