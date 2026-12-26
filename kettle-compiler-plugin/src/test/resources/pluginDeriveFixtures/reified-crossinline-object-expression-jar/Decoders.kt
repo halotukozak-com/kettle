@@ -1,6 +1,6 @@
 package kettle.sample
 
-interface Decoder<T> {
+interface Decoder<T : Any> {
     fun supports(type: Class<*>): Boolean
 
     fun decode(text: String): T?
@@ -12,11 +12,13 @@ class IntDecoder : Decoder<Int> {
     override fun decode(text: String): Int? = text.toIntOrNull()
 }
 
-inline fun <T, reified U : Any> Decoder<T>.map(crossinline transform: (T) -> U): Decoder<U> =
+fun <A : Any, B> A?.mapValue(f: (A) -> B): B? = if (this == null) null else f(this)
+
+inline fun <T : Any, reified U : Any> Decoder<T>.map(crossinline transform: (T) -> U): Decoder<U> =
     object : Decoder<U> {
         override fun supports(type: Class<*>): Boolean = U::class.java == type
 
-        override fun decode(text: String): U? = this@map.decode(text)?.let { transform(it) }
+        override fun decode(text: String): U? = this@map.decode(text).mapValue { transform(it) }
     }
 
 fun kotlinDirect(): String {

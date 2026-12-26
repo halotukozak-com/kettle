@@ -335,6 +335,31 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a lambda inside an object expression is simple only while it holds no reified use`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            interface Check {
+                fun test(value: Any?): Boolean
+            }
+
+            fun <R> plainRun(f: () -> R): R = f()
+
+            inline fun <reified T> markerFree(): Check = object : Check {
+                override fun test(value: Any?): Boolean = value is T && plainRun { value != null }
+            }
+
+            inline fun <reified T> markerInside(): Check = object : Check {
+                override fun test(value: Any?): Boolean = plainRun { value is T }
+            }
+            """,
+        )
+        verdicts["markerFree"]?.simple shouldEqual true
+        verdicts["markerInside"]?.simple shouldEqual false
+    }
+
+    @Test
     fun `a suspend member of an object expression is simple only while it makes no suspend call`() {
         val verdicts = verdicts(
             """

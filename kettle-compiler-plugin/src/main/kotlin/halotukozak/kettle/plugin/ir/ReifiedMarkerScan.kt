@@ -72,7 +72,7 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * receives a type only mentioning them (`List<T>`, `T?`) may reach nothing but `typeOf`. An object expression is
  * part of the body when the post-compile clone of its class can rebuild it: its
  * supertypes are interfaces, and its body holds only the simple operators above, no `typeOf` or reified callee, no
- * nested object, non-inlined lambda, callable reference, local function, suspend function or default value, and
+ * nested object, non-inlined lambda that holds a reified use, callable reference, local function, suspend function or default value, and
  * reaches only public or internal members outside itself; the host may call its members but not keep it in a
  * variable of the object's own class. A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
@@ -267,11 +267,25 @@ private class ReifiedUseScan(
                 inlinedLambdaDepth--
             }
         }
-        if (clonedScope != null || inlinedLambdaDepth > followedBodyDepth || expression in regeneratedLambdas) {
+        if (clonedScope != null && expression !in regeneratedLambdas) return visitMarkerFreeLambda(expression)
+        if (inlinedLambdaDepth > followedBodyDepth || expression in regeneratedLambdas) {
             unclassifiable = true
             return super.visitFunctionExpression(expression)
         }
         return inClonedScope(expression.function) { super.visitFunctionExpression(expression) }
+    }
+
+    /**
+     * A lambda inside a cloned class compiles into a class of its own that the clone only instantiates, so it needs
+     * no rewriting as long as it holds no reified use itself.
+     */
+    private fun visitMarkerFreeLambda(expression: IrFunctionExpression): IrExpression {
+        val outerFound = found
+        found = false
+        inClonedScope(expression.function) { expression.transformChildrenVoid(this) }
+        markUnclassifiable(found)
+        found = found || outerFound
+        return expression
     }
 
     override fun visitClass(declaration: IrClass): IrStatement {
