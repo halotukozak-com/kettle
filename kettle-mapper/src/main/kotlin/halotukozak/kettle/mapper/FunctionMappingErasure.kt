@@ -162,6 +162,7 @@ internal fun KFunctionDecl.erasePrimarySignature(
         erasedReceiver != null || bridgedGenericReceiver || nullableValueClassReceiver ||
         nullableValueClassReturn || defaultedBridgedReturn || bridgedContext ||
         (isSuspend && returnUnderlying != null && !jvmOwnerIsStatic) ||
+        (suspendDeliversBoxed(returnType, ownerIsValueClass) && !jvmOwnerIsStatic) ||
         (!jvmOwnerIsStatic && returnType.isAnyValValueClass()) ||
         contextParameters.any { it.type.isAnyValValueClass() }
     val params = valueParameters.map { vp ->
@@ -349,7 +350,14 @@ internal fun KFunctionDecl.computeDirectResultBridges(ownerIsValueClass: Boolean
  * The box marker of a suspend function returning a value class over a reference type, else null. Over a
  * primitive root kotlinc always delivers the box, so nothing needs boxing there.
  */
+context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.suspendBoxedReturn(): SuspendBoxedReturn? {
+    if (returnType.isBridgedGenericValueClass) {
+        val underlying = returnType.valueClassUnderlying?.takeIf { !it.isTypeParameterRef && !it.isValueClass }
+        return ifOrNull(!Scala3TypeMapping.valueClassHasPrimitiveRoot(returnType)) {
+            SuspendBoxedReturn(underlying?.toScala3() ?: Scala3TypeRef.OBJECT, nullableReturn = false)
+        }
+    }
     val rootUnderlying = Scala3TypeMapping.tableStakesValueClassUnderlying(returnType)
     return ifOrNull(isSuspend && rootUnderlying != null && !Scala3TypeMapping.valueClassHasPrimitiveRoot(returnType)) {
         SuspendBoxedReturn(rootUnderlying, returnType.isNullable)

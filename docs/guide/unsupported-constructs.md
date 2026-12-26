@@ -67,6 +67,8 @@ A non-null value class, generic or not, works as a context parameter (`context(b
 
 A non-null generic value class works as a parameter of a plain `suspend` function, top-level or a class member. A `suspend` function that also has a receiver, context parameters, default arguments or a `vararg`, or is abstract, still refuses it.
 
+A non-null generic value class also works as the return type of a `suspend` function, top-level, a class member or an abstract interface member (`suspend fun receiveCatching(): ChannelResult<E>`). Scala sees the value class itself, and a Scala implementor of the abstract member and a Kotlin caller reach each other through the mangled method.
+
 A non-null generic value class works as a read-only (`val`) property that is abstract, declared in an interface or overridden, in Kotlin and in Scala. The property keeps its boxed Scala type, and the typed getter and the mangled Kotlin one reach each other, so a Scala subclass can implement it and Kotlin code can read it. An abstract or overriding `var` of one still refuses it.
 
 Refused:
@@ -74,7 +76,7 @@ Refused:
 - A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
-- A `kotlin.Result` parameter of a class's primary constructor, `data class` included. The class is not derived, because kotlinc types the parameter as `Object`.
+- A `kotlin.Result` parameter of the primary constructor of a `data class`, a nested, abstract, sealed or inner class, and a nullable `kotlin.Result` parameter of any class. The class is not derived, because kotlinc types the parameter as `Object`. A plain top-level class with a non-null `kotlin.Result` parameter derives: it gets a public constructor over the boxed `Result` that unboxes into kotlinc's.
 
 The companion `apply` runs the class's `init` blocks, so an argument they reject throws as it does in Kotlin. For a value class over another value class, `apply` takes the innermost underlying value and only the outer class's blocks run.
 
