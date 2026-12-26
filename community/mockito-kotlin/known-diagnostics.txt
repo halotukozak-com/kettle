@@ -1,2 +1,0 @@
-kettle: cannot rewrite reified refEq(Ljava/lang/Object;[Ljava/lang/String;)Ljava/lang/Object; -- a type instruction on [Ljava/lang/String;, which is neither a platform or stdlib class nor a public class; skipped|#692
-kettle: org/mockito/kotlin/Matchers$package: declared without the evidence-taking variants of its reified functions, because the bytecode rewrite refused org/mockito/kotlin/MatchersKt.refEq|#692
