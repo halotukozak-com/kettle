@@ -65,6 +65,9 @@ public interface KettleCompat {
     /** The name `@kotlin.jvm.JvmName` gives the function, or `null` when it has none. */
     public fun jvmNameOf(function: IrSimpleFunction): String?
 
+    /** Whether the function is `@Deprecated(level = DeprecationLevel.HIDDEN)`: no caller can name it. */
+    public fun isHiddenDeprecated(function: IrSimpleFunction): Boolean
+
     /** Registered in `META-INF/services`; the loader takes the one with the highest [minVersion] the compiler reaches. */
     public interface Factory {
         /** The oldest Kotlin version this implementation serves; it serves every newer one up to the next factory. */
