@@ -1,2 +1,0 @@
-ru/nsk/kstatemachine/transition/EventAndArgument$.apply(Lru/nsk/kstatemachine/event/Event;Ljava/lang/Object;)Lru/nsk/kstatemachine/transition/EventAndArgument;|#699
-ru/nsk/kstatemachine/transition/TransitionParams$.apply(Lru/nsk/kstatemachine/transition/Transition;Lru/nsk/kstatemachine/transition/TransitionDirection;Lru/nsk/kstatemachine/event/Event;Ljava/lang/Object;)Lru/nsk/kstatemachine/transition/TransitionParams;|#699
