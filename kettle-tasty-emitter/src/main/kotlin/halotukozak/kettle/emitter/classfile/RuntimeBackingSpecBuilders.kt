@@ -427,7 +427,7 @@ private companion fun RuntimeBackingSpec.classOwnSpec(
                 moduleInternalName = moduleInternalName,
                 simpleName = unit.rootName,
                 accessors = classDef.caseAccessors.map {
-                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type))
+                    Accessor(it.name, JvmDescriptors.descriptorOf(it.type, classDef.facadeBounds))
                 },
                 facade = facade,
                 // One entry per synthesized reduced-arity `copy` overload among the
@@ -619,6 +619,7 @@ internal fun memberBoxBridges(classDef: Scala3ClassDef, rootInternalName: JvmInt
                 def,
                 host = rootInternalName,
                 receiverSource = DefaultReceiverSource.ALOAD_THIS,
+                ownerTypeParams = classDef.typeParams,
             )
         }.toList()
 
