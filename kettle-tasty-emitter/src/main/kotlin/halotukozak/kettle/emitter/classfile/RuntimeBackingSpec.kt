@@ -297,6 +297,10 @@ public sealed interface RuntimeBackingSpec {
         val directBoxBridges: List<DirectBoxBridge> = [],
         val usingLastAdapters: List<UsingLastAdapter> = [],
     ) {
+        /** These forwarders without the reified ones, whose bodies are rewritten by [ModuleFacadeRuntimeBacking]. */
+        internal fun withoutReifiedForwarders(): FacadeForwarders =
+            copy(forwarders = forwarders.filter { it.reifiedClassParams.isEmpty() })
+
         /** True when every forwarder-group list is empty -- the sidecar text prints zero lines for such a
          *  value either way, so [CaseClass.facade] collapses it to null rather than an empty instance. */
         internal fun isEmpty(): Boolean = forwarders.isEmpty() &&

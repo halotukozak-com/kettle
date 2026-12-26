@@ -1190,10 +1190,12 @@ internal object ModuleFacadeRuntimeBacking {
         externalClassBytes: (JvmInternalName) -> ByteArray?,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): Applied {
-        val unhandled = facade?.takeIf { it.suspendForwarders.isNotEmpty() || it.directBoxBridges.isNotEmpty() }
-            ?: return Applied(moduleBytes, [])
+        val reified = facade?.forwarders.orEmpty().filter { it.reifiedClassParams.isNotEmpty() }
+        val unhandled = facade?.takeIf {
+            reified.isNotEmpty() || it.suspendForwarders.isNotEmpty() || it.directBoxBridges.isNotEmpty()
+        } ?: return Applied(moduleBytes, [])
         val onlyUnhandled = RuntimeBackingSpec.FacadeForwarders(
-            forwarders = [],
+            forwarders = reified,
             defaultForwarders = [],
             suspendForwarders = unhandled.suspendForwarders,
             directBoxBridges = unhandled.directBoxBridges,
