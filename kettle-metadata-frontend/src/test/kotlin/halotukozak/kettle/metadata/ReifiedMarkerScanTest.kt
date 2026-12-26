@@ -217,9 +217,20 @@ private fun nestedClass(
     clinitReifies: Boolean = false,
     withMarker: Boolean = true,
     markerKind: Int = 3,
+    readsOwnInstance: Boolean = false,
 ): ByteArray {
     val writer = ClassWriter(0)
     writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, NESTED, signature, superName, null)
+    if (readsOwnInstance) {
+        with(writer.visitMethod(Opcodes.ACC_PUBLIC, "self", "()V", null, null)) {
+            visitCode()
+            visitFieldInsn(Opcodes.GETSTATIC, NESTED, "INSTANCE", "L$NESTED;")
+            visitInsn(Opcodes.POP)
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(1, 1)
+            visitEnd()
+        }
+    }
     if (withMarker) {
         writer.visitMethod(Opcodes.ACC_PUBLIC, "test", ID_DESC, null, null).markerOfKindThenReturnArgument(markerKind)
     }
@@ -363,7 +374,7 @@ class ReifiedMarkerScanTest {
 
     @Test
     fun `a nested suspend lambda holding a marker kind that is not simple makes the host not simple`() {
-        nestedIsSimple(suspendLambda(markerKinds = listOf(3, 5))).shouldBeFalse()
+        nestedIsSimple(suspendLambda(markerKinds = listOf(3, 7))).shouldBeFalse()
     }
 
     @Test
@@ -434,6 +445,11 @@ class ReifiedMarkerScanTest {
     @Test
     fun `a nested class with a concrete generic superclass keeps the host simple`() {
         nestedIsSimple(nestedClass(signature = "Lkettle/scan/Base<Ljava/lang/String;>;")).shouldBeTrue()
+    }
+
+    @Test
+    fun `a nested class that reads its own INSTANCE field is checked once`() {
+        nestedIsSimple(nestedClass(readsOwnInstance = true)).shouldBeTrue()
     }
 
     @Test
@@ -557,7 +573,7 @@ class ReifiedMarkerScanTest {
 
     @Test
     fun `a marker of an unknown kind is not simple`() {
-        val bytes = hostClass { staticMethod("unknown") { markerOfKindThenReturnArgument(5) } }
+        val bytes = hostClass { staticMethod("unknown") { markerOfKindThenReturnArgument(7) } }
 
         AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("unknown"), Descriptor(ID_DESC)).shouldBeFalse()
     }

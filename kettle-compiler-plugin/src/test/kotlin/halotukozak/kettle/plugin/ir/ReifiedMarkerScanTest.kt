@@ -302,13 +302,85 @@ class ReifiedMarkerScanTest {
             "plainSuper",
             "privateCall",
             "typeOfInside",
-            "lambdaInside",
             "nestedObject",
             "defaultInside",
         )
         for (name in refused) {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
         }
+    }
+
+    @Test
+    fun `array creation and enum lookup of the type parameter are simple, of any other type they leave no marker`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified T> nulls(size: Int): Array<T?> = arrayOfNulls<T>(size)
+
+            inline fun <reified T> pair(a: T, b: T): Array<T> = arrayOf(a, b)
+
+            inline fun <reified T : Enum<T>> names(): List<String> = enumValues<T>().map { it.name }
+
+            inline fun <reified T : Enum<T>> parse(name: String): T = enumValueOf<T>(name)
+
+            inline fun <reified T> unrelated(size: Int): Int = arrayOfNulls<String>(size).size
+            """,
+        )
+        for (name in listOf("nulls", "pair", "names", "parse")) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
+        }
+        verdicts["unrelated"] shouldEqual Verdict(holdsMarker = false, simple = false)
+    }
+
+    @Test
+    fun `a lambda inside an object expression follows the rules of the object expression`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            interface Check {
+                fun test(value: Any?): Boolean
+            }
+
+            fun <R> plainRun(f: () -> R): R = f()
+
+            inline fun <reified T> markerFree(): Check = object : Check {
+                override fun test(value: Any?): Boolean = value is T && plainRun { value != null }
+            }
+
+            inline fun <reified T> markerInside(): Check = object : Check {
+                override fun test(value: Any?): Boolean = plainRun { value is T }
+            }
+            """,
+        )
+        verdicts["markerFree"]?.simple shouldEqual true
+        verdicts["markerInside"]?.simple shouldEqual true
+    }
+
+    @Test
+    fun `a suspend member of an object expression is simple only while it makes no suspend call`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            interface Matcher {
+                suspend fun match(value: Any?): Boolean
+            }
+
+            suspend fun pause(): Boolean = true
+
+            inline fun <reified T> plainSuspend(): Matcher = object : Matcher {
+                override suspend fun match(value: Any?): Boolean = value is T
+            }
+
+            inline fun <reified T> suspending(): Matcher = object : Matcher {
+                override suspend fun match(value: Any?): Boolean = value is T && pause()
+            }
+            """,
+        )
+        verdicts["plainSuspend"]?.simple shouldEqual true
+        verdicts["suspending"]?.simple shouldEqual false
     }
 
     @Test
@@ -337,7 +409,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a crossinline lambda and nested lambdas stay unclassifiable, a SAM lambda is simple`() {
+    fun `a crossinline lambda stays unclassifiable, a lambda nested in a lambda and a SAM lambda are simple`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -368,7 +440,6 @@ class ReifiedMarkerScanTest {
         val refused = listOf(
             "viaCrossinline",
             "nestedInInlined",
-            "nestedLambda",
             "typeOfInside",
             "typeOfThroughCallee",
         )
@@ -376,6 +447,7 @@ class ReifiedMarkerScanTest {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
         }
         withClue("viaSam") { verdicts["viaSam"]?.simple shouldEqual true }
+        withClue("nestedLambda") { verdicts["nestedLambda"]?.simple shouldEqual true }
     }
 
     @Test
