@@ -92,6 +92,7 @@ internal fun KClassDecl.mapClassDef(
                 selfType,
                 ctorParams.mapped,
                 synthesizePartialCopy = !nested,
+                classTypeParams = typeParams,
             )
         }
         val caseAccessors = if (isData) ctorParams.mapped.map { Scala3ValDef(it.name, it.type) } else []

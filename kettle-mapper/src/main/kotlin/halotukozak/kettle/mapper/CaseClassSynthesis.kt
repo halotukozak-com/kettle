@@ -42,6 +42,7 @@ internal object CaseClassSynthesis {
         selfType: Scala3TypeRef,
         ctorParams: List<Scala3Param>,
         synthesizePartialCopy: Boolean = true,
+        classTypeParams: List<Scala3TypeParam> = [],
     ): List<Scala3DefDef> {
         val positional = ctorParams.mapIndexed { index, param ->
             Scala3DefDef(name = NES("_${index + 1}"), returnType = param.type, hasParamClause = false)
@@ -73,7 +74,7 @@ internal object CaseClassSynthesis {
                 params = [Scala3Param(NES("n"), Scala3TypeRef.INT)],
             ),
         ]
-        val partialCopies = if (synthesizePartialCopy) copyOverloads(selfType, ctorParams) else []
+        val partialCopies = if (synthesizePartialCopy) copyOverloads(selfType, ctorParams, classTypeParams) else []
         return [fullArityCopy] + partialCopies + protocol + positional
     }
 
@@ -96,14 +97,20 @@ internal object CaseClassSynthesis {
      * Consequence, documented honestly: for a data class whose fields share a JVM type, only the
      * trailing-suffix drops survive -- `p.copy(x = 10)` works on `Point(x, y)`, `p.copy(y = 20)` does not.
      */
-    private fun copyOverloads(selfType: Scala3TypeRef, ctorParams: List<Scala3Param>): List<Scala3DefDef> {
+    private fun copyOverloads(
+        selfType: Scala3TypeRef,
+        ctorParams: List<Scala3Param>,
+        classTypeParams: List<Scala3TypeParam>,
+    ): List<Scala3DefDef> {
         val n = ctorParams.size
         val trailingDrops = (1..n).map { k -> (0 until n - k).toList() }
         val singleNonFinalDrops = (0 until n - 1).map { i -> (0 until n).filter { it != i } }
         val candidateIndexSets = trailingDrops + singleNonFinalDrops
 
         val fullArityCopy = Scala3DefDef(ScalaRuntimeMemberNames.COPY, selfType, params = ctorParams)
-        val seen = mutableSetOf(fullArityCopy.jvmOverloadKey)
+        // A class type parameter erases to its bound, so `copy(event: E)` and `copy(argument: Any?)` stay apart.
+        fun Scala3DefDef.erasedKey() = copy(typeParams = classTypeParams).boundedJvmOverloadKey
+        val seen = mutableSetOf(fullArityCopy.erasedKey())
         return candidateIndexSets.mapNotNull { suppliedIndices ->
             val candidate = Scala3DefDef(
                 name = ScalaRuntimeMemberNames.COPY,
@@ -111,7 +118,7 @@ internal object CaseClassSynthesis {
                 params = suppliedIndices.map { ctorParams[it] },
                 synthesis = Scala3CopyOverload(suppliedIndices),
             )
-            candidate.takeIf { seen.add(it.jvmOverloadKey) }
+            candidate.takeIf { seen.add(it.erasedKey()) }
         }
     }
 
