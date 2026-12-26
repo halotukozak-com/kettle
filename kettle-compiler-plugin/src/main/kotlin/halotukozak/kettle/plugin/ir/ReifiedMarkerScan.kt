@@ -158,7 +158,8 @@ private class ReifiedUseScan(
         private set
 
     override fun visitReturn(expression: IrReturn): IrExpression {
-        if (expression.returnTargetSymbol == tailTarget?.symbol && tryDepth == 0 && inlinedLambdaDepth == followedBodyDepth) {
+        val inTailScope = tryDepth == 0 && inlinedLambdaDepth == followedBodyDepth
+        if (expression.returnTargetSymbol == tailTarget?.symbol && inTailScope) {
             tailCalls += expression.value.returnedCalls()
         }
         return super.visitReturn(expression)
@@ -174,14 +175,10 @@ private class ReifiedUseScan(
     }
 
     /** The last statement of a `Unit` block body is returned without a `return` in the IR. */
-    private fun IrSimpleFunction.implicitUnitTail(): List<IrCall> =
-        (body as? IrBlockBody)
-            ?.statements
-            ?.lastOrNull()
-            .takeIf { returnType.isUnit() }
-            .let { it as? IrExpression }
-            ?.returnedCalls()
-            .orEmpty()
+    private fun IrSimpleFunction.implicitUnitTail(): List<IrCall> {
+        val last = (body as? IrBlockBody)?.statements?.lastOrNull() as? IrExpression
+        return if (returnType.isUnit()) last?.returnedCalls().orEmpty() else []
+    }
 
     /** The calls whose result is the value of this expression, through `if`/`when` branches and plain blocks. */
     private fun IrExpression.returnedCalls(): List<IrCall> = when (this) {
