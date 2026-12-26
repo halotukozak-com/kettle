@@ -166,8 +166,8 @@ internal object ReifiedClassVariantRewriter {
         val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
             hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
             hostParameterTypes.last().descriptor == JvmTypes.OBJECT_DESCRIPTOR
-        val continuationLocal = hostParameterTypes.indexOfLast { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR.toString() }
-            .takeIf { it >= 0 }
+        val continuationIndex = hostParameterTypes.indexOfLast { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
+        val continuationLocal = continuationIndex.takeIf { it >= 0 }
             ?.let { index -> hostParameterTypes.take(index).sumOf { it.size } }
         val tagSlot = if (isDefaultBridge) hostParameterSlots - DEFAULT_TAIL_SLOTS else hostParameterSlots
         ClassReader(hostBytes).accept(
