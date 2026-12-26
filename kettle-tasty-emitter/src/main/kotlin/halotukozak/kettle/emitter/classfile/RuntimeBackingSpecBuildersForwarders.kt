@@ -125,7 +125,7 @@ internal fun buildDefaultForwarder(
             val hasNothing = JvmDescriptors.descriptorOf(type, typeParamBounds).hasScalaNothing
             return JvmDescriptors.descriptorOf(type, typeParamBounds, kotlincHost = type.isNullableAnyVal || hasNothing)
         }
-        val totalCount = def.params.size + forward.droppedParams.size
+        val totalCount = def.params.count { !it.isOmissionMarker } + forward.droppedParams.size
         require(
             Integer.bitCount(forward.mask) == forward.droppedParams.size && forward.mask ushr totalCount == 0,
         ) {

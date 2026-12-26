@@ -3,8 +3,6 @@ package halotukozak.kettle.plugin
 import halotukozak.kettle.plugin.support.KettleEmittedClasspath
 import halotukozak.kettle.plugin.support.KettleEmittedOutput
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -17,7 +15,8 @@ import java.nio.file.Path
  *
  * `clash(a: Int, b: Int = 1, c: Int, d: Int = 2)` has a trailing default run of 1 (`d`), so the synthesized
  * overloads are drop-`d` `[a,b,c]` and drop-`b` `[a,c,d]` — both erase to `(III)`. The first-seen (drop-`d`)
- * survives; drop-`b` is refused with a located diagnostic and the module still compiles.
+ * keeps the plain form, and drop-`b` is kept behind a trailing `Nothing*` marker under another JVM name, so
+ * only a call that names its parameters reaches it.
  *
  * Do not weaken an assertion, drop `-Werror`, or replace `invokeObjectMethod` with a typecheck-only
  * assertion — a red test here is a production finding to triage.
@@ -40,18 +39,11 @@ class DefaultArgumentCollisionAcceptanceTest {
     )
 
     @Test
-    fun `a colliding non-trailing default overload is refused with a located diagnostic`(
+    fun `a colliding non-trailing default overload is kept behind an omission marker without a diagnostic`(
         @TempDir tmp: Path,
     ) {
         val out = fixture(tmp)
-        out.kettleWarnings shouldHaveSize 1
-        val warning = out.kettleWarnings.single()
-        warning shouldContain "clash"
-        warning shouldContain "Clash.kt"
-        warning shouldContain Regex("Clash\\.kt:\\d+")
-        warning shouldContain "[default argument]"
-        // A refused overload must never be emitted-then-skipped at runtime-backing time; it must never be
-        // emitted at all.
+        out.kettleWarnings.shouldBeEmpty()
         out.attribution.runtimeBacking.skipped
             .shouldBeEmpty()
     }

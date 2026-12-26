@@ -41,6 +41,8 @@ public data class Scala3Param(
      *  real kotlinc host method's descriptor is computed from; only the PICKLED type tree becomes
      *  `scala.<repeated>[T]`, and only the module-facade forwarder's OWN descriptor becomes Seq-shaped. */
     val isVararg: Boolean = false,
+    /** True for the synthetic trailing `Nothing*` of an omission overload: it exists only in the Scala signature and is never forwarded to the real host. */
+    val isOmissionMarker: Boolean = false,
 )
 
 /*

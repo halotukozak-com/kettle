@@ -8,6 +8,7 @@ import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
+import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.erasesAnyVal
@@ -196,7 +197,7 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  * overloads whose JVM-erased parameter lists are identical cannot both exist on one class; emitting both
  * produces ambiguous or outright invalid bytecode. A SYNTHESIZED default overload
  * (`synthesis is Scala3DefaultForward`) whose [halotukozak.kettle.mapper.jvmOverloadKey] is already occupied
- * ends one of four ways:
+ * ends one of five ways:
  *
  * - kept: its key is free;
  * - dropped silently: a DECLARED overload occupies the key and has the same Scala call shape
@@ -208,12 +209,14 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  * - kept under `@targetName`: the occupant differs in Scala parameter types, so scalac sees two overloads and a
  *   call picks one by argument types. The name is the host's real JVM name when `@JvmName` renamed it, else
  *   `<name>$omit$<mask>` over the omitted parameters, which is a method the derived class or facade adds itself;
- * - refused with a located diagnostic -- skip with warning, never abort: an earlier synthesized overload with the
- *   same Scala call shape and the same number of omitted parameters occupies the key (for example two defaulted
- *   `Int` parameters, which only named arguments tell apart in Kotlin, and which no `@targetName` can separate
- *   because scalac rejects the call as ambiguous), or the overload is a constructor, which cannot be retargeted.
- *   Constructors follow the same rules: `constructor(a, b = 0)` beside a primary `(a)` drops the omission, as
- *   Kotlin resolves `C(1)`.
+ * - kept under `@targetName` with a trailing [OMISSION_MARKER]: an earlier synthesized overload has the same Scala
+ *   call shape and omits the same number of parameters (two defaulted `Int` parameters, which only named arguments
+ *   tell apart in Kotlin). Scala ranks the alternative that needs an empty repeated parameter below the one that
+ *   does not, so a positional call keeps reaching the form Kotlin binds positionally and a call that names the
+ *   later parameter reaches the marked one;
+ * - refused with a located diagnostic -- skip with warning, never abort: the colliding overload is a constructor,
+ *   which cannot be retargeted, or already ends in a repeated parameter, which cannot take the marker.
+ *   `constructor(a, b = 0)` beside a primary `(a)` drops the omission, as Kotlin resolves `C(1)`.
  *
  * A declared overload always wins over a synthesized one with the same erasure, regardless of declaration
  * order; two declared overloads are both kept.
@@ -235,52 +238,64 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
     val synthesized = resolved.filter { it.synthesis is Scala3DefaultForward }
     val candidates = resolved.filterNot { def -> synthesized.any { it.supersedes(def) } }
 
-    val held = candidates
-        .filter { it.synthesis !is Scala3DefaultForward }
-        .groupByTo(mutableMapOf<NonEmptyString, MutableList<Scala3DefDef>>()) { it.jvmOverloadKey }
-    val retargeted = mutableListOf<Scala3DefDef>()
-    val retargetedKeys = mutableSetOf<NonEmptyString>()
-    val kotlinOrder = buildList {
-        for (def in candidates) {
-            when {
-                def.synthesis !is Scala3DefaultForward -> this += def
-
-                else -> {
-                    val key = def.jvmOverloadKey
-                    val occupants = held.getOrPut(key) { mutableListOf() }
-                    val sameShape = occupants.filter { it.sameScalaCallShape(def) }
-                    when {
-                        occupants.isEmpty() -> {
-                            occupants += def
-                            this += def
-                        }
-
-                        sameShape.any { it.synthesis !is Scala3DefaultForward } -> Unit
-
-                        sameShape.isNotEmpty() -> mapper.refuseDefaultCollision(ownerFullName, def, key)
-
-                        def.name.isConstructor -> mapper.refuseConstructorCollision(ownerFullName, def, key)
-
-                        retargeted.any { it.isSameCallUnderAnotherName(def) } -> Unit
-
-                        else -> {
-                            val target = def.jvmMethodName.takeIf { def.hasRenamedHost } ?: def.omissionTargetName()
-                            val targetKey = NES(target.toString() + key.substring(def.name.length))
-                            if (retargetedKeys.add(targetKey)) {
-                                val renamed = def.copy(targetName = target)
-                                retargeted += renamed
-                                occupants += renamed
-                                this += renamed
-                            } else {
-                                mapper.refuseDefaultCollision(ownerFullName, def, key)
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    val slots = DefaultOverloadSlots(candidates.filter { it.synthesis !is Scala3DefaultForward })
+    val kotlinOrder = candidates.mapNotNull { def ->
+        if (def.synthesis is Scala3DefaultForward) slots.place(def, ownerFullName) else def
     }
     return kotlinOrder.withoutScalaOrderCollisions(ownerFullName)
+}
+
+/** The overloads that already hold each JVM overload key while synthesized default overloads are placed one by one. */
+private class DefaultOverloadSlots(declared: List<Scala3DefDef>) {
+    private val held = declared.groupByTo(mutableMapOf<NonEmptyString, MutableList<Scala3DefDef>>()) { it.jvmOverloadKey }
+    private val retargeted = mutableListOf<Scala3DefDef>()
+    private val retargetedKeys = mutableSetOf<NonEmptyString>()
+
+    /** The def to emit in place of the synthesized [def], or null when it is dropped or refused. */
+    context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+    fun place(def: Scala3DefDef, ownerFullName: NonEmptyString): Scala3DefDef? {
+        val key = def.jvmOverloadKey
+        val occupants = held.getOrPut(key) { mutableListOf() }
+        val sameShape = occupants.filter { it.sameScalaCallShape(def) }
+        val placed = when {
+            occupants.isEmpty() || def.params.any { it.isOmissionMarker } -> def
+
+            sameShape.any { it.synthesis !is Scala3DefaultForward } -> null
+
+            def.name.isConstructor -> {
+                if (sameShape.isNotEmpty()) {
+                    mapper.refuseDefaultCollision(ownerFullName, def, key)
+                } else {
+                    mapper.refuseConstructorCollision(ownerFullName, def, key)
+                }
+                null
+            }
+
+            sameShape.isNotEmpty() && def.params.any { it.isVararg } -> {
+                mapper.refuseDefaultCollision(ownerFullName, def, key)
+                null
+            }
+
+            retargeted.any { it.isSameCallUnderAnotherName(def) } -> null
+
+            else -> retarget(def, key, sameShape.isNotEmpty())?.also { retargeted += it }
+                ?: run {
+                    mapper.refuseDefaultCollision(ownerFullName, def, key)
+                    null
+                }
+        }
+        if (placed != null) occupants += placed
+        return placed
+    }
+
+    private fun retarget(def: Scala3DefDef, key: NonEmptyString, marked: Boolean): Scala3DefDef? {
+        val target = def.jvmMethodName.takeIf { def.hasRenamedHost } ?: def.omissionTargetName()
+        val targetKey = NES(target.toString() + key.substring(def.name.length))
+        return def.copy(
+            targetName = target,
+            params = if (marked) def.params + OMISSION_MARKER else def.params,
+        ).takeIf { retargetedKeys.add(targetKey) }
+    }
 }
 
 /**
@@ -297,6 +312,18 @@ private fun List<Scala3DefDef>.withoutScalaOrderCollisions(ownerFullName: NonEmp
         free
     }
 }
+
+/**
+ * A trailing `Nothing*` parameter. Scala ranks an alternative that needs it (an empty repeated parameter) below
+ * one that does not, so a positional call keeps reaching the form Kotlin binds positionally, while a call that
+ * names the omitted-form's own parameter reaches this one.
+ */
+private val OMISSION_MARKER = Scala3Param(
+    NES("omitted"),
+    Scala3TypeRef.array(Scala3TypeRef.NOTHING),
+    isVararg = true,
+    isOmissionMarker = true,
+)
 
 private fun Scala3DefDef.droppedCount(): Int = (synthesis as Scala3DefaultForward).droppedParams.size
 

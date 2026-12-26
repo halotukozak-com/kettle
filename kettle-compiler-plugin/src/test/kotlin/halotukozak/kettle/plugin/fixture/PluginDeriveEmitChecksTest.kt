@@ -208,16 +208,11 @@ class PluginDeriveEmitChecksTest {
                 """
                 package kettle.sample
 
-                import kotlin.time.Duration
-                import kotlin.time.Duration.Companion.seconds
-
                 class Labeled(val tag: String) {
                     fun render(): String = tag
                 }
 
-                fun runIt(timeout: Duration = 10.seconds, block: () -> String): String = block()
-
-                fun runIt(timeoutMillis: Long = 60_000L, block: () -> String): String = block()
+                fun runIt(first: Int = 1, second: Int = 2, vararg rest: String): String = rest.joinToString()
                 """.trimIndent(),
             )
             Files.writeString(

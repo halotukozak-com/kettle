@@ -271,6 +271,10 @@ internal object DefaultForwarderRuntimeBacking {
                 slot += ownType.size
             }
         }
+        // An omission marker, the empty repeated parameter that ranks a colliding form below its sibling, sits
+        // between the supplied parameters and the continuation and is never forwarded.
+        val ownTail = continuationCount + forwarder.reifiedClassParams.size
+        if (ownArgTypes.size > ownOffset + suppliedIndex + ownTail) slot += ownArgTypes[ownOffset + suppliedIndex].size
         if (forwarder.isSuspend) {
             visitVarInsn(Opcode.ALOAD, slot)
             slot += 1
