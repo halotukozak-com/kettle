@@ -117,6 +117,7 @@ internal object ReifiedClassVariantRewriter {
     private val IS_MARKED_NULLABLE = NES("isMarkedNullable")
     private const val DEFAULT_SUFFIX = "\$default"
     private const val DEFAULT_TAIL_SLOTS = 2
+    private const val DROPPED_UNIT_OPS = 2
 
     fun rewrite(
         hostBytes: ByteArray,
@@ -559,13 +560,17 @@ internal object ReifiedClassVariantRewriter {
         }
 
         private fun isReturnOfDroppedUnit(opcode: Opcode): Boolean =
-            opcode == Opcode.ARETURN && unitAfterPopIndex == ops.lastIndex && unitAfterPopIndex >= 0
+            opcode == Opcode.ARETURN && unitAfterPopIndex >= 0 &&
+                (unitAfterPopIndex + 1..ops.lastIndex).all { it in labelIndices }
 
         /**
          * kotlinc drops a `Unit` callee's result, COROUTINE_SUSPENDED included, and returns `Unit`; the variant
          * returns the callee's result instead, which is `Unit` whenever the callee did not suspend.
          */
         private fun returnCalleeResult(opcode: Opcode) {
+            val shifted = labelIndices.filter { it > unitAfterPopIndex }
+            labelIndices.removeAll(shifted.toSet())
+            labelIndices += shifted.map { it - DROPPED_UNIT_OPS }
             ops.removeAt(unitAfterPopIndex)
             ops.removeAt(poppedSuspendResultIndex)
             unitAfterPopIndex = -1

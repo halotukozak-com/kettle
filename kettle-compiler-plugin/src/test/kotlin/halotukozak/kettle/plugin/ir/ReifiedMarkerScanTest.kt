@@ -452,6 +452,22 @@ class ReifiedMarkerScanTest {
 
             suspend inline fun <reified T> defaulted(x: Any?, label: String = "l"): String =
                 if (x is T) respond(label) else respond("b")
+
+            suspend inline fun <reified T> blockUnit(x: Any?) {
+                record((x is T).toString())
+            }
+
+            suspend inline fun <reified T> blockUnitBranches(x: Any?) {
+                if (x is T) record("a") else record("b")
+            }
+
+            suspend inline fun <reified T> inner(x: Any?): String = respond((x is T).toString())
+
+            suspend inline fun <reified T> innerUnit(x: Any?) {
+                record((x is T).toString())
+            }
+
+            suspend inline fun <reified T> delegating(x: Any?): String? = inner<T>(x)
             """,
         )
         val simple = listOf(
@@ -465,6 +481,9 @@ class ReifiedMarkerScanTest {
             "lambdaCall",
             "defaulted",
             "unitResult",
+            "blockUnit",
+            "blockUnitBranches",
+            "delegating",
         )
         for (name in simple) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
@@ -523,6 +542,28 @@ class ReifiedMarkerScanTest {
                 inlineRun { if (x is T) return respond("a") }
                 return respond("b")
             }
+
+            suspend fun record(v: String) {}
+
+            suspend inline fun <reified T> blockUnitNotLast(x: Any?) {
+                record((x is T).toString())
+                record("after")
+            }
+
+            suspend inline fun <reified T> inner(x: Any?): String = respond((x is T).toString())
+
+            suspend inline fun <reified T> delegatingResultUsed(x: Any?): String = inner<T>(x) + "!"
+
+            suspend inline fun <reified T> delegatingStored(x: Any?): String {
+                val result = inner<T>(x)
+                return result
+            }
+
+            suspend inline fun <reified T> delegatingInTry(x: Any?): String = try {
+                inner<T>(x)
+            } catch (e: IllegalStateException) {
+                "failed"
+            }
             """,
         )
         val refused = listOf(
@@ -536,6 +577,10 @@ class ReifiedMarkerScanTest {
             "inTry",
             "elvis",
             "inLambda",
+            "blockUnitNotLast",
+            "delegatingResultUsed",
+            "delegatingStored",
+            "delegatingInTry",
         )
         for (name in refused) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }

@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
+import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrCallableReference
 import org.jetbrains.kotlin.ir.expressions.IrClassReference
@@ -36,6 +37,7 @@ import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isAny
 import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
+import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.typeOrNull
 import org.jetbrains.kotlin.ir.util.classId
 import org.jetbrains.kotlin.ir.util.isAnonymousObject
@@ -111,6 +113,7 @@ private class ReifiedUseScan(
     private val reified: Set<IrTypeParameterSymbol>,
     private val callees: InlineCalleeReader?,
     private val host: IrSimpleFunction? = null,
+    private val tailTarget: IrSimpleFunction? = host,
     inlinedBody: Boolean = false,
     private val typeOfOnly: Set<IrTypeParameterSymbol> = emptySet(),
     private val visiting: Set<IrSimpleFunction> = emptySet(),
@@ -139,6 +142,13 @@ private class ReifiedUseScan(
     /** Suspend calls whose value a `return` from [host] outside every `try` and inlined lambda hands back directly. */
     private val tailCalls = mutableSetOf<IrCall>()
 
+    /** Tail calls of an inline suspend callee that [followDelegation] scans in place of a plain call. */
+    private val followedTailCalls = mutableSetOf<IrCall>()
+
+    init {
+        tailCalls += tailTarget?.implicitUnitTail().orEmpty()
+    }
+
     /**
      * A suspend host is rewritable only without a state machine, so every suspend call must be a tail call that kotlinc
      * compiles to `call; areturn` with the host's own continuation: nothing may run after the callee returned
@@ -148,7 +158,7 @@ private class ReifiedUseScan(
         private set
 
     override fun visitReturn(expression: IrReturn): IrExpression {
-        if (expression.returnTargetSymbol == host?.symbol && tryDepth == 0 && inlinedLambdaDepth == 0) {
+        if (expression.returnTargetSymbol == tailTarget?.symbol && tryDepth == 0 && inlinedLambdaDepth == followedBodyDepth) {
             tailCalls += expression.value.returnedCalls()
         }
         return super.visitReturn(expression)
@@ -162,6 +172,16 @@ private class ReifiedUseScan(
             tryDepth--
         }
     }
+
+    /** The last statement of a `Unit` block body is returned without a `return` in the IR. */
+    private fun IrSimpleFunction.implicitUnitTail(): List<IrCall> =
+        (body as? IrBlockBody)
+            ?.statements
+            ?.lastOrNull()
+            .takeIf { returnType.isUnit() }
+            .let { it as? IrExpression }
+            ?.returnedCalls()
+            .orEmpty()
 
     /** The calls whose result is the value of this expression, through `if`/`when` branches and plain blocks. */
     private fun IrExpression.returnedCalls(): List<IrCall> = when (this) {
@@ -183,8 +203,10 @@ private class ReifiedUseScan(
      * result is unboxed and boxed again.
      */
     private val IrCall.isPlainTailCall: Boolean
-        get() = this in tailCalls && !symbol.owner.isInline &&
-            argumentsByParameter.none { (_, argument) -> argument == null } &&
+        get() = isTailCall && !symbol.owner.isInline
+
+    private val IrCall.isTailCall: Boolean
+        get() = this in tailCalls && argumentsByParameter.none { (_, argument) -> argument == null } &&
             !type.isNothing() && type.classOrNull?.owner?.isValue != true
 
     override fun visitTypeOperator(expression: IrTypeOperatorCall): IrExpression {
@@ -218,7 +240,9 @@ private class ReifiedUseScan(
         markUnreachable(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
         regeneratedLambdas += expression.crossinlineLambdaArguments()
-        if (callee.isSuspend && !expression.isPlainTailCall) suspendCallOutsideTail = true
+        if (callee.isSuspend && !expression.isPlainTailCall && expression !in followedTailCalls) {
+            suspendCallOutsideTail = true
+        }
         return super.visitCall(expression)
     }
 
@@ -347,10 +371,11 @@ private class ReifiedUseScan(
     private fun followDelegation(call: IrCall, callee: IrSimpleFunction) {
         val bound = call.boundReifiedArguments(callee)
         if (bound.isEmpty()) return
-        if (!callee.isInline || callee.isSuspend || callee in visiting) {
+        if (!callee.isInline || (callee.isSuspend && !call.isTailCall) || callee in visiting) {
             markReifiedCallee(true)
             return
         }
+        if (callee.isSuspend) followedTailCalls += call
         val typeOfOnly = bound.filterValues { !it.isBareReified || it.classifierOrNull in typeOfOnly }.keys
         if (callee.body == null) {
             followCompiledBody(callee, bound, typeOfOnly)
@@ -359,6 +384,7 @@ private class ReifiedUseScan(
         val nested = ReifiedUseScan(
             bound.keys,
             callees,
+            tailTarget = callee.takeIf { it.isSuspend },
             inlinedBody = true,
             typeOfOnly = typeOfOnly,
             visiting = visiting + callee,
