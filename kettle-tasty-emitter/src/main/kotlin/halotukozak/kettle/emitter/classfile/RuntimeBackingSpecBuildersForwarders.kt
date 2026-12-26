@@ -894,10 +894,15 @@ internal fun buildCtorDefaultForwarder(
     genericBridged: Map<Int, Scala3TypeRef> = emptyMap(),
 ): CtorDefaultForwarder? = catchToNull {
     val typeParamBounds = classTypeParams.associate { it.name to it.upperBound }
-    val descriptor = JvmDescriptors.methodDescriptor(params.map { it.type }, Scala3TypeRef.UNIT, typeParamBounds)
-    val kept = params.iterator()
+    val descriptor = JvmDescriptors.methodDescriptor(
+        params.map { if (it.isVararg) Scala3TypeRef.SCALA_IMMUTABLE_SEQ else it.type },
+        Scala3TypeRef.UNIT,
+        typeParamBounds,
+    )
+    val keptParams = params.filterNot { it.isOmissionMarker }
+    val kept = keptParams.iterator()
     val dropped = forward.droppedParams.iterator()
-    val originalParams = (0 until params.size + forward.droppedParams.size).map { i ->
+    val originalParams = (0 until keptParams.size + forward.droppedParams.size).map { i ->
         val param = if (forward.mask and (1 shl i) != 0) dropped.next() else kept.next()
         // kotlinc's own constructor takes a bridged generic value class as its erased underlying type
         genericBridged.takeUnless { forward.targetsSecondaryConstructor }?.get(i) ?: param.type

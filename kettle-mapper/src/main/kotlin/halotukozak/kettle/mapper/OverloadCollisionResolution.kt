@@ -197,7 +197,7 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  * overloads whose JVM-erased parameter lists are identical cannot both exist on one class; emitting both
  * produces ambiguous or outright invalid bytecode. A SYNTHESIZED default overload
  * (`synthesis is Scala3DefaultForward`) whose [halotukozak.kettle.mapper.jvmOverloadKey] is already occupied
- * ends one of five ways:
+ * ends one of six ways:
  *
  * - kept: its key is free;
  * - dropped silently: a DECLARED overload occupies the key and has the same Scala call shape
@@ -214,8 +214,9 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  *   tell apart in Kotlin). Scala ranks the alternative that needs an empty repeated parameter below the one that
  *   does not, so a positional call keeps reaching the form Kotlin binds positionally and a call that names the
  *   later parameter reaches the marked one;
- * - refused with a located diagnostic -- skip with warning, never abort: the colliding overload is a constructor,
- *   which cannot be retargeted, or already ends in a repeated parameter, which cannot take the marker.
+ * - kept behind the same marker without a new name when it is a constructor: the marker changes its JVM descriptor;
+ * - refused with a located diagnostic -- skip with warning, never abort: the colliding overload already ends in a
+ *   repeated parameter, which cannot take the marker, or is a constructor whose marked descriptor is taken too.
  *   `constructor(a, b = 0)` beside a primary `(a)` drops the omission, as Kotlin resolves `C(1)`.
  *
  * A declared overload always wins over a synthesized one with the same erasure, regardless of declaration
@@ -263,14 +264,15 @@ private class DefaultOverloadSlots(declared: List<Scala3DefDef>) {
 
             sameShape.any { it.synthesis !is Scala3DefaultForward } -> null
 
-            def.name.isConstructor -> {
-                if (sameShape.isNotEmpty()) {
-                    mapper.refuseDefaultCollision(ownerFullName, def, key)
-                } else {
-                    mapper.refuseConstructorCollision(ownerFullName, def, key)
+            def.name.isConstructor -> markedConstructor(def, sameShape.isNotEmpty())
+                ?: run {
+                    if (sameShape.isNotEmpty()) {
+                        mapper.refuseDefaultCollision(ownerFullName, def, key)
+                    } else {
+                        mapper.refuseConstructorCollision(ownerFullName, def, key)
+                    }
+                    null
                 }
-                null
-            }
 
             sameShape.isNotEmpty() && def.params.any { it.isVararg } -> {
                 mapper.refuseDefaultCollision(ownerFullName, def, key)
@@ -285,8 +287,17 @@ private class DefaultOverloadSlots(declared: List<Scala3DefDef>) {
                     null
                 }
         }
-        if (placed != null) occupants += placed
+        if (placed != null) {
+            occupants += placed
+            if (placed.jvmOverloadKey != key) held.getOrPut(placed.jvmOverloadKey) { mutableListOf() } += placed
+        }
         return placed
+    }
+
+    /** A constructor cannot be renamed, so the marker alone tells it apart from the one that shares its call shape. */
+    private fun markedConstructor(def: Scala3DefDef, sameShape: Boolean): Scala3DefDef? {
+        val marked = def.copy(params = def.params + OMISSION_MARKER)
+        return marked.takeIf { sameShape && def.params.none { it.isVararg } && held[it.jvmOverloadKey].isNullOrEmpty() }
     }
 
     private fun retarget(
