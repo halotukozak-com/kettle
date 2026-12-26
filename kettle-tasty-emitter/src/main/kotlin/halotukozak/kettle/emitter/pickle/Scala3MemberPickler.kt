@@ -777,8 +777,11 @@ internal class Scala3MemberPickler(
         typeParamLabels: Map<NonEmptyString, String>,
         typeParamsAfterReceiver: Boolean,
     ): CurriedInlinePicked {
-        val labels = def.params.indices.map { "ktype$scopeId:$it" }
-        val clauses = capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, emptyList())
+        val receiver = def.receiverParam
+        val labels = (listOfNotNull(receiver) + def.params).indices.map { "ktype$scopeId:$it" }
+        val contextLabels = def.contextParams.indices.map { "ktype$scopeId:context$it" }
+        val clauses =
+            capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, contextLabels)
         val select = plain(
             buffer {
                 writeByte(TastyFormat.SELECT())
@@ -787,11 +790,19 @@ internal class Scala3MemberPickler(
             } +
                 enclosingThisType,
         )
-        val typeApplied = applyToFlatSibling(def, select, receiver = null, typeParamLabels, typeParamsAfterReceiver)
+        val receiverApplied = applyToFlatSibling(
+            def,
+            select,
+            receiver?.let { capturedArgument(labels.first()) },
+            typeParamLabels,
+            typeParamsAfterReceiver,
+            leading = contextLabels.map(::capturedArgument),
+        )
+        val receiverCount = if (receiver != null) 1 else 0
         val ownApplied = if (def.params.isNotEmpty() || def.hasParamClause) {
-            capturedApply(typeApplied, labels.map(::capturedArgument))
+            capturedApply(receiverApplied, labels.drop(receiverCount).map(::capturedArgument))
         } else {
-            typeApplied
+            receiverApplied
         }
         val evidence = twin.evidenceTypeParams.map { kTypeOfGiven(typeParamLabels.getValue(it)) }
         val typed = lengthFramedPicked(
@@ -1348,6 +1359,7 @@ internal fun namesWithLeadingTypeClause(overloads: List<Scala3DefDef>): Set<NonE
     val leading = overloads.filterNot { it.typeParamsCanFollowReceiver() }.mapTo(mutableSetOf()) { it.name }
     val flatSiblings = overloads.mapNotNull { def ->
         (def.synthesis as? Scala3CapturedSuperclassInline)?.flatName?.takeIf { def.name in leading }
+            ?: (def.synthesis as? Scala3KTypeInline)?.flatName?.takeIf { def.name in leading }
     }
     return leading + flatSiblings
 }

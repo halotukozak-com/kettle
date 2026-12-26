@@ -411,14 +411,13 @@ private fun List<Scala3DefDef>.withKTypeTwins(): List<Scala3DefDef> = flatMap { 
     val twinnable = def.reifiedKTypeParams.isNotEmpty() &&
         def.reifiedKTypeParams == def.reifiedClassParams &&
         def.reifiedCapturedSuperclasses.isEmpty() &&
-        def.contextParams.isEmpty() &&
-        def.receiverParam == null &&
         def.suspendClause == null
     if (!twinnable) return@flatMap listOf(def)
     val shape = def.params.joinToString { it.type.toString() }
     val flatName = NES("${def.name}\$ktype\$${shape.hashCode().toUInt()}")
-    val flat = def.copy(name = flatName, jvmMethodName = def.jvmMethodName ?: def.name)
-    val twin = def.copy(
+    val leading = def.copy(usingLast = false)
+    val flat = leading.copy(name = flatName, jvmMethodName = def.jvmMethodName ?: def.name)
+    val twin = leading.copy(
         synthesis = Scala3KTypeInline(flatName, def.reifiedClassParams),
         reifiedClassParams = [],
         reifiedKTypeParams = [],
