@@ -261,35 +261,37 @@ private class DefaultOverloadSlots(declared: List<Scala3DefDef>) {
         val sameShape = occupants.filter { it.sameScalaCallShape(def) }
         val placed = when {
             occupants.isEmpty() || def.params.any { it.isOmissionMarker } -> def
-
             sameShape.any { it.synthesis !is Scala3DefaultForward } -> null
-
-            def.name.isConstructor -> markedConstructor(def, sameShape.isNotEmpty())
-                ?: run {
-                    if (sameShape.isNotEmpty()) {
-                        mapper.refuseDefaultCollision(ownerFullName, def, key)
-                    } else {
-                        mapper.refuseConstructorCollision(ownerFullName, def, key)
-                    }
-                    null
-                }
-
-            sameShape.isNotEmpty() && def.params.any { it.isVararg } -> {
-                mapper.refuseDefaultCollision(ownerFullName, def, key)
-                null
-            }
-
             retargeted.any { it.isSameCallUnderAnotherName(def) } -> null
-
-            else -> retarget(def, key, sameShape.isNotEmpty())?.also { retargeted += it }
-                ?: run {
-                    mapper.refuseDefaultCollision(ownerFullName, def, key)
-                    null
-                }
+            else -> placeColliding(def, key, sameShape.isNotEmpty(), ownerFullName)
         }
         if (placed != null) {
             occupants += placed
             if (placed.jvmOverloadKey != key) held.getOrPut(placed.jvmOverloadKey) { mutableListOf() } += placed
+        }
+        return placed
+    }
+
+    /** Declares [def] behind the marker or a new JVM name, or refuses it when neither is free. */
+    context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
+    private fun placeColliding(
+        def: Scala3DefDef,
+        key: NonEmptyString,
+        sameShape: Boolean,
+        ownerFullName: NonEmptyString,
+    ): Scala3DefDef? {
+        val repeated = def.params.any { it.isVararg }
+        val placed = when {
+            def.name.isConstructor -> markedConstructor(def, sameShape)
+            sameShape && repeated -> null
+            else -> retarget(def, key, sameShape)?.also { retargeted += it }
+        }
+        if (placed == null) {
+            if (def.name.isConstructor && !sameShape) {
+                mapper.refuseConstructorCollision(ownerFullName, def, key)
+            } else {
+                mapper.refuseDefaultCollision(ownerFullName, def, key)
+            }
         }
         return placed
     }
