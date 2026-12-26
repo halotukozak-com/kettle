@@ -336,6 +336,15 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
+    fun `a reified member of a nested class maps with its evidence parameter`() {
+        val nested = KClassDecl(PKG, NES("Inner"), KPlainClass(), functions = [isA(simple = true)])
+        val host = KClassDecl(PKG, NES("Host"), KPlainClass(), nested = [nested])
+        val result = KModule([KFileDecl(PKG, NES("Host.kt"), classes = [host])]).mapped()
+
+        result.unsupported.shouldBeEmpty()
+    }
+
+    @Test
     fun `a reified member of a class with a value class in its signature is still refused`() {
         val valueClass = KTypeRef(PKG, NES("Id")).copy(isValueClass = true)
         val result = mapMember(isA(simple = true).copy(returnType = valueClass), KPlainClass())
