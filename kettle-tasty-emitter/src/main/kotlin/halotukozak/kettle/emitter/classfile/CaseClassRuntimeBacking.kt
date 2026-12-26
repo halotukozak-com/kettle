@@ -195,7 +195,7 @@ internal object CaseClassRuntimeBacking {
             reducedApplyMethods(defaultApplies, root, rootDesc)
             fromProductMethod(spec, root, rootDesc, ctorDescriptor)
             fromProductBridgeMethod(module, rootDesc)
-            facadeForwarders(spec.facade, module, ::shapeOf, skippedForwarders)
+            facadeForwarders(spec.facade?.withoutReifiedForwarders(), module, ::shapeOf, skippedForwarders)
             defaultForwarders(spec.facade, hostClassBytes, skippedForwarders)
             operatorAliasForwarders(spec.facade, hostClassBytes, skippedForwarders)
             fieldForwarders(spec.facade, hostClassBytes, skippedForwarders)
