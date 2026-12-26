@@ -67,6 +67,8 @@ A non-null value class, generic or not, works as a context parameter (`context(b
 
 A non-null generic value class works as a parameter of a plain `suspend` function, top-level or a class member. A `suspend` function that also has a receiver, context parameters, default arguments or a `vararg`, or is abstract, still refuses it.
 
+A non-null generic value class also works as the return type of a `suspend` function, top-level, a class member or an abstract interface member (`suspend fun receiveCatching(): ChannelResult<E>`). Scala sees the value class itself, and a Scala implementor of the abstract member and a Kotlin caller reach each other through the mangled method.
+
 A non-null generic value class works as a read-only (`val`) property that is abstract, declared in an interface or overridden, in Kotlin and in Scala. The property keeps its boxed Scala type, and the typed getter and the mangled Kotlin one reach each other, so a Scala subclass can implement it and Kotlin code can read it. An abstract or overriding `var` of one still refuses it.
 
 Refused:

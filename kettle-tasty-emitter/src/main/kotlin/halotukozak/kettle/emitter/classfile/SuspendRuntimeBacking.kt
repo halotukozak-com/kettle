@@ -78,6 +78,40 @@ internal object SuspendRuntimeBacking {
     }
 
     /**
+     * Returns the typed method's result on the stack from the reverse of a suspend forwarder: `COROUTINE_SUSPENDED`
+     * and a bare value pass through, and an immediate box is unboxed to the bare underlying value kotlinc's own
+     * callers read it as.
+     */
+    fun MethodVisitor.emitUnboxedValueClassReturn(boxed: RuntimeBackingSpec.BoxedReturn) {
+        val notSuspended = Label()
+        val unboxed = Label()
+        visitInsn(Opcode.DUP)
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            JvmTypes.COROUTINE_INTRINSICS,
+            GET_COROUTINE_SUSPENDED,
+            GET_COROUTINE_SUSPENDED_DESCRIPTOR,
+            false,
+        )
+        visitJumpInsn(Opcode.IF_ACMPNE, notSuspended)
+        visitInsn(Opcode.ARETURN)
+        visitLabel(notSuspended)
+        visitInsn(Opcode.DUP)
+        visitTypeInsn(Opcode.INSTANCEOF, boxed.boxInternalName)
+        visitJumpInsn(Opcode.IFEQ, unboxed)
+        visitTypeInsn(Opcode.CHECKCAST, boxed.boxInternalName)
+        visitMethodInsn(
+            Opcode.INVOKEVIRTUAL,
+            boxed.boxInternalName,
+            JvmNames.UNBOX_IMPL,
+            Descriptor("()${boxed.rootDescriptor}"),
+            false,
+        )
+        visitLabel(unboxed)
+        visitInsn(Opcode.ARETURN)
+    }
+
+    /**
      * Resolves [forwarder]'s real host method on [hostClassBytes] and returns its real JVM name: the declared
      * name when it exists (always for [RuntimeBackingSpec.HostNameResolution.EXACT], and for a mangled forwarder
      * whose metadata already carries the real mangled name), otherwise the single `<name>-<hash>` method whose
