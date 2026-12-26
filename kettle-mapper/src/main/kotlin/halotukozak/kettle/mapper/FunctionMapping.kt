@@ -350,7 +350,7 @@ private fun KFunctionDecl.mapErased(
                 usingClauseStaysLeadingReason(jvmOwnerIsStatic, ownerIsValueClass, memberOwner, primary, bridges)
             primary = primary.copy(usingLast = reason == null)
             if (keepsOnlyPrimary(fullName, reason)) {
-                return [primary].withKTypeTwins(memberOwner).withCapturedSuperclassTwins()
+                return [primary].withKTypeTwins().withCapturedSuperclassTwins()
             }
         }
         val aliases = if (reifiedClassParams.isEmpty()) {
@@ -377,7 +377,7 @@ private fun KFunctionDecl.mapErased(
         // function call site to catch a cross-declaration collision.
         val resolved = (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(ownerFullName)
         // The curried twin is `inline` and leaves no JVM method, so it takes no part in the erasure-collision pass.
-        withCurriedTwins(resolved, jvmOwnerIsStatic).withKTypeTwins(memberOwner).withCapturedSuperclassTwins()
+        withCurriedTwins(resolved, jvmOwnerIsStatic).withKTypeTwins().withCapturedSuperclassTwins()
     }
 }.orEmpty()
 
@@ -403,13 +403,12 @@ private fun KFunctionDecl.underOperatorName(
 }
 
 /**
- * A member of a class that asks for `typeOf` becomes a flat method taking the `KTypeOf` evidence under a name of its own,
+ * A function that asks for `typeOf` becomes a flat method taking the `KTypeOf` evidence under a name of its own,
  * and an `inline` method under the Kotlin name that passes the given: no overload of the name names `KTypeOf`, so a
  * caller of another overload needs no `kettle-runtime-reflect`.
  */
-private fun List<Scala3DefDef>.withKTypeTwins(memberOwner: MemberOwner): List<Scala3DefDef> = flatMap { def ->
-    val twinnable = memberOwner == MemberOwner.CLASS &&
-        def.reifiedKTypeParams.isNotEmpty() &&
+private fun List<Scala3DefDef>.withKTypeTwins(): List<Scala3DefDef> = flatMap { def ->
+    val twinnable = def.reifiedKTypeParams.isNotEmpty() &&
         def.reifiedKTypeParams == def.reifiedClassParams &&
         def.reifiedCapturedSuperclasses.isEmpty() &&
         def.contextParams.isEmpty() &&
