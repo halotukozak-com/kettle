@@ -72,14 +72,14 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * receives a type only mentioning them (`List<T>`, `T?`) may reach nothing but `typeOf`. An object expression is
  * part of the body when the post-compile clone of its class can rebuild it: its
  * supertypes are interfaces, and its body holds only the simple operators above, no `typeOf` or reified callee, no
- * nested object, non-inlined lambda that holds a reified use, callable reference, local function, suspend function or default value, and
+ * nested object, callable reference, local function, suspend function that suspends or default value, and
  * reaches only public or internal members outside itself; the host may call its members but not keep it in a
  * variable of the object's own class. A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`.
  * Anything the scan cannot classify (a reified
- * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda, a followed callee or a cloned class,
+ * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda or a followed callee,
  * which kotlinc may regenerate) answers `false`.
  */
 internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
@@ -267,7 +267,7 @@ private class ReifiedUseScan(
                 inlinedLambdaDepth--
             }
         }
-        if (clonedScope != null && expression !in regeneratedLambdas) return visitMarkerFreeLambda(expression)
+        if (clonedScope != null && expression !in regeneratedLambdas) return visitNestedLambda(expression)
         if (inlinedLambdaDepth > followedBodyDepth || expression in regeneratedLambdas) {
             unclassifiable = true
             return super.visitFunctionExpression(expression)
@@ -276,15 +276,11 @@ private class ReifiedUseScan(
     }
 
     /**
-     * A lambda inside a cloned class compiles into a class of its own that the clone only instantiates, so it needs
-     * no rewriting as long as it holds no reified use itself.
+     * A lambda inside a cloned class compiles into a class of its own that the clone instantiates, and clones in
+     * turn, so its body follows the rules of the class around it.
      */
-    private fun visitMarkerFreeLambda(expression: IrFunctionExpression): IrExpression {
-        val outerFound = found
-        found = false
+    private fun visitNestedLambda(expression: IrFunctionExpression): IrExpression {
         inClonedScope(expression.function) { expression.transformChildrenVoid(this) }
-        markUnclassifiable(found)
-        found = found || outerFound
         return expression
     }
 

@@ -302,7 +302,6 @@ class ReifiedMarkerScanTest {
             "plainSuper",
             "privateCall",
             "typeOfInside",
-            "lambdaInside",
             "nestedObject",
             "defaultInside",
         )
@@ -335,7 +334,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a lambda inside an object expression is simple only while it holds no reified use`() {
+    fun `a lambda inside an object expression follows the rules of the object expression`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -356,7 +355,7 @@ class ReifiedMarkerScanTest {
             """,
         )
         verdicts["markerFree"]?.simple shouldEqual true
-        verdicts["markerInside"]?.simple shouldEqual false
+        verdicts["markerInside"]?.simple shouldEqual true
     }
 
     @Test
@@ -410,7 +409,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a crossinline lambda and nested lambdas stay unclassifiable, a SAM lambda is simple`() {
+    fun `a crossinline lambda stays unclassifiable, a lambda nested in a lambda and a SAM lambda are simple`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -441,7 +440,6 @@ class ReifiedMarkerScanTest {
         val refused = listOf(
             "viaCrossinline",
             "nestedInInlined",
-            "nestedLambda",
             "typeOfInside",
             "typeOfThroughCallee",
         )
@@ -449,6 +447,7 @@ class ReifiedMarkerScanTest {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
         }
         withClue("viaSam") { verdicts["viaSam"]?.simple shouldEqual true }
+        withClue("nestedLambda") { verdicts["nestedLambda"]?.simple shouldEqual true }
     }
 
     @Test
