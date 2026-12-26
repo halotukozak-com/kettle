@@ -175,8 +175,7 @@ private fun KClassDecl.emittableNestedDecls(): List<KClassDecl> {
                 "nested class",
                 fullName dot bad.simpleName,
                 "its name `${bad.simpleName}` is not a plain identifier, so scalac would flat-encode it to a JVM " +
-                    "class " +
-                    "name other than the one kotlinc emitted and no Scala reference could reach the real class",
+                    "class name other than the one kotlinc emitted and no Scala reference could reach the real class",
             )
         }
         mapper.refusedNestedTypeNames += fullName dot bad.simpleName
