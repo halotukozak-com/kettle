@@ -457,7 +457,10 @@ class SealedHiddenChildMappingTest {
             .single { it.unit.rootName == NES("Builder") }
             .unit.objectDef
             .shouldNotBeNull()
-        objectDef.nestedClasses.single { it.simpleName == NES("WithDate") }.isSealed.shouldBeTrue()
+        objectDef.nestedClasses
+            .single { it.simpleName == NES("WithDate") }
+            .isSealed
+            .shouldBeTrue()
         val hosted = objectDef.nestedObjects
             .single { it.simpleName == NES("WithDate") }
             .nestedClasses

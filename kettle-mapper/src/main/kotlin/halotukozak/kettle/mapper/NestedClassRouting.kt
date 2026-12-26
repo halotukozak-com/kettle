@@ -401,12 +401,19 @@ private fun KClassDecl.hiddenChildDecl(sub: KSealedSubclass, ownerHidden: Boolea
 context(mapper: KotlinToScala3Mapper)
 private fun foreignHiddenChildDecl(sub: KSealedSubclass): KClassDecl? = nullable {
     assume(!sub.isTopLevel)
-    val path = sub.type.simpleName.toString().split('.')
-    val outer = mapper.topLevelDeclsByFullName[sub.type.copy(simpleName = NES(path.first())).dottedName].nn()
+    val path = sub.type.simpleName
+        .toString()
+        .split('.')
+    val outerName = sub.type
+        .copy(simpleName = NES(path.first()))
+        .dottedName
+    val outer = mapper.topLevelDeclsByFullName[outerName].nn()
     assume(outer.visibility != KVisibility.PUBLIC)
-    path.drop(1).fold(outer) { holder, name -> holder.nested.firstOrNull { it.simpleName.toString() == name }.nn() }
-        .takeIf { it.isJvmPubliclyVisible() }
-        .nn()
+    val child = path.drop(1).fold(outer) { holder, name ->
+        holder.nested.firstOrNull { it.simpleName.toString() == name }.nn()
+    }
+    assume(child.isJvmPubliclyVisible())
+    child
 }
 
 private fun Scala3TypeRef.pathWithin(pkg: NonEmptyString?): NonEmptyString =
