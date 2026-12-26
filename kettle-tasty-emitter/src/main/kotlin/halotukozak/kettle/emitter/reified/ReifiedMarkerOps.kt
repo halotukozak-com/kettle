@@ -35,6 +35,15 @@ internal object ReifiedMarkerOps {
 
     private val REFLECT_ARRAY = JvmInternalName("java/lang/reflect/Array")
 
+    private val CASTING_CONTINUATION = JvmInternalName("halotukozak/kettle/runtime/CastingContinuation")
+    private val CAST_RESULT = NES("cast")
+    private val WRAP_CONTINUATION = NES("wrap")
+    private val OBJECT_AND_CLASS_TO_OBJECT =
+        Descriptor("(${JvmTypes.OBJECT_DESCRIPTOR}${JvmTypes.CLASS_DESCRIPTOR})${JvmTypes.OBJECT_DESCRIPTOR}")
+    private val CONTINUATION_AND_CLASS_TO_CONTINUATION = Descriptor(
+        "(${JvmTypes.CONTINUATION_DESCRIPTOR}${JvmTypes.CLASS_DESCRIPTOR})${JvmTypes.CONTINUATION_DESCRIPTOR}",
+    )
+
     val MARKER = NES("reifiedOperationMarker")
     val NEED_CLASS_REIFICATION = NES("needClassReification")
 
@@ -78,6 +87,28 @@ internal object ReifiedMarkerOps {
             false,
         )
         if (bound != JvmTypes.OBJECT) visitTypeInsn(Opcode.CHECKCAST, bound)
+    }
+
+    /**
+     * `callee(...) as T` on the result of a suspend call: `COROUTINE_SUSPENDED` goes up unchanged and any other value
+     * is cast to the boxed class that [loadBoxed] pushes. The cast of the value a suspension resumes with is made by
+     * the continuation [wrapContinuation] builds.
+     */
+    fun MethodVisitor.castSuspendResult(loadBoxed: MethodVisitor.() -> Unit) {
+        loadBoxed()
+        visitMethodInsn(Opcode.INVOKESTATIC, CASTING_CONTINUATION, CAST_RESULT, OBJECT_AND_CLASS_TO_OBJECT, false)
+    }
+
+    /** Replaces the `Continuation` on the stack by one that casts the value it is resumed with to the boxed class. */
+    fun MethodVisitor.wrapContinuation(loadBoxed: MethodVisitor.() -> Unit) {
+        loadBoxed()
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            CASTING_CONTINUATION,
+            WRAP_CONTINUATION,
+            CONTINUATION_AND_CLASS_TO_CONTINUATION,
+            false,
+        )
     }
 
     /**

@@ -302,10 +302,29 @@ internal object AsmClassFacts {
      */
     private fun MethodInsnNode.returnsResultOrUnit(): Boolean {
         val next = nextRealInsnSkippingInlineMarkers()
-        if (next?.opcode == Opcodes.ARETURN) return true
+        if (next?.opcode == Opcodes.ARETURN || next.isReifiedAsCastThenReturn()) return true
         if (next?.opcode != Opcodes.POP || !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)) return false
         val unit = next.nextRealInsn()
         return unit is FieldInsnNode && unit.isUnitInstance() && unit.nextRealInsn()?.opcode == Opcodes.ARETURN
+    }
+
+    /**
+     * The `as T` of a reified type parameter, returned straight away: `iconst kind; ldc "T"; reifiedOperationMarker;
+     * checkcast; areturn`. The variant casts the value of a direct return itself and has the callee resume its caller
+     * through a continuation that casts too.
+     */
+    private fun AbstractInsnNode?.isReifiedAsCastThenReturn(): Boolean {
+        if (this?.isMarkerArgument() != true) return false
+        val marker = nextRealInsn()?.nextRealInsn() as? MethodInsnNode ?: return false
+        val cast = marker.nextRealInsn()
+        return marker.isReifiedMarker() && marker.markerKind() == AS_MARKER_KIND &&
+            cast?.opcode == Opcodes.CHECKCAST && cast.nextRealInsnSkippingNops()?.opcode == Opcodes.ARETURN
+    }
+
+    private fun AbstractInsnNode.nextRealInsnSkippingNops(): AbstractInsnNode? {
+        var next = nextRealInsn()
+        while (next != null && (next.opcode == Opcodes.NOP || next.isJumpToNextInsn())) next = next.nextRealInsn()
+        return next
     }
 
     private fun FieldInsnNode.isUnitInstance(): Boolean =
@@ -552,6 +571,7 @@ internal object AsmClassFacts {
     private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")
 
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
+    private const val AS_MARKER_KIND = 1
     private const val TYPE_OF_MARKER_KIND = 6
 
     /**

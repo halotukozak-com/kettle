@@ -19,12 +19,14 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEW_ARRAY_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.castSuspendResult
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.enumConstants
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.newArray
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.wrapContinuation
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
@@ -164,6 +166,9 @@ internal object ReifiedClassVariantRewriter {
         val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
             hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
             hostParameterTypes.last().descriptor == JvmTypes.OBJECT_DESCRIPTOR
+        val continuationLocal = hostParameterTypes.indexOfLast { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR.toString() }
+            .takeIf { it >= 0 }
+            ?.let { index -> hostParameterTypes.take(index).sumOf { it.size } }
         val tagSlot = if (isDefaultBridge) hostParameterSlots - DEFAULT_TAIL_SLOTS else hostParameterSlots
         ClassReader(hostBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
@@ -180,6 +185,7 @@ internal object ReifiedClassVariantRewriter {
                         kTypeParameters,
                         hostParameterSlots,
                         tagSlot,
+                        continuationLocal,
                         hostClassBytes,
                         externalClassBytes,
                         isStatic = access.isStatic,
@@ -285,6 +291,7 @@ internal object ReifiedClassVariantRewriter {
         kTypeParameters: Set<NonEmptyString>,
         private val hostParameterSlots: Int,
         private val tagSlot: Int,
+        private val continuationLocal: Int?,
         private val hostClassBytes: (JvmInternalName) -> ByteArray?,
         externalClassBytes: (JvmInternalName) -> ByteArray?,
         private val isStatic: Boolean,
@@ -323,6 +330,9 @@ internal object ReifiedClassVariantRewriter {
         private var suspendCallIndex = -1
         private var poppedSuspendResultIndex = -1
         private var unitAfterPopIndex = -1
+
+        /** The reified parameter the result of a suspend call is cast to, once the host does so. */
+        private var castingParameter: Int? = null
         private var instructionCount = 0
         private var loadCount = 0
         private val staticCalls = mutableListOf<MethodRef>()
@@ -433,7 +443,22 @@ internal object ReifiedClassVariantRewriter {
          * ((KClass) kType.getClassifier()).getJavaClass()` (which is what `KClassOf` is); then
          * `boxed = MethodType.methodType(raw).wrap().returnType()`.
          */
-        fun prologue(): List<(MethodVisitor) -> Unit> = listOfNotNull(hostInstanceOp()) + reified.indices.map { i ->
+        fun prologue(): List<(MethodVisitor) -> Unit> =
+            listOfNotNull(hostInstanceOp()) + evidenceOps() + listOfNotNull(continuationWrapOp())
+
+        /** The host's `Continuation` becomes one that casts the value a suspension resumes with. */
+        private fun continuationWrapOp(): ((MethodVisitor) -> Unit)? {
+            val parameter = castingParameter ?: return null
+            val local = continuationLocal ?: return null
+            val continuation = slot(local + if (isStatic) 0 else 1)
+            return { visitor ->
+                visitor.visitVarInsn(Opcode.ALOAD, continuation)
+                visitor.wrapContinuation { visitVarInsn(Opcode.ALOAD, boxedClassSlot(parameter)) }
+                visitor.visitVarInsn(Opcode.ASTORE, continuation)
+            }
+        }
+
+        private fun evidenceOps(): List<(MethodVisitor) -> Unit> = reified.indices.map { i ->
             val raw = rawClassSlot(i)
             val boxed = boxedClassSlot(i)
             val op: (MethodVisitor) -> Unit = { visitor ->
@@ -653,6 +678,11 @@ internal object ReifiedClassVariantRewriter {
                     ops += { it.isCheck(nullable) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
+                pendingKind == AS_KIND && opcode == Opcode.CHECKCAST && suspendCallIndex >= 0 -> {
+                    this.pendingKind = null
+                    replaceSuspendResultCast(typeName, cls)
+                }
+
                 pendingKind == AS_KIND && opcode == Opcode.CHECKCAST -> {
                     this.pendingKind = null
                     rejectUnreachableBound(typeName)
@@ -690,6 +720,26 @@ internal object ReifiedClassVariantRewriter {
                     add { it.visitTypeInsn(opcode, target) }
                 }
             }
+        }
+
+        /**
+         * `suspendCall(...) as T`: a suspension resumes the host's caller directly, so the callee gets a continuation
+         * that casts what it resumes with, and the cast of a direct return leaves `COROUTINE_SUSPENDED` alone.
+         */
+        private fun replaceSuspendResultCast(bound: JvmInternalName, cls: Int) {
+            val parameter = pendingParameter
+            val local = continuationLocal
+            when {
+                bound != JvmTypes.OBJECT -> reject("a suspend call result is cast to the bound $bound, not to Object")
+
+                local == null -> reject("a suspend call result is cast, but the host takes no Continuation")
+
+                (castingParameter ?: parameter) != parameter ->
+                    reject("the suspend call results are cast to different type parameters")
+
+                else -> castingParameter = parameter
+            }
+            ops += { it.castSuspendResult { visitVarInsn(Opcode.ALOAD, cls) } }
         }
 
         private fun pendingArrayMarker(): Boolean =

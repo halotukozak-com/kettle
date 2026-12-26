@@ -181,11 +181,19 @@ private class ReifiedUseScan(
         return if (returnType.isUnit()) last?.returnedCalls().orEmpty() else []
     }
 
-    /** The calls whose result is the value of this expression, through `if`/`when` branches and plain blocks. */
+    /**
+     * The calls whose result is the value of this expression, through `if`/`when` branches, plain blocks and an `as T`
+     * to a reified parameter, which the variant applies to the resumed value too.
+     */
     private fun IrExpression.returnedCalls(): List<IrCall> = when (this) {
         is IrCall -> [this]
 
         is IrWhen -> branches.flatMap { it.result.returnedCalls() }
+
+        is IrTypeOperatorCall -> when {
+            operator == IrTypeOperator.CAST && typeOperand.classifierOrNull in reified -> argument.returnedCalls()
+            else -> []
+        }
 
         is IrContainerExpression ->
             if (origin == null) (statements.lastOrNull() as? IrExpression)?.returnedCalls().orEmpty() else []
