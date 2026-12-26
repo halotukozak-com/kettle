@@ -14,13 +14,17 @@ import halotukozak.kettle.emitter.asm.ParsingOptions
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.CLASS_LITERAL_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.ENUM_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEW_ARRAY_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.enumConstants
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.newArray
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -566,6 +570,7 @@ internal class AnonymousClassCloner(
         private var heldKind: Pair<Int, () -> Unit>? = null
         private var heldName: Pair<String, () -> Unit>? = null
         private var pendingKind: Int? = null
+        private var enumArrayOpen = false
         private var pendingParameter = 0
         private var pendingNullable = false
         private var openNews = 0
@@ -677,6 +682,15 @@ internal class AnonymousClassCloner(
                 out.typeOfValue(pendingNullable) { loadKType(parameter) }
                 return
             }
+            if (pendingKind == ENUM_KIND && opcode == Opcode.ACONST_NULL) {
+                pendingKind = null
+                loadBoxed(pendingParameter)
+                return
+            }
+            if (pendingKind == ENUM_KIND && opcode == Opcode.ICONST_0 && !enumArrayOpen) {
+                enumArrayOpen = true
+                return
+            }
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             if (value in 0..5) {
                 beforeInstruction()
@@ -714,11 +728,30 @@ internal class AnonymousClassCloner(
             out.visitLdcInsn(renamed ?: value)
         }
 
-        private fun replaceCast(kind: Int?, bound: JvmInternalName) {
-            pendingKind = null
+        private fun rejectUnreachableElement(bound: JvmInternalName) {
             if (bound != JvmTypes.OBJECT && !mayReach(bound)) {
                 reject("a bound $bound, which is neither a platform or stdlib class nor a public class")
             }
+        }
+
+        private fun pendingArrayMarker(): Boolean =
+            pendingKind == NEW_ARRAY_KIND || (pendingKind == ENUM_KIND && enumArrayOpen)
+
+        private fun replaceArrayPlaceholder(typeName: JvmInternalName) {
+            val enumConstants = pendingKind == ENUM_KIND
+            pendingKind = null
+            enumArrayOpen = false
+            rejectUnreachableElement(typeName)
+            if (enumConstants) {
+                out.enumConstants(typeName) { loadBoxed(pendingParameter) }
+            } else {
+                out.newArray(typeName) { loadBoxed(pendingParameter) }
+            }
+        }
+
+        private fun replaceCast(kind: Int?, bound: JvmInternalName) {
+            pendingKind = null
+            rejectUnreachableElement(bound)
             val boxed: MethodVisitor.() -> Unit = { loadBoxed(pendingParameter) }
             if (kind == SAFE_AS_KIND) out.safeCast(bound, boxed) else out.cast(bound, boxed)
         }
@@ -734,6 +767,9 @@ internal class AnonymousClassCloner(
                 (kind == AS_KIND || kind == SAFE_AS_KIND) && opcode == Opcode.CHECKCAST -> {
                     replaceCast(kind, typeName)
                 }
+
+                opcode == Opcode.ANEWARRAY && pendingArrayMarker() ->
+                    replaceArrayPlaceholder(typeName)
 
                 else -> {
                     beforeInstruction()
@@ -880,10 +916,8 @@ internal class AnonymousClassCloner(
                     reject("a reified marker in a static method")
                 }
 
-                kind !in listOf(IS_KIND, AS_KIND, SAFE_AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) -> {
-                    reject(
-                        "marker kind $kind for '$name' is not an is-check, as-cast, safe cast, class literal or typeOf",
-                    )
+                kind !in ReifiedMarkerOps.CLASS_VARIANT_KINDS -> {
+                    reject("marker kind $kind for '$name' is not one a ClassTag or KType can stand in for")
                 }
 
                 parameter < 0 -> {

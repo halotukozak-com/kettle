@@ -4,6 +4,8 @@ kotlin/text/StringsKt$package$.CASE_INSENSITIVE_ORDER expected kotlin/text/Strin
 kotlin/text/StringsKt$package$.format expected kotlin/text/StringsKt.format(Lkotlin/String$Companion;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
 kotlin/text/StringsKt$package$.format expected kotlin/text/StringsKt.format(Lkotlin/String$Companion;Ljava/util/Locale;Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;
 suspend forwarder expected kotlin/coroutines/intrinsics/IntrinsicsKt.suspendCoroutineUninterceptedOrReturn(Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+the host declares no method AtomicArray(ILkotlin/jvm/functions/Function1;)Ljava/util/concurrent/atomic/AtomicReferenceArray; to rewrite into a ClassTag-taking variant; skipped
+the host declares no method atomicArrayOfNulls(I)Ljava/util/concurrent/atomic/AtomicReferenceArray; to rewrite into a ClassTag-taking variant; skipped
 the host declares no method fileAttributesView(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/FileAttributeView; to rewrite into a ClassTag-taking variant; skipped
 the host declares no method fileAttributesViewOrNull(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/FileAttributeView; to rewrite into a ClassTag-taking variant; skipped
 the host declares no method filterIsInstance(Ljava/lang/Iterable;)Ljava/util/List; to rewrite into a ClassTag-taking variant; skipped
@@ -11,4 +13,6 @@ the host declares no method filterIsInstance([Ljava/lang/Object;)Ljava/util/List
 the host declares no method filterIsInstanceTo(Ljava/lang/Iterable;Ljava/util/Collection;)Ljava/util/Collection; to rewrite into a ClassTag-taking variant; skipped
 the host declares no method filterIsInstanceTo(Lkotlin/sequences/Sequence;Ljava/util/Collection;)Ljava/util/Collection; to rewrite into a ClassTag-taking variant; skipped
 the host declares no method filterIsInstanceTo([Ljava/lang/Object;Ljava/util/Collection;)Ljava/util/Collection; to rewrite into a ClassTag-taking variant; skipped
+the host declares no method orEmpty([Ljava/lang/Object;)[Ljava/lang/Object; to rewrite into a ClassTag-taking variant; skipped
 the host declares no method readAttributes(Ljava/nio/file/Path;[Ljava/nio/file/LinkOption;)Ljava/nio/file/attribute/BasicFileAttributes; to rewrite into a ClassTag-taking variant; skipped
+the host declares no method toTypedArray(Ljava/util/Collection;)[Ljava/lang/Object; to rewrite into a ClassTag-taking variant; skipped
