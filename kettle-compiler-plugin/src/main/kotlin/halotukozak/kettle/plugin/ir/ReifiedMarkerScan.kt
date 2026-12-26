@@ -24,6 +24,7 @@ import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrFieldAccessExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionExpression
 import org.jetbrains.kotlin.ir.expressions.IrFunctionReference
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
 import org.jetbrains.kotlin.ir.expressions.IrReturn
 import org.jetbrains.kotlin.ir.expressions.IrTry
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
@@ -248,10 +249,59 @@ private class ReifiedUseScan(
         markUnreachable(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
         regeneratedLambdas += expression.crossinlineLambdaArguments()
-        if (callee.isSuspend && !expression.isPlainTailCall && expression !in followedTailCalls) {
+        if (callee.isSuspend && !expression.isPlainTailCall && expression !in followedTailCalls &&
+            !expression.returnsHeldValueAfterSuspension()
+        ) {
             suspendCallOutsideTail = true
         }
         return super.visitCall(expression)
+    }
+
+    /**
+     * A tail call of an inline suspend function whose body suspends once, drops the result and returns a value it held
+     * before (`init(state); return state`), through any number of such inline callees. kotlinc compiles that to a
+     * call whose result is popped and a local returned, which the variant turns into a continuation that resumes the
+     * caller with the held value.
+     */
+    private fun IrCall.returnsHeldValueAfterSuspension(): Boolean {
+        val callee = symbol.owner
+        return isTailCall && callee.isSuspend && callee.isInline && callee.returnsHeldValue(depth = 0)
+    }
+
+    private fun IrSimpleFunction.returnsHeldValue(depth: Int): Boolean {
+        val statements = (body as? IrBlockBody)?.statements ?: return false
+        val value = (statements.lastOrNull() as? IrReturn)?.value
+        val before = statements.dropLast(1)
+        return when {
+            value is IrGetValue ->
+                before.lastOrNull().isPlainSuspendingStatement() &&
+                    before.dropLast(1).none { it.containsSuspendingCall() }
+
+            value is IrCall && depth < MAX_FOLLOWED_CALLS -> {
+                val next = value.symbol.owner
+                next.isSuspend && next.isInline && next.returnsHeldValue(depth + 1) &&
+                    before.none { it.containsSuspendingCall() }
+            }
+
+            else -> false
+        }
+    }
+
+    private fun IrStatement?.isPlainSuspendingStatement(): Boolean =
+        this is IrCall && symbol.owner.let { it.isSuspend && !it.isInline }
+
+    private fun IrStatement.containsSuspendingCall(): Boolean {
+        var calls = false
+        accept(
+            object : IrElementTransformerVoid() {
+                override fun visitCall(expression: IrCall): IrExpression {
+                    if (expression.symbol.owner.isSuspend) calls = true
+                    return super.visitCall(expression)
+                }
+            },
+            null,
+        )
+        return calls
     }
 
     /**
@@ -491,6 +541,9 @@ private class ReifiedUseScan(
             FqName("kotlin.enumValueOf"),
         )
         val CHECK_NOT_NULL = FqName("kotlin.internal.ir.CHECK_NOT_NULL")
+
+        /** How many inline suspend callees deep a tail call is followed for the value its body returns. */
+        const val MAX_FOLLOWED_CALLS = 4
 
         /**
          * Operators on a value of a reified type that kotlinc compiles without a marker: a smart cast, and the null

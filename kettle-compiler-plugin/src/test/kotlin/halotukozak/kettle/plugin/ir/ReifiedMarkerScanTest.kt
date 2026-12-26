@@ -471,6 +471,44 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a suspend host that returns the value it held across a suspending lambda call is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            class Node
+
+            suspend inline fun <S : Node> addChild(state: S, init: suspend S.() -> Unit): S {
+                state.init()
+                return state
+            }
+
+            suspend inline fun <S : Node> addLast(state: S, init: suspend S.() -> Unit): S = addChild(state, init)
+
+            suspend fun record(node: Node) {}
+
+            suspend inline fun <S : Node> addTwice(state: S, init: suspend S.() -> Unit): S {
+                record(state)
+                state.init()
+                return state
+            }
+
+            suspend inline fun <reified T> held(x: Any?, init: suspend Node.() -> Unit): Node =
+                addChild(if (x is T) Node() else Node(), init)
+
+            suspend inline fun <reified T> heldTwoLevels(x: Any?, init: suspend Node.() -> Unit): Node =
+                addLast(if (x is T) Node() else Node(), init)
+
+            suspend inline fun <reified T> notHeld(x: Any?, init: suspend Node.() -> Unit): Node =
+                addTwice(if (x is T) Node() else Node(), init)
+            """,
+        )
+        verdicts["held"]?.simple shouldEqual true
+        verdicts["heldTwoLevels"]?.simple shouldEqual true
+        verdicts["notHeld"]?.simple shouldEqual false
+    }
+
+    @Test
     fun `a suspend host is simple when every suspend call is a tail call that kotlinc returns unchanged`() {
         val verdicts = verdicts(
             """
