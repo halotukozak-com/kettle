@@ -247,7 +247,8 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
 
 /** The overloads that already hold each JVM overload key while synthesized default overloads are placed one by one. */
 private class DefaultOverloadSlots(declared: List<Scala3DefDef>) {
-    private val held = declared.groupByTo(mutableMapOf<NonEmptyString, MutableList<Scala3DefDef>>()) { it.jvmOverloadKey }
+    private val held = declared
+        .groupByTo(mutableMapOf<NonEmptyString, MutableList<Scala3DefDef>>()) { it.jvmOverloadKey }
     private val retargeted = mutableListOf<Scala3DefDef>()
     private val retargetedKeys = mutableSetOf<NonEmptyString>()
 
@@ -288,13 +289,15 @@ private class DefaultOverloadSlots(declared: List<Scala3DefDef>) {
         return placed
     }
 
-    private fun retarget(def: Scala3DefDef, key: NonEmptyString, marked: Boolean): Scala3DefDef? {
+    private fun retarget(
+        def: Scala3DefDef,
+        key: NonEmptyString,
+        marked: Boolean,
+    ): Scala3DefDef? {
         val target = def.jvmMethodName.takeIf { def.hasRenamedHost } ?: def.omissionTargetName()
         val targetKey = NES(target.toString() + key.substring(def.name.length))
-        return def.copy(
-            targetName = target,
-            params = if (marked) def.params + OMISSION_MARKER else def.params,
-        ).takeIf { retargetedKeys.add(targetKey) }
+        val renamed = def.copy(targetName = target, params = if (marked) def.params + OMISSION_MARKER else def.params)
+        return renamed.takeIf { retargetedKeys.add(targetKey) }
     }
 }
 
