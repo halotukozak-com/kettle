@@ -133,8 +133,6 @@ class ReifiedMarkerScanTest {
 
             inline fun <reified T> viaNestedArgument(x: Any?): Boolean = isInstance<List<T>>(x)
 
-            inline fun <reified T> viaNullableArgument(x: Any?): Boolean = isInstance<T?>(x)
-
             inline fun <reified T> viaOtherModule(xs: List<Any?>): List<T> = xs.filterIsInstance<T>()
 
             fun <R> plainRun(f: () -> R): R = f()
@@ -145,7 +143,6 @@ class ReifiedMarkerScanTest {
             """,
         )
         verdicts["viaNestedArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
-        verdicts["viaNullableArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaOtherModule"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaRegeneratedLambda"]?.simple shouldEqual true
     }
@@ -331,6 +328,33 @@ class ReifiedMarkerScanTest {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
         }
         verdicts["unrelated"] shouldEqual Verdict(holdsMarker = false, simple = false)
+    }
+
+    @Test
+    fun `a nullable spelling of the type parameter reaches the callee's operators like the parameter itself`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified U> isInstance(x: Any?): Boolean = x is U
+
+            inline fun <reified U> cast(x: Any?): U = x as U
+
+            inline fun <reified U> classOf(): Any = U::class
+
+            inline fun <reified T> isNullable(x: Any?): Boolean = isInstance<T?>(x)
+
+            inline fun <reified T> castNullable(x: Any?): T? = cast<T?>(x)
+
+            inline fun <reified T> classOfNullable(): Any = classOf<T?>()
+
+            inline fun <reified T> inList(x: Any?): Boolean = isInstance<List<T?>>(x)
+            """,
+        )
+        for (name in listOf("isNullable", "castNullable", "classOfNullable")) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
+        }
+        withClue("inList") { verdicts["inList"]?.simple shouldEqual false }
     }
 
     @Test

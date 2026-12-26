@@ -35,7 +35,6 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isAny
-import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.typeOrNull
@@ -514,8 +513,9 @@ private class ReifiedUseScan(
         return listOfNotNull(own) + nested
     }
 
+    /** The parameter itself or `T?`, which the markers name `T?` and the variant treats as `T`. */
     private val IrType.isBareReified: Boolean
-        get() = classifierOrNull in reified && !isMarkedNullable() && (this as? IrSimpleType)?.arguments.isNullOrEmpty()
+        get() = classifierOrNull in reified && (this as? IrSimpleType)?.arguments.isNullOrEmpty()
 
     private val IrType.mentionsReified: Boolean
         get() = classifierOrNull in reified || (this as? IrSimpleType)?.arguments.orEmpty().any {

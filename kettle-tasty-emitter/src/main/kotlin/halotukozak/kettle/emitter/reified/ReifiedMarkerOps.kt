@@ -26,7 +26,8 @@ internal object ReifiedMarkerOps {
     val CLASS_VARIANT_KINDS =
         setOf(NEW_ARRAY_KIND, AS_KIND, SAFE_AS_KIND, IS_KIND, CLASS_LITERAL_KIND, ENUM_KIND, TYPE_OF_KIND)
 
-    private val NULLABLE_NAME_KINDS = setOf(NEW_ARRAY_KIND, AS_KIND, SAFE_AS_KIND, IS_KIND, TYPE_OF_KIND)
+    private val NULLABLE_NAME_KINDS =
+        setOf(NEW_ARRAY_KIND, AS_KIND, SAFE_AS_KIND, IS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND)
 
     private val KCLASS = JvmInternalName("kotlin/reflect/KClass")
     private val KTYPE_PROJECTION = JvmInternalName("kotlin/reflect/KTypeProjection")
