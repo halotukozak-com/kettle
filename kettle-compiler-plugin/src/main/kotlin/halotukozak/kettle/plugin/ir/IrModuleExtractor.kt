@@ -2,6 +2,7 @@
 
 package halotukozak.kettle.plugin.ir
 
+import halotukozak.kettle.metadata.InlineCalleeReader
 import halotukozak.kettle.model.intermediate.KClassDecl
 import halotukozak.kettle.model.intermediate.KClassShape
 import halotukozak.kettle.model.intermediate.KDeclKind
@@ -98,7 +99,10 @@ import org.jetbrains.kotlin.types.Variance
  * carries BOTH a DispatchReceiver for the enclosing class's `this` AND an ExtensionReceiver for the
  * extended type (verified by [ExtensionReceiverIrProbeTest][halotukozak.kettle.plugin.ExtensionReceiverIrProbeTest]).
  */
-internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) -> String? = { null }) {
+internal class IrModuleExtractor(
+    private val jvmActualOfExpectClass: (String) -> String? = { null },
+    private val inlineCallees: InlineCalleeReader? = null,
+) {
     companion {
         private val COMPONENT_N = Regex("^component[0-9]+$")
         private val DATA_CLASS_OVERRIDABLE = ["equals", "hashCode", "toString"]
@@ -499,9 +503,9 @@ internal class IrModuleExtractor(private val jvmActualOfExpectClass: (String) ->
             // override or an Any member like equals/hashCode/toString always has a real instance twin) --
             // every other function keeps the default `true` unconditionally.
             hasDispatchableTwin = !ownerIsValueClass || function.overriddenSymbols.isNotEmpty(),
-            hostHoldsReifiedMarker = function.hostHoldsReifiedMarker,
-            reifiedMarkersAreSimple = function.reifiedMarkersAreSimple,
-            reifiedKTypeParameterNames = function.reifiedTypeOfParameterNames,
+            hostHoldsReifiedMarker = function.hostHoldsReifiedMarker(inlineCallees),
+            reifiedMarkersAreSimple = function.reifiedMarkersAreSimple(inlineCallees),
+            reifiedKTypeParameterNames = function.reifiedTypeOfParameterNames(inlineCallees),
         )
     }
 
