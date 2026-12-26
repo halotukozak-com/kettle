@@ -276,8 +276,10 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
     val bridgeable = bridgesGenericCtorParams(nested)
     val bridged = mutableMapOf<Int, Scala3TypeRef>()
     val mappedCtorParams = primaryConstructorParams.mapIndexed { index, (name, type) ->
-        // kotlinc types such a parameter as Object, and no bridge unboxes the Result a Scala caller passes.
-        if (!isValueClass && type.isResult) {
+        // kotlinc types such a parameter as Object; a class whose constructor takes kotlin.Result gets a public
+        // constructor over the boxed Result that unboxes into kotlinc's erased one.
+        val resultBridged = bridgesResultCtorParam(type, nested)
+        if (!isValueClass && type.isResult && !resultBridged) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.VALUE_CLASS,
                 "class",
@@ -285,7 +287,7 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
                 "a primary constructor parameter of type kotlin.Result has no bridge to its erased JVM type",
             )
         }
-        val genericBridged = bridgesCtorParam(type, bridgeable)
+        val genericBridged = bridgesCtorParam(type, bridgeable) || resultBridged
         val erased = if (isValueClass ||
             genericBridged
         ) {
@@ -297,7 +299,9 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
             mapper.refuseAndAbortIfUnrepresentable(type, "class", fullName, genericValueClassBridged = genericBridged)
         }
         if (erased != null && !erased.isNullableAnyVal) anyCtorParamErased = true
-        if (genericBridged) bridged[index] = type.bridgedUnderlying ?: Scala3TypeRef.OBJECT
+        if (genericBridged) {
+            bridged[index] = type.bridgedUnderlying.takeUnless { resultBridged } ?: Scala3TypeRef.OBJECT
+        }
         Scala3Param(name, erased ?: type.toScala3())
     }
     return CtorParams(mappedCtorParams, anyCtorParamErased, bridged)
@@ -311,6 +315,11 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
 context(mapper: KotlinToScala3Mapper)
 private fun KClassDecl.bridgesCtorParam(type: KTypeRef, bridgeable: Boolean): Boolean =
     (bridgeable && type.isBridgedGenericValueClass) || (isValueClass && type.isBridgedNonGenericValueClass)
+
+/** A plain, non-data class whose primary constructor Scala can see takes a non-null `kotlin.Result` as a boxed parameter. */
+private fun KClassDecl.bridgesResultCtorParam(type: KTypeRef, nested: Boolean): Boolean = type.isDirectResult &&
+    !nested && kind == KDeclKind.CLASS && !isValueClass && !isData && !isAbstract && !isSealed && !isInner &&
+    primaryConstructorVisibility.isVisibleToScala
 
 private fun KClassDecl.bridgesGenericCtorParams(nested: Boolean): Boolean =
     !nested && kind == KDeclKind.CLASS && !isValueClass && !isAbstract && !isSealed && !isInner &&

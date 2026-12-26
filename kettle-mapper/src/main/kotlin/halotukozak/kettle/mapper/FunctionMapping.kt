@@ -77,11 +77,12 @@ private val KFunctionDecl.bridgeableSuspendShape: Boolean
 
 /**
  * [bridgesPosition] for the return type. A suspend function delivers its result through the Continuation, so a
- * non-generic value-class return keeps its boxed class there instead of being bridged.
+ * value-class return keeps its boxed class there instead of being bridged.
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun KFunctionDecl.bridgesReturn(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
-    bridgesPosition(type, ownerIsValueClass) && !(isSuspend && type.isBridgedNonGenericValueClass)
+    bridgesPosition(type, ownerIsValueClass) &&
+        !(isSuspend && (type.isBridgedNonGenericValueClass || type.isBridgedGenericValueClass))
 
 /**
  * [bridgesPosition] for the value parameter [param]. A vararg of a non-generic value class is the class's own
@@ -210,7 +211,12 @@ internal fun KFunctionDecl.representsGenericValueClassReturn(type: KTypeRef, own
         (
             !ownerIsValueClass && !isAbstract && genericValueClassBridgeable(false) &&
                 type.isNullableBridgedGenericValueClass
-        )
+        ) ||
+        suspendDeliversBoxed(type, ownerIsValueClass)
+
+/** A non-null generic value class returned by a suspend member arrives boxed through the Continuation. */
+internal fun KFunctionDecl.suspendDeliversBoxed(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
+    isSuspend && !ownerIsValueClass && type.isBridgedGenericValueClass
 
 /**
  * True when a bridged generic value class position can be backed for this function shape. A vararg beside it is
