@@ -397,7 +397,9 @@ internal fun relocateCompanionNamedFactories(perFile: List<MappedFile>): List<Ma
                                 "companionIndex entry $pkg.${m.name} -> $targetIndex has no objectDef"
                             }
                             val targetObjectDef = targetUnit.objectDef
-                            val occupant = targetObjectDef.methods.firstOrNull { key != null && it.jvmOverloadKey == key }
+                            val occupant = key?.let { occupied ->
+                                targetObjectDef.methods.firstOrNull { it.jvmOverloadKey == occupied }
+                            }
                             val relocated = when {
                                 occupant == null -> targetObjectDef.methods + moved
 
