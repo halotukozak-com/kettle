@@ -21,6 +21,7 @@ import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.InsnNode
 import org.objectweb.asm.tree.IntInsnNode
 import org.objectweb.asm.tree.InvokeDynamicInsnNode
+import org.objectweb.asm.tree.JumpInsnNode
 import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.MethodNode
@@ -330,6 +331,8 @@ internal object AsmClassFacts {
 
                 next is MethodInsnNode && next.owner == INLINE_MARKER -> next = next.next
 
+                next.opcode == Opcodes.NOP || next.isJumpToNextInsn() -> next = next.next
+
                 next.isMarkerArgument() ->
                     if (next.next.isInlineMarkerCall()) next = next.next else return next
 
@@ -347,6 +350,10 @@ internal object AsmClassFacts {
         }
         return previous
     }
+
+    /** The `goto` that older kotlinc lines leave after an inlined call, to the instruction that follows it anyway. */
+    private fun AbstractInsnNode.isJumpToNextInsn(): Boolean =
+        this is JumpInsnNode && opcode == Opcodes.GOTO && label.nextRealInsn() == nextRealInsn()
 
     private fun AbstractInsnNode.isMarkerArgument(): Boolean =
         (this is InsnNode && opcode in Opcodes.ICONST_0..Opcodes.ICONST_5) ||
