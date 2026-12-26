@@ -12,6 +12,7 @@ import halotukozak.kettle.model.intermediate.KVariance
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3CapturedSuperclassInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3KTypeInline
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -348,7 +349,9 @@ private fun KFunctionDecl.mapErased(
             val reason =
                 usingClauseStaysLeadingReason(jvmOwnerIsStatic, ownerIsValueClass, memberOwner, primary, bridges)
             primary = primary.copy(usingLast = reason == null)
-            if (keepsOnlyPrimary(fullName, reason)) return [primary].withCapturedSuperclassTwins()
+            if (keepsOnlyPrimary(fullName, reason)) {
+                return [primary].withKTypeTwins(memberOwner).withCapturedSuperclassTwins()
+            }
         }
         val aliases = if (reifiedClassParams.isEmpty()) {
             listOfNotNull(
@@ -374,7 +377,7 @@ private fun KFunctionDecl.mapErased(
         // function call site to catch a cross-declaration collision.
         val resolved = (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(ownerFullName)
         // The curried twin is `inline` and leaves no JVM method, so it takes no part in the erasure-collision pass.
-        withCurriedTwins(resolved, jvmOwnerIsStatic).withCapturedSuperclassTwins()
+        withCurriedTwins(resolved, jvmOwnerIsStatic).withKTypeTwins(memberOwner).withCapturedSuperclassTwins()
     }
 }.orEmpty()
 
@@ -397,6 +400,31 @@ private fun KFunctionDecl.underOperatorName(
             hasParamClause = operatorAlias.hasParamClause,
         )
     }
+}
+
+/**
+ * A member of a class that asks for `typeOf` becomes a flat method taking the `KTypeOf` evidence under a name of its own,
+ * and an `inline` method under the Kotlin name that passes the given: no overload of the name names `KTypeOf`, so a
+ * caller of another overload needs no `kettle-runtime-reflect`.
+ */
+private fun List<Scala3DefDef>.withKTypeTwins(memberOwner: MemberOwner): List<Scala3DefDef> = flatMap { def ->
+    val twinnable = memberOwner == MemberOwner.CLASS &&
+        def.reifiedKTypeParams.isNotEmpty() &&
+        def.reifiedKTypeParams == def.reifiedClassParams &&
+        def.reifiedCapturedSuperclasses.isEmpty() &&
+        def.contextParams.isEmpty() &&
+        def.receiverParam == null &&
+        def.suspendClause == null
+    if (!twinnable) return@flatMap listOf(def)
+    val shape = def.params.joinToString { it.type.toString() }
+    val flatName = NES("${def.name}\$ktype\$${shape.hashCode().toUInt()}")
+    val flat = def.copy(name = flatName, jvmMethodName = def.jvmMethodName ?: def.name)
+    val twin = def.copy(
+        synthesis = Scala3KTypeInline(flatName, def.reifiedClassParams),
+        reifiedClassParams = [],
+        reifiedKTypeParams = [],
+    )
+    listOf(flat, twin)
 }
 
 /**

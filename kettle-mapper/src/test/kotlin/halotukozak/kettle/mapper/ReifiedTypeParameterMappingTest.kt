@@ -13,6 +13,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
+import halotukozak.kettle.model.scala3.Scala3KTypeInline
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
@@ -344,10 +345,21 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
-    fun `a reified member of a class that asks for typeOf is still refused`() {
+    fun `a reified member of a class that asks for typeOf maps to an inline twin and a flat method taking KTypeOf`() {
         val result = mapMember(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]), KPlainClass())
 
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+        val twin = methods.single { it.name == NES("isA") }
+        val flat = methods.single { it.name != NES("isA") }
+        twin.isInlineTwin shouldEqual true
+        twin.reifiedClassParams.shouldBeEmpty()
+        (twin.synthesis as Scala3KTypeInline).flatName shouldEqual flat.name
+        flat.reifiedKTypeParams shouldEqual [NES("T")]
     }
 
     @Test

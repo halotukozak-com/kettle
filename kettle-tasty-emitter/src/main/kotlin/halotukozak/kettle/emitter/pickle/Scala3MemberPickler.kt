@@ -9,6 +9,7 @@ import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumCase
+import halotukozak.kettle.model.scala3.Scala3KTypeInline
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3SuspendAdapter
@@ -474,6 +475,16 @@ internal class Scala3MemberPickler(
             typeParamsAfterReceiver,
         )
 
+        is Scala3KTypeInline -> pickleKTypeInline(
+            def,
+            synthesis,
+            owner,
+            inlineThisType(enclosingThisType),
+            scopeId,
+            typeParamLabels,
+            typeParamsAfterReceiver,
+        )
+
         else -> null
     }
 
@@ -751,6 +762,73 @@ internal class Scala3MemberPickler(
             concatPicked([match, pickleDefDefReturnType(def, owner, typeParamLabels)]),
         )
         return CurriedInlinePicked(clauses, typed)
+    }
+
+    /**
+     * `inline def name[T](<params>): R = flatName[T](<params>)(using KTypeOf.kTypeOf[T])`, the call of the flat sibling
+     * that takes the evidence. The given is named, not summoned, so the inlined call expands the macro behind it.
+     */
+    private fun pickleKTypeInline(
+        def: Scala3DefDef,
+        twin: Scala3KTypeInline,
+        owner: Scala3ClassDef?,
+        enclosingThisType: ByteArray,
+        scopeId: Int,
+        typeParamLabels: Map<NonEmptyString, String>,
+        typeParamsAfterReceiver: Boolean,
+    ): CurriedInlinePicked {
+        val labels = def.params.indices.map { "ktype$scopeId:$it" }
+        val clauses = capturedInlineClauses(def, owner, typeParamLabels, typeParamsAfterReceiver, labels, emptyList())
+        val select = plain(
+            buffer {
+                writeByte(TastyFormat.SELECT())
+                writeNat(names.utf8(twin.flatName.toString()))
+                writeByte(TastyFormat.THIS())
+            } +
+                enclosingThisType,
+        )
+        val typeApplied = applyToFlatSibling(def, select, receiver = null, typeParamLabels, typeParamsAfterReceiver)
+        val ownApplied = if (def.params.isNotEmpty() || def.hasParamClause) {
+            capturedApply(typeApplied, labels.map(::capturedArgument))
+        } else {
+            typeApplied
+        }
+        val evidence = twin.evidenceTypeParams.map { kTypeOfGiven(typeParamLabels.getValue(it)) }
+        val typed = lengthFramedPicked(
+            TastyFormat.TYPED(),
+            concatPicked([capturedApply(ownApplied, evidence), pickleDefDefReturnType(def, owner, typeParamLabels)]),
+        )
+        return CurriedInlinePicked(clauses, typed)
+    }
+
+    /** `KTypeOf.kTypeOf[T]`, the given of the opaque `KTypeOf` of `kettle-runtime-reflect`. */
+    private fun kTypeOfGiven(typeParamLabel: String): Picked {
+        fun memberRef(tag: Int, nameRef: Int) = plain(
+            buffer {
+                writeByte(tag)
+                writeNat(nameRef)
+                writeByte(TastyFormat.TERMREFpkg())
+                writeNat(names.qualified(REFLECT_PACKAGE))
+            },
+        )
+
+        val signedName = names.signedRef(
+            names.utf8(K_TYPE_OF_GIVEN),
+            names.qualified(Scala3TypeRef.KTYPE.dottedName),
+            emptyList(),
+            1,
+        )
+        val select = lengthFramedPicked(
+            TastyFormat.SELECTin(),
+            concatPicked(
+                [
+                    plain(buffer { writeNat(signedName) }),
+                    memberRef(TastyFormat.TERMREF(), names.utf8(K_TYPE_OF)),
+                    memberRef(TastyFormat.TYPEREF(), names.objectClass(names.utf8(K_TYPE_OF))),
+                ],
+            ),
+        )
+        return lengthFramedPicked(TastyFormat.TYPEAPPLY(), concatPicked([select, typeParamRef(typeParamLabel)]))
     }
 
     private fun capturedInlineClauses(
@@ -1240,6 +1318,8 @@ internal class Scala3MemberPickler(
 
 private const val ANONYMOUS_CLASS: String = "\$anon"
 private const val BOXED: String = "Boxed"
+private const val K_TYPE_OF: String = "KTypeOf"
+private const val K_TYPE_OF_GIVEN: String = "kTypeOf"
 
 /** The type a `Boxed` match binds for one reified parameter, the label of its binder and of the anonymous class. */
 private class CapturedBinding(

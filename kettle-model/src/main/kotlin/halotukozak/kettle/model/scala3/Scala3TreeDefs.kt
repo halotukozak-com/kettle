@@ -125,6 +125,17 @@ public class Scala3CapturedSuperclassInline(
 ) : Scala3DefDefSynthesis
 
 /**
+ * Marks a [Scala3DefDef] as the `inline` face of a reified function whose host body asks for `typeOf`: its signature
+ * names no `KTypeOf`, and its body calls [flatName], the sibling that takes the evidence, with the `KTypeOf` given of
+ * each of [evidenceTypeParams] spelled out. Only a call of the `inline` method needs `kettle-runtime-reflect`; the other
+ * overloads of the name resolve without it.
+ */
+public class Scala3KTypeInline(
+    public val flatName: NonEmptyString,
+    public val evidenceTypeParams: List<NonEmptyString>,
+) : Scala3DefDefSynthesis
+
+/**
  * One parameter of a flat method that kotlinc compiled from a `suspend (A) -> R` function type, which Scala sees as
  * `Function2[A, Continuation[R], Object]`. The twin takes `A => Suspend[R]` there instead and wraps it with
  * `halotukozak.kettle.runtime.<adapter>[<typeArguments>]` before the flat call.
@@ -453,7 +464,7 @@ public data class Scala3DefDef(
         private val KTYPE_OF = Scala3TypeRef(
             NES("halotukozak.kettle.runtime.reflect"),
             NES("KTypeOf"),
-            aliasExpansion = Scala3TypeRef(NES("kotlin.reflect"), NES("KType")),
+            aliasExpansion = Scala3TypeRef.KTYPE,
         )
     }
 
@@ -489,7 +500,7 @@ public data class Scala3DefDef(
 
     /** True for the synthesized `inline` twins, which leave no JVM method and call their flat sibling on `this`. */
     val isInlineTwin: Boolean get() = synthesis is Scala3CurriedInline || synthesis is Scala3SuspendLambdaInline ||
-        synthesis is Scala3CapturedSuperclassInline
+        synthesis is Scala3CapturedSuperclassInline || synthesis is Scala3KTypeInline
 
     init {
         require(reifiedClassParams.containsAll(reifiedKTypeParams)) {
