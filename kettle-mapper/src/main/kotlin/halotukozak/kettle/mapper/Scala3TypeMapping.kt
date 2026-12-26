@@ -169,11 +169,11 @@ internal object Scala3TypeMapping {
     internal val primitiveArrayNames: Set<NonEmptyString> get() = PRIMITIVE_ARRAY_ELEMENTS.keys
 
     /**
-     * A plain Kotlin/Scala identifier segment. Shared with `KotlinToScala3Mapper`'s own declaration-name
-     * check so both files refuse the SAME shape of non-identifier text — a nested-class dot chain's own
-     * segments are checked against this too.
+     * A class-name segment scalac keeps verbatim in the JVM name. A `$` is allowed: scalac emits
+     * `object Outer { class `$x` }` as `Outer$$x`, the same name kotlinc uses, so a `$`-named nested
+     * class stays reachable. Names with spaces, `-` or other symbols are not.
      */
-    internal val PLAIN_IDENTIFIER: Regex = Regex("^[A-Za-z_][A-Za-z0-9_]*$")
+    internal val PLAIN_IDENTIFIER: Regex = Regex("^[A-Za-z_$][A-Za-z0-9_$]*$")
 
     /** True when every dot-separated segment of [dottedSimpleName] is a [PLAIN_IDENTIFIER]. */
     private fun isPlainDotChain(dottedSimpleName: NonEmptyString): Boolean =
