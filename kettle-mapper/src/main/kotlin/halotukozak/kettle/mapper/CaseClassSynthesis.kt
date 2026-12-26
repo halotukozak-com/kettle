@@ -108,8 +108,10 @@ internal object CaseClassSynthesis {
         val candidateIndexSets = trailingDrops + singleNonFinalDrops
 
         val fullArityCopy = Scala3DefDef(ScalaRuntimeMemberNames.COPY, selfType, params = ctorParams)
+
         // A class type parameter erases to its bound, so `copy(event: E)` and `copy(argument: Any?)` stay apart.
         fun Scala3DefDef.erasedKey() = copy(typeParams = classTypeParams).boundedJvmOverloadKey
+
         val seen = mutableSetOf(fullArityCopy.erasedKey())
         return candidateIndexSets.mapNotNull { suppliedIndices ->
             val candidate = Scala3DefDef(
