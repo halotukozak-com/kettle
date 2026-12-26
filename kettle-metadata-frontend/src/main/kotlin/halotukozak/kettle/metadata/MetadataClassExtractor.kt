@@ -330,6 +330,7 @@ internal class MetadataClassExtractor(
 
                         KDeclKind.ENUM_CLASS -> KEnumClass(entries = enumEntries)
                     }
+                    val hiddenMethods = AsmClassFacts.hiddenMethodsOf(classFile.node)
                     val declaredFunctions = kmClass.functions.mapNotNull { fn ->
                         members.extractFunction(
                             fn,
@@ -337,6 +338,7 @@ internal class MetadataClassExtractor(
                             owner = ownerFacts,
                             hostBytes = { index.bytesOf(classInternalName) },
                             classBytes = index::bytesOf,
+                            hiddenMethods = hiddenMethods,
                         )
                     }
                     val extractedProperties = kmClass.properties.map { property ->

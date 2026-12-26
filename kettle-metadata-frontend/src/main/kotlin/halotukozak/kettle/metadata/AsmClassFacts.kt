@@ -16,6 +16,7 @@ import org.objectweb.asm.Type
 import org.objectweb.asm.signature.SignatureReader
 import org.objectweb.asm.signature.SignatureVisitor
 import org.objectweb.asm.tree.AbstractInsnNode
+import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.InsnNode
@@ -52,6 +53,22 @@ internal object AsmClassFacts {
         val entry = node.innerClasses?.firstOrNull { it.name == node.name }.nn()
         val outerName = entry.outerName.nn()
         Nesting(JvmInternalName(outerName), entry.innerName, entry.isStatic)
+    }
+
+    /**
+     * The `name + descriptor` of every method carrying `@Deprecated(level = HIDDEN)`. `@Metadata` still lists such a
+     * function among the declared ones. `ACC_SYNTHETIC` alone is not the signal: kotlinc marks the compiled form of
+     * a public inline reified function that way too.
+     */
+    internal fun hiddenMethodsOf(node: ClassNode): Set<String> = node.methods
+        .filter { method -> method.visibleAnnotations.orEmpty().any { it.isHiddenDeprecation() } }
+        .mapTo(mutableSetOf()) { it.name + it.desc }
+
+    private fun AnnotationNode.isHiddenDeprecation(): Boolean {
+        val levelIndex = values.orEmpty().indexOf(DEPRECATED_LEVEL_ELEMENT)
+        val level = values.orEmpty().getOrNull(levelIndex + 1) as? Array<*>
+        return desc == Type.getDescriptor(Deprecated::class.java) && levelIndex >= 0 &&
+            level?.lastOrNull() == DeprecationLevel.HIDDEN.name
     }
 
     /** Every nested/inner class's own internal name found in this class's `InnerClasses` table — the fallback
@@ -537,6 +554,7 @@ internal object AsmClassFacts {
     private val INTRINSICS = JvmTypes.INTRINSICS.toString()
     private val STRING_CONCAT_FACTORY = JvmTypes.STRING_CONCAT_FACTORY.toString()
     private val SWITCH_BOOTSTRAPS = JvmTypes.SWITCH_BOOTSTRAPS.toString()
+    private const val DEPRECATED_LEVEL_ELEMENT = "level"
     private const val TYPE_SWITCH = "typeSwitch"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
     private val INLINE_MARKER = JvmTypes.INLINE_MARKER.toString()

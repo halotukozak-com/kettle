@@ -522,6 +522,41 @@ class CompanionFactoryRelocationTest {
     }
 
     @Test
+    fun `a declared factory in one facade wins over the default overload of another facade, in either order`() {
+        val cfgFile = KFileDecl(PKG, NES("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
+        val defaulted = KFileDecl(
+            PKG,
+            NES("A.kt"),
+            topLevelFunctions = [
+                KFunctionDecl(
+                    NES("Cfg"),
+                    CFG_REF,
+                    valueParameters = [KValueParam(NES("width"), KTypeRef.INT, hasDefault = true)],
+                ),
+            ],
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/AKt"),
+        )
+        val declared = KFileDecl(
+            PKG,
+            NES("B.kt"),
+            topLevelFunctions = [KFunctionDecl(NES("Cfg"), CFG_REF)],
+            jvmFacadeInternalName = JvmInternalName("kettle/sample/BKt"),
+        )
+
+        for (files in [[defaulted, declared], [declared, defaulted]]) {
+            val result = KModule([cfgFile] + files).mapped()
+
+            result.unsupported.shouldBeEmpty()
+            val objectDef = result.units
+                .single { it.unit.fullName == NES("$PKG.Cfg") }
+                .unit.objectDef
+                .shouldNotBeNull()
+            val noArg = objectDef.methods.filter { it.name == NES("apply") && it.params.isEmpty() }
+            noArg.single().synthesis.shouldBeNull()
+        }
+    }
+
+    @Test
     fun `a top-level property sharing a companion's name is reported under its facade's qualified name`() {
         val cfgFile = KFileDecl(PKG, NES("Cfg.kt"), classes = [companionClass("Cfg", "Default")])
         val property = KPropertyDecl(NES("Cfg"), CFG_REF)
