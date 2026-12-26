@@ -734,6 +734,21 @@ internal class AnonymousClassCloner(
             }
         }
 
+        private fun pendingArrayMarker(): Boolean =
+            pendingKind == NEW_ARRAY_KIND || (pendingKind == ENUM_KIND && enumArrayOpen)
+
+        private fun replaceArrayPlaceholder(typeName: JvmInternalName) {
+            val enumConstants = pendingKind == ENUM_KIND
+            pendingKind = null
+            enumArrayOpen = false
+            rejectUnreachableElement(typeName)
+            if (enumConstants) {
+                out.enumConstants(typeName) { loadBoxed(pendingParameter) }
+            } else {
+                out.newArray(typeName) { loadBoxed(pendingParameter) }
+            }
+        }
+
         private fun replaceCast(kind: Int?, bound: JvmInternalName) {
             pendingKind = null
             rejectUnreachableElement(bound)
@@ -753,18 +768,8 @@ internal class AnonymousClassCloner(
                     replaceCast(kind, typeName)
                 }
 
-                kind == NEW_ARRAY_KIND && opcode == Opcode.ANEWARRAY -> {
-                    pendingKind = null
-                    rejectUnreachableElement(typeName)
-                    out.newArray(typeName) { loadBoxed(pendingParameter) }
-                }
-
-                kind == ENUM_KIND && enumArrayOpen && opcode == Opcode.ANEWARRAY -> {
-                    pendingKind = null
-                    enumArrayOpen = false
-                    rejectUnreachableElement(typeName)
-                    out.enumConstants(typeName) { loadBoxed(pendingParameter) }
-                }
+                opcode == Opcode.ANEWARRAY && pendingArrayMarker() ->
+                    replaceArrayPlaceholder(typeName)
 
                 else -> {
                     beforeInstruction()

@@ -37,7 +37,13 @@ class ReifiedTypeParameterAcceptanceTest {
 
             inline fun <reified T> classNameOfT(): String = typeOf<T>().toString()
 
-            inline fun <reified T : Enum<T>> enumsOfT(): String = enumValues<T>().toList().toString()
+            interface Check {
+                fun test(value: Any?): Boolean
+            }
+
+            inline fun <reified T> enumsOfT(): Check = object : Check {
+                override fun test(value: Any?): Boolean = value is T && typeOf<T>().isMarkedNullable
+            }
 
             fun greet(name: String): String = "hello " + name
             """
@@ -54,7 +60,7 @@ class ReifiedTypeParameterAcceptanceTest {
         out.kettleWarnings shouldHaveNoEntryContaining "isInstanceOfT"
         // A typeOf is rewritten into a KTypeOf-taking variant.
         out.kettleWarnings shouldHaveNoEntryContaining "classNameOfT"
-        // enumValues has no rewrite, so the function that calls it stays refused.
+        // A typeOf inside an object expression has no rewrite, so the function that holds it stays refused.
         out.kettleWarnings.shouldHaveEntryContainingAll("enumsOfT", "reified type parameter")
         // The ORDINARY declaration alongside them must NOT be refused -- one unrepresentable declaration
         // doesn't sacrifice the rest of the module.

@@ -660,18 +660,7 @@ internal object ReifiedClassVariantRewriter {
                     ops += { it.safeCast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
-                pendingKind == NEW_ARRAY_KIND && opcode == Opcode.ANEWARRAY -> {
-                    this.pendingKind = null
-                    rejectUnreachableBound(typeName)
-                    ops += { it.newArray(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
-                }
-
-                pendingKind == ENUM_KIND && enumArrayOpen && opcode == Opcode.ANEWARRAY -> {
-                    this.pendingKind = null
-                    enumArrayOpen = false
-                    rejectUnreachableBound(typeName)
-                    ops += { it.enumConstants(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
-                }
+                opcode == Opcode.ANEWARRAY && pendingArrayMarker() -> replaceArrayPlaceholder(typeName, cls)
 
                 opcode == Opcode.NEW && capturedClassOf(typeName) != null -> replayCapturedNew(typeName)
 
@@ -694,6 +683,23 @@ internal object ReifiedClassVariantRewriter {
                 else -> {
                     val target = capturedSuperclasses[typeName] ?: cloner.retarget(typeName)
                     add { it.visitTypeInsn(opcode, target) }
+                }
+            }
+        }
+
+        private fun pendingArrayMarker(): Boolean =
+            pendingKind == NEW_ARRAY_KIND || (pendingKind == ENUM_KIND && enumArrayOpen)
+
+        private fun replaceArrayPlaceholder(typeName: JvmInternalName, cls: Int) {
+            val enumConstants = pendingKind == ENUM_KIND
+            pendingKind = null
+            enumArrayOpen = false
+            rejectUnreachableBound(typeName)
+            ops += { visitor: MethodVisitor ->
+                if (enumConstants) {
+                    visitor.enumConstants(typeName) { visitVarInsn(Opcode.ALOAD, cls) }
+                } else {
+                    visitor.newArray(typeName) { visitVarInsn(Opcode.ALOAD, cls) }
                 }
             }
         }
