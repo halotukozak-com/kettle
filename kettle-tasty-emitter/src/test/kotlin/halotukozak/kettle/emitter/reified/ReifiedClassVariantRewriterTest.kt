@@ -61,7 +61,7 @@ class ReifiedClassVariantRewriterTest {
     private val intrinsics = JvmInternalName("kotlin/jvm/internal/Intrinsics")
 
     private fun MethodVisitor.marker(kind: Int, name: String) {
-        if (kind == TYPE_OF_KIND) {
+        if (kind > 5) {
             visitIntInsn(Opcode.BIPUSH, kind)
         } else {
             visitInsn(
@@ -71,8 +71,7 @@ class ReifiedClassVariantRewriterTest {
                     2 -> Opcode.ICONST_2
                     3 -> Opcode.ICONST_3
                     4 -> Opcode.ICONST_4
-                    5 -> Opcode.ICONST_5
-                    else -> error("unsupported kind $kind")
+                    else -> Opcode.ICONST_5
                 },
             )
         }
@@ -137,6 +136,24 @@ class ReifiedClassVariantRewriterTest {
                 Descriptor("()Ljava/lang/String;"),
                 false,
             )
+            visitInsn(Opcode.ARETURN)
+        }
+
+    /** `newArrayOfT`: `arrayOfNulls<T>(n)`, kind 0 named `T?` followed by the placeholder `anewarray`. */
+    private val newArrayOfT: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("newArrayOfT", "(I)[Ljava/lang/Object;") {
+            visitVarInsn(Opcode.ILOAD, 0)
+            marker(0, "T?")
+            visitTypeInsn(Opcode.ANEWARRAY, JvmInternalName("java/lang/Object"))
+            visitInsn(Opcode.ARETURN)
+        }
+
+    /** `enumConstantsOfT`: `enumValues<T>()`, kind 5 followed by the placeholder `iconst_0; anewarray Enum`. */
+    private val enumConstantsOfT: Triple<String, String, MethodVisitor.() -> Unit> =
+        Triple("enumConstantsOfT", "()[Ljava/lang/Enum;") {
+            marker(5, "T")
+            visitInsn(Opcode.ICONST_0)
+            visitTypeInsn(Opcode.ANEWARRAY, JvmInternalName("java/lang/Enum"))
             visitInsn(Opcode.ARETURN)
         }
 
@@ -470,6 +487,30 @@ class ReifiedClassVariantRewriterTest {
     }
 
     @Test
+    fun `an array creation variant builds an array of the boxed class`() {
+        val result = rewrite(hostWith(newArrayOfT), "newArrayOfT", "(I)[Ljava/lang/Object;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade =
+            loadFacade("newArrayOfT", "(ILscala/reflect/ClassTag;)[Ljava/lang/Object;", result.ops, Opcode.ARETURN)
+
+        (facade.call("newArrayOfT", 2, tag(String::class.java)) as Array<*>).javaClass.name shouldEqual
+            "[Ljava.lang.String;"
+        (facade.call("newArrayOfT", 3, tag(Int::class.javaPrimitiveType!!)) as Array<*>).javaClass.name shouldEqual
+            "[Ljava.lang.Integer;"
+    }
+
+    @Test
+    fun `an enum constants variant returns the constants of the class it was given`() {
+        val result = rewrite(hostWith(enumConstantsOfT), "enumConstantsOfT", "()[Ljava/lang/Enum;", "T")
+        result.shouldBeInstanceOf<Ok>()
+        val facade =
+            loadFacade("enumConstantsOfT", "(Lscala/reflect/ClassTag;)[Ljava/lang/Enum;", result.ops, Opcode.ARETURN)
+
+        (facade.call("enumConstantsOfT", tag(Thread.State::class.java)) as Array<*>).toList() shouldEqual
+            Thread.State.entries
+    }
+
+    @Test
     fun `an as-cast variant casts through the Class and throws on a mismatch`() {
         val result = rewrite(hostWith(castTo), "castTo", "(Ljava/lang/Object;)Ljava/lang/Object;", "T")
         result.shouldBeInstanceOf<Ok>()
@@ -503,10 +544,10 @@ class ReifiedClassVariantRewriterTest {
     }
 
     @Test
-    fun `a typeOf marker is refused with its kind named`() {
+    fun `an unknown marker kind is refused with its kind named`() {
         val typeOf: Triple<String, String, MethodVisitor.() -> Unit> =
             Triple("typeOfT", "()Ljava/lang/Object;") {
-                visitInsn(Opcode.ICONST_5)
+                visitIntInsn(Opcode.BIPUSH, 7)
                 visitLdcInsn("T")
                 visitMethodInsn(Opcode.INVOKESTATIC, intrinsics, marker, Descriptor("(ILjava/lang/String;)V"), false)
                 visitInsn(Opcode.ACONST_NULL)
@@ -514,7 +555,7 @@ class ReifiedClassVariantRewriterTest {
             }
         val result = rewrite(hostWith(typeOf), "typeOfT", "()Ljava/lang/Object;", "T")
         result.shouldBeInstanceOf<Skip>()
-        result.reason shouldContain "marker kind 5"
+        result.reason shouldContain "marker kind 7"
     }
 
     @Test
@@ -2039,8 +2080,8 @@ class ReifiedClassVariantRewriterTest {
         }
 
     @Test
-    fun `the array and other marker kinds are still refused beside typeOf`() {
-        for (kind in listOf(0, 5)) {
+    fun `an unknown marker kind is still refused beside typeOf`() {
+        for (kind in listOf(7)) {
             val result = rewrite(
                 hostWith(unsupportedKind(kind)),
                 "kind$kind",

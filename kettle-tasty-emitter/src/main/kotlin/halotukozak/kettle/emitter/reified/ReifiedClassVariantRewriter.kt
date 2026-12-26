@@ -11,14 +11,18 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.InlineBodyTransplantRuntimeBacking
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.CLASS_LITERAL_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.ENUM_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.IS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.MARKER
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATION
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEW_ARRAY_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.enumConstants
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.newArray
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
@@ -300,6 +304,7 @@ internal object ReifiedClassVariantRewriter {
         private var nullConstantIndex = -1
         private var lastLdc: Triple<String, Int, Int>? = null
         private var pendingKind: Int? = null
+        private var enumArrayOpen = false
         private var pendingParameter = 0
         private var pendingNullable = false
         private var lastReturnIndex = -1
@@ -527,6 +532,8 @@ internal object ReifiedClassVariantRewriter {
             when {
                 capturedState == CapturedNew.AWAIT_DUP -> expectDupAfterCapturedNew(opcode)
                 pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> replaceTypeOfPlaceholder()
+                pendingKind == ENUM_KIND && opcode == Opcode.ACONST_NULL -> replaceEnumClassPlaceholder()
+                pendingKind == ENUM_KIND && opcode == Opcode.ICONST_0 && !enumArrayOpen -> enumArrayOpen = true
                 isPopOfSuspendCall(opcode) -> keepPopOfSuspendCall(opcode)
                 isReturnOfDroppedUnit(opcode) -> returnCalleeResult(opcode)
                 opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> addReturn(opcode)
@@ -541,6 +548,12 @@ internal object ReifiedClassVariantRewriter {
                 reject("the new of the captured class $capturedClass is not followed by dup and its constructor")
                 capturedState = CapturedNew.NONE
             }
+        }
+
+        private fun replaceEnumClassPlaceholder() {
+            pendingKind = null
+            val cls = boxedClassSlot(pendingParameter)
+            ops += { it.visitVarInsn(Opcode.ALOAD, cls) }
         }
 
         private fun replaceTypeOfPlaceholder() {
@@ -647,6 +660,8 @@ internal object ReifiedClassVariantRewriter {
                     ops += { it.safeCast(typeName) { visitVarInsn(Opcode.ALOAD, cls) } }
                 }
 
+                opcode == Opcode.ANEWARRAY && pendingArrayMarker() -> replaceArrayPlaceholder(typeName, cls)
+
                 opcode == Opcode.NEW && capturedClassOf(typeName) != null -> replayCapturedNew(typeName)
 
                 opcode == Opcode.NEW && needsClone(typeName) -> {
@@ -668,6 +683,23 @@ internal object ReifiedClassVariantRewriter {
                 else -> {
                     val target = capturedSuperclasses[typeName] ?: cloner.retarget(typeName)
                     add { it.visitTypeInsn(opcode, target) }
+                }
+            }
+        }
+
+        private fun pendingArrayMarker(): Boolean =
+            pendingKind == NEW_ARRAY_KIND || (pendingKind == ENUM_KIND && enumArrayOpen)
+
+        private fun replaceArrayPlaceholder(typeName: JvmInternalName, cls: Int) {
+            val enumConstants = pendingKind == ENUM_KIND
+            pendingKind = null
+            enumArrayOpen = false
+            rejectUnreachableBound(typeName)
+            ops += { visitor: MethodVisitor ->
+                if (enumConstants) {
+                    visitor.enumConstants(typeName) { visitVarInsn(Opcode.ALOAD, cls) }
+                } else {
+                    visitor.newArray(typeName) { visitVarInsn(Opcode.ALOAD, cls) }
                 }
             }
         }
@@ -867,10 +899,8 @@ internal object ReifiedClassVariantRewriter {
             lastLdc = null
             val parameterIndex = ReifiedMarkerOps.indexOfMarkerParameter(reified, name, kind)
             when {
-                kind !in listOf(IS_KIND, AS_KIND, SAFE_AS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND) ->
-                    reject(
-                        "marker kind $kind for '$name' is not an is-check, as-cast, safe cast, class literal or typeOf",
-                    )
+                kind !in ReifiedMarkerOps.CLASS_VARIANT_KINDS ->
+                    reject("marker kind $kind for '$name' is not one a ClassTag or KType can stand in for")
 
                 parameterIndex < 0 ->
                     reject("the marker names '$name', which has no ClassTag or KType parameter ($reified)")

@@ -1636,9 +1636,8 @@ class ValueClassMappingTest {
             .unit.classDef
             .shouldNotBeNull()
         classDef.isAbstract.shouldBeTrue()
-        // Construction still correctly declines via the pre-existing not-public-constructor path -- Result's
-        // real primary constructor is private, unrelated to this plan's class-level relaxation.
-        mapped.diagnostics.shouldHaveDiagnosticContaining("kotlin.Result", "not public")
+        // Result's real primary constructor is private, so construction is declined without a diagnostic.
+        mapped.diagnostics.shouldHaveNoDiagnosticContaining("kotlin.Result", "not public")
         val objectDef = mapped.units
             .single()
             .unit.objectDef
@@ -1710,7 +1709,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a private-constructor value class gets no companion apply and a located construction-refuse diagnostic`() {
+    fun `a private-constructor value class gets no companion apply and no diagnostic`() {
         val userId = KClassDecl(
             packageName = PKG,
             simpleName = NES("UserId"),
@@ -1719,7 +1718,7 @@ class ValueClassMappingTest {
             primaryConstructorParams = [KValueParam(NES("value"), KTypeRef.STRING)],
         )
         val result = mapModuleWithClass(userId)
-        result.diagnostics.shouldHaveDiagnosticContaining("UserId", "not public")
+        result.diagnostics.shouldHaveNoDiagnosticContaining("UserId", "not public")
         result.units
             .single()
             .unit.objectDef
@@ -1747,7 +1746,7 @@ class ValueClassMappingTest {
             ],
         )
         val result = mapModuleWithClass(userId)
-        result.diagnostics.shouldHaveDiagnosticContaining("UserId", "not public")
+        result.diagnostics.shouldHaveNoDiagnosticContaining("UserId", "not public")
         val objectDef = result.units
             .single()
             .unit.objectDef

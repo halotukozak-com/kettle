@@ -102,7 +102,7 @@ internal object AsmClassFacts {
 
     /**
      * Whether every `reifiedOperationMarker` in the host method [jvmName]`[descriptor]` is an is-check, as-cast
-     * or class-literal marker (kinds 3, 1, 4) and uses no `invokedynamic` other than string concatenation and a `typeSwitch` over classes, in the
+     * or class-literal marker (kinds 3, 1, 4), an array creation or an enum lookup (kinds 0, 5) and uses no `invokedynamic` other than string concatenation and a `typeSwitch` over classes, in the
      * host and in every `$default` sibling; `false` when the method is not in the class.
      *
      * A class of the host's own that the host instantiates (a regenerated object or crossinline lambda) must be
@@ -385,6 +385,7 @@ internal object AsmClassFacts {
     private fun AbstractInsnNode.isSimpleForClassVariant(
         ownerInternalName: JvmInternalName,
         classBytes: (JvmInternalName) -> ByteArray?,
+        visiting: MutableSet<JvmInternalName> = mutableSetOf(),
     ): Boolean = when (this) {
         is InvokeDynamicInsnNode -> {
             isReplayable()
@@ -392,7 +393,7 @@ internal object AsmClassFacts {
 
         is TypeInsnNode -> {
             opcode != Opcodes.NEW || !desc.startsWith("$ownerInternalName\$") ||
-                isCloneableClass(JvmInternalName(desc), ownerInternalName, classBytes, mutableSetOf())
+                isCloneableClass(JvmInternalName(desc), ownerInternalName, classBytes, visiting)
         }
 
         is MethodInsnNode -> {
@@ -406,7 +407,7 @@ internal object AsmClassFacts {
                     JvmInternalName(owner),
                     ownerInternalName,
                     classBytes,
-                    mutableSetOf(),
+                    visiting,
                     singleton = true,
                 )
         }
@@ -440,7 +441,7 @@ internal object AsmClassFacts {
                         }
 
                         else -> {
-                            insn.isSimpleForClassVariant(ownerInternalName, classBytes)
+                            insn.isSimpleForClassVariant(ownerInternalName, classBytes, visiting)
                         }
                     }
                 }
@@ -564,8 +565,11 @@ internal object AsmClassFacts {
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
     private const val TYPE_OF_MARKER_KIND = 6
 
-    /** `reifiedOperationMarker` kinds: 1 as-cast, 2 safe cast, 3 is-check, 4 class literal, 6 typeOf. */
-    private val SIMPLE_MARKER_KINDS = setOf(1, 2, 3, 4, TYPE_OF_MARKER_KIND)
+    /**
+     * `reifiedOperationMarker` kinds: 0 array creation, 1 as-cast, 2 safe cast, 3 is-check, 4 class literal,
+     * 5 `enumValues`/`enumValueOf`, 6 typeOf.
+     */
+    private val SIMPLE_MARKER_KINDS = setOf(0, 1, 2, 3, 4, 5, TYPE_OF_MARKER_KIND)
 }
 
 /**
