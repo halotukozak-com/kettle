@@ -534,7 +534,11 @@ internal fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boo
             jvmOwnerIsStatic = false,
             ownerIsValueClass = isValueClass,
             seqForwarded = false,
-            memberOwner = if (kind == KDeclKind.INTERFACE || nested) MemberOwner.OTHER else MemberOwner.CLASS,
+            memberOwner = when {
+                kind == KDeclKind.INTERFACE -> MemberOwner.OTHER
+                nested -> MemberOwner.NESTED_CLASS
+                else -> MemberOwner.CLASS
+            },
         )
         // The clause layout may treat a final function as open, which must not make it overridable.
         if (declared.isFinal && !declared.isAbstract) mapped = mapped.map { it.copy(isFinal = true) }

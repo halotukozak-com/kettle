@@ -232,7 +232,9 @@ private fun KFunctionDecl.repeatsAtItsPosition(param: KValueParam): Boolean =
     param === valueParameters.last() || !hasValueClassInSignature
 
 /** What declares a function that is mapped, where that decides whether a reified variant can be replayed. */
-internal enum class MemberOwner { OBJECT, CLASS, ENUM, OTHER }
+internal enum class MemberOwner { OBJECT, CLASS, NESTED_CLASS, ENUM, OTHER }
+
+private val MemberOwner.holdsClassBody: Boolean get() = this == MemberOwner.CLASS || this == MemberOwner.NESTED_CLASS
 
 private val KFunctionDecl.hasValueClassInSignature: Boolean
     get() = returnType.isValueClass || extensionReceiver?.type?.isValueClass == true ||
@@ -243,7 +245,7 @@ private val KFunctionDecl.hasValueClassInSignature: Boolean
  * markers are all simple (see [KFunctionDecl.reifiedMarkersAreSimple]) and the function is a plain top-level
  * function, a `@JvmStatic` member, or a non-suspend member of an object or companion (final by construction, so the
  * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
- * extend. A member of an ordinary class is replayed on the class itself, as an added method (Kotlin allows `inline` only on
+ * extend. A member of an ordinary class, nested or not, is replayed on the class itself, as an added method (Kotlin allows `inline` only on
  * final members); it stays refused when a value class occurs in its signature, or when it needs a `KTypeOf`: that overload would put
  * `kettle-runtime-reflect` on the classpath of every caller of the name. A member that captures its type in an
  * object expression is the exception: its callers need that artifact for the inline method anyway. A context parameter is a leading
@@ -260,7 +262,7 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
 ): List<NonEmptyString> {
     val hostIsReachable = jvmOwnerIsStatic ||
         (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
-        (memberOwner == MemberOwner.CLASS && !isSuspend && !hasValueClassInSignature)
+        (memberOwner.holdsClassBody && !isSuspend && !hasValueClassInSignature)
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
