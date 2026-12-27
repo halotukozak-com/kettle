@@ -430,10 +430,10 @@ org/jetbrains/annotations/15.0/annotations-15.0.jar	any	d74599cef2b363fdb3cdd319
 org/jetbrains/annotations/15.0/annotations-15.0.pom	any	6726678ac07b481b5e35d3aeefce526b95fd18ede33d0d85cb1c688bcdf0e840
 org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar	any	7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05
 org/jetbrains/annotations/23.0.0/annotations-23.0.0.pom	any	c9490f655132328df2cfbcfdf743f53fc3916d6c1d10437175a6ca6e3a67771c
-org/jetbrains/kotlin/kotlin-metadata-jvm/2.5.0-Beta2/kotlin-metadata-jvm-2.5.0-Beta2.jar	any	9f439d9010205bcf3f49533e5b63601dda452b303d3e8d65163235f08f0d2d09
-org/jetbrains/kotlin/kotlin-metadata-jvm/2.5.0-Beta2/kotlin-metadata-jvm-2.5.0-Beta2.pom	any	f08c857465bc5722d3750cf3b527c25c7cb4c334dfb883318c8b1be9539b2d71
-org/jetbrains/kotlin/kotlin-stdlib/2.5.0-Beta2/kotlin-stdlib-2.5.0-Beta2.jar	any	bcc8380470f1b4ff3795d9083ce6b9aa299e74e32f655fc9248f1801b63d36ef
-org/jetbrains/kotlin/kotlin-stdlib/2.5.0-Beta2/kotlin-stdlib-2.5.0-Beta2.pom	any	5acc0c9cb5d57edef09d81e5fac7968b0457a323ce574e95f1f8ae4700e76ff2
+org/jetbrains/kotlin/kotlin-metadata-jvm/2.5.0/kotlin-metadata-jvm-2.5.0.jar	any	b0facf48ad2049a2f15af56a65be3f33ba7f1a3574ce5401e54a46ab22f99eb2
+org/jetbrains/kotlin/kotlin-metadata-jvm/2.5.0/kotlin-metadata-jvm-2.5.0.pom	any	0b465e5eb30f5f348b331c5254823031c269a8ad158f7a3e7f5b0d74df487fc0
+org/jetbrains/kotlin/kotlin-stdlib/2.5.0/kotlin-stdlib-2.5.0.jar	any	6163cdd7e635d01bf9f0329f9b4e7f67bb46454497c235e82d129fee470183a7
+org/jetbrains/kotlin/kotlin-stdlib/2.5.0/kotlin-stdlib-2.5.0.pom	any	973b92508b62cc1571f5aad582a8e1c0702b7fc327ff06c40ba488e0272cb292
 org/jetbrains/kotlinx/kotlinx-coroutines-bom/1.11.0/kotlinx-coroutines-bom-1.11.0.pom	any	f65860bce58a2bfadf05fdc516d38333421f0e387fef87e24449c0394c80d254
 org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.jar	any	d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa
 org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.11.0/kotlinx-coroutines-core-jvm-1.11.0.pom	any	dd54b97aa3fab91fc24f5df2916c22be9429a339d2f45b7ff092332f6c19dc39

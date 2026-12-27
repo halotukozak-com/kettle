@@ -12,7 +12,7 @@ The `kotlinc` that built the jar you derive from, or the one the author-side plu
 | `2.2.21` | tested | tested |
 | `2.3.21` | tested | tested |
 | `2.4.21` | tested | tested |
-| `2.5.0-Beta2` | tested | tested |
+| `2.5.0` | tested | tested |
 
 ## Scala 3
 
