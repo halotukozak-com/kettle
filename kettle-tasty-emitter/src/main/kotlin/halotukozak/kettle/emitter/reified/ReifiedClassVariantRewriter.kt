@@ -22,11 +22,14 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.castSuspendResult
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.classOfType
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.enumConstants
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.holdResult
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.newArray
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.returnReplaced
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.safeCast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.typeOfValue
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.wrapContinuation
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.wrapReplacing
 import halotukozak.kettle.model.scala3.CONSTRUCTOR_NAME
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
@@ -124,6 +127,7 @@ internal object ReifiedClassVariantRewriter {
     private const val DEFAULT_SUFFIX = "\$default"
     private const val DEFAULT_TAIL_SLOTS = 2
     private const val DROPPED_UNIT_OPS = 2
+    private const val BEFORE_SUSPEND_MARKER = 0
 
     fun rewrite(
         hostBytes: ByteArray,
@@ -277,6 +281,16 @@ internal object ReifiedClassVariantRewriter {
         return holds
     }
 
+    /**
+     * A suspending call of the host. When the host drops its result and returns a local it held before the call, [local]
+     * is that local's slot, and the call hands the continuation the value to resume with.
+     */
+    private class SuspendingCall {
+        var local: Int? = null
+    }
+
+    private enum class HeldValue { NONE, POPPED, LOADED }
+
     /** Where the replay of `new X; dup; invokespecial X.<init>()V` of a captured class has got to. */
     private enum class CapturedNew { NONE, AWAIT_DUP, AWAIT_INIT }
 
@@ -325,6 +339,20 @@ internal object ReifiedClassVariantRewriter {
         /** Why the replay cannot be used: a rejected instruction, or a prologue that never built its object. */
         val unreplayable: String?
             get() = rejected ?: "it builds no object from its reified markers".takeIf { prologueOnly && !sealed }
+                ?: conflictingContinuationWrap
+
+        /** Why the host's continuation cannot be replaced by the wrapper that hands back the value the host holds. */
+        private val conflictingContinuationWrap: String?
+            get() = when {
+                !replacesResult -> null
+
+                castingParameter != null -> "a suspend call result is cast in a host that returns another value"
+
+                suspendingCalls.any { it.local == null } ->
+                    "a suspending call whose result is returned shares the host with one that is not"
+
+                else -> null
+            }
 
         /** The ops index of the last suspend call, of a `pop` of its result, and of a `Unit` pushed after that pop. */
         private var suspendCallIndex = -1
@@ -333,6 +361,17 @@ internal object ReifiedClassVariantRewriter {
 
         /** The reified parameter the result of a suspend call is cast to, once the host does so. */
         private var castingParameter: Int? = null
+
+        /** The ops index of the last `InlineMarker.mark(0)`, which the call of a suspending function value follows. */
+        private var beforeSuspendMarkerIndex = -1
+        private val suspendingCalls = mutableListOf<SuspendingCall>()
+        private var lastSuspendCallIsFunctionValue = false
+
+        /** Where a `pop` of a suspend call result has got to on the way to `aload local; areturn`, and the slot loaded. */
+        private var heldValue = HeldValue.NONE
+        private var replacementSlot = 0
+        private var replacesResult = false
+
         private var instructionCount = 0
         private var loadCount = 0
         private val staticCalls = mutableListOf<MethodRef>()
@@ -448,13 +487,23 @@ internal object ReifiedClassVariantRewriter {
 
         /** The host's `Continuation` becomes one that casts the value a suspension resumes with. */
         private fun continuationWrapOp(): ((MethodVisitor) -> Unit)? {
-            val parameter = castingParameter ?: return null
             val local = continuationLocal ?: return null
             val continuation = slot(local + if (isStatic) 0 else 1)
-            return { visitor ->
-                visitor.visitVarInsn(Opcode.ALOAD, continuation)
-                visitor.wrapContinuation { visitVarInsn(Opcode.ALOAD, boxedClassSlot(parameter)) }
-                visitor.visitVarInsn(Opcode.ASTORE, continuation)
+            val parameter = castingParameter
+            return when {
+                parameter != null -> { visitor ->
+                    visitor.visitVarInsn(Opcode.ALOAD, continuation)
+                    visitor.wrapContinuation { visitVarInsn(Opcode.ALOAD, boxedClassSlot(parameter)) }
+                    visitor.visitVarInsn(Opcode.ASTORE, continuation)
+                }
+
+                replacesResult -> { visitor ->
+                    visitor.visitVarInsn(Opcode.ALOAD, continuation)
+                    visitor.wrapReplacing()
+                    visitor.visitVarInsn(Opcode.ASTORE, continuation)
+                }
+
+                else -> null
             }
         }
 
@@ -538,6 +587,7 @@ internal object ReifiedClassVariantRewriter {
             }
             if (sealed) return
             ops += op
+            heldValue = HeldValue.NONE
             instructionCount++
             lastConst = null
             lastLdc = null
@@ -546,7 +596,12 @@ internal object ReifiedClassVariantRewriter {
         override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
             val shifted = slot(varIndex)
             if (opcode.underlying in Opcode.ILOAD.underlying..Opcode.ALOAD.underlying) loadCount++
+            val followsPoppedResult = heldValue == HeldValue.POPPED && opcode == Opcode.ALOAD
             add { it.visitVarInsn(opcode, shifted) }
+            if (followsPoppedResult) {
+                heldValue = HeldValue.LOADED
+                replacementSlot = shifted
+            }
         }
 
         override fun visitIincInsn(varIndex: Int, increment: Int) {
@@ -561,9 +616,10 @@ internal object ReifiedClassVariantRewriter {
                 pendingKind == ENUM_KIND && opcode == Opcode.ACONST_NULL -> replaceEnumClassPlaceholder()
                 pendingKind == ENUM_KIND && opcode == Opcode.ICONST_0 && !enumArrayOpen -> enumArrayOpen = true
                 isPopOfSuspendCall(opcode) -> keepPopOfSuspendCall(opcode)
+                isReturnOfReplacedResult(opcode) -> returnReplacedResult(opcode)
                 isReturnOfDroppedUnit(opcode) -> returnCalleeResult(opcode)
                 opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> addReturn(opcode)
-                else -> addPlainInsn(opcode)
+                else -> keepingHeldValue(opcode == Opcode.NOP) { addPlainInsn(opcode) }
             }
         }
 
@@ -595,6 +651,35 @@ internal object ReifiedClassVariantRewriter {
         private fun keepPopOfSuspendCall(opcode: Opcode) {
             add { it.visitInsn(opcode) }
             poppedSuspendResultIndex = ops.lastIndex
+            heldValue = HeldValue.POPPED
+        }
+
+        private fun isReturnOfReplacedResult(opcode: Opcode): Boolean =
+            opcode == Opcode.ARETURN && heldValue == HeldValue.LOADED && lastSuspendCallIsFunctionValue &&
+                suspendingCalls.isNotEmpty()
+
+        /** Runs [block], which adds a `nop` or `goto` that kotlinc leaves between inlined bodies and that changes nothing. */
+        private fun keepingHeldValue(keep: Boolean = true, block: () -> Unit) {
+            val held = heldValue
+            block()
+            if (keep) heldValue = held
+        }
+
+        /**
+         * The host drops the callee's result and returns a local it held before the call, which is right only when the
+         * callee does not suspend. The variant asks the callee to resume its caller with that local, and returns it
+         * after a direct return.
+         */
+        private fun returnReplacedResult(opcode: Opcode) {
+            val shifted = labelIndices.filter { it > poppedSuspendResultIndex }
+            labelIndices.removeAll(shifted.toSet())
+            labelIndices += shifted.map { it - 1 }
+            ops.removeAt(poppedSuspendResultIndex)
+            suspendingCalls.last().local = replacementSlot
+            replacesResult = true
+            poppedSuspendResultIndex = -1
+            add { it.returnReplaced() }
+            addReturn(opcode)
         }
 
         private fun isReturnOfDroppedUnit(opcode: Opcode): Boolean =
@@ -852,6 +937,27 @@ internal object ReifiedClassVariantRewriter {
                 replayClonedConstructorCall(owner, descriptor)
                 return
             }
+            rejectUnreachableTarget(opcode, owner, name, descriptor)
+            if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
+            val target = capturedSuperclasses[owner] ?: cloner.retarget(owner)
+            val targetDescriptor = cloner.retarget(descriptor)
+            val extendsSuspendCall = isSuspendCallOrItsMarker(owner, descriptor)
+            val isBeforeSuspendMarker = owner == JvmTypes.INLINE_MARKER && lastConst?.first == BEFORE_SUSPEND_MARKER
+            val emit: (
+                MethodVisitor
+            ) -> Unit = { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
+            addCall(owner, descriptor, emit)
+            if (isBeforeSuspendMarker) beforeSuspendMarkerIndex = ops.lastIndex
+            if (extendsSuspendCall) suspendCallIndex = ops.lastIndex
+            endPrologueAfter(opcode, name)
+        }
+
+        private fun rejectUnreachableTarget(
+            opcode: Opcode,
+            owner: JvmInternalName,
+            name: NonEmptyString,
+            descriptor: Descriptor,
+        ) {
             val declaring = capturedSuperclasses[owner] ?: owner
             when {
                 opcode == Opcode.INVOKESPECIAL &&
@@ -861,13 +967,29 @@ internal object ReifiedClassVariantRewriter {
                 !access.isTrusted(declaring) && !access.isPublicMember(declaring, name, descriptor, isField = false) ->
                     reject("calls non-public target $declaring.$name$descriptor")
             }
-            if (opcode == Opcode.INVOKESTATIC) staticCalls += MethodRef(owner, name, descriptor)
-            val target = capturedSuperclasses[owner] ?: cloner.retarget(owner)
-            val targetDescriptor = cloner.retarget(descriptor)
-            val extendsSuspendCall = isSuspendCallOrItsMarker(owner, descriptor)
-            add { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
-            if (extendsSuspendCall) suspendCallIndex = ops.lastIndex
-            endPrologueAfter(opcode, name)
+        }
+
+        /**
+         * Adds a call. The call of a suspending function value may later be told the value its caller resumes with,
+         * so its op reads the slot [SuspendingCall.local] fills in when the host turns out to return a held value.
+         */
+        private fun addCall(
+            owner: JvmInternalName,
+            descriptor: Descriptor,
+            emit: (MethodVisitor) -> Unit
+        ) {
+            val functionValueCall = isFunctionValueCall(owner, descriptor)
+            val suspendingCall = functionValueCall || isSuspendingCall(owner, descriptor)
+            if (functionValueCall) {
+                val call = SuspendingCall().also { suspendingCalls += it }
+                add { visitor ->
+                    call.local?.let { local -> visitor.holdResult { visitVarInsn(Opcode.ALOAD, local) } }
+                    emit(visitor)
+                }
+            } else {
+                add(emit)
+            }
+            if (suspendingCall) lastSuspendCallIsFunctionValue = functionValueCall
         }
 
         /** A prologue-only replay ends with the first constructor call and returns what it built. */
@@ -899,8 +1021,17 @@ internal object ReifiedClassVariantRewriter {
          * kotlinc puts between a suspend call and the `pop` of its result. Read before the call's op is added.
          */
         private fun isSuspendCallOrItsMarker(owner: JvmInternalName, descriptor: Descriptor): Boolean =
-            descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) ||
+            isSuspendingCall(owner, descriptor) ||
                 (owner == JvmTypes.INLINE_MARKER && suspendCallIndex >= 0 && suspendCallIndex == ops.lastIndex - 1)
+
+        /** A call that takes the trailing `Continuation`, or the call of a function value kotlinc brackets by a marker. */
+        private fun isSuspendingCall(owner: JvmInternalName, descriptor: Descriptor): Boolean =
+            descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) || isFunctionValueCall(owner, descriptor)
+
+        /** The call of a suspending function value, which carries no trailing `Continuation` in its descriptor. */
+        private fun isFunctionValueCall(owner: JvmInternalName, descriptor: Descriptor): Boolean =
+            !descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) && owner != JvmTypes.INLINE_MARKER &&
+                beforeSuspendMarkerIndex >= 0 && beforeSuspendMarkerIndex == ops.lastIndex
 
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
         private fun replayClonedSingleton(owner: JvmInternalName) {
@@ -972,7 +1103,13 @@ internal object ReifiedClassVariantRewriter {
             }
         }
 
-        override fun visitJumpInsn(opcode: Opcode, label: Label) = add { it.visitJumpInsn(opcode, label) }
+        override fun visitJumpInsn(opcode: Opcode, label: Label) {
+            if (opcode == Opcode.GOTO) {
+                keepingHeldValue { add { it.visitJumpInsn(opcode, label) } }
+            } else {
+                add { it.visitJumpInsn(opcode, label) }
+            }
+        }
 
         override fun visitLabel(label: Label) {
             ops += { it.visitLabel(label) }

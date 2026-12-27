@@ -305,7 +305,7 @@ internal object AsmClassFacts {
         }
         return !continuationReassigned && suspensionPoints.all { call ->
             val index = instructions.indexOf(call)
-            call.returnsResultOrUnit() &&
+            (call.returnsResultOrUnit() || call.returnsHeldLocal(continuationSlot)) &&
                 call.previousRealInsnSkippingInlineMarkers().let {
                     it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
                 } &&
@@ -323,6 +323,19 @@ internal object AsmClassFacts {
         if (next?.opcode != Opcodes.POP || !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)) return false
         val unit = next.nextRealInsn()
         return unit is FieldInsnNode && unit.isUnitInstance() && unit.nextRealInsn()?.opcode == Opcodes.ARETURN
+    }
+
+    /**
+     * Whether the call's result is dropped and a local that is not the continuation is returned right after:
+     * `pop; aload local; areturn`. The local holds a value the host computed before the call, so the variant has the
+     * callee resume its caller with that value, and returns it after a direct return.
+     */
+    private fun MethodInsnNode.returnsHeldLocal(continuationSlot: Int): Boolean {
+        val pop = nextRealInsnSkippingInlineMarkers()
+        if (pop?.opcode != Opcodes.POP) return false
+        val load = pop.nextRealInsn() as? VarInsnNode
+        return load != null && load.opcode == Opcodes.ALOAD && load.`var` != continuationSlot &&
+            load.nextRealInsnSkippingNops()?.opcode == Opcodes.ARETURN
     }
 
     /**
