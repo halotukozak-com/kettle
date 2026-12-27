@@ -23,6 +23,9 @@ const SOURCES = {
     [`${fixtures}/anyval-class-properties/Consumer.scala`],
     [`${fixtures}/secondary-constructor-vararg/Errors.kt`],
     [`${fixtures}/secondary-constructor-vararg/Use.scala`],
+    [`${fixtures}/abstractvar-generic-interface-implemented-from-scala-is-rejected/Decl.kt`],
+    [`${fixtures}/abstractvar-generic-interface-implemented-from-scala-is-rejected/C.scala`],
+    [`${fixtures}/abstractvar-generic-interface-implemented-from-scala/Consumer.scala`],
     [`${fixtures}/stdlib-sumof-result-overloads/Consumer.scala`],
   ],
   'runtime.md': [

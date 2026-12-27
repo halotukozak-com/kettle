@@ -207,7 +207,9 @@ It is off by default; set `suspendLambdaOverloads = true` in `kettle { features 
 A Scala class cannot implement an abstract `var` that a generic Kotlin interface declares:
 
 ```kotlin
-interface Cell<T> { var value: T }
+interface Cell<T> {
+    var value: T
+}
 ```
 
 ```scala
