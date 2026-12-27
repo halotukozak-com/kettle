@@ -13,6 +13,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.JvmErasure
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
+import halotukozak.kettle.model.scala3.Scala3KTypeInline
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.testing.shouldHaveSingleRefusal
 import halotukozak.kettle.util.NES
@@ -140,7 +141,7 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.reifiedKTypeParams shouldEqual [NES("T")]
         method.contextParams.map { it.name } shouldEqual [NES("logger")]
     }
@@ -192,7 +193,7 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.reifiedClassParams shouldEqual [NES("T")]
         method.reifiedKTypeParams shouldEqual [NES("T")]
         method.reifiedTagParams.map { it.name } shouldEqual [NES("evidence\$1")]
@@ -264,7 +265,8 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .filter { it.name == NES("isA") }
+            .filter { it.reifiedKTypeParams.isNotEmpty() }
+        methods.size shouldEqual 2
         methods.map { it.reifiedKTypeParams }.distinct() shouldEqual [[NES("T")]]
     }
 
@@ -278,7 +280,7 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.reifiedKTypeParams shouldEqual [NES("T")]
         method.suspendClause.shouldNotBeNull()
     }
@@ -312,7 +314,7 @@ class ReifiedTypeParameterMappingTest {
             .unit.objectDef
             .shouldNotBeNull()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.params.map { it.isVararg } shouldEqual [true]
         method.reifiedKTypeParams shouldEqual [NES("T")]
     }
@@ -336,6 +338,15 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
+    fun `a reified member of a nested class maps with its evidence parameter`() {
+        val nested = KClassDecl(PKG, NES("Inner"), KPlainClass(), functions = [isA(simple = true)])
+        val host = KClassDecl(PKG, NES("Host"), KPlainClass(), nested = [nested])
+        val result = KModule([KFileDecl(PKG, NES("Host.kt"), classes = [host])]).mapped()
+
+        result.unsupported.shouldBeEmpty()
+    }
+
+    @Test
     fun `a reified member of a class with a value class in its signature is still refused`() {
         val valueClass = KTypeRef(PKG, NES("Id")).copy(isValueClass = true)
         val result = mapMember(isA(simple = true).copy(returnType = valueClass), KPlainClass())
@@ -344,10 +355,21 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
-    fun `a reified member of a class that asks for typeOf is still refused`() {
+    fun `a reified member of a class that asks for typeOf maps to an inline twin and a flat method taking KTypeOf`() {
         val result = mapMember(isA(simple = true).copy(reifiedKTypeParameterNames = [NES("T")]), KPlainClass())
 
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+        result.unsupported.shouldBeEmpty()
+        val methods = result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+        val twin = methods.single { it.name == NES("isA") }
+        val flat = methods.single { it.name != NES("isA") }
+        twin.isInlineTwin shouldEqual true
+        twin.reifiedClassParams.shouldBeEmpty()
+        (twin.synthesis as Scala3KTypeInline).flatName shouldEqual flat.name
+        flat.reifiedKTypeParams shouldEqual [NES("T")]
     }
 
     @Test
@@ -358,7 +380,7 @@ class ReifiedTypeParameterMappingTest {
         val method = result
             .objectClass()
             .methods
-            .single { it.name == NES("isA") }
+            .single { it.reifiedKTypeParams.isNotEmpty() }
         method.jvmOwnerIsStatic shouldEqual false
         method.reifiedClassParams shouldEqual [NES("T")]
         method.reifiedKTypeParams shouldEqual [NES("T")]
