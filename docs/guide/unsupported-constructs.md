@@ -209,6 +209,20 @@ Scala cannot hold two members with one name and erased signature, so one is skip
 
 - Two operators that map to one name, such as `get(Int)` and `invoke(Int)`, both `apply(Int)`.
 - A factory function named like its class, when the companion already has that `apply`. An extension function named like its class stays a package-level function.
+- An operator alias whose name another member already has with the same erased parameters. Kotlin's `set` is aliased as `update`, so a class that also declares a plain `update` of the same erased shape keeps only the plain one:
+
+  ```kotlin
+  class UpdateBuilder {
+      operator fun <T, S : T, E : Expression<S>> set(column: Column<T>, value: E) { ... }   // alias `update` is skipped
+      fun <T, S : T> update(column: Column<T>, value: Expression<S>) { ... }                // kept as written
+  }
+  ```
+
+  From Scala, `builder.update(column, expr)` reaches the plain method and `builder.set(column, expr)` the operator; only the assignment form `builder(column) = expr` resolves to the plain `update`. Exposed's `UpdateBuilder` and `CompositeID` are the real cases.
+- A value-class overload that erases to the same Scala signature as another overload, such as kotlinx-io's `ByteString(vararg UByte)` beside `ByteString(vararg Byte)`. The plain overload is kept and the value-class one is skipped with its default-argument overloads; pass the underlying type (`ByteString(bytes: Array[Byte])`) from Scala.
+- An extension function with the name of a companion object, such as ktor's `fun HttpClientConfig<*>.WebSockets(...)` beside `companion object WebSockets`. It cannot become the companion's `apply` because it has a receiver, so it stays a package-level function and a selection through `WebSockets` may resolve to the companion; call it through its package-level name.
+
+These skips are tracked in [#680](https://github.com/halotukozak-com/kettle/issues/680).
 
 ## Overloads that differ only in a lambda's result type
 
