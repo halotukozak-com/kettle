@@ -254,6 +254,7 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
     val kotlinCompanion = companion
     val ownCompanion = kotlinCompanion
         ?.let { mapObjectDef(pkg, simpleName, it, isSynthetic = false) }
+        ?.let { it.copy(typeAliases = it.typeAliases + companionHosted.aliases) }
         ?.withCompanionHandle(pkg, selfRef, kotlinCompanion, carriesInstanceMembers = true)
     val baseCompanion = when {
         classDef.isCase -> context(location) { classDef.nestedCaseCompanion(pkg, ownCompanion) }
@@ -265,7 +266,7 @@ private fun KClassDecl.mapHostedClass(pkg: NonEmptyString?, ownerRef: Scala3Type
         nestedClasses = baseCompanion.nestedClasses + nestedClasses,
         nestedObjects = baseCompanion.nestedObjects + nestedObjects,
         values = baseCompanion.values + hostedObjects.flatMap { it.values } + companionHosted.values,
-        typeAliases = baseCompanion.typeAliases + companionHosted.aliases,
+        typeAliases = (baseCompanion.typeAliases + companionHosted.aliases).distinct(),
     )
     return HostedClass(classDef, hostedCompanion)
 }
@@ -302,7 +303,7 @@ private fun hostNestedClasses(
  * [ownerRef]; Kotlin's `Holder$Kind` is the class a Scala client reaches as `Holder.Kind`.
  */
 context(mapper: KotlinToScala3Mapper, _: BreakContext)
-private fun KClassDecl.withHostedDeclarations(
+internal fun KClassDecl.withHostedDeclarations(
     objectDef: Scala3ObjectDef,
     pkg: NonEmptyString?,
     ownerRef: Scala3TypeRef,

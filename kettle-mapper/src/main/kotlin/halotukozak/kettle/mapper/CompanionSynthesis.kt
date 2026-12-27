@@ -52,7 +52,9 @@ internal fun Scala3ObjectDef.withCompanionHandle(
 /**
  * [withCompanionHandle] for an owner that may itself be nested: the handle erases to `<owner>$Companion`. With
  * [carriesInstanceMembers] the handle also declares the companion's instance members, which the real class has, so
- * `Owner.Companion.member` resolves; a static or field-backed member stays on the owner.
+ * `Owner.Companion.member` resolves; a static or field-backed member stays on the owner. A class declared in the
+ * Kotlin companion is also a member of the handle, as an alias of the `<Companion>$<Name>` class the owner hosts, so
+ * `Owner.Companion.Row` resolves next to `Owner.Row`.
  */
 context(mapper: KotlinToScala3Mapper)
 internal fun Scala3ObjectDef.withCompanionHandle(
@@ -87,6 +89,7 @@ internal fun Scala3ObjectDef.withCompanionHandle(
                     []
                 },
                 isAbstract = carriesInstanceMembers,
+                typeAliases = typeAliases.filter { it.target.simpleName.startsWith("$name$") },
             ),
             values = values + Scala3ValDef(
                 name,
@@ -212,7 +215,7 @@ internal fun KClassDecl.mapEnumDecls(pkg: NonEmptyString?, owner: Scala3TypeRef?
             typeAliases = [Scala3TypeAlias(NES("MirroredMonoType"), selfType)],
         )
 
-        EnumDecls(classDef, objectDef)
+        EnumDecls(classDef, withHostedDeclarations(objectDef, pkg, selfType))
     }
 }
 
