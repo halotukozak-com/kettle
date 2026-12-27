@@ -203,6 +203,31 @@ The overload is also checked against the real kotlinx-coroutines-core jar: with 
 
 It is off by default; set `suspendLambdaOverloads = true` in `kettle { features { } }` or in a `library(...)` block.
 
+## Abstract `var` of a generic interface
+
+A Scala class cannot implement an abstract `var` that a generic Kotlin interface declares:
+
+```kotlin
+interface Cell<T> {
+    var value: T
+}
+```
+
+```scala
+final class ScalaCell extends Cell[String]:
+  var value: String = "a"   // error: variable value of type String misses a target name annotation @targetName(getValue)
+```
+
+No spelling of the member compiles. A `@targetName("getValue")` on the `var` is then rejected as one the overridden member does not have, with or without `override`, and a `def value` with a `def value_=` pair fails with "cannot override a mutable variable". The same holds for `Cell[Int]` and `Cell[Id]` with a value class, A read-only `val` of such an interface is implemented with `@targetName("getValue") val value: String`. An interface `var` of a non-generic type (`var n: Int`) and an abstract `var` of an abstract class, generic or not, are implemented with a plain `var`.
+
+What works for a generic interface is to extend a Kotlin class that already implements it, or to hold one and pass it where the interface is expected:
+
+```scala
+final class StringCell extends KotlinCell[String]("a")   // KotlinCell<T>(initial: T) : Cell<T>, declared open
+```
+
+This is checked for `String`, `Int` and a value class as the type argument. A `Cell<Nothing>` was not measured.
+
 ## Member name collision with a synthesized member
 
 Scala cannot hold two members with one name and erased signature, so one is skipped:
