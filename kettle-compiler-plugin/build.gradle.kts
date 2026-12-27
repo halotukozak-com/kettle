@@ -189,7 +189,7 @@ dependencies {
     add("scalaOracle", "org.scala-lang:scala3-library_3:$scalaTestVersion")
 
     "kotlinReflectProbe"("org.jetbrains.kotlin:kotlin-reflect:$kotlinVersion")
-    "serializationPluginProbe"("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin:2.5.0")
+    "serializationPluginProbe"("org.jetbrains.kotlin:kotlin-serialization-compiler-plugin:$kotlinVersion")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.13.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.13.0")
 
