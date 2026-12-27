@@ -12,6 +12,7 @@ import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3EnumCase
+import halotukozak.kettle.model.scala3.Scala3KTypeInline
 import halotukozak.kettle.model.scala3.Scala3ObjectDef
 import halotukozak.kettle.model.scala3.Scala3SourceUnit
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
@@ -129,11 +130,11 @@ internal class Scala3TreePickler(private val names: NameTableWriter) {
         val varargTargetNames =
             if (cls.isKotlinObject) VarargOverloadDisambiguation.targetNames(cls.methods) else emptyMap()
         // A curried inline overload calls the flat method on `this`, whose type this pickler does not spell for a
-        // generic class, so such a class gets no curried overloads.
+        // generic class, so such a class gets no curried overloads; the typeOf twin names the class by its raw type.
         val overloads = cls.methods + cls.repeatedOverloads
         val leadingTypeClauseNames = namesWithLeadingTypeClause(overloads)
         val methods = overloads
-            .filterNot { it.isInlineTwin && cls.typeParams.isNotEmpty() }
+            .filterNot { it.isInlineTwin && it.synthesis !is Scala3KTypeInline && cls.typeParams.isNotEmpty() }
             .map {
                 memberPickler.defDef(
                     it,

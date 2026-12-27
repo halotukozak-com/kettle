@@ -9,7 +9,7 @@ import scala.concurrent.duration.DurationInt
 object Consumer {
   private def outcome[T](call: => Future[T]): String =
     try s"ok:${Await.result(call, 10.seconds)}"
-    catch { case e: Throwable => s"ex:${e.getClass.getSimpleName}" }
+    catch { case e: Exception => s"ex:${e.getClass.getSimpleName}" }
 
   private def compared(name: String, viaKettle: String, kotlin: String): String = s"$name=$viaKettle=${viaKettle == kotlin}"
 
