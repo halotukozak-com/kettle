@@ -63,7 +63,8 @@ class UnsupportedFeatureTest {
         val page = Files.readString(Path.of("..", "docs", "guide", "unsupported-constructs.md"))
         val section = page.substringAfter("## Reified type parameter").substringBefore("## Nested-class type reference")
         section shouldContain "using ClassTag"
-        section shouldContain "using KTypeOf"
+        section shouldContain "inline"
+        section shouldContain "KTypeOf"
     }
 
     @Test

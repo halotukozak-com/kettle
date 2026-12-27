@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Packages of real Arrow jars that have nothing the smoke can call, pinned by name with the reason read from the
- * derived output: an annotation-only facade, a facade whose only members take an interface parameter the smoke cannot construct, and a
+ * derived output: an annotation-only facade, a facade whose only members are reified functions, derived as inline methods the smoke does not call, and a
  * package whose only class is an interface.
  */
 class ArrowNoCandidateSmokeTest {
@@ -53,13 +53,13 @@ class ArrowNoCandidateSmokeTest {
 
     @Test
     @Timeout(15, unit = TimeUnit.MINUTES)
-    fun `arrow-raise-ktor-server-resources has only members that take an interface parameter in its single package`(
+    fun `arrow-raise-ktor-server-resources has only reified members, derived as inline methods, in its single package`(
         @TempDir tmp: Path,
     ) {
         val reasons = noCandidates("arrow-raise-ktor-server-resources", tmp)
 
         reasons.keys shouldContainExactly ["arrow.raise.ktor.server.resources"]
-        reasons.getValue("arrow.raise.ktor.server.resources") shouldContain "param-type-outside-table"
+        reasons.getValue("arrow.raise.ktor.server.resources") shouldContain "inline-function"
     }
 
     @Test
