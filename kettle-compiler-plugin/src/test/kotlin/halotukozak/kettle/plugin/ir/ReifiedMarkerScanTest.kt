@@ -133,8 +133,6 @@ class ReifiedMarkerScanTest {
 
             inline fun <reified T> viaNestedArgument(x: Any?): Boolean = isInstance<List<T>>(x)
 
-            inline fun <reified T> viaNullableArgument(x: Any?): Boolean = isInstance<T?>(x)
-
             inline fun <reified T> viaOtherModule(xs: List<Any?>): List<T> = xs.filterIsInstance<T>()
 
             fun <R> plainRun(f: () -> R): R = f()
@@ -145,7 +143,6 @@ class ReifiedMarkerScanTest {
             """,
         )
         verdicts["viaNestedArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
-        verdicts["viaNullableArgument"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaOtherModule"] shouldEqual Verdict(holdsMarker = true, simple = false)
         verdicts["viaRegeneratedLambda"]?.simple shouldEqual true
     }
@@ -363,6 +360,33 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a nullable spelling of the type parameter reaches the callee's operators like the parameter itself`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified U> isInstance(x: Any?): Boolean = x is U
+
+            inline fun <reified U> cast(x: Any?): U = x as U
+
+            inline fun <reified U> classOf(): Any = U::class
+
+            inline fun <reified T> isNullable(x: Any?): Boolean = isInstance<T?>(x)
+
+            inline fun <reified T> castNullable(x: Any?): T? = cast<T?>(x)
+
+            inline fun <reified T> classOfNullable(): Any = classOf<T?>()
+
+            inline fun <reified T> inList(x: Any?): Boolean = isInstance<List<T?>>(x)
+            """,
+        )
+        for (name in listOf("isNullable", "castNullable", "classOfNullable")) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
+        }
+        withClue("inList") { verdicts["inList"]?.simple shouldEqual false }
+    }
+
+    @Test
     fun `a lambda inside an object expression follows the rules of the object expression`() {
         val verdicts = verdicts(
             """
@@ -497,6 +521,44 @@ class ReifiedMarkerScanTest {
         )
         verdicts["viaSuspend"]?.simple shouldEqual true
         verdicts["suspendCallInside"]?.simple shouldEqual true
+    }
+
+    @Test
+    fun `a suspend host that returns the value it held across a suspending lambda call is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            class Node
+
+            suspend inline fun <S : Node> addChild(state: S, init: suspend S.() -> Unit): S {
+                state.init()
+                return state
+            }
+
+            suspend inline fun <S : Node> addLast(state: S, init: suspend S.() -> Unit): S = addChild(state, init)
+
+            suspend fun record(node: Node) {}
+
+            suspend inline fun <S : Node> addTwice(state: S, init: suspend S.() -> Unit): S {
+                record(state)
+                state.init()
+                return state
+            }
+
+            suspend inline fun <reified T> held(x: Any?, init: suspend Node.() -> Unit): Node =
+                addChild(if (x is T) Node() else Node(), init)
+
+            suspend inline fun <reified T> heldTwoLevels(x: Any?, init: suspend Node.() -> Unit): Node =
+                addLast(if (x is T) Node() else Node(), init)
+
+            suspend inline fun <reified T> notHeld(x: Any?, init: suspend Node.() -> Unit): Node =
+                addTwice(if (x is T) Node() else Node(), init)
+            """,
+        )
+        verdicts["held"]?.simple shouldEqual true
+        verdicts["heldTwoLevels"]?.simple shouldEqual true
+        verdicts["notHeld"]?.simple shouldEqual false
     }
 
     @Test

@@ -26,7 +26,8 @@ internal object ReifiedMarkerOps {
     val CLASS_VARIANT_KINDS =
         setOf(NEW_ARRAY_KIND, AS_KIND, SAFE_AS_KIND, IS_KIND, CLASS_LITERAL_KIND, ENUM_KIND, TYPE_OF_KIND)
 
-    private val NULLABLE_NAME_KINDS = setOf(NEW_ARRAY_KIND, AS_KIND, SAFE_AS_KIND, IS_KIND, TYPE_OF_KIND)
+    private val NULLABLE_NAME_KINDS =
+        setOf(NEW_ARRAY_KIND, AS_KIND, SAFE_AS_KIND, IS_KIND, CLASS_LITERAL_KIND, TYPE_OF_KIND)
 
     private val KCLASS = JvmInternalName("kotlin/reflect/KClass")
     private val KTYPE_PROJECTION = JvmInternalName("kotlin/reflect/KTypeProjection")
@@ -36,14 +37,26 @@ internal object ReifiedMarkerOps {
     private val REFLECT_ARRAY = JvmInternalName("java/lang/reflect/Array")
 
     private val CASTING_CONTINUATION = JvmInternalName("halotukozak/kettle/runtime/CastingContinuation")
+    private val REPLACING_CONTINUATION = JvmInternalName("halotukozak/kettle/runtime/ReplacingContinuation")
+    private val HOLD_RESULT = NES("hold")
+    private val REPLACED_RESULT = NES("result")
     private val CAST_RESULT = NES("cast")
     private val WRAP_CONTINUATION = NES("wrap")
     private val NEW_INSTANCE = NES("newInstance")
     private val GET_CLASS = NES("getClass")
     private val CLASS_AND_INT_TO_OBJECT =
         Descriptor("(${JvmTypes.CLASS_DESCRIPTOR}I)${JvmTypes.OBJECT_DESCRIPTOR}")
+    private val CONTINUATION_AND_OBJECT_TO_CONTINUATION = Descriptor(
+        "(${JvmTypes.CONTINUATION_DESCRIPTOR}${JvmTypes.OBJECT_DESCRIPTOR})${JvmTypes.CONTINUATION_DESCRIPTOR}",
+    )
+    private val TWO_OBJECTS_TO_OBJECT = Descriptor(
+        "(${JvmTypes.OBJECT_DESCRIPTOR}${JvmTypes.OBJECT_DESCRIPTOR})${JvmTypes.OBJECT_DESCRIPTOR}",
+    )
     private val OBJECT_AND_CLASS_TO_OBJECT =
         Descriptor("(${JvmTypes.OBJECT_DESCRIPTOR}${JvmTypes.CLASS_DESCRIPTOR})${JvmTypes.OBJECT_DESCRIPTOR}")
+    private val CONTINUATION_TO_CONTINUATION = Descriptor(
+        "(${JvmTypes.CONTINUATION_DESCRIPTOR})${JvmTypes.CONTINUATION_DESCRIPTOR}",
+    )
     private val CONTINUATION_AND_CLASS_TO_CONTINUATION = Descriptor(
         "(${JvmTypes.CONTINUATION_DESCRIPTOR}${JvmTypes.CLASS_DESCRIPTOR})${JvmTypes.CONTINUATION_DESCRIPTOR}",
     )
@@ -113,6 +126,37 @@ internal object ReifiedMarkerOps {
             CONTINUATION_AND_CLASS_TO_CONTINUATION,
             false,
         )
+    }
+
+    /**
+     * Replaces the `Continuation` on the stack by one that resumes the host's caller with the value of the local the
+     * host returns after dropping the callee's result, see [holdResult].
+     */
+    fun MethodVisitor.wrapReplacing() {
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            REPLACING_CONTINUATION,
+            WRAP_CONTINUATION,
+            CONTINUATION_TO_CONTINUATION,
+            false,
+        )
+    }
+
+    /** Tells the `Continuation` on the stack the value to resume with, before the suspending call that takes it. */
+    fun MethodVisitor.holdResult(loadValue: MethodVisitor.() -> Unit) {
+        loadValue()
+        visitMethodInsn(
+            Opcode.INVOKESTATIC,
+            REPLACING_CONTINUATION,
+            HOLD_RESULT,
+            CONTINUATION_AND_OBJECT_TO_CONTINUATION,
+            false,
+        )
+    }
+
+    /** The return after the call: the callee's result on the stack gives way to the value, unless it suspended. */
+    fun MethodVisitor.returnReplaced() {
+        visitMethodInsn(Opcode.INVOKESTATIC, REPLACING_CONTINUATION, REPLACED_RESULT, TWO_OBJECTS_TO_OBJECT, false)
     }
 
     /**
@@ -255,7 +299,8 @@ internal object ReifiedMarkerOps {
         name: String,
         kind: Int
     ): Int {
-        val plain = if (kind in NULLABLE_NAME_KINDS) name.removeSuffix("?") else name.drop(arrayRank(name, kind))
+        val rank = arrayRank(name, kind)
+        val plain = if (rank == 0 && kind in NULLABLE_NAME_KINDS) name.removeSuffix("?") else name.drop(rank)
         return reified.indexOf(NES(plain))
     }
 }
