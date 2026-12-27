@@ -137,6 +137,13 @@ private class ReifiedUseScan(
 
     /** The object expression or the host-level lambda whose class the post-compile rewrite clones. */
     private var clonedScope: IrDeclaration? = null
+
+    /** How many object expressions the scan is inside; their classes cannot hold a `typeOf`. */
+    private var clonedClassDepth = 0
+
+    /** Whether the cloned scope is a suspend lambda outside every object expression, whose class holds a `typeOf`. */
+    private val isInsideSuspendLambda: Boolean
+        get() = clonedClassDepth == 0 && (clonedScope as? IrSimpleFunction)?.isSuspend == true
     private val followedBodyDepth = if (inlinedBody) 1 else 0
     private var inlinedLambdaDepth = followedBodyDepth
     private var tryDepth = 0
@@ -249,8 +256,8 @@ private class ReifiedUseScan(
         markUnreachable(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
         regeneratedLambdas += expression.crossinlineLambdaArguments()
-        if (callee.isSuspend && !expression.isPlainTailCall && expression !in followedTailCalls &&
-            !expression.returnsHeldValueAfterSuspension()
+        if (clonedScope == null && callee.isSuspend && !expression.isPlainTailCall &&
+            expression !in followedTailCalls && !expression.returnsHeldValueAfterSuspension()
         ) {
             suspendCallOutsideTail = true
         }
@@ -362,12 +369,17 @@ private class ReifiedUseScan(
 
     override fun visitClass(declaration: IrClass): IrStatement {
         markUnclassifiable(clonedScope != null || !declaration.isClonableObjectExpression)
-        return inClonedScope(declaration) { super.visitClass(declaration) }
+        clonedClassDepth++
+        try {
+            return inClonedScope(declaration) { super.visitClass(declaration) }
+        } finally {
+            clonedClassDepth--
+        }
     }
 
     private fun addTypeOf(mentioned: List<IrTypeParameterSymbol>) {
         found = found || mentioned.isNotEmpty()
-        if (clonedScope == null) {
+        if (clonedScope == null || isInsideSuspendLambda) {
             typeOfParameters += mentioned
         } else {
             markUnclassifiable(mentioned.isNotEmpty())
@@ -460,7 +472,7 @@ private class ReifiedUseScan(
     private fun followDelegation(call: IrCall, callee: IrSimpleFunction) {
         val bound = call.boundReifiedArguments(callee)
         if (bound.isEmpty()) return
-        if (!callee.isInline || (callee.isSuspend && !call.isTailCall) || callee in visiting) {
+        if (!callee.isInline || (callee.isSuspend && !call.isTailCall && clonedScope == null) || callee in visiting) {
             markReifiedCallee(true)
             return
         }
@@ -482,7 +494,7 @@ private class ReifiedUseScan(
         found = found || nested.found
         markUnclassifiable(nested.unclassifiable)
         addTypeOf(nested.typeOfParameters.flatMap { bound.getValue(it).reifiedMentions() })
-        suspendCallOutsideTail = suspendCallOutsideTail || nested.suspendCallOutsideTail
+        suspendCallOutsideTail = suspendCallOutsideTail || (clonedScope == null && nested.suspendCallOutsideTail)
     }
 
     /**

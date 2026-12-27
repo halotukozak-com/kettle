@@ -370,6 +370,7 @@ public sealed class Scala3TypeRef {
         public val FLOAT: Scala3TypeRef = TopLevel(scalaPkg, NES("Float"))
         public val DOUBLE: Scala3TypeRef = TopLevel(scalaPkg, NES("Double"))
         public val NULL: Scala3TypeRef = TopLevel(scalaPkg, NES("Null"))
+        public val KTYPE: Scala3TypeRef = TopLevel(NES("kotlin.reflect"), NES("KType"))
         public val STRING: Scala3TypeRef = TopLevel(javaLangPkg, NES("String"))
         public val CHAR_SEQUENCE: Scala3TypeRef = TopLevel(javaLangPkg, NES("CharSequence"))
         public val INTEGER: Scala3TypeRef = TopLevel(javaLangPkg, NES("Integer"))
