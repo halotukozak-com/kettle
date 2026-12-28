@@ -102,12 +102,25 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         mv: MethodVisitor,
         forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
         ownerIsInterface: Boolean,
+        target: NonEmptyString,
+        viaDefaultImpls: Boolean,
     ) = with(mv) {
         visitVarInsn(Opcode.ALOAD, 0)
         var slot = 1
         for (argType in Type.getArgumentTypes(forwarder.hostDescriptor)) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
+        }
+        if (viaDefaultImpls) {
+            visitMethodInsn(
+                Opcode.INVOKESTATIC,
+                forwarder.hostInternalName.child("DefaultImpls"),
+                target,
+                defaultImplsDescriptor(forwarder),
+                false,
+            )
+            visitInsn(Type.getReturnType(forwarder.hostDescriptor).getOpcode(Opcode.IRETURN))
+            return@with
         }
         visitMethodInsn(
             if (ownerIsInterface) Opcode.INVOKEINTERFACE else Opcode.INVOKEVIRTUAL,
@@ -128,6 +141,29 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             visitTypeInsn(Opcode.CHECKCAST, hostReturn)
         }
         visitInsn(hostReturn.getOpcode(Opcode.IRETURN))
+    }
+
+    /** The descriptor of the `<Interface>$DefaultImpls` static holding the body of the host method of [forwarder]. */
+    private fun defaultImplsDescriptor(forwarder: RuntimeBackingSpec.ValueClassErasureForwarder): Descriptor =
+        Descriptor("(L${forwarder.hostInternalName};" + forwarder.hostDescriptor.toString().removePrefix("("))
+
+    /** True when [defaultImplsBytes] declares the static of [target] that holds the Kotlin body of an interface default. */
+    private fun hasDefaultImplsBody(
+        forwarder: RuntimeBackingSpec.ValueClassErasureForwarder,
+        target: NonEmptyString,
+        defaultImplsBytes: ByteArray?,
+    ): Boolean {
+        var found = false
+        defaultImplsBytes?.let {
+            ClassReader(it).visit(
+                onMethod = { access, name, descriptor ->
+                    if (access.isStatic && name == target && descriptor == defaultImplsDescriptor(forwarder)) {
+                        found = true
+                    }
+                },
+            )
+        }
+        return found
     }
 
     /**
@@ -245,6 +281,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
     fun apply(
         spec: RuntimeBackingSpec.ValueClassErasureBridge,
         rootClassBytes: ByteArray,
+        defaultImplsBytes: ByteArray? = null,
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
         var ctorWidened = false
@@ -304,7 +341,13 @@ internal object ValueClassErasureBridgeRuntimeBacking {
                 }
                 for ([forwarder, target] in reverse) {
                     method(target, forwarder.hostDescriptor) {
-                        emitReverseBody(this, forwarder, ownerIsInterface)
+                        emitReverseBody(
+                            this,
+                            forwarder,
+                            ownerIsInterface,
+                            target,
+                            hasDefaultImplsBody(forwarder, target, defaultImplsBytes),
+                        )
                     }
                 }
             }
