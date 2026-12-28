@@ -237,6 +237,8 @@ public sealed interface RuntimeBackingSpec {
         /** Set when the primary constructor erased a value-class parameter -- kotlinc compiles that ctor
          *  PRIVATE, so this descriptor is widened to PUBLIC before a Scala `new`/`apply`/`copy` can link. */
         val erasedCtorDescriptor: Descriptor? = null,
+        /** The same widening for each public secondary constructor that erased a value-class parameter. */
+        val erasedSecondaryCtorDescriptors: List<Descriptor> = [],
         /** Set when the primary constructor takes a generic value class; see [GenericCtorBridge]. */
         val genericCtorBridge: GenericCtorBridge? = null,
     ) : RuntimeBackingSpec

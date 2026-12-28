@@ -167,7 +167,7 @@ Other contextual functions keep the `using` clause first, `f(using c)(x)`, and e
 
 Overloads inherited from a supertype are not checked: when a supertype declares a contextual `f` and the class adds another `f` with defaults, Scala may find no overload for a call.
 
-A public secondary constructor of a top-level class derives with or without defaults, also next to a primary constructor that takes a generic value class. One in a nested or value class, or with a value-class or unrepresentable parameter type, is not derived.
+A public secondary constructor of a top-level class derives with or without defaults, also next to a primary constructor that takes a generic value class. A non-generic value-class parameter, such as `kotlin.time.Duration`, is taken as its underlying type, as in the primary constructor. One in an inner or value class, or with a generic value-class or unrepresentable parameter type, is not derived.
 
 A secondary constructor is called with `new` in Scala. A bare call such as `Invalid(a, b, c)` only works for the primary constructor, as for any Scala 3 class, whose universal `apply` is created for the primary constructor only; Kettle adds no companion `apply` for a secondary one. A `vararg` last parameter of a secondary constructor is a repeated parameter in Scala:
 
