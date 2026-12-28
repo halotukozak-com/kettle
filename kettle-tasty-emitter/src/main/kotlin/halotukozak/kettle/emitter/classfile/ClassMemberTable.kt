@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.classfile
 import halotukozak.kettle.emitter.asm.ClassReader
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -37,6 +38,23 @@ internal class ClassMemberTable(
         .asSequence()
         .filter { [key, isStatic] -> isStatic == static && key.startsWith("$hostName-") && key.endsWith(descriptor) }
         .map { it.key.removeSuffix(descriptor) }
+        .toList()
+
+    /** Real names and return descriptors of instance methods `<hostName>-<suffix>()<return>`, a mangled getter. */
+    fun mangledNoArgGetters(hostName: NonEmptyString): List<Pair<NonEmptyString, Descriptor>> = methods.entries
+        .asSequence()
+        .filter { [key, isStatic] -> !isStatic && key.startsWith("$hostName-") && key.contains("()") }
+        .map { it.key.toString() }
+        .map { NES(it.substringBefore('(')) to Descriptor(it.substringAfter("()")) }
+        .toList()
+
+    /** Real names and parameter descriptors of instance methods `<hostName>-<suffix>(<param>)V`, a mangled setter. */
+    fun mangledSingleParamSetters(hostName: NonEmptyString): List<Pair<NonEmptyString, Descriptor>> = methods.entries
+        .asSequence()
+        .filter { [key, isStatic] -> !isStatic && key.startsWith("$hostName-") && key.endsWith(")V") }
+        .map { it.key.toString() }
+        .filter { Type.getArgumentTypes(Descriptor("(${it.substringAfter('(')}")).size == 1 }
+        .map { NES(it.substringBefore('(')) to Descriptor(it.substringAfter('(').removeSuffix(")V")) }
         .toList()
 
     companion {

@@ -110,13 +110,21 @@ context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.repeatsAliasedAnyValVar(): Boolean =
     isMutable && isOverride && overridesAliasedVar && !type.isNullable && type.isAnyValValueClass()
 
+/**
+ * A non-AnyVal value-class var that overrides an aliased var keeps the value class as its Scala type, like the
+ * interface var does; the runtime backing adds the boxed accessors over kotlinc's name-mangled ones.
+ */
 context(mapper: KotlinToScala3Mapper)
-private fun KPropertyDecl.erasedPropertyType(eraseValueClass: Boolean): Scala3TypeRef? =
-    if (type.isAnyValValueClass()) {
-        type.anyValReference()
-    } else {
-        ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
-    }
+private fun KPropertyDecl.keepsBoxedAliasedVar(): Boolean =
+    isMutable && isOverride && overridesAliasedVar && !type.isNullable && type.isValueClass &&
+        !type.isAnyValValueClass()
+
+context(mapper: KotlinToScala3Mapper)
+private fun KPropertyDecl.erasedPropertyType(eraseValueClass: Boolean): Scala3TypeRef? = when {
+    type.isAnyValValueClass() -> type.anyValReference()
+    keepsBoxedAliasedVar() -> null
+    else -> ifOrNull(eraseValueClass) { Scala3TypeMapping.tableStakesValueClassUnderlying(type) }
+}
 
 context(mapper: KotlinToScala3Mapper)
 internal fun KPropertyDecl.toScala3(

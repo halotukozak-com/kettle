@@ -7,6 +7,7 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.model.scala3.kotlinGetterName
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -99,6 +100,8 @@ internal object PlainAccessorRuntimeBacking {
             val hostDescriptor: Descriptor = descriptor,
             /** The `<primitive>Value` method unboxing a box-typed host getter into a primitive [descriptor]. */
             val unboxMethod: NonEmptyString? = null,
+            /** [hostDescriptor] is the underlying type of the value class [descriptor], boxed with its `box-impl`. */
+            val boxesValueClass: Boolean = false,
         ) : ResolvedAccessor
     }
 
@@ -125,6 +128,8 @@ internal object PlainAccessorRuntimeBacking {
             val setterMethodName: NonEmptyString,
             /** The real setter's parameter descriptor: a primitive when [descriptor] is its box class. */
             val hostParamDescriptor: Descriptor = descriptor,
+            /** [hostParamDescriptor] is the underlying type of the value class [descriptor], read with `unbox-impl`. */
+            val unboxesValueClass: Boolean = false,
         ) : ResolvedSetter
     }
 
@@ -197,7 +202,7 @@ internal object PlainAccessorRuntimeBacking {
                 null -> resolveOwnAccessor(accessor, fieldDescriptors, table)
 
                 else -> boxedTwin(accessor, getter, table) ?: nothingTwin(accessor, getter, table)
-                    ?: mangledTwin(accessor, getter, table)
+                    ?: mangledTwin(accessor, getter, table) ?: boxingMangledTwin(accessor, getter, table)
             }
         }
     }
@@ -308,6 +313,40 @@ internal object PlainAccessorRuntimeBacking {
             ?.let { real -> ResolvedAccessor.Getter(getterName, accessor.descriptor, real, accessor.descriptor) }
     }
 
+    /**
+     * `override var v: Id` of a generic `Cell<Id>` over a value class that stays boxed in Scala compiles to the
+     * name-mangled `getV-hash()Underlying`; the twin named after the getter boxes its result with `box-impl`.
+     */
+    private fun boxingMangledTwin(
+        accessor: RuntimeBackingSpec.Accessor,
+        getterName: NonEmptyString,
+        table: ClassMemberTable,
+    ): ResolvedAccessor.Getter? {
+        if (table.methods[NES("$getterName${accessor.descriptor.asNoArgMethodDescriptor()}")] != null) return null
+        val [real, underlying] = table.mangledNoArgGetters(getterName).singleOrNull() ?: return null
+        return ResolvedAccessor.Getter(
+            getterName,
+            accessor.descriptor,
+            real,
+            underlying,
+            boxesValueClass = true,
+        )
+    }
+
+    /** `override var v: Id` compiles to `setV-hash(Underlying)V`; the setter unboxes the value class with `unbox-impl`. */
+    private fun boxingMangledSetter(
+        accessor: RuntimeBackingSpec.Accessor,
+        setterName: NonEmptyString,
+        table: ClassMemberTable,
+        underlyingFilter: Descriptor? = null,
+    ): ResolvedSetter? {
+        val candidates = table
+            .mangledSingleParamSetters(setterName)
+            .filter { underlyingFilter == null || it.second == underlyingFilter }
+        val [real, underlying] = candidates.singleOrNull() ?: return null
+        return ResolvedSetter.Setter(accessor.name, accessor.descriptor, real, underlying, unboxesValueClass = true)
+    }
+
     private fun resolveSetters(
         spec: RuntimeBackingSpec.PlainAccessors,
         table: ClassMemberTable,
@@ -338,7 +377,8 @@ internal object PlainAccessorRuntimeBacking {
                 else -> if (real == accessor.descriptor.withHostNothing() || accessor.hostDescriptor != null) {
                     ResolvedSetter.Field(accessor.name, accessor.descriptor, real)
                 } else {
-                    ResolvedSetter.Field(accessor.name, real)
+                    boxingMangledSetter(accessor, kotlinSetterName(accessor.name), table, underlyingFilter = real)
+                        ?: ResolvedSetter.Field(accessor.name, real)
                 }
             }
         }
@@ -364,6 +404,7 @@ internal object PlainAccessorRuntimeBacking {
         setterName: NonEmptyString,
         table: ClassMemberTable,
     ): ResolvedSetter? = unboxedSetter(accessor, setterName, table) ?: nothingSetter(accessor, setterName, table)
+        ?: boxingMangledSetter(accessor, setterName, table)
 
     /** A `Nothing?`-typed property whose real setter takes `Void`, where the Scala member takes `Null$`. */
     private fun nothingSetter(
@@ -399,6 +440,17 @@ internal object PlainAccessorRuntimeBacking {
                         hostIsInterface,
                     )
                     when {
+                        accessor.boxesValueClass -> {
+                            val box = Type.getType(accessor.descriptor).internalName
+                            visitMethodInsn(
+                                Opcode.INVOKESTATIC,
+                                box,
+                                JvmNames.BOX_IMPL,
+                                Descriptor("(${accessor.hostDescriptor})L$box;"),
+                                false,
+                            )
+                        }
+
                         accessor.unboxMethod != null -> visitMethodInsn(
                             Opcode.INVOKEVIRTUAL,
                             Type.getType(accessor.hostDescriptor).internalName,
@@ -418,6 +470,16 @@ internal object PlainAccessorRuntimeBacking {
 
     /** Unboxes a box-typed argument into the host's primitive, or casts it to the host's `Void`. */
     private fun MethodVisitor.convertToHostParam(setter: ResolvedSetter.Setter) {
+        if (setter.unboxesValueClass) {
+            visitMethodInsn(
+                Opcode.INVOKEVIRTUAL,
+                Type.getType(setter.descriptor).internalName,
+                JvmNames.UNBOX_IMPL,
+                Descriptor("()${setter.hostParamDescriptor}"),
+                false,
+            )
+            return
+        }
         if (setter.hostParamDescriptor == setter.descriptor) return
         val unboxing = UNBOXED[setter.descriptor]
         if (unboxing != null) {
