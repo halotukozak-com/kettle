@@ -11,7 +11,7 @@ flowchart LR
     style S fill:transparent,stroke:#dc322f,stroke-width:3px
 ```
 
-[Get started](docs/guide/usage.md) · [What is not supported](docs/guide/unsupported-constructs.md)
+[Get started](docs/guide/usage.md) · [Unsupported features](docs/guide/unsupported-constructs.md)
 
 ## Write it in Kotlin, call it from Scala
 
@@ -559,10 +559,10 @@ Which part of Kettle is tested on each Kotlin line and Scala 3 version:
 | 2.4 (`2.4.21`) | ✓ (see note) | ✓ (see note) | ✓ |
 | 2.5 (`2.5.0`) | ✓ (see note) | ✓ (see note) | ✓ |
 
-✓ means the compiler plugin and jar derivation are both tested. Note: Scala 3.3.9 and 3.9.0 cannot reach Java statics inherited from a superclass, which multi-file facades rely on. Only Scala 3.10.1 has the fix ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)). The backport to the 3.9 LTS was declined, and none is open for 3.3.
+✓ means the compiler plugin and jar derivation are both tested. Note: Scala 3.3.9 and 3.9.0 cannot reach a Java static inherited from a superclass, which multi-file facades rely on (kotlin-stdlib's `sorted` and `maxOf`). Only Scala 3.10.1 has the fix ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)). The backport to the 3.9 LTS was declined, and none is open for 3.3.
 
 ## Get started
 
-[Get started](docs/guide/usage.md) · [Gradle usage](docs/guide/usage.md#gradle-author-side) · [sbt usage](docs/guide/usage.md#sbt-consumer-side) · [What is not supported](docs/guide/unsupported-constructs.md) · [Examples](examples/README.md) · [Contributing](docs/contributing/README.md)
+[Get started](docs/guide/usage.md) · [Gradle usage](docs/guide/usage.md#gradle-author-side) · [sbt usage](docs/guide/usage.md#sbt-consumer-side) · [Unsupported features](docs/guide/unsupported-constructs.md) · [Examples](examples/README.md) · [Contributing](docs/contributing/README.md)
 
 Licensed under Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE).

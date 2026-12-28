@@ -24,7 +24,7 @@ Kettle writes TASTy 28.3, which Scala 3.3 and newer read.
 | `3.9.0` | current LTS | no |
 | `3.10.1` | newest release | yes |
 
-The two functions need a compiler fix that only 3.10.1 has ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)).
+A Java static inherited from a superclass, which multi-file facades and these two functions rely on, needs a compiler fix that only 3.10.1 has ([scala/scala3#27176](https://github.com/scala/scala3/issues/27176)). The backport to the 3.9 LTS was declined and none is open for 3.3. Separately, Scala 3.3 (older than 3.5.2) erases a type parameter with several bounds differently from kotlinc; see [Class type parameter with several interface bounds](guide/unsupported-constructs.md#class-type-parameter-with-several-interface-bounds-on-scala-33).
 
 ## Real-world validation
 
