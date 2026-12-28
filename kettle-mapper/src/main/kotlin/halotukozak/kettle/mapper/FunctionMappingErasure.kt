@@ -75,15 +75,6 @@ private fun KFunctionDecl.isMangledByResultReturn(
 ): Boolean {
     val mangled = returnType.isResult && !ownerIsValueClass &&
         (!jvmOwnerIsStatic || memberOwner != MemberOwner.OTHER)
-    if (mangled && isAbstract && (returnType.isNullable || isSuspend)) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "function",
-            fullName,
-            "an abstract member that is suspend or returns a nullable kotlin.Result has no bridge to its " +
-                "name-mangled JVM method",
-        )
-    }
     return mangled
 }
 

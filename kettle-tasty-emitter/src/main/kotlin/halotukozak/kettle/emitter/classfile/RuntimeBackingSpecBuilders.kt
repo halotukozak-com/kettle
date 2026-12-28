@@ -166,8 +166,11 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         ?.asSequence()
         ?.filter { d ->
             val abstractBoxedSuspend = d.isAbstract && d.suspendClause?.boxedReturn != null
-            (!classDef.isTrait || (d.isAbstract && (d.erasesAnyVal() || abstractBoxedSuspend))) &&
-                (!d.isAbstract || d.erasesAnyVal() || abstractBoxedSuspend) &&
+            val abstractResultReturn = d.isAbstract && d.returnType.isKotlinResult()
+            val bridgedAbstract = d.erasesAnyVal() || abstractBoxedSuspend || abstractResultReturn
+            val suspendResultDefault = !d.isAbstract && d.boxedResultReturn() != null
+            (!classDef.isTrait || (d.isAbstract && bridgedAbstract) || suspendResultDefault) &&
+                (!d.isAbstract || bridgedAbstract) &&
                 d.valueClassMangledHost && !d.valueClassMemberBridge && !d.anyValDispatch &&
                 !d.bridgesGenericValueClass() && (!d.directBridgeReturn || d.suspendClause != null) &&
                 d.name != CONSTRUCTOR_NAME && d.synthesis !is Scala3DefaultForward &&

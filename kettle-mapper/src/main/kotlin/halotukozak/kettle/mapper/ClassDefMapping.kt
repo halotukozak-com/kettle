@@ -529,15 +529,6 @@ internal fun KClassDecl.mapMemberFunctions(fullName: NonEmptyString, nested: Boo
     .filterNot { kind == KDeclKind.INTERFACE && it.refuseAnyValInterfaceDefault(fullName) }
     .flatMap { declared ->
         val function = declared.openIfMayOverride(this)
-        if (kind == KDeclKind.INTERFACE && function.isSuspend && function.returnType.isResult) {
-            mapper.refuse(
-                UnsupportedConstruct.VALUE_CLASS,
-                "function",
-                fullName dot function.name,
-                "a suspend member of an interface returning kotlin.Result has no bridge to its name-mangled JVM method",
-            )
-            return@flatMap []
-        }
         var mapped = function.toScala3(
             fullName,
             jvmOwnerIsStatic = false,

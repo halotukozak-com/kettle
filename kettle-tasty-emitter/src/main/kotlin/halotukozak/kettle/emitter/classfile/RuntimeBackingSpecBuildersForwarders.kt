@@ -823,7 +823,7 @@ internal fun Scala3DefDef.boxedResultReturn(): BoxedReturn? = ifOrNull(
     BoxedReturn(JvmTypes.KOTLIN_RESULT, JvmTypes.OBJECT_DESCRIPTOR, false)
 }
 
-private fun Scala3TypeRef.isKotlinResult(): Boolean = packageName == NES("kotlin") && simpleName == NES("Result")
+internal fun Scala3TypeRef.isKotlinResult(): Boolean = packageName == NES("kotlin") && simpleName == NES("Result")
 
 /**
  * True when a bridged position of this def is a generic value class rather than `kotlin.Result`: the real host
