@@ -21,6 +21,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 
@@ -347,11 +348,11 @@ class ReifiedTypeParameterMappingTest {
     }
 
     @Test
-    fun `a reified member of a class with a value class in its signature is still refused`() {
+    fun `a reified member of a class with a value class in its signature maps with a ClassTag`() {
         val valueClass = KTypeRef(PKG, NES("Id")).copy(isValueClass = true)
         val result = mapMember(isA(simple = true).copy(returnType = valueClass), KPlainClass())
 
-        result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+        result.unsupported.shouldBeEmpty()
     }
 
     @Test
@@ -391,5 +392,15 @@ class ReifiedTypeParameterMappingTest {
         val result = mapMember(isA(simple = true, isSuspend = true), KObject())
 
         result.unsupported shouldHaveSingleRefusal UnsupportedConstruct.REIFIED_TYPE_PARAMETER
+    }
+
+    @Test
+    fun `the refusal of a suspend reified member names the suspend member`() {
+        val result = mapMember(isA(simple = true, isSuspend = true), KObject())
+
+        result.unsupported
+            .single()
+            .reason
+            .toString() shouldContain "it is a suspend member"
     }
 }

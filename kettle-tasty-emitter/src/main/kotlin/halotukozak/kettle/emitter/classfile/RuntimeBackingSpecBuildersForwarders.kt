@@ -255,7 +255,9 @@ internal fun reifiedMemberSpec(
         rootInternalName = root,
         moduleInternalName = null,
         simpleName = simpleName,
-        forwarders = reified.filter { it.synthesis == null }.mapNotNull { buildReifiedMember(it, root) },
+        forwarders = reified.filter { it.synthesis == null && !it.hasDirectBridge }.mapNotNull {
+            buildReifiedMember(it, root)
+        },
         defaultForwarders = reified.mapNotNull {
             buildDefaultForwarder(it, host = root, receiverSource = DefaultReceiverSource.ALOAD_THIS)
         },
@@ -270,7 +272,9 @@ private fun buildReifiedMember(def: Scala3DefDef, root: JvmInternalName): Runtim
         hostDescriptor = descriptors.host,
         hostInternalName = root,
         hostIsStatic = false,
-        hostName = def.jvmMethodName ?: def.name,
+        hostName = if (def.valueClassMangledHost) def.hostSourceName ?: def.name else def.jvmMethodName ?: def.name,
+        hostNameResolution =
+            if (def.valueClassMangledHost) HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED else HostNameResolution.EXACT,
         reifiedClassParams = def.reifiedClassParams,
         reifiedKTypeParams = def.reifiedKTypeParams,
     )

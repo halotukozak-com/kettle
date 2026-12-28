@@ -61,10 +61,12 @@ public enum class UnsupportedConstruct(public val label: String) {
      * Not refused: a reified parameter the body never uses (derived as an ordinary generic function), and a
      * function whose markers a `ClassTag` can answer (derived as a `using ClassTag` variant, including
      * bounded parameters, multi-file facades, `try`/`catch`, anonymous classes, string concatenation and
-     * default-valued parameters), and a static function that asks for `typeOf<T>()` (derived as a
-     * `using KTypeOf[T]` variant). A nullable is-check (`x is T?`) derives as well. Still refused, deferred to a
-     * later `KType`-based design and not shown to be impossible: `typeOf` in a member, member functions,
-     * `vararg` parameters, superclasses generic in a type variable, a coroutine state machine that is not a
+     * default-valued parameters), a static function that asks for `typeOf<T>()` (derived as a
+     * `using KTypeOf[T]` variant), a member of an object or an ordinary class, a function with a trailing `vararg`
+     * parameter, and one with a value class in its signature (replayed against the name-mangled host method). A
+     * nullable is-check (`x is T?`) derives as well. Still refused, deferred to a later `KType`-based design and not
+     * shown to be impossible: `typeOf` in a member, abstract and suspend members, members of a value class,
+     * interface or enum, superclasses generic in a type variable, a coroutine state machine that is not a
      * plain suspend lambda and singleton lambdas reached by instantiation.
      */
     REIFIED_TYPE_PARAMETER("reified type parameter"),

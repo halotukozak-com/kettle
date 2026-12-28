@@ -319,7 +319,14 @@ private fun KFunctionDecl.mapErased(
 
         val reifiedClassParams = reifiedClassVariantParams(jvmOwnerIsStatic, ownerIsValueClass, memberOwner)
 
-        val mappedTypeParams = refuseUnsupportedShapes(fullName, ownerIsValueClass, seqForwarded, reifiedClassParams)
+        val mappedTypeParams = refuseUnsupportedShapes(
+            fullName,
+            ownerIsValueClass,
+            seqForwarded,
+            reifiedClassParams,
+            jvmOwnerIsStatic,
+            memberOwner,
+        )
 
         val signature =
             erasePrimarySignature(
@@ -531,6 +538,8 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
     ownerIsValueClass: Boolean,
     forwarderBacked: Boolean,
     reifiedClassParams: List<NonEmptyString>,
+    jvmOwnerIsStatic: Boolean,
+    memberOwner: MemberOwner,
 ): List<Scala3TypeParam> {
     // A reified type parameter is achieved by kotlinc inlining the function at every call site. When the
     // host body uses it reifiedly the compiled fallback method carries a marker call and throws at runtime,
@@ -542,9 +551,7 @@ private fun KFunctionDecl.refuseUnsupportedShapes(
             UnsupportedConstruct.REIFIED_TYPE_PARAMETER,
             "function",
             fullName,
-            "has a reified type parameter -- only reachable via kotlinc's own source inlining, which " +
-                "a Scala caller can never trigger; the compiled fallback method has no representable " +
-                "runtime shape",
+            reifiedRefusalDetail(jvmOwnerIsStatic, ownerIsValueClass, memberOwner),
         )
     }
 
