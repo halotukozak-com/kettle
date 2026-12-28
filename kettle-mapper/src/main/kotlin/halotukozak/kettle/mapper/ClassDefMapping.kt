@@ -75,7 +75,7 @@ internal fun KClassDecl.mapClassDef(
         methods += synthesizeCtorDefaultOverloads(ctorParams.mapped, typeParams, nested)
 
         if (!derivesSecondaryConstructorsAsFactories(nested)) {
-            diagnoseSecondaryConstructors(eligibleClass = !nested && !isValueClass)
+            diagnoseSecondaryConstructors(eligibleClass = !isValueClass && !isInner)
         }
 
         // Data classes: synthesize the full Scala 3 case-class member set fresh from the
@@ -356,9 +356,7 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
             addAll(primary.defaultOverloads(primaryConstructorParams, mappedCtorParams))
         }
         for (secondary in secondaryConstructors.filter {
-            it.derivesOverloads(
-                eligibleClass = !nested && !isValueClass,
-            )
+            it.derivesOverloads(eligibleClass = !isValueClass && !isInner)
         }) {
             val mapped = secondary.params.map { Scala3Param(it.name, it.type.toScala3()) }
             val hasRepeatedTwin =
@@ -436,9 +434,8 @@ private fun Scala3DefDef.defaultOverloads(
 private fun KClassDecl.derivesSecondaryConstructorsAsFactories(nested: Boolean): Boolean =
     isValueClass && !nested && typeParameters.isEmpty()
 
-// A secondary constructor is derived when it is public, lives in a top-level non-value class (a second `<init>`
-// in a nested class's template crashes scalac's pattern matcher) and
-// every parameter type is representable and not a value class (its real `<init>` takes the mangled form).
+// A secondary constructor is derived when it is public, lives in a non-inner, non-value class and every parameter type
+// is representable and not a value class (its real `<init>` takes the mangled form).
 private fun KSecondaryConstructor.derivesOverloads(eligibleClass: Boolean): Boolean = eligibleClass &&
     visibility == KVisibility.PUBLIC &&
     params.all { Scala3TypeMapping.unrepresentableReason(it.type) == null && !it.type.isValueClass }
@@ -458,8 +455,8 @@ private fun KClassDecl.diagnoseSecondaryConstructors(eligibleClass: Boolean) {
                     UnsupportedConstruct.DEFAULT_ARGUMENT,
                     "secondary constructor",
                     fullName,
-                    "its defaulted parameters cannot be omitted from Scala: the constructor is declared in a " +
-                        "nested class or takes a value-class or unrepresentable parameter type; call the " +
+                    "its defaulted parameters cannot be omitted from Scala: the constructor belongs to an " +
+                        "inner or value class or takes a value-class or unrepresentable parameter type; call the " +
                         "primary constructor, or supply every parameter through a factory function",
                 )
             }
