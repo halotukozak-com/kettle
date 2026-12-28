@@ -41,6 +41,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | Unsigned primitives (`UInt`, ...) | their own Scala type at direct non-null positions; built from Scala with the `kettle-runtime` literal conversions (literals only) or `kotlin.toUInt(value)()`; [limits](unsupported-constructs.md#jvminline-value-class) |
 | Function literal with receiver | a function value; the DSL feel does not carry over |
 | Callable and property references as values | `FunctionN` lambdas |
+| A function value returned from Kotlin (`(Int) -> Int`) | `kotlin.jvm.functions.Function1`; with `import halotukozak.kettle.runtime.*` it is called as `f(x)` and used as `Int => Int` |
 | Functional interfaces (SAM) | Scala 3's own SAM conversion |
 | `typealias` | a Scala 3 `type` alias |
 | Interface delegation (`by`) | forwarding members |
