@@ -299,7 +299,8 @@ internal object ReifiedMarkerOps {
         name: String,
         kind: Int
     ): Int {
-        val plain = if (kind in NULLABLE_NAME_KINDS) name.removeSuffix("?") else name.drop(arrayRank(name, kind))
+        val element = name.drop(arrayRank(name, kind))
+        val plain = if (kind in NULLABLE_NAME_KINDS) element.removeSuffix("?") else element
         return reified.indexOf(NES(plain))
     }
 }
