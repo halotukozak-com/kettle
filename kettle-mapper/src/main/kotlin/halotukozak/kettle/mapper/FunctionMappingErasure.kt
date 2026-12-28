@@ -238,7 +238,7 @@ private val KFunctionDecl.hasValueClassInSignature: Boolean
  * function, a `@JvmStatic` member, or a non-suspend member of an object or companion (final by construction, so the
  * facade forwarder replays the host body against the object's instance) whose compiled signature the forwarder can
  * extend. A member of an ordinary class, nested or not, is replayed on the class itself, as an added method (Kotlin allows `inline` only on
- * final members); it stays refused when a value class occurs in its signature. One that needs a `KTypeOf` is split into a flat method
+ * final members), against its name-mangled host method when a value class occurs in its signature. One that needs a `KTypeOf` is split into a flat method
  * taking the evidence and an `inline` method under the Kotlin name, so only a call of the latter puts
  * `kettle-runtime-reflect` on the classpath. A member that captures its type in an
  * object expression is the exception: its callers need that artifact for the inline method anyway. A context parameter is a leading
@@ -255,10 +255,39 @@ internal fun KFunctionDecl.reifiedClassVariantParams(
 ): List<NonEmptyString> {
     val hostIsReachable = jvmOwnerIsStatic ||
         (memberOwner == MemberOwner.OBJECT && !isSuspend) ||
-        (memberOwner.holdsClassBody && !isSuspend && !hasValueClassInSignature)
+        (memberOwner.holdsClassBody && !isSuspend)
     val eligible = hostHoldsReifiedMarker == true && reifiedMarkersAreSimple && hostIsReachable &&
         !ownerIsValueClass && !isAbstract
     return if (eligible) typeParameters.filter { it.isReified }.map { it.name } else []
+}
+
+/**
+ * The reason a function with a reified type parameter gets no evidence-taking variant, for the refusal message. The
+ * conditions follow [reifiedClassVariantParams]; a body whose markers cannot be rewritten is the general case, where
+ * only kotlinc's call-site inlining reifies the parameter.
+ */
+internal fun KFunctionDecl.reifiedRefusalDetail(
+    jvmOwnerIsStatic: Boolean,
+    ownerIsValueClass: Boolean,
+    memberOwner: MemberOwner,
+): String {
+    val replayable = hostHoldsReifiedMarker != null && reifiedMarkersAreSimple && !jvmOwnerIsStatic
+    val cause = when {
+        ownerIsValueClass -> "it is a member of a value class, whose methods run on the unboxed value"
+
+        isAbstract -> "it is abstract, so there is no body to replay with an evidence parameter"
+
+        replayable && isSuspend ->
+            "it is a suspend member, whose compiled signature cannot be extended with an evidence parameter"
+
+        replayable && memberOwner != MemberOwner.OBJECT && !memberOwner.holdsClassBody ->
+            "it is a member of an interface, enum or local declaration, which has no body to replay on"
+
+        else -> null
+    }
+    return cause?.let { "has a reified type parameter, which only kotlinc's call-site inlining can reify, and $it" }
+        ?: "has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller " +
+        "can never trigger; the compiled fallback method has no representable runtime shape"
 }
 
 /** The parameters of [reifiedClassParams] whose evidence is a `KTypeOf` because the host body asks for `typeOf`. */

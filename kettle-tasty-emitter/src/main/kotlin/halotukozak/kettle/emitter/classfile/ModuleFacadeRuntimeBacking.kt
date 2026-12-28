@@ -81,7 +81,7 @@ internal object ModuleFacadeRuntimeBacking {
     }
 
     /** The host body of a reified [bridge] rewritten to take one evidence parameter per reified type parameter. */
-    private fun rewriteReifiedBridgeHost(
+    internal fun rewriteReifiedBridgeHost(
         bridge: RuntimeBackingSpec.DirectBoxBridge,
         hostBytes: ByteArray?,
         hostClassBytes: (JvmInternalName) -> ByteArray?,
@@ -112,7 +112,7 @@ internal object ModuleFacadeRuntimeBacking {
      * Writes the rewritten host body as a synthetic method of the facade and returns [bridge] retargeted at it, so the
      * ordinary bridge unboxes the value class arguments, passes the evidence on and boxes the result.
      */
-    private fun ClassFileEditor.Emitter.reifiedVariant(
+    internal fun ClassFileEditor.Emitter.reifiedVariant(
         bridge: RuntimeBackingSpec.DirectBoxBridge,
         moduleInternalName: JvmInternalName,
         ops: List<(MethodVisitor) -> Unit>,
@@ -163,15 +163,17 @@ internal object ModuleFacadeRuntimeBacking {
         companionField: NonEmptyString?,
     ): ((MethodVisitor) -> Unit)? = ifOrNull(source != DefaultReceiverSource.NONE) {
         { visitor ->
-            if (source == DefaultReceiverSource.GETSTATIC_COMPANION_FIELD) {
-                visitor.visitFieldInsn(
+            when (source) {
+                DefaultReceiverSource.ALOAD_THIS -> visitor.visitVarInsn(Opcode.ALOAD, 0)
+
+                DefaultReceiverSource.GETSTATIC_COMPANION_FIELD -> visitor.visitFieldInsn(
                     Opcode.GETSTATIC,
                     checkNotNull(companionOuter) { "no companion owner for $host" },
                     checkNotNull(companionField) { "no companion field for $host" },
                     host.asDescriptor(),
                 )
-            } else {
-                visitor.visitFieldInsn(Opcode.GETSTATIC, host, JvmNames.INSTANCE, host.asDescriptor())
+
+                else -> visitor.visitFieldInsn(Opcode.GETSTATIC, host, JvmNames.INSTANCE, host.asDescriptor())
             }
         }
     }

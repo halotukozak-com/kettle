@@ -9,6 +9,9 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DirectBoxBridgeRuntimeBacking.BOX_IMPL_DESCRIPTOR
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.emitSeqToArray
+import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.reifiedVariant
+import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.rewriteReifiedBridgeHost
+import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmNames
@@ -795,6 +798,70 @@ internal object DirectBoxBridgeRuntimeBacking {
         }
     }
 
+    private fun List<RuntimeBackingSpec.DirectBoxBridge>.resolveAll(
+        rootBytes: ByteArray,
+        skipped: MutableList<String>,
+    ): List<RuntimeBackingSpec.DirectBoxBridge> = mapNotNull { bridge ->
+        when (val resolved = resolve(bridge, rootBytes)) {
+            is BackingResult.Backed -> resolved.value
+
+            is BackingResult.Skipped -> {
+                skipped += resolved.reason
+                null
+            }
+        }
+    }
+
+    private class ReplayedReified(
+        val rootBytes: ByteArray,
+        val bridges: List<RuntimeBackingSpec.DirectBoxBridge>,
+        val extraClasses: Map<JvmInternalName, ByteArray>,
+    )
+
+    /**
+     * Adds to [rootBytes] a copy of each reified bridge's host body that takes the evidence parameters, and returns
+     * those bridges retargeted at the copies. A body that cannot be rewritten is recorded in [skipped].
+     */
+    private fun replayReifiedBridges(
+        declared: List<RuntimeBackingSpec.DirectBoxBridge>,
+        rootBytes: ByteArray,
+        root: JvmInternalName,
+        hostClassBytes: (JvmInternalName) -> ByteArray?,
+        externalClassBytes: (JvmInternalName) -> ByteArray?,
+        skipped: MutableList<String>,
+    ): ReplayedReified {
+        val extraClasses = mutableMapOf<JvmInternalName, ByteArray>()
+        val variants = declared
+            .filter { it.reifiedClassParams.isNotEmpty() }
+            .mapNotNull { bridge ->
+                when (val variant = rewriteReifiedBridgeHost(bridge, rootBytes, hostClassBytes, externalClassBytes)) {
+                    is ReifiedClassVariantRewriter.Result.Skip -> {
+                        skipped += variant.reason
+                        null
+                    }
+
+                    is ReifiedClassVariantRewriter.Result.Ok -> {
+                        val mismatch =
+                            ModuleFacadeRuntimeBacking.kTypeMismatch(variant, bridge.reifiedKTypeParams, bridge.name)
+                        mismatch?.let { skipped += it }
+                        ifOrNull(mismatch == null) {
+                            extraClasses.putAll(variant.extraClasses)
+                            bridge to variant.ops
+                        }
+                    }
+                }
+            }
+        val retargeted = mutableListOf<RuntimeBackingSpec.DirectBoxBridge>()
+        val augmented = if (variants.isEmpty()) {
+            rootBytes
+        } else {
+            ClassFileEditor.augment(rootBytes) {
+                for ([bridge, ops] in variants) retargeted += reifiedVariant(bridge, root, ops)
+            }
+        }
+        return ReplayedReified(augmented, retargeted, extraClasses)
+    }
+
     /**
      * [RuntimeBackingSpec.DirectBoxBridgeRoot] only: augments [rootClassBytes] (kotlinc's real,
      * already-compiled root class) directly with one new INSTANCE method per
@@ -822,20 +889,25 @@ internal object DirectBoxBridgeRuntimeBacking {
      */
     fun apply(
         spec: RuntimeBackingSpec.DirectBoxBridgeRoot,
-        rootClassBytes: ByteArray,
+        declaredRootBytes: ByteArray,
         defaultImplsBytes: ByteArray? = null,
+        hostClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
-        val ok = spec.directBoxBridges.mapNotNull { bridge ->
-            when (val resolved = resolve(bridge, rootClassBytes)) {
-                is BackingResult.Backed -> resolved.value
-
-                is BackingResult.Skipped -> {
-                    skipped += resolved.reason
-                    null
-                }
-            }
-        }
+        val extraClasses = mutableMapOf<JvmInternalName, ByteArray>()
+        val declared = spec.directBoxBridges.resolveAll(declaredRootBytes, skipped)
+        val replayed = replayReifiedBridges(
+            declared,
+            declaredRootBytes,
+            spec.rootInternalName,
+            hostClassBytes,
+            externalClassBytes,
+            skipped,
+        )
+        val rootClassBytes = replayed.rootBytes
+        extraClasses += replayed.extraClasses
+        val ok = declared.filter { it.reifiedClassParams.isEmpty() } + replayed.bridges
         if (ok.isEmpty()) {
             return BackingResult.Skipped(
                 skipped.firstOrNull()
@@ -895,9 +967,9 @@ internal object DirectBoxBridgeRuntimeBacking {
             }
         }
         val companions = if (checks.isEmpty()) {
-            emptyMap()
+            extraClasses
         } else {
-            mapOf(checks.holderInternalName to checks.holderClassBytes())
+            extraClasses + (checks.holderInternalName to checks.holderClassBytes())
         }
         return BackingResult.Backed(RootBytesWithSkips(augmentedRoot, skipped, companions))
     }

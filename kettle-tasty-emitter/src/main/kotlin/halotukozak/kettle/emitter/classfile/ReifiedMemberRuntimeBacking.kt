@@ -53,17 +53,11 @@ internal object ReifiedMemberRuntimeBacking {
         }
 
         private fun member(forwarder: RuntimeBackingSpec.Forwarder) {
-            val host = NES("${forwarder.hostName}${forwarder.hostDescriptor}")
-            if (ClassMemberTable.read(rootBytes).methods[host] != false) {
-                refuse(
-                    forwarder.hostName,
-                    "kettle: ${spec.rootInternalName} declares no instance method $host; skipped",
-                )
-                return
-            }
+            val table = ClassMemberTable.read(rootBytes)
+            val hostName = resolveHostName(table, forwarder) ?: return
             val ops = rewrite(
                 forwarder.name,
-                forwarder.hostName,
+                hostName,
                 forwarder.hostDescriptor,
                 forwarder.reifiedClassParams,
                 forwarder.reifiedKTypeParams,
@@ -73,6 +67,25 @@ internal object ReifiedMemberRuntimeBacking {
                 for (op in ops) op(this)
                 visitInsn(returnType.getOpcode(Opcode.IRETURN))
             }
+        }
+
+        /** The real name of the instance method [forwarder] replays, or null after recording why none matches. */
+        private fun resolveHostName(table: ClassMemberTable, forwarder: RuntimeBackingSpec.Forwarder): NonEmptyString? {
+            val declared = when (forwarder.hostNameResolution) {
+                RuntimeBackingSpec.HostNameResolution.EXACT ->
+                    listOf(forwarder.hostName).filter { table.methods[NES("$it${forwarder.hostDescriptor}")] == false }
+
+                RuntimeBackingSpec.HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED ->
+                    table.mangledCandidates(forwarder.hostName, forwarder.hostDescriptor, static = false)
+            }
+            if (declared.size != 1) {
+                refuse(
+                    forwarder.hostName,
+                    "kettle: ${spec.rootInternalName} declares ${declared.size} instance methods matching " +
+                        "${forwarder.hostName}${forwarder.hostDescriptor}; skipped",
+                )
+            }
+            return declared.singleOrNull()
         }
 
         private fun defaultOverload(

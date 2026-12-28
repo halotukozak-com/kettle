@@ -336,6 +336,8 @@ public object RuntimeBackingPass {
                     spec,
                     store.read(rootClassFile),
                     hostClassBytes(spec.rootInternalName.child("DefaultImpls")),
+                    { host -> hostClassBytes(host) },
+                    externalClassBytes,
                 )
             ) {
                 is BackingResult.Backed -> {

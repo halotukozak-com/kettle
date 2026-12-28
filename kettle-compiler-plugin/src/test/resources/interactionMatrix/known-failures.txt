@@ -22,8 +22,6 @@
 *|extensionNullableReified_LC/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableReified_LC/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|memberGenericValueClassNone_DLC/OMITTED|refused|.memberGenericValueClassNone_DLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause, which Sc
-*|memberGenericValueClassReified_/NAMED|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
-*|memberGenericValueClassReified_/POSITIONAL|refused|.memberGenericValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
 *|memberGenericValueClassSuspend_V/EMPTY_VARARG|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberGenericValueClassSuspend_V/NAMED|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberGenericValueClassSuspend_V/POSITIONAL|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
@@ -32,10 +30,6 @@
 *|memberNullableSuspend_DVC/OMITTED|scalac|Sequence argument type annotation `*` cannot be used here: the corresponding parameter has type Array[Int] which is not a repeated parameter type
 *|memberNullableSuspend_DVC/POSITIONAL|scalac|[E134] Type None of the overloaded alternatives of method memberNullableSuspend_DVC in class Host_memberNullableSuspend_DVC with types (x: String, rest: Array[I
 *|memberNullableValueClassProjection_DVLC/OMITTED|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause
-*|memberNullableValueClassReified_/NAMED|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
-*|memberNullableValueClassReified_/POSITIONAL|refused|.memberNullableValueClassReified_: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the
-*|memberValueClassReified_C/NAMED|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
-*|memberValueClassReified_C/POSITIONAL|refused|.memberValueClassReified_C: has a reified type parameter -- only reachable via kotlinc's own source inlining, which a Scala caller can never trigger; the compil
 *|objectGenericValueClassProjection_DVL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
 *|objectIntProjection_DL/OMITTED|scalac|[E007] Type Mismatch Found:    Int => Int Required: kotlin.jvm.functions.Function1[Int, Int]
 *|objectValueClassSuspend_DVLC/EMPTY_VARARG|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
