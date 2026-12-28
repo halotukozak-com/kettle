@@ -56,6 +56,21 @@ implicit def scalaFunction0ToKotlin[R](f: () => R): kotlin.jvm.functions.Functio
 
 implicit def scalaFunction1ToKotlin[A, R](f: A => R): kotlin.jvm.functions.Function1[A, R] = a => f(a)
 
+implicit def scalaFunction0DiscardingToKotlin(f: () => Any): kotlin.jvm.functions.Function0[Unit] = () =>
+  f()
+  ()
+
+implicit def scalaFunction1DiscardingToKotlin[A](f: A => Any): kotlin.jvm.functions.Function1[A, Unit] =
+  a =>
+    f(a)
+    ()
+
+implicit def scalaFunction2DiscardingToKotlin[A, B](
+  f: (A, B) => Any,
+): kotlin.jvm.functions.Function2[A, B, Unit] = (a, b) =>
+  f(a, b)
+  ()
+
 implicit def scalaFunction2ToKotlin[A, B, R](f: (A, B) => R): kotlin.jvm.functions.Function2[A, B, R] =
   (a, b) => f(a, b)
 
