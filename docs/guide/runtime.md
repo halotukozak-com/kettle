@@ -75,7 +75,7 @@ Elsewhere a `kotlin.Result` stays a `kotlin.Result`: a return type, a generic ar
 
 Such a member needs `kettle-runtime` on the compile and runtime classpath. Members of kotlin-stdlib and an abstract `resumeWith` keep `Object`.
 
-Two interface members returning `kotlin.Result` are refused with a named diagnostic, because kotlinc compiles them under a name-mangled JVM method that the derived interface cannot bridge: a nullable return (`fun pending(): Result<Int>?`) and a `suspend` member with a default body (`suspend fun fetch(): Result<Int> = ...`). The same members of a class derive. A `kotlin.Result` parameter of a primary constructor derives for a plain top-level class and is refused elsewhere (see [unsupported constructs](unsupported-constructs.md)).
+Interface members returning `kotlin.Result` derive in every shape: a nullable return (`fun pending(): Result<Int>?`), an abstract or default `suspend` member (`suspend fun fetch(): Result<Int> = ...`) and the plain non-null return. A Scala class implements the abstract ones and a Kotlin caller reaches the implementation; the default `suspend` member is `final` in Scala, so a Scala class cannot override it (`cannot override final member`) and Kotlin callers always run the Kotlin body. A `kotlin.Result` parameter of a primary constructor derives for a plain top-level class and is refused elsewhere (see [unsupported constructs](unsupported-constructs.md)).
 
 ## kettle-runtime-reflect
 

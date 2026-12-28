@@ -515,6 +515,7 @@ public object RuntimeBackingPass {
                 val result = ValueClassErasureBridgeRuntimeBacking.apply(
                     spec,
                     store.read(rootClassFile),
+                    hostClassBytes(spec.rootInternalName.child("DefaultImpls")),
                 )
             ) {
                 is BackingResult.Backed -> {
