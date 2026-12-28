@@ -110,6 +110,7 @@ jobs:
           --console=plain
 
       - name: Build ${{ matrix.library }} with Kettle and run its Scala consumer
+        timeout-minutes: 45
         run: community/run.sh '${{ matrix.library }}'
 
   arrow-surface-ratchet:
