@@ -341,7 +341,9 @@ private fun Scala3DefDef.isSameCallUnderAnotherName(other: Scala3DefDef): Boolea
  *   its own JVM name, and a class member is called directly under it. Kotlin rejects `@JvmName` on an open,
  *   abstract or overriding member, so a renamed member is always final and never has to repeat an inherited
  *   `@targetName` (E164). Its alias named after the real JVM name is dropped, as it would repeat that forwarder,
- *   and so is its operator alias, as it would clash with the operator alias of the plain overload.
+ *   and so is its operator alias, as it would clash with the operator alias of the plain overload. When every
+ *   overload of the key is renamed there is no plain overload, so the operator aliases stay and the
+ *   operator-alias collision guard keeps one per Scala signature.
  * - an abstract def is dropped, refused once as [UnsupportedConstruct.MEMBER_NAME_COLLISION]; the alias stays and
  *   still reaches it.
  *
@@ -355,16 +357,19 @@ private fun List<Scala3DefDef>.resolveJvmNameOverloadCollisions(ownerFullName: N
             it.jvmOverloadKey to it.parameterLayout
         }
     val retargeted = mutableListOf<Scala3DefDef>()
+    val retargetedAgainstPlain = mutableListOf<Scala3DefDef>()
     val resolved = mapNotNull { def ->
         if (!def.isJvmNameRenamedPrimary) return@mapNotNull def
         val peers = held.getOrPut(def.jvmOverloadKey to def.parameterLayout) { mutableListOf() }
         val collides = peers.isNotEmpty()
+        val collidesWithPlain = peers.any { !it.isJvmNameRenamedPrimary }
         peers += def
         when {
             !collides -> def
 
             !def.isAbstract -> {
                 retargeted += def
+                if (collidesWithPlain) retargetedAgainstPlain += def
                 def.copy(targetName = def.jvmMethodName)
             }
 
@@ -374,7 +379,10 @@ private fun List<Scala3DefDef>.resolveJvmNameOverloadCollisions(ownerFullName: N
             }
         }
     }
-    return resolved.filterNot { candidate -> retargeted.any { candidate.isAliasOf(it) } }
+    return resolved.filterNot { candidate ->
+        val clashing = if (candidate.synthesis is Scala3OperatorAlias) retargetedAgainstPlain else retargeted
+        clashing.any { candidate.isAliasOf(it) }
+    }
 }
 
 /**
