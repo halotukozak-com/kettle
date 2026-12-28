@@ -360,10 +360,10 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
             it.derivesOverloads(eligibleClass = !isValueClass && !isInner)
         }) {
             val mapped = secondary.mappedParams()
-            val hasRepeatedTwin =
-                secondary.params.lastOrNull()?.isVararg == true && secondary.params.none { it.hasDefault }
-            this += ctorDefDef(mapped, classTypeParams).copy(hasRepeatedTwin = hasRepeatedTwin)
-            addAll(ctorDefDef(mapped, classTypeParams).defaultOverloads(secondary.params, mapped, secondary = true))
+            val hasRepeatedTwin = secondary.params.lastOrNull()?.isVararg == true
+            val base = ctorDefDef(mapped, classTypeParams).copy(hasRepeatedTwin = hasRepeatedTwin)
+            this += base
+            addAll(base.defaultOverloads(secondary.params, mapped, secondary = true))
         }
     }
     // The primary constructor occupies its own JVM signature but is not a member of `methods`, so it

@@ -136,7 +136,7 @@ object InteractionSources {
 
     /**
      * Whether Scala sees the vararg as a repeated parameter; otherwise it is an array. A class member keeps the
-     * array unless the vararg is its last parameter, where a repeated twin is added. A value class in the signature
+     * array unless the vararg is its last parameter, where a repeated twin is added, also for the overloads that omit a default. A value class in the signature
      * also keeps the array when parameters follow the vararg. The parameters after a repeated one form the next
      * parameter list.
      */
@@ -221,9 +221,8 @@ object InteractionSources {
         val laterList = mutableListOf<String>()
         var afterRepeated = false
         // Omitting the `Int` default before an `Int` repeated parameter picks the overload that takes the repeated
-        // parameter in a list of its own. A member with a default has no repeated form at all.
-        val ownList =
-            form == CallForm.OMITTED && case.vararg && repeated(case) && case.kind != CallableKind.MEMBER
+        // parameter in a list of its own.
+        val ownList = form == CallForm.OMITTED && case.vararg && repeated(case)
         var repeatedList = ""
         for (argument in arguments) {
             val isRepeated = argument.name == "rest" && repeated(case)
