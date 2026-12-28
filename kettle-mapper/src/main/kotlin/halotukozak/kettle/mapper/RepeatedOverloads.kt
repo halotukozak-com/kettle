@@ -54,4 +54,5 @@ private fun Scala3DefDef.repeatedTwin(): Scala3DefDef? {
 }
 
 private fun Scala3DefDef.omitsParamThatFits(element: Scala3TypeRef): Boolean =
-    (synthesis as? Scala3DefaultForward)?.droppedParams?.any { it.type == element || it.type == Scala3TypeRef.ANY } == true
+    (synthesis as? Scala3DefaultForward)?.droppedParams?.any { it.type == element || it.type == Scala3TypeRef.ANY } ==
+        true
