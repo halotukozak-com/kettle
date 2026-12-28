@@ -9,6 +9,10 @@ import io.github.reactivecircus.cache4k.*
   val status =
     try
       check()
+      import scala.jdk.CollectionConverters.*
+      for (t, frames) <- Thread.getAllStackTraces.asScala.toList if !t.isDaemon && t != Thread.currentThread() do
+        System.err.println(s"DEBUG-NONDAEMON ${t.getName} state=${t.getState} group=${t.getThreadGroup}")
+        frames.foreach(f => System.err.println(s"DEBUG-NONDAEMON     at $f"))
       0
     catch
       case failure: Throwable =>
