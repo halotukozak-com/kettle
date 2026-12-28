@@ -51,3 +51,17 @@ private def requireNonNegativeLiteral[T](
     case Some(literal) if Numeric[T].lt(literal, Numeric[T].zero) =>
       report.errorAndAbort(s"The $source literal $literal does not fit $target")
     case Some(_) => ()
+
+implicit def scalaFunction0ToKotlin[R](f: () => R): kotlin.jvm.functions.Function0[R] = () => f()
+
+implicit def scalaFunction1ToKotlin[A, R](f: A => R): kotlin.jvm.functions.Function1[A, R] = a => f(a)
+
+implicit def scalaFunction2ToKotlin[A, B, R](f: (A, B) => R): kotlin.jvm.functions.Function2[A, B, R] =
+  (a, b) => f(a, b)
+
+implicit def scalaFunction3ToKotlin[A, B, C, R](f: (A, B, C) => R): kotlin.jvm.functions.Function3[A, B, C, R] =
+  (a, b, c) => f(a, b, c)
+
+implicit def scalaFunction4ToKotlin[A, B, C, D, R](
+  f: (A, B, C, D) => R,
+): kotlin.jvm.functions.Function4[A, B, C, D, R] = (a, b, c, d) => f(a, b, c, d)
