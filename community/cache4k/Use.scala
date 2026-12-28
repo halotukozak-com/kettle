@@ -3,8 +3,9 @@
 // is built with the builder declared inside the Cache interface and used through its members.
 import io.github.reactivecircus.cache4k.*
 
-// The program ends the JVM itself: after a cache is built the process did not exit once main returned (the CI step sat
-// until its timeout), and halt does not wait for whatever keeps it alive. A failed assertion still exits non-zero.
+// The program ends the JVM itself. Building a cache with a size limit makes cache4k's queues (stately-isolate's
+// IsoMutableSet) start a non-daemon pool-1-thread-1 from Executors.newSingleThreadExecutor that is never shut down, so
+// the process does not exit once main returns; halt does not wait for it. A failed assertion still exits non-zero.
 @main def use(): Unit =
   val status =
     try
@@ -18,38 +19,25 @@ import io.github.reactivecircus.cache4k.*
   System.err.flush()
   Runtime.getRuntime.halt(status)
 
-def dump(label: String): Unit =
-  import scala.jdk.CollectionConverters.*
-  val names = Thread.getAllStackTraces.asScala.keys.filter(t => !t.isDaemon && t != Thread.currentThread()).map(_.getName).toList
-  System.err.println(s"DEBUG-NONDAEMON $label: $names")
-
 def check(): Unit =
-  dump("start")
   val created = new CacheEvent.Created[String, String]("key", "value")
   assert(created.key == "key")
   assert(created.value == "value")
   assert(created == new CacheEvent.Created[String, String]("key", "value"))
   assert(created != new CacheEvent.Removed[String, String]("key", "value"))
 
-  dump("after events")
   var seen = ""
   val listener: CacheEventListener[String, String] = event => seen = event.key
   listener.onEvent(created)
   assert(seen == "key")
 
-  dump("after listener")
   val events = scala.collection.mutable.ListBuffer.empty[String]
   val recording: CacheEventListener[String, String] = event => events += event.key
-  val builder = Cache.Builder.Companion.invoke[String, String]()
-  dump("after Builder.invoke")
-  val cache = builder.maximumCacheSize(10L).eventListener(recording).build()
-  dump("after build")
+  val cache = Cache.Builder.Companion.invoke[String, String]().maximumCacheSize(10L).eventListener(recording).build()
   cache.put("a", "1")
   assert(cache.get("a") == "1")
   assert(cache.asMap().size == 1)
-  dump("after put/get/asMap")
   cache.invalidate("a")
   assert(cache.asMap().isEmpty)
   assert(events.toList == List("a", "a"))
-  dump("end")
   println("cache4k: ok")
