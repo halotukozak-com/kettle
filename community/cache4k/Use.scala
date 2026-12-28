@@ -3,7 +3,22 @@
 // is built with the builder declared inside the Cache interface and used through its members.
 import io.github.reactivecircus.cache4k.*
 
+// The program ends the JVM itself: after a cache is built the process did not exit once main returned (the CI step sat
+// until its timeout), and halt does not wait for whatever keeps it alive. A failed assertion still exits non-zero.
 @main def use(): Unit =
+  val status =
+    try
+      check()
+      0
+    catch
+      case failure: Throwable =>
+        failure.printStackTrace()
+        1
+  System.out.flush()
+  System.err.flush()
+  Runtime.getRuntime.halt(status)
+
+def check(): Unit =
   val created = new CacheEvent.Created[String, String]("key", "value")
   assert(created.key == "key")
   assert(created.value == "value")
