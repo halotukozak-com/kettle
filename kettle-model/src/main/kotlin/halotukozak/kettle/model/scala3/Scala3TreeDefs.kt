@@ -101,6 +101,11 @@ public class Scala3DefaultForward(
      * `<init>` takes the declared parameter types, not the erased types of a bridged primary constructor.
      */
     public val targetsSecondaryConstructor: Boolean = false,
+    /**
+     * True for a constructor overload of an inner class: its first parameter is the outer instance, which is
+     * never dropped and takes no bit of kotlinc's own mask, so [mask] is shifted by one position.
+     */
+    public val leadingOuter: Boolean = false,
 ) : Scala3DefDefSynthesis
 
 /**

@@ -325,9 +325,10 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
     // comma either) with `-` as the empty-list sentinel, same convention as `copyoverload`/
     // `defaultforward`.
     val ctorDefaultForwarders = if (spec is CtorDefaultForward) spec.ctorDefaultForwarders else []
-    for ((descriptor, defaultCtorDescriptor, mask, droppedParamDescriptors) in ctorDefaultForwarders) {
+    for ((descriptor, defaultCtorDescriptor, mask, droppedParamDescriptors, leadingOuter) in ctorDefaultForwarders) {
         this += "ctordefaultforward $descriptor $defaultCtorDescriptor $mask " +
-            (if (droppedParamDescriptors.isEmpty()) "-" else droppedParamDescriptors.joinToString(","))
+            (if (droppedParamDescriptors.isEmpty()) "-" else droppedParamDescriptors.joinToString(",")) +
+            (if (leadingOuter) " outer" else "")
     }
     // One line per reduced-arity companion apply of a data class, same field layout as `ctordefaultforward`.
     val ctorDefaultApplies = if (spec is CaseClass) spec.ctorDefaultApplies else []
