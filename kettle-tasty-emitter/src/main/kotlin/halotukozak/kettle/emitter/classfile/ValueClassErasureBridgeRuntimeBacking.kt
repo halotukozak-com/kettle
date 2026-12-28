@@ -189,11 +189,27 @@ internal object ValueClassErasureBridgeRuntimeBacking {
      * fires only for the "private but no measured twin" case -- "already public" is silently a no-op, not
      * a skip reason (nothing went wrong, nothing to do).
      */
-    private fun widenErasedCtor(
+    private fun widenErasedCtors(
         spec: RuntimeBackingSpec.ValueClassErasureBridge,
+        rootClassBytes: ByteArray,
+        skipped: MutableList<String>,
+    ): ByteArray {
+        var bytes = rootClassBytes
+        for (descriptor in listOf(spec.erasedCtorDescriptor) + spec.erasedSecondaryCtorDescriptors) {
+            when (val result = widenErasedCtor(spec.rootInternalName, descriptor, bytes)) {
+                is BackingResult.Backed -> result.value?.let { bytes = it }
+                is BackingResult.Skipped -> skipped += result.reason
+            }
+        }
+        return bytes
+    }
+
+    private fun widenErasedCtor(
+        rootInternalName: JvmInternalName,
+        ctorDescriptor: Descriptor?,
         bytes: ByteArray,
     ): BackingResult<ByteArray?> {
-        val ctorDesc = spec.erasedCtorDescriptor ?: return BackingResult.Backed(null)
+        val ctorDesc = ctorDescriptor ?: return BackingResult.Backed(null)
         val ctorKey = "<init>$ctorDesc"
         val twinDescriptor = "(" +
             Type.getArgumentTypes(ctorDesc).joinToString("") { it.descriptor } +
@@ -211,7 +227,7 @@ internal object ValueClassErasureBridgeRuntimeBacking {
             BackingResult.Backed(ClassFileEditor.widenToPublic(bytes, ctorKey))
         } else {
             BackingResult.Skipped(
-                "kettle: ${spec.rootInternalName}.$ctorKey: expected kotlinc's private value-class-erased " +
+                "kettle: $rootInternalName.$ctorKey: expected kotlinc's private value-class-erased " +
                     "constructor with a public DefaultConstructorMarker twin; not widened",
             )
         }
@@ -284,18 +300,8 @@ internal object ValueClassErasureBridgeRuntimeBacking {
         defaultImplsBytes: ByteArray? = null,
     ): BackingResult<RootBytesWithSkips> {
         val skipped = mutableListOf<String>()
-        var ctorWidened = false
-        var bytes = rootClassBytes
-        when (val widenResult = widenErasedCtor(spec, bytes)) {
-            is BackingResult.Backed -> {
-                widenResult.value?.let {
-                    bytes = it
-                    ctorWidened = true
-                }
-            }
-
-            is BackingResult.Skipped -> skipped += widenResult.reason
-        }
+        var bytes = widenErasedCtors(spec, rootClassBytes, skipped)
+        val ctorWidened = bytes !== rootClassBytes
         var ctorBridged = false
         spec.genericCtorBridge?.let { bridge ->
             when (val result = bridgeGenericCtor(spec.rootInternalName, bridge, bytes)) {

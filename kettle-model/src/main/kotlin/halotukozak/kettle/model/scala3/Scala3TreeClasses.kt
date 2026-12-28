@@ -125,6 +125,12 @@ public data class Scala3ClassDef(
      * constructor of that shape which unboxes each such argument into kotlinc's private erased constructor.
      */
     val genericValueClassCtorParams: Map<Int, Scala3TypeRef> = emptyMap(),
+    /**
+     * The parameter lists of the public secondary constructors that take an erased value-class parameter. kotlinc
+     * compiles each such constructor private, pairing it with a public `DefaultConstructorMarker` twin, so the
+     * runtime backing widens it to public like the primary one.
+     */
+    val erasedSecondaryCtors: List<List<Scala3Param>> = [],
     val annotations: List<Scala3Annotation> = [],
     /**
      * The COMPANION OBJECT this class is a member of, as an owner-qualified reference target, or null for

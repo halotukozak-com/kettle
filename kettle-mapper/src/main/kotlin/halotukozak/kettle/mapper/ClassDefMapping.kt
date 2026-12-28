@@ -126,6 +126,7 @@ internal fun KClassDecl.mapClassDef(
             // happens to be value-class-typed -- see Scala3ClassDef.valueClassErasedCtor's own KDoc.
             valueClassErasedCtor = ctorParams.anyErased,
             genericValueClassCtorParams = ctorParams.genericBridged,
+            erasedSecondaryCtors = erasedSecondaryCtors(),
             isSealed = sealedAnnotations.emitSealed,
             // A value class is forced ABSTRACT regardless of its own (always-false) Kotlin modality --
             // this is the mechanism that keeps a Scala consumer from `new`-ing it directly (its real
@@ -358,7 +359,7 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
         for (secondary in secondaryConstructors.filter {
             it.derivesOverloads(eligibleClass = !isValueClass && !isInner)
         }) {
-            val mapped = secondary.params.map { Scala3Param(it.name, it.type.toScala3()) }
+            val mapped = secondary.mappedParams()
             val hasRepeatedTwin =
                 secondary.params.lastOrNull()?.isVararg == true && secondary.params.none { it.hasDefault }
             this += ctorDefDef(mapped, classTypeParams).copy(hasRepeatedTwin = hasRepeatedTwin)
@@ -436,9 +437,30 @@ private fun KClassDecl.derivesSecondaryConstructorsAsFactories(nested: Boolean):
 
 // A secondary constructor is derived when it is public, lives in a non-inner, non-value class and every parameter type
 // is representable and not a value class (its real `<init>` takes the mangled form).
+context(mapper: KotlinToScala3Mapper)
 private fun KSecondaryConstructor.derivesOverloads(eligibleClass: Boolean): Boolean = eligibleClass &&
     visibility == KVisibility.PUBLIC &&
-    params.all { Scala3TypeMapping.unrepresentableReason(it.type) == null && !it.type.isValueClass }
+    params.all { Scala3TypeMapping.unrepresentableReason(it.type) == null && it.type.isErasableOrPlain() }
+
+context(mapper: KotlinToScala3Mapper)
+private fun KTypeRef.isErasableOrPlain(): Boolean {
+    if (!isValueClass) return true
+    val erased = erasedValueClassReference()
+    return erased != null && !erased.isNullableAnyVal
+}
+
+// A value-class-typed parameter keeps the erased type kotlinc's own constructor takes there, as the primary
+// constructor's does.
+context(mapper: KotlinToScala3Mapper)
+private fun KSecondaryConstructor.mappedParams(): List<Scala3Param> =
+    params.map { Scala3Param(it.name, it.type.erasedValueClassReference() ?: it.type.toScala3()) }
+
+context(mapper: KotlinToScala3Mapper)
+private fun KClassDecl.erasedSecondaryCtors(): List<List<Scala3Param>> = secondaryConstructors
+    .filter { secondary ->
+        secondary.derivesOverloads(eligibleClass = !isValueClass && !isInner) &&
+            secondary.params.any { it.type.isValueClass }
+    }.map { it.mappedParams() }
 
 // A secondary constructor with a defaulted parameter that [derivesOverloads] rejects cannot offer its
 // defaults to Scala. Non-public ones are unreachable anyway and stay silent; a secondary constructor
