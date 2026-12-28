@@ -116,7 +116,13 @@ public class Scala3DefaultForward(
  * `inline`, so scalac expands it at the call site and no JVM method, forwarder or runtime backing exists for it;
  * the flat method it calls is the real host method.
  */
-public class Scala3CurriedInline(public val trailing: Scala3Param) : Scala3DefDefSynthesis
+public class Scala3CurriedInline(
+    public val trailing: Scala3Param,
+    /** The parameter the twin declares in place of [trailing]: `A => Suspend[R]` for a `suspend (A) -> R` one. */
+    public val declaredTrailing: Scala3Param = trailing,
+    /** Wraps the declared trailing argument into the flat method's `suspend` function type, when it was swapped. */
+    public val suspendAdapter: Scala3SuspendAdapter? = null,
+) : Scala3DefDefSynthesis
 
 /**
  * Marks a [Scala3DefDef] as the `inline` face of a reified function that reads its type from the generic superclass of

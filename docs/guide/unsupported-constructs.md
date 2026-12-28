@@ -191,13 +191,12 @@ One flat call needs an import once the curried overload exists: an explicitly ty
 
 ## Suspend lambda parameters
 
-A Kotlin parameter of type `suspend (A) -> R` compiles to `Function2[A, Continuation[R], Object]`, so a Scala caller has to wrap the lambda: `flow.onEach(suspend[Int, Unit](...))`, and `flow.map(_ * 2)` fails with "Wrong number of parameters, expected: 2". With the [`suspendLambdaOverloads` feature](usage.md#features-gradle) switched on, the function also gets an `inline` overload that takes `A => Suspend[R]` and wraps the lambda with kettle-runtime's `suspend`, `suspend2` or `suspend3`:
+A Kotlin parameter of type `suspend (A) -> R` compiles to `Function2[A, Continuation[R], Object]`, so a Scala caller has to wrap the lambda: `flow.onEach(suspend[Int, Unit](...))`, and `flow.map(_ * 2)` fails with "Wrong number of parameters, expected: 2". With the [`suspendLambdaOverloads` feature](usage.md#features-gradle) switched on, the function also gets an `inline` overload that takes `A => Suspend[R]` and wraps the lambda with kettle-runtime's `suspend0`, `suspend`, `suspend2` or `suspend3`:
 
 With a Kotlin `fun applyTwice(x: Int, block: suspend (Int) -> Int)` and a derived `suspend fun plusOne(x: Int)`, both `applyTwice(3, _ * 2)` and `applyTwice(1, x => plusOne(x))` compile: the lambda body may call another suspend function.
 
-The overload is derived for top-level functions, extension functions on a top-level owner, `object` members and members of non-generic classes (tested with a final-by-default Kotlin class), also for each overload that omits defaulted parameters. It leaves no JVM method, so it adds one declaration per qualifying overload and no bytecode. Scala picks between the literal form and the new one by the lambda's parameter count, so `suspend[Int, Int](_ * 3)` keeps working. These shapes get no overload:
+The overload is derived for top-level functions, extension functions on a top-level owner, `object` members and members of non-generic classes (tested with a final-by-default Kotlin class), also for each overload that omits defaulted parameters. It leaves no JVM method, so it adds one declaration per qualifying overload and no bytecode. Scala picks between the literal form and the new one by the lambda's parameter count, so `suspend[Int, Int](_ * 3)` keeps working. The overload also covers a `suspend` lambda that returns `Unit` (the adapter hands Kotlin `kotlin.Unit` for a Scala `()`), one without parameters (`onceS(() => ...)`), and the curried form with `curriedInline` on (`run2(1)(i => i + 7)`). A lambda without a parameter and one whose parameter has a type annotation (`(i: Int) => i + 1`) is typed before Scala picks among the overloads, so it needs `import halotukozak.kettle.runtime.*`: `kettle-runtime` converts such a function to the one returning `Suspend`. These shapes get no overload:
 
-- A result type of `Unit`: Scala's `()` is not the `kotlin.Unit` a Kotlin lambda returns, so the lambda would have to end in `kotlin.Unit.INSTANCE`.
 - A function that is itself `suspend`, or has a context parameter, a `vararg` or a reified parameter, or is abstract.
 - The members of a generic class.
 
