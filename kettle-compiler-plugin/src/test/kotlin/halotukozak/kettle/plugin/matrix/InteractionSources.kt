@@ -266,6 +266,7 @@ object InteractionSources {
         }
         return buildString {
             appendLine("import matrix.*")
+            appendLine("import halotukozak.kettle.runtime.*")
             if (case.modifier == Modifier.SUSPEND) {
                 appendLine("import halotukozak.kettle.runtime.fromSuspend")
                 appendLine("import scala.concurrent.{Await, Future}")
