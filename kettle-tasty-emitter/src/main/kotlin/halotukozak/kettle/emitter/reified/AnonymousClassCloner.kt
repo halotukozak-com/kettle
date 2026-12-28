@@ -21,6 +21,7 @@ import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEED_CLASS_REIFICATIO
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.NEW_ARRAY_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.SAFE_AS_KIND
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.TYPE_OF_KIND
+import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.arrayClass
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.cast
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.enumConstants
 import halotukozak.kettle.emitter.reified.ReifiedMarkerOps.isCheck
@@ -573,6 +574,7 @@ internal class AnonymousClassCloner(
         private var enumArrayOpen = false
         private var pendingParameter = 0
         private var pendingNullable = false
+        private var pendingArrayRank = 0
         private var openNews = 0
         private val renaming = method.renaming
         private val extraCount = extraSlots(method.self)
@@ -714,7 +716,11 @@ internal class AnonymousClassCloner(
             val kind = pendingKind
             if (kind == CLASS_LITERAL_KIND && value is AsmType && value.sort == AsmType.OBJECT) {
                 pendingKind = null
-                loadRaw(pendingParameter)
+                if (pendingArrayRank > 0) {
+                    out.arrayClass(pendingArrayRank) { loadBoxed(pendingParameter) }
+                } else {
+                    loadRaw(pendingParameter)
+                }
                 return
             }
             if (value is String && heldKind != null && heldName == null) {
@@ -932,6 +938,7 @@ internal class AnonymousClassCloner(
                     pendingKind = kind
                     pendingParameter = parameter
                     pendingNullable = (kind == TYPE_OF_KIND || kind == IS_KIND) && name.endsWith("?")
+                    pendingArrayRank = ReifiedMarkerOps.arrayRank(name, kind)
                     if (kind == TYPE_OF_KIND) typeOfReached += parameter
                 }
             }

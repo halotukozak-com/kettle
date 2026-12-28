@@ -36,6 +36,7 @@ import org.jetbrains.kotlin.ir.types.IrType
 import org.jetbrains.kotlin.ir.types.classOrNull
 import org.jetbrains.kotlin.ir.types.classifierOrNull
 import org.jetbrains.kotlin.ir.types.isAny
+import org.jetbrains.kotlin.ir.types.isMarkedNullable
 import org.jetbrains.kotlin.ir.types.isNothing
 import org.jetbrains.kotlin.ir.types.isUnit
 import org.jetbrains.kotlin.ir.types.typeOrNull
@@ -107,7 +108,8 @@ private fun IrSimpleFunction.reifiedUseScan(callees: InlineCalleeReader?): Reifi
 /**
  * [host] is the scanned function, `null` for a delegation callee; [inlinedBody] scans a delegation callee's body as
  * kotlinc inlines it into the caller; [typeOfOnly] holds the parameters of [reified] that received a type only
- * mentioning the caller's, whose only rewritable use is `typeOf`; [visiting] holds the callees already being
+ * mentioning the caller's, whose only rewritable use is `typeOf`; [arrayClassOnly] holds those of them that received an
+ * array of one of the caller's, which may also be used in a class reference; [visiting] holds the callees already being
  * followed, so a cycle stays unclassifiable instead of looping.
  */
 private class ReifiedUseScan(
@@ -117,6 +119,7 @@ private class ReifiedUseScan(
     private val tailTarget: IrSimpleFunction? = host,
     inlinedBody: Boolean = false,
     private val typeOfOnly: Set<IrTypeParameterSymbol> = emptySet(),
+    private val arrayClassOnly: Set<IrTypeParameterSymbol> = emptySet(),
     private val visiting: Set<IrSimpleFunction> = emptySet(),
 ) : IrElementTransformerVoid() {
     var found = false
@@ -234,7 +237,7 @@ private class ReifiedUseScan(
     override fun visitClassReference(expression: IrClassReference): IrExpression {
         val classifier = expression.classType.classifierOrNull
         if (classifier in reified) found = true
-        markUnclassifiable(classifier in typeOfOnly)
+        markUnclassifiable(classifier in typeOfOnly && classifier !in arrayClassOnly)
         return super.visitClassReference(expression)
     }
 
@@ -477,8 +480,9 @@ private class ReifiedUseScan(
         }
         if (callee.isSuspend) followedTailCalls += call
         val typeOfOnly = bound.filterValues { !it.isBareReified || it.classifierOrNull in typeOfOnly }.keys
+        val arrayClassOnly = bound.filterValues { it.isArrayOfReified }.keys
         if (callee.body == null) {
-            followCompiledBody(callee, bound, typeOfOnly)
+            followCompiledBody(callee, bound, typeOfOnly, arrayClassOnly)
             return
         }
         val nested = ReifiedUseScan(
@@ -487,6 +491,7 @@ private class ReifiedUseScan(
             tailTarget = callee.takeIf { it.isSuspend },
             inlinedBody = true,
             typeOfOnly = typeOfOnly,
+            arrayClassOnly = arrayClassOnly,
             visiting = visiting + callee,
         )
         callee.transformChildrenVoid(nested)
@@ -505,6 +510,7 @@ private class ReifiedUseScan(
         callee: IrSimpleFunction,
         bound: Map<IrTypeParameterSymbol, IrType>,
         typeOfOnly: Set<IrTypeParameterSymbol>,
+        arrayClassOnly: Set<IrTypeParameterSymbol>,
     ) {
         val facts = callee.compiledFacts(callees)
         if (facts == null || !facts.markersAreSimple) {
@@ -516,7 +522,12 @@ private class ReifiedUseScan(
             if (kinds.isEmpty()) continue
             found = true
             if (TYPE_OF_MARKER_KIND in kinds) addTypeOf(argument.reifiedMentions())
-            markUnclassifiable(parameter in typeOfOnly && (kinds - TYPE_OF_MARKER_KIND).isNotEmpty())
+            val allowed = if (parameter in arrayClassOnly) {
+                setOf(TYPE_OF_MARKER_KIND, CLASS_LITERAL_MARKER_KIND)
+            } else {
+                setOf(TYPE_OF_MARKER_KIND)
+            }
+            markUnclassifiable(parameter in typeOfOnly && (kinds - allowed).isNotEmpty())
         }
     }
 
@@ -542,12 +553,16 @@ private class ReifiedUseScan(
 
         /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
         const val TYPE_OF_MARKER_KIND = 6
+
+        /** The `reifiedOperationMarker` kind of a class literal, `T::class` or `Array<T>::class`. */
+        const val CLASS_LITERAL_MARKER_KIND = 4
         val ELEMENT_TYPE_INTRINSICS = setOf(
             FqName("kotlin.arrayOf"),
             FqName("kotlin.arrayOfNulls"),
             FqName("kotlin.enumValues"),
             FqName("kotlin.enumValueOf"),
         )
+        val ARRAY = FqName("kotlin.Array")
         val CHECK_NOT_NULL = FqName("kotlin.internal.ir.CHECK_NOT_NULL")
 
         /** How many inline suspend callees deep a tail call is followed for the value its body returns. */
@@ -578,6 +593,15 @@ private class ReifiedUseScan(
     /** The parameter itself or `T?`, which the markers name `T?` and the variant treats as `T`. */
     private val IrType.isBareReified: Boolean
         get() = classifierOrNull in reified && (this as? IrSimpleType)?.arguments.isNullOrEmpty()
+
+    /** `Array<T>` of a bare reified `T` of this scan, nested to any depth: kotlinc names it `[T` in a class literal. */
+    private val IrType.isArrayOfReified: Boolean
+        get() {
+            val simple = this as? IrSimpleType ?: return false
+            if (classOrNull?.owner?.kotlinFqName != ARRAY || isMarkedNullable()) return false
+            val element = simple.arguments.singleOrNull()?.typeOrNull ?: return false
+            return element.isBareReified || element.isArrayOfReified
+        }
 
     private val IrType.mentionsReified: Boolean
         get() = classifierOrNull in reified || (this as? IrSimpleType)?.arguments.orEmpty().any {

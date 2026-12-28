@@ -42,6 +42,10 @@ internal object ReifiedMarkerOps {
     private val REPLACED_RESULT = NES("result")
     private val CAST_RESULT = NES("cast")
     private val WRAP_CONTINUATION = NES("wrap")
+    private val NEW_INSTANCE = NES("newInstance")
+    private val GET_CLASS = NES("getClass")
+    private val CLASS_AND_INT_TO_OBJECT =
+        Descriptor("(${JvmTypes.CLASS_DESCRIPTOR}I)${JvmTypes.OBJECT_DESCRIPTOR}")
     private val CONTINUATION_AND_OBJECT_TO_CONTINUATION = Descriptor(
         "(${JvmTypes.CONTINUATION_DESCRIPTOR}${JvmTypes.OBJECT_DESCRIPTOR})${JvmTypes.CONTINUATION_DESCRIPTOR}",
     )
@@ -165,12 +169,29 @@ internal object ReifiedMarkerOps {
         visitMethodInsn(
             Opcode.INVOKESTATIC,
             REFLECT_ARRAY,
-            NES("newInstance"),
-            Descriptor("(Ljava/lang/Class;I)Ljava/lang/Object;"),
+            NEW_INSTANCE,
+            CLASS_AND_INT_TO_OBJECT,
             false,
         )
         visitTypeInsn(Opcode.CHECKCAST, JvmInternalName("[L$elements;"))
     }
+
+    /**
+     * `Array<T>::class`, or the same nested [rank] times: the class of an empty array of the boxed class, which is the
+     * class of every array of it.
+     */
+    fun MethodVisitor.arrayClass(rank: Int, loadBoxed: MethodVisitor.() -> Unit) {
+        loadBoxed()
+        repeat(rank) {
+            visitInsn(Opcode.ICONST_0)
+            visitMethodInsn(Opcode.INVOKESTATIC, REFLECT_ARRAY, NEW_INSTANCE, CLASS_AND_INT_TO_OBJECT, false)
+            visitMethodInsn(Opcode.INVOKEVIRTUAL, JvmTypes.OBJECT, GET_CLASS, JvmNames.NO_ARG_CLASS_DESCRIPTOR, false)
+        }
+    }
+
+    /** The number of array dimensions a class-literal marker names (`[T` is one), zero for the other markers. */
+    fun arrayRank(name: String, kind: Int): Int =
+        if (kind == CLASS_LITERAL_KIND) name.takeWhile { it == '[' }.length else 0
 
     /** `enumValues<T>()`: the constants of the boxed enum class, as an array of [elements]. */
     fun MethodVisitor.enumConstants(elements: JvmInternalName, loadBoxed: MethodVisitor.() -> Unit) {
@@ -278,7 +299,8 @@ internal object ReifiedMarkerOps {
         name: String,
         kind: Int
     ): Int {
-        val plain = if (kind in NULLABLE_NAME_KINDS) name.removeSuffix("?") else name
+        val element = name.drop(arrayRank(name, kind))
+        val plain = if (kind in NULLABLE_NAME_KINDS) element.removeSuffix("?") else element
         return reified.indexOf(NES(plain))
     }
 }
