@@ -250,6 +250,7 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
             if (!cls.isKotlinObject && !cls.isKotlinCompanion) {
                 out += listOfNotNull(defaultForwardSpecFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(operatorAliasRootSpecFor(cls, nestedRootInternalName, cls.simpleName))
+                out += listOfNotNull(ctorDefaultForwardSpecFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(valueClassMemberBridgeSpec(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(erasureOverloadRootFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(reifiedMemberSpec(cls, nestedRootInternalName, cls.simpleName))

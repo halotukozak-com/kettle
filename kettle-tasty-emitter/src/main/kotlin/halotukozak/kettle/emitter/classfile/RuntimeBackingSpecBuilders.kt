@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.VarargOverloadDisambiguation
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.Accessor
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CaseClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CtorDefaultForward
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DefaultForward
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridge
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.DirectBoxBridgeRoot
@@ -232,19 +233,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
     // constructor overloads (`classDef.methods` entries named CONSTRUCTOR_NAME, one per omittable
     // defaulted primary-constructor parameter set) likewise patch [rootInternalName] DIRECTLY, no
     // facade indirection, exactly parallel to [defaultForwardSpec]/[operatorAliasSpec] above.
-    val ctorDefaultForwardSpec = classDef
-        ?.methods
-        ?.filter { it.name == CONSTRUCTOR_NAME }
-        ?.mapNotNull { def -> buildCtorDefaultForwarder(def, classDef.genericValueClassCtorParams) }
-        ?.takeIf { it.isNotEmpty() }
-        ?.let { entries ->
-            CtorDefaultForward(
-                rootInternalName = rootInternalName,
-                moduleInternalName = null,
-                simpleName = unit.rootName,
-                ctorDefaultForwarders = entries,
-            )
-        }
+    val ctorDefaultForwardSpec = classDef?.let { ctorDefaultForwardSpecFor(it, rootInternalName, unit.rootName) }
 
     // A class/interface's OWN suspend members (abstract and concrete alike) are called straight
     // through TASTY onto their real root class, exactly like defaultForwardSpec/operatorAliasSpec
@@ -666,6 +655,24 @@ internal fun defaultForwardSpecFor(
             moduleInternalName = null,
             simpleName = simpleName,
             defaultForwarders = entries,
+        )
+    }
+
+/** The [CtorDefaultForward] spec adding one `<init>` per reduced-arity constructor overload of [classDef]. */
+internal fun ctorDefaultForwardSpecFor(
+    classDef: Scala3ClassDef,
+    rootInternalName: JvmInternalName,
+    simpleName: NonEmptyString,
+): CtorDefaultForward? = classDef.methods
+    .filter { it.name == CONSTRUCTOR_NAME }
+    .mapNotNull { def -> buildCtorDefaultForwarder(def, classDef.genericValueClassCtorParams) }
+    .takeIf { it.isNotEmpty() }
+    ?.let { entries ->
+        CtorDefaultForward(
+            rootInternalName = rootInternalName,
+            moduleInternalName = null,
+            simpleName = simpleName,
+            ctorDefaultForwarders = entries,
         )
     }
 
