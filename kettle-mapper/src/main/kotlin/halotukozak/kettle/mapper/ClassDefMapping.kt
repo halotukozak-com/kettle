@@ -362,13 +362,10 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
             val mapped = listOfNotNull(outerParam?.let { Scala3Param(it.name, it.type.toScala3()) }) +
                 secondary.mappedParams()
             val declared = listOfNotNull(outerParam) + secondary.params
-            val hasRepeatedTwin =
-                secondary.params.lastOrNull()?.isVararg == true && secondary.params.none { it.hasDefault }
-            this += ctorDefDef(mapped, classTypeParams).copy(hasRepeatedTwin = hasRepeatedTwin)
-            addAll(
-                ctorDefDef(mapped, classTypeParams)
-                    .defaultOverloads(declared, mapped, secondary = true, leadingOuter = outerParam != null),
-            )
+            val hasRepeatedTwin = secondary.params.lastOrNull()?.isVararg == true
+            val base = ctorDefDef(mapped, classTypeParams).copy(hasRepeatedTwin = hasRepeatedTwin)
+            this += base
+            addAll(base.defaultOverloads(declared, mapped, secondary = true, leadingOuter = outerParam != null))
         }
     }
     // The primary constructor occupies its own JVM signature but is not a member of `methods`, so it
