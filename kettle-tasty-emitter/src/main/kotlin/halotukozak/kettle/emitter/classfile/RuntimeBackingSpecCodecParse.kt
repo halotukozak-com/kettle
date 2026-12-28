@@ -367,13 +367,14 @@ internal companion fun RuntimeBackingSpec.parse(text: String): RuntimeBackingSpe
 
             line.startsWith("ctordefaultforward ") -> {
                 val parts = line.removePrefix("ctordefaultforward ").split(" ")
-                require(parts.size == 4) { "malformed ctordefaultforward line '$line'" }
+                require(parts.size in 4..5) { "malformed ctordefaultforward line '$line'" }
                 val droppedParamDescriptors = if (parts[3] == "-") [] else parts[3].split(",").map { it.toDescriptor() }
                 ctorDefaultForwarders += CtorDefaultForwarder(
                     descriptor = parts[0].toDescriptor(),
                     defaultCtorDescriptor = parts[1].toDescriptor(),
                     mask = parts[2].toInt(),
                     droppedParamDescriptors = droppedParamDescriptors,
+                    leadingOuter = parts.size == 5,
                 )
             }
 

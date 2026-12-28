@@ -143,7 +143,7 @@ internal object CtorDefaultForwarderRuntimeBacking {
                 }
             }
         }
-        visitLdcInsn(forwarder.mask)
+        visitLdcInsn(if (forwarder.leadingOuter) forwarder.mask ushr 1 else forwarder.mask)
         visitInsn(Opcode.ACONST_NULL)
         visitMethodInsn(
             Opcode.INVOKESPECIAL,

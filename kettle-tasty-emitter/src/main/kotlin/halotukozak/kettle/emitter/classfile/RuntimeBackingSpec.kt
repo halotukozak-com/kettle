@@ -365,6 +365,8 @@ public sealed interface RuntimeBackingSpec {
         val mask: Int,
         /** JVM descriptor of each DROPPED parameter, in ORIGINAL declaration order. */
         val droppedParamDescriptors: List<Descriptor>,
+        /** True when the first parameter is an inner class's outer instance, which kotlinc's own mask does not count. */
+        val leadingOuter: Boolean = false,
     )
 
     /** One case-class/plain-class accessor: its name and its JVM descriptor. [isMutable] is read only by

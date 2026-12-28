@@ -918,6 +918,7 @@ internal fun buildCtorDefaultForwarder(
         droppedParamDescriptors = originalParams
             .filterIndexed { i, _ -> forward.mask and (1 shl i) != 0 }
             .map { JvmDescriptors.descriptorOf(it, typeParamBounds) },
+        leadingOuter = forward.leadingOuter,
     )
 }
 

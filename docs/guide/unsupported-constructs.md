@@ -146,7 +146,7 @@ Limits of how a Kotlin `object`, a companion and a class constructor are derived
 - A class declared in a companion object is a member of the owner and of the companion handle: `Widget.Row` and `Widget.Companion.Row` name it, and `new Widget.Row(5)` creates it. A class declared in an `enum class` is a member of the enum's companion: `Mode.Tag`, `new Mode.Tag("y")`.
 - A companion of an `enum class`: its declared members are callable as `Op.parse(...)`, but the bare enum name is not the companion instance.
 - A companion that declares `@JvmStatic`, `const` or `@JvmField` members, or a class that hosts nested declarations, data, value and sealed classes: the bare owner name is a Scala companion module, not Kotlin's own companion instance.
-- A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor of a top-level or nested class derives, with its defaulted parameters, as in the secondary-constructor rule below.
+- A class with a `private` primary constructor cannot be created or extended from Scala. A public secondary constructor of a class, including a nested or inner one, derives, with its defaulted parameters, as in the secondary-constructor rule below.
 
 ## Default argument
 
@@ -168,7 +168,7 @@ Other contextual functions keep the `using` clause first, `f(using c)(x)`, and e
 
 Overloads inherited from a supertype are not checked: when a supertype declares a contextual `f` and the class adds another `f` with defaults, Scala may find no overload for a call.
 
-A public secondary constructor of a top-level or nested class derives with or without defaults, also next to a primary constructor that takes a generic value class. A non-generic value-class parameter, such as `kotlin.time.Duration`, is taken as its underlying type, as in the primary constructor. A secondary constructor with defaults in an inner class or in a value class (other than a top-level non-generic one, whose secondary constructors become companion `apply` methods), or with a nullable or generic value-class parameter type or an unrepresentable one, is not derived; it is reported and the caller passes every parameter.
+A public secondary constructor of a class, including a nested or inner one, derives with or without defaults, also next to a primary constructor that takes a generic value class. A non-generic value-class parameter, such as `kotlin.time.Duration`, is taken as its underlying type, as in the primary constructor. One in a value class, with a nullable or generic value-class or unrepresentable parameter type, or in an inner class with a value-class parameter, is not derived, and its refusal names which.
 
 A secondary constructor is called with `new` in Scala. A bare call such as `Invalid(a, b, c)` only works for the primary constructor, as for any Scala 3 class, whose universal `apply` is created for the primary constructor only; Kettle adds no companion `apply` for a secondary one. A `vararg` last parameter of a secondary constructor is a repeated parameter in Scala:
 

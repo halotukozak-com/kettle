@@ -75,7 +75,7 @@ internal fun KClassDecl.mapClassDef(
         methods += synthesizeCtorDefaultOverloads(ctorParams.mapped, typeParams, nested)
 
         if (!derivesSecondaryConstructorsAsFactories(nested)) {
-            diagnoseSecondaryConstructors(eligibleClass = !isValueClass && !isInner)
+            diagnoseSecondaryConstructors()
         }
 
         // Data classes: synthesize the full Scala 3 case-class member set fresh from the
@@ -356,14 +356,16 @@ private fun KClassDecl.synthesizeCtorDefaultOverloads(
         ) {
             addAll(primary.defaultOverloads(primaryConstructorParams, mappedCtorParams))
         }
-        for (secondary in secondaryConstructors.filter {
-            it.derivesOverloads(eligibleClass = !isValueClass && !isInner)
-        }) {
-            val mapped = secondary.mappedParams()
+        val outerParam = primaryConstructorParams.firstOrNull().takeIf { isInner }
+        for (secondary in secondaryConstructors.filter { it.derivesOverloads(this@synthesizeCtorDefaultOverloads) }) {
+            // An inner class's real constructor takes the outer instance first, as its primary one does.
+            val mapped = listOfNotNull(outerParam?.let { Scala3Param(it.name, it.type.toScala3()) }) +
+                secondary.mappedParams()
+            val declared = listOfNotNull(outerParam) + secondary.params
             val hasRepeatedTwin = secondary.params.lastOrNull()?.isVararg == true
             val base = ctorDefDef(mapped, classTypeParams).copy(hasRepeatedTwin = hasRepeatedTwin)
             this += base
-            addAll(base.defaultOverloads(secondary.params, mapped, secondary = true))
+            addAll(base.defaultOverloads(declared, mapped, secondary = true, leadingOuter = outerParam != null))
         }
     }
     // The primary constructor occupies its own JVM signature but is not a member of `methods`, so it
@@ -396,6 +398,7 @@ private fun Scala3DefDef.defaultOverloads(
     declared: List<KValueParam>,
     mapped: List<Scala3Param>,
     secondary: Boolean = false,
+    leadingOuter: Boolean = false,
 ): List<Scala3DefDef> {
     // Kotlin passes the omitted parameters to its `$default` bridge as the bits of one Int mask; a longer constructor gets a second one.
     if (mapped.size > Int.SIZE_BITS) return []
@@ -414,6 +417,7 @@ private fun Scala3DefDef.defaultOverloads(
                     droppedParams = mapped.subList(keepCount, mapped.size).toNonEmpty(),
                     mask = (keepCount until mapped.size).sumOf { 1 shl it },
                     targetsSecondaryConstructor = secondary,
+                    leadingOuter = leadingOuter,
                 ),
             )
         }
@@ -424,6 +428,7 @@ private fun Scala3DefDef.defaultOverloads(
                     droppedParams = dropped.sorted().map { mapped[it] }.toNonEmpty(),
                     mask = dropped.sumOf { 1 shl it },
                     targetsSecondaryConstructor = secondary,
+                    leadingOuter = leadingOuter,
                 ),
             )
         }
@@ -435,12 +440,14 @@ private fun Scala3DefDef.defaultOverloads(
 private fun KClassDecl.derivesSecondaryConstructorsAsFactories(nested: Boolean): Boolean =
     isValueClass && !nested && typeParameters.isEmpty()
 
-// A secondary constructor is derived when it is public, lives in a non-inner, non-value class and every parameter type
-// is representable and not a value class (its real `<init>` takes the mangled form).
+// A secondary constructor is derived when it is public, lives in a non-value class and every parameter type is
+// representable and not a nullable or unerasable value class. An inner class's constructor additionally takes no
+// value-class parameter, whose erased form its outer-first constructor bridge does not carry.
 context(mapper: KotlinToScala3Mapper)
-private fun KSecondaryConstructor.derivesOverloads(eligibleClass: Boolean): Boolean = eligibleClass &&
+private fun KSecondaryConstructor.derivesOverloads(owner: KClassDecl): Boolean = !owner.isValueClass &&
     visibility == KVisibility.PUBLIC &&
-    params.all { Scala3TypeMapping.unrepresentableReason(it.type) == null && it.type.isErasableOrPlain() }
+    params.all { Scala3TypeMapping.unrepresentableReason(it.type) == null && it.type.isErasableOrPlain() } &&
+    !(owner.isInner && params.any { it.type.isValueClass })
 
 context(mapper: KotlinToScala3Mapper)
 private fun KTypeRef.isErasableOrPlain(): Boolean {
@@ -457,32 +464,47 @@ private fun KSecondaryConstructor.mappedParams(): List<Scala3Param> =
 
 context(mapper: KotlinToScala3Mapper)
 private fun KClassDecl.erasedSecondaryCtors(): List<List<Scala3Param>> = secondaryConstructors
-    .filter { secondary ->
-        secondary.derivesOverloads(eligibleClass = !isValueClass && !isInner) &&
-            secondary.params.any { it.type.isValueClass }
-    }.map { it.mappedParams() }
+    .filter { secondary -> secondary.derivesOverloads(this) && secondary.params.any { it.type.isValueClass } }
+    .map { it.mappedParams() }
 
-// A secondary constructor with a defaulted parameter that [derivesOverloads] rejects cannot offer its
-// defaults to Scala. Non-public ones are unreachable anyway and stay silent; a secondary constructor
-// without defaults that is not derived stays silent too, so no warning fires on an ordinary one.
+// A public secondary constructor with a defaulted parameter that [derivesOverloads] rejects cannot offer its defaults
+// to Scala, and the refusal names the first reason that applies. A non-public one is unreachable anyway and a
+// constructor without defaults stays silent, so no warning fires on an ordinary one.
 context(mapper: KotlinToScala3Mapper)
-private fun KClassDecl.diagnoseSecondaryConstructors(eligibleClass: Boolean) {
+private fun KClassDecl.diagnoseSecondaryConstructors() {
     for (secondary in secondaryConstructors) {
-        val refused = secondary.visibility == KVisibility.PUBLIC &&
-            secondary.params.any { it.hasDefault } &&
-            !secondary.derivesOverloads(eligibleClass)
-        if (refused) {
+        val cause = secondary
+            .takeIf { it.visibility == KVisibility.PUBLIC && it.params.any { p -> p.hasDefault } }
+            ?.omittedDefaultsRefusalCause(this)
+        if (cause != null) {
             context(secondary.location) {
                 mapper.refuse(
                     UnsupportedConstruct.DEFAULT_ARGUMENT,
                     "secondary constructor",
                     fullName,
-                    "its defaulted parameters cannot be omitted from Scala: the constructor belongs to an " +
-                        "inner or value class or takes a value-class or unrepresentable parameter type; call the " +
-                        "primary constructor, or supply every parameter through a factory function",
+                    "its defaulted parameters cannot be omitted from Scala: $cause; call the primary constructor, " +
+                        "or supply every parameter through a factory function",
                 )
             }
         }
+    }
+}
+
+context(mapper: KotlinToScala3Mapper)
+private fun KSecondaryConstructor.omittedDefaultsRefusalCause(owner: KClassDecl): String? {
+    val unrepresentable = params.firstNotNullOfOrNull { Scala3TypeMapping.unrepresentableReason(it.type) }
+    return when {
+        owner.isValueClass -> "the constructor belongs to a generic or nested value class"
+
+        unrepresentable != null -> "a parameter type is not representable ($unrepresentable)"
+
+        params.any { !it.type.isErasableOrPlain() } ->
+            "a parameter is a nullable or unerasable value class, whose constructor kotlinc compiles with a mangled signature"
+
+        owner.isInner && params.any { it.type.isValueClass } ->
+            "the constructor belongs to an inner class and takes a value-class parameter"
+
+        else -> null
     }
 }
 
