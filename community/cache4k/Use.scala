@@ -9,10 +9,6 @@ import io.github.reactivecircus.cache4k.*
   val status =
     try
       check()
-      import scala.jdk.CollectionConverters.*
-      for (t, frames) <- Thread.getAllStackTraces.asScala.toList if !t.isDaemon && t != Thread.currentThread() do
-        System.err.println(s"DEBUG-NONDAEMON ${t.getName} state=${t.getState} group=${t.getThreadGroup}")
-        frames.foreach(f => System.err.println(s"DEBUG-NONDAEMON     at $f"))
       0
     catch
       case failure: Throwable =>
@@ -22,25 +18,38 @@ import io.github.reactivecircus.cache4k.*
   System.err.flush()
   Runtime.getRuntime.halt(status)
 
+def dump(label: String): Unit =
+  import scala.jdk.CollectionConverters.*
+  val names = Thread.getAllStackTraces.asScala.keys.filter(t => !t.isDaemon && t != Thread.currentThread()).map(_.getName).toList
+  System.err.println(s"DEBUG-NONDAEMON $label: $names")
+
 def check(): Unit =
+  dump("start")
   val created = new CacheEvent.Created[String, String]("key", "value")
   assert(created.key == "key")
   assert(created.value == "value")
   assert(created == new CacheEvent.Created[String, String]("key", "value"))
   assert(created != new CacheEvent.Removed[String, String]("key", "value"))
 
+  dump("after events")
   var seen = ""
   val listener: CacheEventListener[String, String] = event => seen = event.key
   listener.onEvent(created)
   assert(seen == "key")
 
+  dump("after listener")
   val events = scala.collection.mutable.ListBuffer.empty[String]
   val recording: CacheEventListener[String, String] = event => events += event.key
-  val cache = Cache.Builder.Companion.invoke[String, String]().maximumCacheSize(10L).eventListener(recording).build()
+  val builder = Cache.Builder.Companion.invoke[String, String]()
+  dump("after Builder.invoke")
+  val cache = builder.maximumCacheSize(10L).eventListener(recording).build()
+  dump("after build")
   cache.put("a", "1")
   assert(cache.get("a") == "1")
   assert(cache.asMap().size == 1)
+  dump("after put/get/asMap")
   cache.invalidate("a")
   assert(cache.asMap().isEmpty)
   assert(events.toList == List("a", "a"))
+  dump("end")
   println("cache4k: ok")
