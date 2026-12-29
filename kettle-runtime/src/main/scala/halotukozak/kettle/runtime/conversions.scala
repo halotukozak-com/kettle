@@ -21,18 +21,6 @@ inline implicit def intToULong(inline value: Int): kotlin.ULong = ${ ulongFromIn
 
 inline implicit def longToULong(inline value: Long): kotlin.ULong = ${ ulongFromLong('value) }
 
-extension (value: Int)
-  def asUInt: kotlin.UInt = kotlin.toUInt(value)()
-  def asULong: kotlin.ULong = kotlin.toULong(value)()
-  def asUByte: kotlin.UByte = kotlin.toUByte(value)()
-  def asUShort: kotlin.UShort = kotlin.toUShort(value)()
-
-extension (value: Long)
-  def asUInt: kotlin.UInt = kotlin.toUInt(value)()
-  def asULong: kotlin.ULong = kotlin.toULong(value)()
-  def asUByte: kotlin.UByte = kotlin.toUByte(value)()
-  def asUShort: kotlin.UShort = kotlin.toUShort(value)()
-
 // Macro bodies of the conversions above.
 private def uintFromInt(value: Expr[Int])(using Quotes): Expr[kotlin.UInt] =
   requireNonNegativeLiteral(value, "Int", "UInt")
@@ -59,7 +47,7 @@ private def requireNonNegativeLiteral[T](
   value.value match
     case None =>
       report.errorAndAbort(
-        s"Only a literal converts to $target, as in Kotlin. Convert the value explicitly with value.as$target",
+        s"Only a literal converts to $target, as in Kotlin. Convert the value explicitly with kotlin.to$target(value)()",
       )
     case Some(literal) if Numeric[T].lt(literal, Numeric[T].zero) =>
       report.errorAndAbort(s"The $source literal $literal does not fit $target")
