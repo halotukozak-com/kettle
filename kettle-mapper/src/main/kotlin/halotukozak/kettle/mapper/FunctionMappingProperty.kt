@@ -84,27 +84,6 @@ private fun KPropertyDecl.refuseAbstractNullableResult(fullName: NonEmptyString,
     }
 }
 
-/**
- * Refuses a mutable property of a class derived as `AnyVal` with a static owner, whose setter name
- * is mangled and has no instance forwarder.
- */
-context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KPropertyDecl.refuseUnsupportedAnyValProperty(fullName: NonEmptyString, jvmOwnerIsStatic: Boolean) {
-    if (!type.isAnyValValueClass()) return
-    val shape = when {
-        isMutable && jvmOwnerIsStatic -> "a mutable property, whose setter name is mangled"
-        else -> null
-    }
-    if (shape != null) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "property",
-            fullName,
-            "is a value class derived as a Scala AnyVal class in a position that is not supported yet: $shape",
-        )
-    }
-}
-
 /** An AnyVal-typed var that overrides an aliased var repeats the alias, or scalac sees an unrelated second var. */
 context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.repeatsAliasedAnyValVar(): Boolean =
@@ -136,7 +115,6 @@ internal fun KPropertyDecl.toScala3(
     isConstructorProperty: Boolean = false,
 ): Scala3ValDef? = nullable {
     context(location) {
-        refuseUnsupportedAnyValProperty(ownerFullName dot name, jvmOwnerIsStatic)
         // kotlinc erases a table-stakes value class at a class property's field and accessors.
         val erased = erasedPropertyType(eraseValueClass)
         val hasOwnAccessor = erased == null && ownsAccessor(ownerIsValueClass)
