@@ -226,7 +226,8 @@ private fun KFunctionDecl.repeatsAtItsPosition(param: KValueParam): Boolean =
 /** What declares a function that is mapped, where that decides whether a reified variant can be replayed. */
 internal enum class MemberOwner { OBJECT, CLASS, NESTED_CLASS, ENUM, OTHER }
 
-private val MemberOwner.holdsClassBody: Boolean get() = this == MemberOwner.CLASS || this == MemberOwner.NESTED_CLASS
+private val MemberOwner.holdsClassBody: Boolean
+    get() = this == MemberOwner.CLASS || this == MemberOwner.NESTED_CLASS || this == MemberOwner.ENUM
 
 private val KFunctionDecl.hasValueClassInSignature: Boolean
     get() = returnType.isValueClass || extensionReceiver?.type?.isValueClass == true ||
@@ -281,7 +282,7 @@ internal fun KFunctionDecl.reifiedRefusalDetail(
             "it is a suspend member, whose compiled signature cannot be extended with an evidence parameter"
 
         replayable && memberOwner != MemberOwner.OBJECT && !memberOwner.holdsClassBody ->
-            "it is a member of an interface, enum or local declaration, which has no body to replay on"
+            "it is a member of an interface or local declaration, which has no body to replay on"
 
         else -> null
     }

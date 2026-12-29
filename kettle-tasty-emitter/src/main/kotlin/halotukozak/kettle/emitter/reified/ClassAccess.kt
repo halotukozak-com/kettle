@@ -11,9 +11,9 @@ import halotukozak.kettle.util.abort
 
 /**
  * Decides whether bytecode copied out of the input into another class may still reach a class or member:
- * platform, `javax` and kotlin stdlib classes always can, anything else only when [classBytes] shows a public
- * class declaring the public member. A JDK superclass missing from [classBytes] (`java.lang.Enum` above an enum
- * of the input) is read from the running JVM.
+ * platform, `javax` and kotlin stdlib classes always can, anything else only when [classBytes] or the runtime image
+ * shows a public class declaring the public member. A JDK class missing from [classBytes] (`java.lang.Enum` above
+ * an enum of the input, `org.w3c.dom.Node`) is read from the running JVM, when its package is exported.
  */
 internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArray?) {
     fun isTrusted(owner: JvmInternalName): Boolean =
@@ -21,7 +21,7 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
 
     fun isPublicClass(owner: JvmInternalName): Boolean {
         val element = elementClassOf(owner) ?: return true
-        return classBytes(element)?.let { ClassReader(it).access.isPublic } ?: false
+        return bytesOf(element)?.let { ClassReader(it).access.isPublic } ?: false
     }
 
     /** The class an array name is made of, or null for an array of a primitive; a plain class name is itself. */
@@ -65,8 +65,13 @@ internal class ClassAccess(private val classBytes: (JvmInternalName) -> ByteArra
     private fun bytesOf(name: JvmInternalName): ByteArray? = classBytes(name) ?: platformBytesOf(name)
 
     private fun platformBytesOf(name: JvmInternalName): ByteArray? {
-        if (PLATFORM_PREFIXES.none { name.startsWith(it) }) return null
+        if (!isInExportedPlatformPackage(name)) return null
         return ClassLoader.getPlatformClassLoader().getResourceAsStream("$name.class")?.use { it.readBytes() }
+    }
+
+    private fun isInExportedPlatformPackage(name: JvmInternalName): Boolean {
+        val packageName = name.packagePath.replace('/', '.')
+        return ModuleLayer.boot().modules().any { packageName in it.packages && it.isExported(packageName) }
     }
 
     private fun declaredAccess(
