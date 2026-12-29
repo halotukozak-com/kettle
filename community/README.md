@@ -4,7 +4,7 @@ Real Kotlin libraries, built from source with Kettle's Gradle plugin applied. A 
 
 - its build succeeds,
 - Kettle prints nothing about a declaration it could not derive (every such message starts with `Kettle:` or, as a compiler warning, `w: Kettle:`, apart from the
-  one `Kettle: attributed ...` summary line) other than the messages listed in `known-diagnostics.txt` (`<message text after "Kettle: ">|#<issue>`), and
+  one `Kettle: attributed ...` summary line) other than the messages listed in `known-diagnostics.txt` (`<message text after "Kettle: ">|#<issue>`); an entry that Kettle no longer reports fails the library, so the PR that fixes a diagnostic deletes its entry, and
 - every member the derived TASTy declares has a matching class file member (`TastyMemberExistence`, see
   `docs/contributing/tasty-member-check.md`), apart from the ones listed in `known-missing-members.txt` (`<member>|#<issue>`), and
 - the Scala consumer in `Use.scala` compiles with `-Werror` and runs against the derived jar.

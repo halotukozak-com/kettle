@@ -47,16 +47,25 @@ git clone --quiet --depth 1 --branch "$release" "$(prop repository)" "$work/src"
 ) 2>&1 | tee "$work/build.log"
 
 # Kotlin prints a compiler warning with a "w: " prefix, so a Kettle warning is counted the same as a plain message.
-diagnostics="$(sed 's/^w: Kettle:/Kettle:/' "$work/build.log" | grep '^Kettle:' | grep -v '^Kettle: attributed' || true)"
+all_diagnostics="$(sed 's/^w: Kettle:/Kettle:/' "$work/build.log" | grep '^Kettle:' | grep -v '^Kettle: attributed' || true)"
+diagnostics="$all_diagnostics"
+stale=""
 # A diagnostic that is known goes in <library>/known-diagnostics.txt as `<text of the message>|#<issue>`.
+# An entry that Kettle no longer reports is stale and fails the library, so it is deleted in the PR that fixes it.
 if [ -f "$dir/known-diagnostics.txt" ]; then
   while IFS= read -r known_line; do
+    printf '%s\n' "$all_diagnostics" | grep -qxF "Kettle: ${known_line%|#*}" || stale="$stale$known_line"$'\n'
     diagnostics="$(printf '%s\n' "$diagnostics" | grep -vxF "Kettle: ${known_line%|#*}" || true)"
   done < "$dir/known-diagnostics.txt"
 fi
 if [ -n "$diagnostics" ]; then
   echo "== $library: Kettle reported declarations it could not derive:" >&2
   echo "$diagnostics" >&2
+  exit 1
+fi
+if [ -n "$stale" ]; then
+  echo "== $library: community/$library/known-diagnostics.txt lists diagnostics that Kettle no longer reports; delete these entries:" >&2
+  printf '%s' "$stale" >&2
   exit 1
 fi
 grep -q '^Kettle: attributed' "$work/build.log" || { echo "== $library: Kettle never ran" >&2; exit 1; }
