@@ -319,7 +319,7 @@ private fun KClassDecl.bridgesCtorParam(type: KTypeRef, bridgeable: Boolean): Bo
 
 /** A plain, non-data class whose primary constructor Scala can see takes a non-null `kotlin.Result` as a boxed parameter. */
 private fun KClassDecl.bridgesResultCtorParam(type: KTypeRef, nested: Boolean): Boolean = type.isDirectResult &&
-    !nested && kind == KDeclKind.CLASS && !isValueClass && !isData && !isAbstract && !isSealed && !isInner &&
+    !nested && kind == KDeclKind.CLASS && !isValueClass && !isAbstract && !isSealed && !isInner &&
     primaryConstructorVisibility.isVisibleToScala
 
 private fun KClassDecl.bridgesGenericCtorParams(nested: Boolean): Boolean =
