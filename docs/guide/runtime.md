@@ -43,7 +43,7 @@ val decorated: Flow[Int] = flowOf(1, 2, 3).onEach(suspend { (v: Int) =>
 })
 ```
 
-The same artifact holds three more things. The unsigned conversions turn a non-negative `Int` or `Long` literal into `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles; a variable or a negative literal is rejected, as in Kotlin. The `Unit` conversions let a Scala function that returns `()` stand in for one that returns `kotlin.Unit`. And the derived Kotlin standard library lets Scala see extension functions such as `map` and `toList` on `kotlin.sequences.Sequence`, after `import kotlin.sequences.{map, toList}`.
+The same artifact holds four more things. The unsigned conversions turn a non-negative `Int` or `Long` literal into `UInt` or `ULong` where Kotlin expects one, so `addU(2, 3)` compiles; a variable or a negative literal is rejected, as in Kotlin. The `Unit` conversions let a Scala function that returns `()` stand in for one that returns `kotlin.Unit`. The function conversions work both ways for arities 0 to 22: a Scala function stands in for a `kotlin.jvm.functions.FunctionN`, and a Kotlin function value that comes back from Kotlin (`fun twice(): (Int) -> Int`, `val handler: (Int) -> Int`) can be called as `twice()(4)` and `handler(1)`, assigned to `Int => Int` and passed to `List.map`. A `kotlin.Unit` result becomes a Scala `Unit`. With `import halotukozak.kettle.runtime.*` no `.invoke` is needed. And the derived Kotlin standard library lets Scala see extension functions such as `map` and `toList` on `kotlin.sequences.Sequence`, after `import kotlin.sequences.{map, toList}`.
 
 Against the plain `kotlin-stdlib`, Scala has no way to build a `kotlin.time.Duration`. `toKotlinDuration` makes one from a `FiniteDuration`:
 
