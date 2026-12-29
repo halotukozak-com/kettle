@@ -9,6 +9,7 @@ import halotukozak.kettle.model.intermediate.KInterface
 import halotukozak.kettle.model.intermediate.KModule
 import halotukozak.kettle.model.intermediate.KPlainClass
 import halotukozak.kettle.model.intermediate.KPropertyDecl
+import halotukozak.kettle.model.intermediate.KTypeParam
 import halotukozak.kettle.model.intermediate.KTypeRef
 import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
@@ -230,18 +231,71 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a member of the class in a shape that is not supported yet is refused with a diagnostic`() {
+    fun `a member of the class whose signature holds a value class not derived as AnyVal is refused with a diagnostic`() {
+        val other = KTypeRef(SAMPLE, NES("Other"), isValueClass = true, valueClassUnderlying = KTypeRef.STRING)
+        val result = map(
+            ON,
+            [percentClass(functions = [fn("holdsOther", params = [KValueParam(NES("o"), other)])])],
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.holdsOther", "not supported yet")
+    }
+
+    @Test
+    fun `suspend, generic and extension members of the class are derived as bridged members`() {
         val result = map(
             ON,
             [
                 percentClass(
                     functions = [
                         fn("suspending", isSuspend = true, params = []),
+                        fn("generic", returnType = KTypeRef.INT, params = [])
+                            .copy(typeParameters = [KTypeParam(NES("T"))]),
+                        fn(
+                            "scaled",
+                            returnType = KTypeRef.INT,
+                            params = [],
+                            receiver = KValueParam(NES("\$this\$scaled"), KTypeRef.INT),
+                        ),
                     ],
                 ),
             ],
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.suspending", "not supported yet")
+        result.diagnostics.shouldBeEmpty()
+        val members = result.units
+            .single { it.unit.classDef?.simpleName == NES("Percent") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+        members.map { it.name.toString() } shouldContain "suspending"
+        members.map { it.name.toString() } shouldContain "generic"
+        members.map { it.name.toString() } shouldContain "scaled"
+        members.all { it.valueClassMemberBridge }.shouldBeTrue()
+    }
+
+    @Test
+    fun `a var of the class derives a getter and a setter def`() {
+        val result = map(
+            ON,
+            [
+                percentClass().copy(
+                    properties = [
+                        KPropertyDecl(NES("value"), KTypeRef.INT),
+                        KPropertyDecl(NES("level"), KTypeRef.INT, isMutable = true),
+                    ],
+                ),
+            ],
+        )
+        result.diagnostics.shouldBeEmpty()
+        val members = result.units
+            .single { it.unit.classDef?.simpleName == NES("Percent") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+        members.map { it.name.toString() } shouldContain "level"
+        val setter = members.single { it.name == NES("level_=") }
+        setter.hostSourceName shouldEqual NES("setLevel")
+        setter.params.single().type shouldEqual Scala3TypeRef.INT
+        setter.returnType shouldEqual Scala3TypeRef.UNIT
     }
 
     @Test
