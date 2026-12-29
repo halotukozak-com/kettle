@@ -74,3 +74,34 @@ class ConversionsTest:
   def `a Scala unit value is implicitly adapted at a kotlin-Unit-or-T union call site`(): Unit =
     val scalaUnitValue: Unit = ()
     assertSame(kotlin.Unit, requiresKotlinUnitOrInt(scalaUnitValue))
+
+  @Test
+  def `a Unit-returning Scala function converts through the plain conversion`(): Unit =
+    var seen = 0
+    val callback: Int => Unit = i => seen = i
+    val zero: kotlin.jvm.functions.Function0[Unit] = () => seen = -1
+    val one: kotlin.jvm.functions.Function1[Int, Unit] = callback
+    val two: kotlin.jvm.functions.Function2[Int, Int, Unit] = (a: Int, b: Int) => seen = a + b
+    one.invoke(4)
+    assertEquals(4, seen)
+    two.invoke(2, 3)
+    assertEquals(5, seen)
+    zero.invoke()
+    assertEquals(-1, seen)
+
+  @Test
+  def `a value-yielding Scala function converts to a Unit-returning Kotlin function`(): Unit =
+    val out = new StringBuilder
+    val zero: kotlin.jvm.functions.Function0[Unit] = () => out.append('z')
+    val one: kotlin.jvm.functions.Function1[Int, Unit] = (i: Int) => out.append(i)
+    val two: kotlin.jvm.functions.Function2[Int, Int, Unit] = (a: Int, b: Int) => out.append(a + b)
+    zero.invoke()
+    one.invoke(1)
+    two.invoke(2, 3)
+    assertEquals("z15", out.toString)
+
+  @Test
+  def `a Scala function keeps its result for a Kotlin function that returns a value`(): Unit =
+    val one: kotlin.jvm.functions.Function1[Int, String] = (i: Int) => i.toString
+    assertEquals("7", one.invoke(7))
+
