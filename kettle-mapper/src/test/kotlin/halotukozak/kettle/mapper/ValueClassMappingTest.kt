@@ -1690,6 +1690,26 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `an internal-constructor value class in the empty package gets a public companion apply and no refusal`() {
+        val count = KClassDecl(
+            packageName = null,
+            simpleName = NES("Count"),
+            shape = KPlainClass(isValueClass = true),
+            primaryConstructorVisibility = KVisibility.INTERNAL,
+            primaryConstructorParams = [KValueParam(NES("n"), KTypeRef.INT)],
+        )
+        val result = KModule(listOf(KFileDecl(null, NES("VC.kt"), classes = listOf(count)))).mapped()
+        result.diagnostics.shouldBeEmpty()
+        val apply = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("apply") }
+        apply.privateWithin.shouldBeNull()
+    }
+
+    @Test
     fun `a public-constructor value class gets an unqualified companion apply`() {
         val userId = KClassDecl(
             packageName = PKG,

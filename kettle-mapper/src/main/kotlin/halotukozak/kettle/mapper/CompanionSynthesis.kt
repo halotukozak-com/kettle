@@ -290,14 +290,14 @@ internal fun mapDataClassCompanion(
  * JVM-private; the real static `box-impl` allocator is what `apply` forwards to, patched in by
  * `kettle-tasty-emitter`'s `ValueClassRuntimeBacking` at emission time).
  *
- * Present when [decl]'s primary constructor is public, or `internal` in a named package -- real, measured
+ * Present when [decl]'s primary constructor is public or `internal` -- real, measured
  * bytecode shows `box-impl` stays public even for a `private`-constructor value class, so Kettle's own
  * IR/metadata-level visibility signal is the ONLY thing that can enforce this boundary. An `internal`
  * constructor yields a `private[<package>] apply`: Scala has no module-level visibility, so the package is
  * the nearest boundary (a Scala caller in another package of the same Kotlin module is rejected, a caller in
- * a sub-package of the declaring package is accepted). For any other visibility no `apply` is synthesized and
- * a located diagnostic is recorded, but the class itself still derives and ships -- only its construction
- * path is refused.
+ * a sub-package of the declaring package is accepted). The empty package has no name to scope to, so there the
+ * `apply` of an `internal` constructor is public. A `private` constructor gets no `apply`; the class itself
+ * still derives and ships.
  *
  * Merges into an existing Kotlin companion's own mapped members exactly like
  * [mapDataClassCompanion]'s own `apply`/`unapply` synthesis: a user's own `apply` with the same erased
@@ -337,9 +337,7 @@ internal fun mapValueClassCompanion(
         }
         val synthesized = if (underlying == null) {
             []
-        } else if (decl.primaryConstructorVisibility == KVisibility.PUBLIC ||
-            (decl.primaryConstructorVisibility == KVisibility.INTERNAL && pkg != null)
-        ) {
+        } else if (decl.primaryConstructorVisibility != KVisibility.PRIVATE) {
             [
                 Scala3DefDef(
                     name = ScalaRuntimeMemberNames.APPLY,
@@ -352,15 +350,6 @@ internal fun mapValueClassCompanion(
             ]
         } else {
             // A private constructor is no gap: Kotlin offers no construction to its callers either.
-            if (decl.primaryConstructorVisibility == KVisibility.INTERNAL) {
-                mapper.refuse(
-                    UnsupportedConstruct.VALUE_CLASS,
-                    "class",
-                    decl.fullName,
-                    "its primary constructor is internal and the class is in the empty package, so Scala has " +
-                        "no package to scope the construction entry point to",
-                )
-            }
             []
         }
         val withSecondary = synthesized + decl.secondaryConstructorFactories(pkg)
