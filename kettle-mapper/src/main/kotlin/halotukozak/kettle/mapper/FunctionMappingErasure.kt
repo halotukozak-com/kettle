@@ -43,7 +43,7 @@ private fun KFunctionDecl.receiverParam(
         // pre-existing limit, not specific to extension functions.
         val receiverInfo = Scala3TypeMapping.unrepresentableInfo(
             receiver.type,
-            genericValueClassBridged = representsGenericValueClass(receiver.type, ownerIsValueClass),
+            genericValueClassBridged = representsGenericValueClassReceiver(receiver.type, ownerIsValueClass),
         )
         if (receiverInfo != null) {
             mapper.refuseAndAbort(receiverInfo.construct, "extension function", fullName, receiverInfo.reason)
