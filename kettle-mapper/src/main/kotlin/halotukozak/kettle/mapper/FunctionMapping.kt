@@ -189,9 +189,13 @@ internal fun KFunctionDecl.representsGenericValueClassParameter(type: KTypeRef, 
         (!type.isNullable && suspendGenericValueClassParameterBridgeable(ownerIsValueClass)) ||
         bridgesNullableParameter(type, ownerIsValueClass, isVararg = false)
 
+/** [representsGenericValueClass] for the extension receiver, which a suspend function bridges like a parameter. */
+internal fun KFunctionDecl.representsGenericValueClassReceiver(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
+    representsGenericValueClass(type, ownerIsValueClass) ||
+        (!type.isNullable && suspendGenericValueClassParameterBridgeable(ownerIsValueClass))
+
 private fun KFunctionDecl.suspendGenericValueClassParameterBridgeable(ownerIsValueClass: Boolean): Boolean =
-    isSuspend && !ownerIsValueClass && !isAbstract && extensionReceiver == null && contextParameters.isEmpty() &&
-        valueParameters.none { it.hasDefault || it.isVararg }
+    isSuspend && !ownerIsValueClass && !isAbstract
 
 /**
  * True when a context parameter of this function is a non-null value class that is bridged: kotlinc compiles

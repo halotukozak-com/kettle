@@ -13,15 +13,9 @@
 # refused  reified / Box          reified class member with a value class, reified with default and vararg, generic value class
 *|extensionBoundedGenericReified_/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionBoundedGenericReified_/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
-*|extensionGenericValueClassSuspend_DLC/NAMED|refused|.extensionGenericValueClassSuspend_DLC: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and p
-*|extensionGenericValueClassSuspend_DLC/OMITTED|refused|.extensionGenericValueClassSuspend_DLC: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and p
-*|extensionGenericValueClassSuspend_DLC/POSITIONAL|refused|.extensionGenericValueClassSuspend_DLC: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and p
 *|extensionNullableReified_LC/NAMED|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|extensionNullableReified_LC/POSITIONAL|scalac|[E172] Type No ClassTag available for R where:    R is a type variable
 *|memberGenericValueClassNone_DLC/OMITTED|refused|.memberGenericValueClassNone_DLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause, which Sc
-*|memberGenericValueClassSuspend_V/EMPTY_VARARG|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
-*|memberGenericValueClassSuspend_V/NAMED|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
-*|memberGenericValueClassSuspend_V/POSITIONAL|refused|.memberGenericValueClassSuspend_V: matrix.Box is a @JvmInline value class declaring its own type parameter(s); its direct parameter, return, receiver and proper
 *|memberNullableValueClassProjection_DVLC/OMITTED|refused|.memberNullableValueClassProjection_DVLC: it has a context parameter and its signature holds a value class, so its overloads would begin with a `using` clause
 *|objectValueClassSuspend_DVLC/EMPTY_VARARG|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
 *|objectValueClassSuspend_DVLC/NAMED|scalac|[E007] Type Mismatch Found:    matrix.Id Required: Int
