@@ -9,7 +9,7 @@ class NonceManager private constructor(
     val algorithm: String = "HmacSHA256",
     val timeoutMillis: Long = 6000,
     private val generator: suspend () -> String,
-    @Suppress("UNUSED_PARAMETER") dummy: Unit,
+    private val dummy: Unit,
 ) {
     constructor(
         key: Key,
