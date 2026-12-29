@@ -138,6 +138,12 @@ public data class KFunctionDecl(
      */
     val reifiedDelegateDescriptor: Descriptor? = null,
     /**
+     * True when the IR shows this reified `suspend` function to be a call of a same-named inline overload with one
+     * added constructed argument. The compiled host is paired with that overload after compilation, from its bytes;
+     * where it does not pair, the variant is refused like any other host the rewrite cannot replay.
+     */
+    val reifiedDelegatesToOverload: Boolean = false,
+    /**
      * True for the getter or setter an extension property lowers to ([extensionPropertyAccessors]). Its
      * [jvmMethodName] is the accessor's compiled name (`getValue`), which is not an author-chosen alternate
      * name, so the mapper emits no second member under it.

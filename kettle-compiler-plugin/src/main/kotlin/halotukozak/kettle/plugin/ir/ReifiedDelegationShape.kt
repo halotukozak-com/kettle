@@ -1,0 +1,63 @@
+package halotukozak.kettle.plugin.ir
+
+import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.expressions.IrBlockBody
+import org.jetbrains.kotlin.ir.expressions.IrCall
+import org.jetbrains.kotlin.ir.expressions.IrConst
+import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
+import org.jetbrains.kotlin.ir.expressions.IrExpression
+import org.jetbrains.kotlin.ir.expressions.IrGetValue
+import org.jetbrains.kotlin.ir.expressions.IrReturn
+import org.jetbrains.kotlin.ir.util.kotlinFqName
+import org.jetbrains.kotlin.ir.visitors.IrElementTransformerVoid
+import org.jetbrains.kotlin.ir.visitors.transformChildrenVoid
+import org.jetbrains.kotlin.name.FqName
+
+/**
+ * Whether this reified `suspend` function is nothing but `return f(a, b, Info(...))`: a call of an inline `suspend`
+ * overload of its own name that passes every parameter on in order and adds one constructed argument. Only the shape is
+ * decided here, and only a host whose defaults are constants and whose added argument is built from class references,
+ * `typeOf` and constants qualifies; whether the compiled host really is that delegation is decided after compilation,
+ * from its bytes.
+ */
+internal fun IrSimpleFunction.delegatesToSiblingOverload(): Boolean {
+    val call = ((body as? IrBlockBody)?.statements?.singleOrNull() as? IrReturn)?.value as? IrCall
+    val callee = call?.symbol?.owner
+    val isCandidate = isSuspend && typeParameters.any { it.isReified } &&
+        callee != null && callee != this && callee.name == name && callee.isInline && callee.isSuspend
+    val arguments = call?.argumentsByParameter?.map { (_, argument) -> argument }
+    if (!isCandidate || arguments == null || arguments.any { it == null }) return false
+    val (passedOn, added) = arguments.partition { it is IrGetValue }
+    val construction = added.singleOrNull() as? IrConstructorCall
+    return construction != null && construction.isBuiltFromEvidenceOnly() &&
+        passedOn.map { (it as IrGetValue).symbol.owner } == regularParameters &&
+        regularParameters.all { parameter -> parameter.defaultValue?.expression.let { it == null || it is IrConst } }
+}
+
+private fun IrConstructorCall.isBuiltFromEvidenceOnly(): Boolean {
+    val scan = EvidenceOnlyScan()
+    transformChildrenVoid(scan)
+    return !scan.hasOtherWork
+}
+
+private class EvidenceOnlyScan : IrElementTransformerVoid() {
+    var hasOtherWork = false
+        private set
+
+    override fun visitCall(expression: IrCall): IrExpression {
+        if (expression.symbol.owner.kotlinFqName != TYPE_OF) hasOtherWork = true
+        return super.visitCall(expression)
+    }
+
+    override fun visitConstructorCall(expression: IrConstructorCall): IrExpression {
+        hasOtherWork = true
+        return super.visitConstructorCall(expression)
+    }
+
+    override fun visitGetValue(expression: IrGetValue): IrExpression {
+        hasOtherWork = true
+        return super.visitGetValue(expression)
+    }
+}
+
+private val TYPE_OF = FqName("kotlin.reflect.typeOf")
