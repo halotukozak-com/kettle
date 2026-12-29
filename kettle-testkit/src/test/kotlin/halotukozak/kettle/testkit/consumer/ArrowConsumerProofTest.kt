@@ -805,12 +805,12 @@ class ArrowConsumerProofTest {
         }
 
         val bindRefs = ClassFileFacts.referencesFrom(tmp.resolve("out-bind"), NES("arrow/core/raise/")).filter {
-            it.name == NES("bind")
+            it.name == NES("bind\$\$usingLast")
         }
         println("[ArrowConsumerProofTest] bind references from the compiled consumer: $bindRefs")
         bindRefs.shouldExist {
             it.ownerInternalName == JvmInternalName($$"arrow/core/raise/context/RaiseContextualKt$package$") &&
-                it.descriptor == Descriptor("(Larrow/core/raise/ResultRaise;Lkotlin/Result;)Ljava/lang/Object;")
+                it.descriptor == Descriptor("(Lkotlin/Result;Larrow/core/raise/ResultRaise;)Ljava/lang/Object;")
         }
     }
 

@@ -210,6 +210,99 @@ class ContextParameterMappingTest {
         method.receiverParam?.name?.toString() shouldEqual "self"
         method.receiverParam?.type shouldEqual Scala3TypeRef(PKG, NES("Box"))
         method.isExtension.shouldBeTrue()
+        method.usingLast.shouldBeTrue()
+    }
+
+    @Test
+    fun `a contextual extension function without defaults takes its using clause after the receiver`() {
+        val fn = KFunctionDecl(
+            NES("tag"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("value"), KTypeRef.ANY)],
+            contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
+            extensionReceiver = KValueParam(NES("self"), KTypeRef.INT),
+        )
+        val result = KModule([KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])]).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        val method = result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
+        method.usingLast.shouldBeTrue()
+        method.isExtension.shouldBeTrue()
+    }
+
+    @Test
+    fun `a contextual function without a receiver keeps its using clause first`() {
+        val fn = KFunctionDecl(
+            NES("tag"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("value"), KTypeRef.ANY)],
+            contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
+        )
+        val result = KModule([KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])]).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
+            .usingLast shouldEqual false
+    }
+
+    @Test
+    fun `an open contextual extension function keeps its using clause first`() {
+        val fn = KFunctionDecl(
+            NES("tag"),
+            KTypeRef.STRING,
+            contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
+            extensionReceiver = KValueParam(NES("self"), KTypeRef.INT),
+            isFinal = false,
+        )
+        val result = KModule([KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [fn])]).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .single()
+            .usingLast shouldEqual false
+    }
+
+    @Test
+    fun `contextual overloads of one name share a layout when one of them cannot take the using clause last`() {
+        val trailing = KFunctionDecl(
+            NES("tag"),
+            KTypeRef.STRING,
+            contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
+            extensionReceiver = KValueParam(NES("self"), KTypeRef.INT),
+        )
+        val leading = KFunctionDecl(
+            NES("tag"),
+            KTypeRef.STRING,
+            valueParameters = [KValueParam(NES("n"), KTypeRef.INT)],
+            contextParameters = [KValueParam(NES("logger"), LOGGER_REF)],
+            extensionReceiver = KValueParam(NES("self"), KTypeRef.STRING),
+            isFinal = false,
+        )
+        val result = KModule([KFileDecl(PKG, NES("Ctx.kt"), topLevelFunctions = [trailing, leading])]).mapped()
+
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.objectDef
+            .shouldNotBeNull()
+            .methods
+            .map { it.usingLast }
+            .toSet() shouldEqual
+            setOf(false)
     }
 
     @Test
