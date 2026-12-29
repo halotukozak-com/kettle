@@ -295,9 +295,8 @@ internal fun mapDataClassCompanion(
  * IR/metadata-level visibility signal is the ONLY thing that can enforce this boundary. An `internal`
  * constructor yields a `private[<package>] apply`: Scala has no module-level visibility, so the package is
  * the nearest boundary (a Scala caller in another package of the same Kotlin module is rejected, a caller in
- * a sub-package of the declaring package is accepted). The empty package has no name to scope to, so there the
- * `apply` of an `internal` constructor is public. A `private` constructor gets no `apply`; the class itself
- * still derives and ships.
+ * a sub-package of the declaring package is accepted). In the empty package the qualifier is the empty package
+ * itself. A `private` constructor gets no `apply`; the class itself still derives and ships.
  *
  * Merges into an existing Kotlin companion's own mapped members exactly like
  * [mapDataClassCompanion]'s own `apply`/`unapply` synthesis: a user's own `apply` with the same erased
@@ -345,7 +344,9 @@ internal fun mapValueClassCompanion(
                     typeParams = classDef.typeParams,
                     params = [Scala3Param(underlying.name, underlying.type)],
                     synthesis = Scala3ValueClassConstructor,
-                    privateWithin = pkg.takeIf { decl.primaryConstructorVisibility == KVisibility.INTERNAL },
+                    privateWithin = (pkg ?: ScalaRuntimeMemberNames.EMPTY_PACKAGE).takeIf {
+                        decl.primaryConstructorVisibility == KVisibility.INTERNAL
+                    },
                 ),
             ]
         } else {

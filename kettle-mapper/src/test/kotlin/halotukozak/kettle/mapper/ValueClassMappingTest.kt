@@ -24,6 +24,7 @@ import halotukozak.kettle.model.scala3.Scala3DefaultForward
 import halotukozak.kettle.model.scala3.Scala3OperatorAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.Scala3ValueClassConstructor
+import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.inspectors.forAll
@@ -1690,7 +1691,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `an internal-constructor value class in the empty package gets a public companion apply and no refusal`() {
+    fun `an internal-constructor value class in the empty package gets an apply private to the empty package and no refusal`() {
         val count = KClassDecl(
             packageName = null,
             simpleName = NES("Count"),
@@ -1706,7 +1707,7 @@ class ValueClassMappingTest {
             .shouldNotBeNull()
             .methods
             .single { it.name == NES("apply") }
-        apply.privateWithin.shouldBeNull()
+        apply.privateWithin shouldEqual ScalaRuntimeMemberNames.EMPTY_PACKAGE
     }
 
     @Test
