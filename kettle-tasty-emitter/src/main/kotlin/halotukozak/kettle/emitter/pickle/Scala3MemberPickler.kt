@@ -507,7 +507,8 @@ internal class Scala3MemberPickler(
         typeParamsAfterReceiver: Boolean,
     ): CurriedInlinePicked {
         val receiver = def.receiverParam
-        val all = listOfNotNull(receiver) + def.params + curried.trailing
+        val all = listOfNotNull(receiver) + def.params + curried.declaredTrailing
+        val flatAll = listOfNotNull(receiver) + def.params + curried.trailing
         val labels = all.indices.map { "curried$scopeId:$it" }
 
         fun param(index: Int, isInline: Boolean): Picked {
@@ -534,7 +535,7 @@ internal class Scala3MemberPickler(
         val signedName = names.signedRef(
             names.utf8(def.name.toString()),
             names.qualified(def.erasedName(def.returnType)),
-            all.map { names.qualified(def.erasedName(it.type)) },
+            flatAll.map { names.qualified(def.erasedName(it.type)) },
             def.typeParams.size,
             paramsBeforeTypeParams = if (typeParamsAfterReceiver) 1 else 0,
         )
@@ -559,15 +560,43 @@ internal class Scala3MemberPickler(
             typeParamLabels,
             typeParamsAfterReceiver,
         )
-        val call = lengthFramedPicked(
-            TastyFormat.APPLY(),
-            concatPicked([receiverApplied] + labels.drop(receiverCount).map(::argument)),
-        )
+        val arguments = labels.drop(receiverCount).map(::argument).mapIndexed { index, argument ->
+            curried.suspendAdapter
+                ?.takeIf { index == def.params.size }
+                ?.let { wrappedInAdapter(it, argument, owner, typeParamLabels) } ?: argument
+        }
+        val call = lengthFramedPicked(TastyFormat.APPLY(), concatPicked([receiverApplied] + arguments))
         val typed = lengthFramedPicked(
             TastyFormat.TYPED(),
             concatPicked([call, types.selfAwareTpt(def.returnType, owner, typeParamLabels)]),
         )
         return CurriedInlinePicked(clauses, typed)
+    }
+
+    /** `halotukozak.kettle.runtime.<adapter>[<type arguments>](argument)`. */
+    private fun wrappedInAdapter(
+        adapter: Scala3SuspendAdapter,
+        argument: Picked,
+        owner: Scala3ClassDef?,
+        typeParamLabels: Map<NonEmptyString, String>,
+    ): Picked {
+        val adapterSelect = plain(
+            buffer {
+                writeByte(TastyFormat.SELECT())
+                writeNat(names.utf8(adapter.adapter.toString()))
+                writeByte(TastyFormat.TERMREF())
+                writeNat(names.utf8(SUSPEND_MODULE))
+                writeByte(TastyFormat.TERMREFpkg())
+                writeNat(names.qualified(RUNTIME_PACKAGE))
+            },
+        )
+        val typeApplied = lengthFramedPicked(
+            TastyFormat.TYPEAPPLY(),
+            concatPicked(
+                [adapterSelect] + adapter.typeArguments.map { types.selfAwareTpt(it, owner, typeParamLabels) },
+            ),
+        )
+        return lengthFramedPicked(TastyFormat.APPLY(), concatPicked([typeApplied, argument]))
     }
 
     /**
@@ -630,29 +659,10 @@ internal class Scala3MemberPickler(
             patches = [Patch(1, label)],
         )
 
-        fun wrapped(adapter: Scala3SuspendAdapter, label: String): Picked {
-            val adapterSelect = plain(
-                buffer {
-                    writeByte(TastyFormat.SELECT())
-                    writeNat(names.utf8(adapter.adapter.toString()))
-                    writeByte(TastyFormat.TERMREF())
-                    writeNat(names.utf8(SUSPEND_MODULE))
-                    writeByte(TastyFormat.TERMREFpkg())
-                    writeNat(names.qualified(RUNTIME_PACKAGE))
-                },
-            )
-            val typeApplied = lengthFramedPicked(
-                TastyFormat.TYPEAPPLY(),
-                concatPicked(
-                    [adapterSelect] + adapter.typeArguments.map { types.selfAwareTpt(it, owner, typeParamLabels) },
-                ),
-            )
-            return lengthFramedPicked(TastyFormat.APPLY(), concatPicked([typeApplied, argument(label)]))
-        }
-
         val arguments = def.params.indices.map { index ->
             val label = labels[receiverCount + index]
-            twin.adapters.firstOrNull { it.paramIndex == index }?.let { wrapped(it, label) } ?: argument(label)
+            val adapter = twin.adapters.firstOrNull { it.paramIndex == index }
+            adapter?.let { wrappedInAdapter(it, argument(label), owner, typeParamLabels) } ?: argument(label)
         }
         val receiverApplied = applyToFlatSibling(
             def,
