@@ -219,6 +219,25 @@ internal object Scala3TypeMapping {
         return arity == null || arity > MAX_NUMBERED_FUNCTION_ARITY
     }
 
+    /**
+     * A Kotlin function type's `Any` result stays `scala.Any`, not `java.lang.Object`: a Scala lambda returning a
+     * primitive does not conform to `Object` (#790), and both erase to the same descriptor. The result of a suspend
+     * function type (preceded by its `Continuation`) is the `Object` the coroutine protocol encodes, so it is kept.
+     */
+    private fun List<Scala3TypeRef>.withAnyResult(function: KTypeRef): List<Scala3TypeRef> {
+        val arguments = function.typeArguments
+        val isAnyResult = arguments.lastOrNull()?.dottedName == KOTLIN_ANY
+        val isSuspendResult = arguments.getOrNull(arguments.size - 2)?.dottedName == KOTLIN_CONTINUATION
+        return if (isAnyResult && !isSuspendResult) dropLast(1) + Scala3TypeRef.ANY else this
+    }
+
+    private fun List<Scala3TypeRef>.resultArgument(function: KTypeRef): Scala3TypeRef =
+        withAnyResult(function).resultArgument()
+
+    private val KOTLIN_ANY: NonEmptyString = NES("kotlin.Any")
+
+    private val KOTLIN_CONTINUATION: NonEmptyString = NES("kotlin.coroutines.Continuation")
+
     /** The result slot of a function type; a star projection in every slot (`KFunction1<*, *>`) leaves no arguments. */
     private fun List<Scala3TypeRef>.resultArgument(): Scala3TypeRef = lastOrNull() ?: Scala3TypeRef.ANY_REF_WILDCARD
 
@@ -483,14 +502,14 @@ internal object Scala3TypeMapping {
                 ref.isKotlinFunctionType && ref.isFunctionAboveNumberedRange() -> Scala3TypeRef(
                     packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
                     simpleName = KOTLIN_VARARG_FUNCTION_NAME,
-                    typeArguments = [mappedArguments.resultArgument()],
+                    typeArguments = [mappedArguments.resultArgument(ref)],
                 )
 
                 // kotlin.FunctionN -> the REAL kotlin.jvm.functions.FunctionN -- see isKotlinFunctionType.
                 ref.isKotlinFunctionType -> Scala3TypeRef(
                     packageName = KOTLIN_REAL_FUNCTION_PACKAGE,
                     simpleName = ref.simpleName,
-                    typeArguments = mappedArguments,
+                    typeArguments = mappedArguments.withAnyResult(ref),
                 )
 
                 // KFunction<R> has exactly one type parameter, so only the return-type argument survives.

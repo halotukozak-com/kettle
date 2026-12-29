@@ -365,6 +365,70 @@ class Scala3TypeMappingTest {
         result.typeArguments.single().simpleName shouldEqual NES("Function1")
     }
 
+    private fun functionOf(vararg arguments: KTypeRef): KTypeRef =
+        KTypeRef(NES("kotlin"), NES("Function${arguments.size - 1}"), typeArguments = arguments.toList())
+
+    @Test
+    fun `a function type with an Any result keeps scala Any in the result slot`() {
+        val result = functionOf(KTypeRef.INT, KTypeRef.ANY).toScala3In([])
+        result.simpleName shouldEqual NES("Function1")
+        result.typeArguments shouldEqual [Scala3TypeRef.INT, Scala3TypeRef.ANY]
+    }
+
+    @Test
+    fun `a function type with a nullable Any result keeps scala Any in the result slot`() {
+        val result = functionOf(KTypeRef.ANY.copy(isNullable = true)).toScala3In([])
+        result.typeArguments shouldEqual [Scala3TypeRef.ANY]
+    }
+
+    @Test
+    fun `a function type with a zero-arity Any result keeps scala Any`() {
+        functionOf(KTypeRef.ANY).toScala3In([]).typeArguments shouldEqual [Scala3TypeRef.ANY]
+    }
+
+    @Test
+    fun `a function type with an Any parameter keeps Object in the parameter slot`() {
+        val result = functionOf(KTypeRef.ANY, KTypeRef.UNIT).toScala3In([])
+        result.typeArguments.first() shouldEqual Scala3TypeRef.OBJECT
+    }
+
+    @Test
+    fun `a function type with a String result is unchanged`() {
+        functionOf(KTypeRef.INT, KTypeRef.STRING).toScala3In([]).typeArguments shouldEqual
+            [Scala3TypeRef.INT, Scala3TypeRef.STRING]
+    }
+
+    @Test
+    fun `a bare Any outside a function result slot still maps to Object`() {
+        KTypeRef.ANY.toScala3In([]) shouldEqual Scala3TypeRef.OBJECT
+        val list = KTypeRef(NES("kotlin.collections"), NES("List"), typeArguments = [KTypeRef.ANY]).toScala3In([])
+        list.typeArguments shouldEqual [Scala3TypeRef.OBJECT]
+    }
+
+    @Test
+    fun `the Any result of a suspend function type keeps the Object of the coroutine protocol`() {
+        val suspendType = KTypeRef.suspendFunction([KTypeRef.INT], KTypeRef.ANY, isNullable = false)
+        suspendType.toScala3In([]).typeArguments.last() shouldEqual Scala3TypeRef.OBJECT
+    }
+
+    @Test
+    fun `a function type above arity 22 with an Any result keeps scala Any`() {
+        val arguments = List(23) { KTypeRef.INT } + KTypeRef.ANY
+        val ref = KTypeRef(NES("kotlin"), NES("Function23"), typeArguments = arguments)
+        ref.toScala3In([]).typeArguments shouldEqual [Scala3TypeRef.ANY]
+    }
+
+    @Test
+    fun `a function type with an Any result is an Any result at every shared arity`() {
+        for (arity in 0..22) {
+            val parameters = List(arity) { KTypeRef.INT }
+            val result = KTypeRef(NES("kotlin"), NES("Function$arity"), typeArguments = parameters + KTypeRef.ANY)
+                .toScala3In([])
+            result.typeArguments.last() shouldEqual Scala3TypeRef.ANY
+            result.typeArguments.size shouldEqual arity + 1
+        }
+    }
+
     @Test
     fun `a non-function type named similarly is not mistaken for a Kotlin function type`() {
         // Guards isKotlinFunctionType's own package+regex check: only "kotlin" package, only "FunctionN".

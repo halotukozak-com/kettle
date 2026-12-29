@@ -133,6 +133,17 @@ class JvmErasureTest {
     }
 
     @Test
+    fun `a function type with an Any result erases to the same descriptor as one with an Object result`() {
+        val functions = NES("kotlin.jvm.functions")
+        val withAny = Scala3TypeRef(functions, NES("Function1"), typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.ANY])
+        val withObject =
+            Scala3TypeRef(functions, NES("Function1"), typeArguments = [Scala3TypeRef.INT, Scala3TypeRef.OBJECT])
+        withAny.descriptor() shouldEqual withObject.descriptor()
+        withAny.descriptor() shouldEqual Descriptor("Lkotlin/jvm/functions/Function1;")
+        Scala3TypeRef.array(withAny).descriptor() shouldEqual Scala3TypeRef.array(withObject).descriptor()
+    }
+
+    @Test
     fun `descriptor for a bare wildcard is its upper bound's descriptor`() {
         Scala3TypeRef.ANY_REF_WILDCARD.descriptor() shouldEqual Descriptor("Ljava/lang/Object;")
     }
