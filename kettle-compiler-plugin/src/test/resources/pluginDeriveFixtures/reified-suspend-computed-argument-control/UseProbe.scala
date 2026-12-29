@@ -1,7 +1,7 @@
-package kettle.consumer.stateful
+package kettle.consumer.computed
 
 import halotukozak.kettle.runtime.fromSuspend
-import kettle.sample.stateful.probe
+import kettle.sample.computed.probe
 
 import scala.concurrent.Future
 

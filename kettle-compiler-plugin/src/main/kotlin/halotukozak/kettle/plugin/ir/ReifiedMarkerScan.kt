@@ -80,14 +80,17 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * variable of the object's own class. A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
- * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`.
+ * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`,
+ * unless it has exactly one suspend call, a plain call whose result initializes a variable, and no `try`: the
+ * post-compile rewrite then gives it a state machine of its own.
  * Anything the scan cannot classify (a reified
  * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda or a followed callee,
  * which kotlinc may regenerate) answers `false`.
  */
 internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
     reifiedUseScan(callees)?.let {
-        it.found && !it.unclassifiable && (!isSuspend || !it.suspendCallOutsideTail)
+        it.found && !it.unclassifiable &&
+            (!isSuspend || !it.suspendCallOutsideTail || it.isSingleStatefulSuspension)
     } == true
 
 /**
@@ -168,6 +171,31 @@ private class ReifiedUseScan(
     var suspendCallOutsideTail = false
         private set
 
+    private var suspendCallCount = 0
+    private var statefulCallRefused = false
+    private var sawTry = false
+
+    /** Calls whose result initializes a variable, which kotlinc casts and stores right after the call. */
+    private val initializerCalls = mutableSetOf<IrCall>()
+
+    /**
+     * Whether the only suspend call is one whose result is used, with no `try` to bypass: the rewrite builds a state
+     * machine for it, so it need not be a tail call.
+     */
+    val isSingleStatefulSuspension: Boolean
+        get() = suspendCallCount == 1 && !statefulCallRefused && !sawTry
+
+    private fun IrExpression.initializingCall(): IrCall? = when (this) {
+        is IrCall -> this
+        is IrTypeOperatorCall -> argument.initializingCall()
+        else -> null
+    }
+
+    private fun IrCall.isStatefulCandidate(): Boolean =
+        this in initializerCalls && !symbol.owner.isInline && tryDepth == 0 && inlinedLambdaDepth == followedBodyDepth &&
+            argumentsByParameter.none { (_, argument) -> argument == null } &&
+            !type.isUnit() && !type.isNothing() && type.classOrNull?.owner?.isValue != true
+
     override fun visitReturn(expression: IrReturn): IrExpression {
         val inTailScope = tryDepth == 0 && inlinedLambdaDepth == followedBodyDepth
         if (expression.returnTargetSymbol == tailTarget?.symbol && inTailScope) {
@@ -177,6 +205,7 @@ private class ReifiedUseScan(
     }
 
     override fun visitTry(aTry: IrTry): IrExpression {
+        sawTry = true
         tryDepth++
         try {
             return super.visitTry(aTry)
@@ -258,10 +287,14 @@ private class ReifiedUseScan(
         markUnreachable(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
         regeneratedLambdas += expression.crossinlineLambdaArguments()
-        if (clonedScope == null && callee.isSuspend && !expression.isPlainTailCall &&
-            expression !in followedTailCalls && !expression.returnsHeldValueAfterSuspension()
-        ) {
-            suspendCallOutsideTail = true
+        if (clonedScope == null && callee.isSuspend) {
+            suspendCallCount++
+            if (!expression.isPlainTailCall && expression !in followedTailCalls &&
+                !expression.returnsHeldValueAfterSuspension()
+            ) {
+                suspendCallOutsideTail = true
+                if (!expression.isStatefulCandidate()) statefulCallRefused = true
+            }
         }
         return super.visitCall(expression)
     }
@@ -426,6 +459,7 @@ private class ReifiedUseScan(
     override fun visitVariable(declaration: IrVariable): IrStatement {
         val objectClass = declaration.type.classOrNull?.owner
         markUnclassifiable(objectClass?.isAnonymousObject == true)
+        declaration.initializer?.initializingCall()?.let { initializerCalls += it }
         return super.visitVariable(declaration)
     }
 
@@ -498,7 +532,15 @@ private class ReifiedUseScan(
         found = found || nested.found
         markUnclassifiable(nested.unclassifiable)
         addTypeOf(nested.typeOfParameters.flatMap { bound.getValue(it).reifiedMentions() })
-        suspendCallOutsideTail = suspendCallOutsideTail || (clonedScope == null && nested.suspendCallOutsideTail)
+        if (clonedScope == null) absorbSuspensions(nested)
+    }
+
+    /** What the followed callee's body adds to the suspend calls of this scan: its calls, its `try`, its non-tail calls. */
+    private fun absorbSuspensions(nested: ReifiedUseScan) {
+        suspendCallOutsideTail = suspendCallOutsideTail || nested.suspendCallOutsideTail
+        suspendCallCount += nested.suspendCallCount
+        sawTry = sawTry || nested.sawTry
+        statefulCallRefused = statefulCallRefused || nested.suspendCallOutsideTail
     }
 
     /**

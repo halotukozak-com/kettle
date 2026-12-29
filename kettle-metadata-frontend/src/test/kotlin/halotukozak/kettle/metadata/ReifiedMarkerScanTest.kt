@@ -671,6 +671,53 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a suspend host that casts and stores the result of its only suspend call is simple`() {
+        val bytes = hostClass {
+            suspendHost("stateful", 1) {
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 2)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("stateful"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a suspend host that stores the results of two suspend calls is not simple`() {
+        val bytes = hostClass {
+            suspendHost("twice", 2) {
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 2)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("twice"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a suspend host that stores the result of a suspend call inside a try block is not simple`() {
+        val bytes = hostClass {
+            suspendMethod("guardedStore") {
+                val start = Label()
+                val end = Label()
+                val handler = Label()
+                visitTryCatchBlock(start, end, handler, "java/lang/Throwable")
+                visitLabel(start)
+                inlineMarker(0)
+                suspendCall()
+                inlineMarker(1)
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 2)
+                visitLabel(end)
+                visitLabel(handler)
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("guardedStore"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+    }
+
+    @Test
     fun `a suspend host that returns one of two suspend calls is simple`() {
         val bytes = hostClass {
             suspendMethod("either") {

@@ -16,7 +16,7 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContainAll
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldBeBlank
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.Label
@@ -58,7 +58,7 @@ class ReifiedSuspendContinuationTest {
         spills = setOf(spillN),
     )
 
-    private val frame = Frame(continuationParameter = 2, continuationSlot = 3, resultSlot = 4, evidenceSlots = [0])
+    private val frame = Frame(continuationParameter = 1, continuationSlot = 3, resultSlot = 4, evidenceSlots = [2])
 
     private fun verify(bytes: ByteArray, loader: ClassLoader) {
         val output = StringWriter()
@@ -89,10 +89,10 @@ class ReifiedSuspendContinuationTest {
         with(layout) { emitPrologue(frame, listOf(start, resume)) }
         visitLabel(start)
         with(layout) {
-            emitSpill(frame, spillN, 1)
+            emitSpill(frame, spillN, 0)
             emitSetLabel(frame, 1)
         }
-        visitVarInsn(Opcode.ILOAD, 1)
+        visitVarInsn(Opcode.ILOAD, 0)
         with(layout) { emitLoadContinuation(frame) }
         visitMethodInsn(
             Opcode.INVOKESTATIC,
@@ -105,7 +105,7 @@ class ReifiedSuspendContinuationTest {
         visitJumpInsn(Opcode.GOTO, after)
         visitLabel(resume)
         with(layout) {
-            emitReload(frame, spillN, 1)
+            emitReload(frame, spillN, 0)
             emitThrowOnFailure(frame)
         }
         visitVarInsn(Opcode.ALOAD, frame.resultSlot)
@@ -118,7 +118,7 @@ class ReifiedSuspendContinuationTest {
             Descriptor("()I"),
             false,
         )
-        visitVarInsn(Opcode.ILOAD, 1)
+        visitVarInsn(Opcode.ILOAD, 0)
         visitInsn(Opcode.IADD)
         visitMethodInsn(
             Opcode.INVOKESTATIC,
@@ -149,8 +149,8 @@ class ReifiedSuspendContinuationTest {
 
     private fun probe(completion: Continuation<Any?>): Any? {
         val host = Class.forName("kettle.sample.Facade", true, loader())
-        val method = host.getMethod("probe", String::class.java, Int::class.javaPrimitiveType, Continuation::class.java)
-        return method.invoke(null, "evidence", 1, completion)
+        val method = host.getMethod("probe", Int::class.javaPrimitiveType, Continuation::class.java, String::class.java)
+        return method.invoke(null, 1, completion, "evidence")
     }
 
     @Test
@@ -158,7 +158,7 @@ class ReifiedSuspendContinuationTest {
         val bytes = layout.generate()
         verify(bytes, loader())
         val clazz = loader().loadClass("kettle.sample.Facade\$probe\$1")
-        clazz.superclass.name shouldBe "kotlin.coroutines.jvm.internal.ContinuationImpl"
+        clazz.superclass.name shouldEqual "kotlin.coroutines.jvm.internal.ContinuationImpl"
         clazz.fields.map { it.name } shouldContainAll listOf("result", "label", "evidence0", "I\$0")
     }
 
@@ -171,17 +171,16 @@ class ReifiedSuspendContinuationTest {
     fun `a callee that completes at once returns its value without a suspension`() {
         SettleCallee.suspends = false
         val completion = Completion()
-        probe(completion) shouldBe 101
-        completion.outcome shouldBe null
+        probe(completion) shouldEqual 101
+        completion.outcome shouldEqual null
     }
 
     @Test
     fun `a callee that suspends resumes the variant with the spilled argument through the generated class`() {
         SettleCallee.suspends = true
         val completion = Completion()
-        probe(completion) shouldBe COROUTINE_SUSPENDED
-        val parked = requireNotNull(SettleCallee.parked) { "the callee parked the continuation it was handed" }
-        parked.resume(41)
-        completion.outcome shouldBe Result.success(42)
+        probe(completion) shouldEqual COROUTINE_SUSPENDED
+        SettleCallee.parked?.resume(41)
+        completion.outcome shouldEqual Result.success(42)
     }
 }
