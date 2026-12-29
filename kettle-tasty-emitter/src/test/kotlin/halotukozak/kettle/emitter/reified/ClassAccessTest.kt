@@ -33,12 +33,10 @@ class ClassAccessTest {
 
     @Test
     fun `a public member of a JDK class outside java and javax is public`() {
-        access.isPublicMember(
-            JvmInternalName("org/w3c/dom/Node"),
-            NES("getNodeName"),
-            Descriptor("()Ljava/lang/String;"),
-            isField = false,
-        ).shouldBeTrue()
+        val node = JvmInternalName("org/w3c/dom/Node")
+        val descriptor = Descriptor("()Ljava/lang/String;")
+        val isPublic = access.isPublicMember(node, NES("getNodeName"), descriptor, isField = false)
+        isPublic.shouldBeTrue()
     }
 
     @Test
