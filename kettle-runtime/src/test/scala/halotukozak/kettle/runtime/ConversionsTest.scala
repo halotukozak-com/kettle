@@ -104,3 +104,24 @@ class ConversionsTest:
   def `a Scala function keeps its result for a Kotlin function that returns a value`(): Unit =
     val one: kotlin.jvm.functions.Function1[Int, String] = (i: Int) => i.toString
     assertEquals("7", one.invoke(7))
+
+  @Test
+  def `intToUByte converts the literals at both ends of the range`(): Unit =
+    val low: kotlin.UByte = 0
+    val high: kotlin.UByte = 255
+    assertEquals(kotlin.toUByte(0)(), low)
+    assertEquals(kotlin.toUByte(255)(), high)
+
+  @Test
+  def `intToUShort converts the literals at both ends of the range`(): Unit =
+    val low: kotlin.UShort = 0
+    val high: kotlin.UShort = 65535
+    assertEquals(kotlin.toUShort(0)(), low)
+    assertEquals(kotlin.toUShort(65535)(), high)
+
+  @Test
+  def `the new conversions do not apply to Byte, Short or Int targets`(): Unit =
+    val b: Byte = 5
+    val s: Short = 5
+    val i: Int = 5
+    assertEquals(15, b + s + i)
