@@ -17,4 +17,7 @@ public object ScalaRuntimeMemberNames {
     public val TO_STRING: NonEmptyString = NES("toString")
     public val PRODUCT_ELEMENT: NonEmptyString = NES("productElement")
     public val FROM_PRODUCT: NonEmptyString = NES("fromProduct")
+
+    /** How scalac spells the empty package, also as a `private[...]` qualifier. */
+    public val EMPTY_PACKAGE: NonEmptyString = NES("<empty>")
 }

@@ -1,6 +1,7 @@
 package halotukozak.kettle.emitter.pickle
 
 import dotty.tools.tasty.TastyBuffer
+import halotukozak.kettle.model.scala3.ScalaRuntimeMemberNames
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -41,7 +42,7 @@ internal class NameTableWriter {
      */
     @IgnorableReturnValue
     internal fun qualified(dottedName: NonEmptyString?): Int {
-        if (dottedName == null) return utf8(EMPTY_PACKAGE_NAME)
+        if (dottedName == null) return utf8(ScalaRuntimeMemberNames.EMPTY_PACKAGE.toString())
         val name = dottedName.toString()
         if ('.' !in name) return utf8(name)
         val segments = name.split('.')
@@ -191,9 +192,6 @@ internal class NameTableWriter {
         internal const val UTF8: Int = 1
         internal const val QUALIFIED: Int = 2
         internal const val SIGNED: Int = 63
-
-        /** How scalac spells the empty package in a name table. */
-        private const val EMPTY_PACKAGE_NAME = "<empty>"
 
         /** TASTY NameTags.OBJECTCLASS — the module-class name derived from a base name. */
         internal const val OBJECTCLASS: Int = 23
