@@ -16,6 +16,38 @@ import org.junit.jupiter.api.Test
 //    `kotlin.Unit.type` target fails to unify against its declared `kotlin.Unit.type | T` return type).
 class ConversionsTest:
   @Test
+  def `an Int variable becomes a UInt`(): Unit =
+    val count: Int = 3
+    assertEquals("3", count.asUInt.toString)
+
+  @Test
+  def `a negative Int keeps Kotlin's bit pattern as a UInt`(): Unit =
+    val minusOne: Int = -1
+    assertEquals("4294967295", minusOne.asUInt.toString)
+
+  @Test
+  def `an Int variable becomes a ULong, UByte and UShort`(): Unit =
+    val value: Int = 200
+    assertEquals("200", value.asULong.toString)
+    assertEquals("200", value.asUByte.toString)
+    assertEquals("200", value.asUShort.toString)
+
+  @Test
+  def `a negative Int sign-extends to a ULong and truncates to a UByte`(): Unit =
+    val minusOne: Int = -1
+    assertEquals("18446744073709551615", minusOne.asULong.toString)
+    assertEquals("255", minusOne.asUByte.toString)
+    assertEquals("65535", minusOne.asUShort.toString)
+
+  @Test
+  def `a Long variable becomes every unsigned type`(): Unit =
+    val value: Long = 5000000000L
+    assertEquals("5000000000", value.asULong.toString)
+    assertEquals("705032704", value.asUInt.toString)
+    assertEquals("0", 256L.asUByte.toString)
+    assertEquals("1", 65537L.asUShort.toString)
+
+  @Test
   def `kotlinUnitToScala turns the real kotlin Unit singleton into Scala's unit`(): Unit =
     val converted: Unit | Int = kotlinUnitToScala[Int](kotlin.Unit)
     assertEquals((), converted)
