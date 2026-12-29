@@ -104,4 +104,3 @@ class ConversionsTest:
   def `a Scala function keeps its result for a Kotlin function that returns a value`(): Unit =
     val one: kotlin.jvm.functions.Function1[Int, String] = (i: Int) => i.toString
     assertEquals("7", one.invoke(7))
-
