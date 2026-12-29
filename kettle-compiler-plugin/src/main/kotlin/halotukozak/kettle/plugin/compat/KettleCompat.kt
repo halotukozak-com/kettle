@@ -66,7 +66,7 @@ public interface KettleCompat {
     public fun jvmNameOf(function: IrSimpleFunction): String?
 
     /** Whether the function is `@Deprecated(level = DeprecationLevel.HIDDEN)`: no caller can name it. */
-    public fun isHiddenDeprecated(function: IrSimpleFunction): Boolean
+    public fun isHiddenDeprecated(function: IrFunction): Boolean
 
     /** Registered in `META-INF/services`; the loader takes the one with the highest [minVersion] the compiler reaches. */
     public interface Factory {

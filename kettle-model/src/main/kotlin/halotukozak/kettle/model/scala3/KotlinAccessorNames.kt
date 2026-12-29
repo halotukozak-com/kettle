@@ -14,5 +14,12 @@ public fun kotlinGetterName(propertyName: NonEmptyString): NonEmptyString = if (
     NES("get") + propertyName.replaceFirstChar { it.uppercaseChar() }
 }
 
+/** Kotlin's setter-method name for a property named [propertyName]: `isValid` keeps its `is` stem, as `setValid`. */
+public fun kotlinSetterName(propertyName: NonEmptyString): NonEmptyString = if (startsWithIsPrefix(propertyName)) {
+    NES("set" + propertyName.substring(2))
+} else {
+    NES("set") + propertyName.replaceFirstChar { it.uppercaseChar() }
+}
+
 public fun startsWithIsPrefix(name: NonEmptyString): Boolean =
     name.startsWith("is") && name.length > 2 && name[2] !in 'a'..'z'

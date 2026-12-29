@@ -18,7 +18,9 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.MethodNode
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.metadata.ClassKind
@@ -30,6 +32,8 @@ import kotlin.metadata.KmValueParameter
 import kotlin.metadata.Visibility
 import kotlin.metadata.declaresDefaultValue
 import kotlin.metadata.isSecondary
+import kotlin.metadata.jvm.JvmMethodSignature
+import kotlin.metadata.jvm.signature
 import kotlin.metadata.kind
 import kotlin.metadata.visibility
 
@@ -228,5 +232,25 @@ class MetadataClassExtractionTest {
                 ),
                 KSecondaryConstructor(params = emptyList(), location = location),
             )
+    }
+
+    @Test
+    fun `a secondary constructor hidden with Deprecated HIDDEN is not extracted`() {
+        val [classFile, kmClass] = widgetWithSecondaryConstructors()
+        val hiddenCtor = kmClass.constructors.last()
+        hiddenCtor.signature = JvmMethodSignature("<init>", "()V")
+        classFile.node.methods.add(
+            MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
+                visibleAnnotations = [
+                    AnnotationNode("Lkotlin/Deprecated;").apply {
+                        values = listOf("level", arrayOf("Lkotlin/DeprecationLevel;", "HIDDEN"))
+                    },
+                ]
+            },
+        )
+
+        val decl = extractor.extractClass(classFile, kmClass).shouldNotBeNull()
+
+        decl.secondaryConstructors.map { it.params.size } shouldEqual listOf(2)
     }
 }

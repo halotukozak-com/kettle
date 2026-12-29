@@ -57,7 +57,7 @@ internal val IrSimpleFunction.jvmNameAnnotation: String?
         ?.firstConstantString
 
 /** Whether the function is `@Deprecated(level = DeprecationLevel.HIDDEN)`: no caller can name it. */
-internal val IrSimpleFunction.isHiddenDeprecated: Boolean
+internal val IrFunction.isHiddenDeprecated: Boolean
     get() {
         val deprecated = annotations.firstOrNull { it.type.classFqName == StandardNames.FqNames.deprecated }
         val level = deprecated?.getValueArgument(2) as? IrGetEnumValue

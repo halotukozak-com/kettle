@@ -250,7 +250,8 @@ internal class MetadataClassExtractor(
                     val ctorParams = extractPrimaryConstructorParams(primaryCtor, isInner, ownerInternalName)
                     val isOuterGeneric = isInner && ownerInternalName != null &&
                         index.kmClassOf(ownerInternalName)?.typeParameters?.isNotEmpty() == true
-                    val secondaryConstructors = extractSecondaryConstructors(kmClass)
+                    val secondaryConstructors =
+                        extractSecondaryConstructors(kmClass, AsmClassFacts.hiddenMethodsOf(classFile.node))
 
                     // This class's own JVM internal name -- always read directly off classFile (its own self-reported
                     // ASM name), never re-derived from ownerInternalName/pkg/simpleName by hand (unlike
@@ -483,8 +484,11 @@ internal class MetadataClassExtractor(
     }
 
     context(location: KSourceLocation, scope: TypeParameterScope)
-    private fun extractSecondaryConstructors(kmClass: KmClass): List<KSecondaryConstructor> =
-        kmClass.constructors.filter { it.isSecondary }.map { ctor ->
+    private fun extractSecondaryConstructors(
+        kmClass: KmClass,
+        hiddenMethods: Set<String>,
+    ): List<KSecondaryConstructor> =
+        kmClass.constructors.filter { it.isSecondary && it.jvmMethodKey !in hiddenMethods }.map { ctor ->
             KSecondaryConstructor(
                 params = ctor.valueParameters.map { it.toKotlin() },
                 location = contextOf<KSourceLocation>(),

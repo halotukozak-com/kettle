@@ -37,6 +37,7 @@ private val TAG = valueClass("kettle.sample", "Tag", KTypeRef.STRING)
 private val UINT = valueClass("kotlin", "UInt", KTypeRef.INT)
 private val FLAG = valueClass("kettle.sample", "Flag", KTypeRef.BOOLEAN)
 private val DURATION = valueClass("kotlin.time", "Duration", KTypeRef.LONG)
+private val INT_ARRAY = KTypeRef(NES("kotlin"), NES("IntArray"))
 private val CHAINED = valueClass("kettle.sample", "Chained", CENTS)
 
 private val BRIDGED_FAMILIES = listOf(
@@ -189,6 +190,28 @@ class GeneralValueClassBridgeTest {
                     def.directBridgeReceiver.shouldBeTrue()
                     def.directBridgeReturn.shouldBeFalse()
                 }
+            }
+        }
+
+    @TestFactory
+    fun `a defaulted suspend function with a vararg returning a value class keeps it at its parameter`() =
+        BRIDGED_FAMILIES.map { (label, type) ->
+            DynamicTest.dynamicTest(label) {
+                val function = KFunctionDecl(
+                    NES("f"),
+                    type,
+                    valueParameters = [
+                        KValueParam(NES("p"), type),
+                        KValueParam(NES("d"), KTypeRef.INT, hasDefault = true),
+                        KValueParam(NES("rest"), INT_ARRAY, varargElementType = KTypeRef.INT),
+                    ],
+                    isSuspend = true,
+                )
+                val primary = mapAll(function).single { it.synthesis == null }
+                primary.params.first().type shouldEqual type.toScala3In([])
+                primary.directBridgeParamIndices shouldEqual setOf(0)
+                primary.directBridgeReturn.shouldBeFalse()
+                primary.valueClassMangledHost.shouldBeTrue()
             }
         }
 
