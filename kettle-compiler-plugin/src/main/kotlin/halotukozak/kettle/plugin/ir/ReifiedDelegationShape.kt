@@ -4,7 +4,6 @@ import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
-import org.jetbrains.kotlin.ir.expressions.IrConst
 import org.jetbrains.kotlin.ir.expressions.IrConstructorCall
 import org.jetbrains.kotlin.ir.expressions.IrExpression
 import org.jetbrains.kotlin.ir.expressions.IrGetValue
@@ -41,20 +40,26 @@ private fun List<IrExpression?>.passOnAndAddEvidence(parameters: List<IrValuePar
 }
 
 private fun IrValueParameter.hasConstantDefault(): Boolean =
-    defaultValue?.expression.let { it == null || it is IrConst<*> }
+    defaultValue?.expression.let { it == null || it.holdsOnlyEvidence(allowTypeOf = false) }
 
 private fun IrConstructorCall.isBuiltFromEvidenceOnly(): Boolean {
-    val scan = EvidenceOnlyScan()
+    val scan = EvidenceOnlyScan(allowTypeOf = true)
     transformChildrenVoid(scan)
     return !scan.hasOtherWork
 }
 
-private class EvidenceOnlyScan : IrElementTransformerVoid() {
+private fun IrExpression.holdsOnlyEvidence(allowTypeOf: Boolean): Boolean {
+    val scan = EvidenceOnlyScan(allowTypeOf)
+    transform(scan, null)
+    return !scan.hasOtherWork
+}
+
+private class EvidenceOnlyScan(private val allowTypeOf: Boolean) : IrElementTransformerVoid() {
     var hasOtherWork = false
         private set
 
     override fun visitCall(expression: IrCall): IrExpression {
-        if (expression.symbol.owner.kotlinFqName != TYPE_OF) hasOtherWork = true
+        if (!allowTypeOf || expression.symbol.owner.kotlinFqName != TYPE_OF) hasOtherWork = true
         return super.visitCall(expression)
     }
 
