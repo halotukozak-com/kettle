@@ -1,6 +1,7 @@
 package halotukozak.kettle.plugin.ir
 
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
+import org.jetbrains.kotlin.ir.declarations.IrValueParameter
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrConst
@@ -22,17 +23,25 @@ import org.jetbrains.kotlin.name.FqName
  */
 internal fun IrSimpleFunction.delegatesToSiblingOverload(): Boolean {
     val call = ((body as? IrBlockBody)?.statements?.singleOrNull() as? IrReturn)?.value as? IrCall
-    val callee = call?.symbol?.owner
-    val isCandidate = isSuspend && typeParameters.any { it.isReified } &&
-        callee != null && callee != this && callee.name == name && callee.isInline && callee.isSuspend
     val arguments = call?.argumentsByParameter?.map { (_, argument) -> argument }
-    if (!isCandidate || arguments == null || arguments.any { it == null }) return false
-    val (passedOn, added) = arguments.partition { it is IrGetValue }
+    return call != null && isSuspend && typeParameters.any { it.isReified } && call.callsInlineSiblingOf(this) &&
+        arguments != null && arguments.none { it == null } && arguments.passOnAndAddEvidence(regularParameters) &&
+        regularParameters.all { it.hasConstantDefault() }
+}
+
+private fun IrCall.callsInlineSiblingOf(host: IrSimpleFunction): Boolean = symbol.owner.let {
+    it != host && it.name == host.name && it.isInline && it.isSuspend
+}
+
+private fun List<IrExpression?>.passOnAndAddEvidence(parameters: List<IrValueParameter>): Boolean {
+    val (passedOn, added) = partition { it is IrGetValue }
     val construction = added.singleOrNull() as? IrConstructorCall
     return construction != null && construction.isBuiltFromEvidenceOnly() &&
-        passedOn.map { (it as IrGetValue).symbol.owner } == regularParameters &&
-        regularParameters.all { parameter -> parameter.defaultValue?.expression.let { it == null || it is IrConst } }
+        passedOn.map { (it as IrGetValue).symbol.owner } == parameters
 }
+
+private fun IrValueParameter.hasConstantDefault(): Boolean =
+    defaultValue?.expression.let { it == null || it is IrConst<*> }
 
 private fun IrConstructorCall.isBuiltFromEvidenceOnly(): Boolean {
     val scan = EvidenceOnlyScan()
