@@ -2,6 +2,8 @@ package halotukozak.kettle.mapper
 
 import halotukozak.kettle.mapper.support.objectClass
 import halotukozak.kettle.model.intermediate.KClassDecl
+import halotukozak.kettle.model.intermediate.KEnumClass
+import halotukozak.kettle.model.intermediate.KEnumEntry
 import halotukozak.kettle.model.intermediate.KFileDecl
 import halotukozak.kettle.model.intermediate.KFunctionDecl
 import halotukozak.kettle.model.intermediate.KModule
@@ -327,6 +329,21 @@ class ReifiedTypeParameterMappingTest {
     @Test
     fun `a reified member of a top-level class maps with a ClassTag`() {
         val result = mapMember(isA(simple = true), KPlainClass())
+
+        result.unsupported.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("isA") }
+            .reifiedClassParams shouldEqual [NES("T")]
+    }
+
+    @Test
+    fun `a reified member of an enum class maps with a ClassTag`() {
+        val shape = KEnumClass(entries = [KEnumEntry(NES("ON"), hasBodyOverride = true)])
+        val result = mapMember(isA(simple = true), shape)
 
         result.unsupported.shouldBeEmpty()
         result.units

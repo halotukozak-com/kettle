@@ -9,4 +9,6 @@ enum class Flagged {
     open fun f(): Int = 0
 
     inline fun <reified T> kind(value: T): String = T::class.simpleName ?: "?"
+
+    inline fun <reified T> accepts(value: Any?): Boolean = value is T
 }

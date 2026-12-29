@@ -35,7 +35,7 @@ For a generic extension function whose receiver type mentions none of its type p
 
 The type parameters stay on the function name when the receiver type mentions one of them (`fun <T> List<T>.f()`), when a `using` clause precedes the receiver (a context parameter outside the trailing-clause layout of [Default argument](#default-argument)), and when an overload of the same name cannot move them: multiplatform-settings declares `Settings.set(key, value: Int)` next to a reified `set`, and Scala resolves an overload on the receiver clause before it sees type arguments. Explicit type arguments then go ahead of the receiver, `f[String](list)`, and `list.f[String]` does not compile. With a `reified` parameter that the other arguments do not determine, it fails with `No ClassTag available`.
 
-A reified function that tests a primitive receiver itself (`(this as Any) is R` in `fun <reified R : Any> Int.f()`) is not derived: the emitter reports that a reified marker is not directly followed by its operation.
+A reified function that tests a primitive receiver itself (`(this as Any) is R` in `fun <reified R : Any> Int.f()`) is not derived. kotlinc folds the check to a constant and leaves the marker with nothing after it to rewrite, so even Kotlin's own call of the function fails at run time with `UnsupportedOperationException`.
 
 Checked with Scala 3.9.0.
 
