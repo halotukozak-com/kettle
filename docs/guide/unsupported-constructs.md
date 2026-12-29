@@ -122,7 +122,7 @@ What derives:
 
 What is refused with a diagnostic:
 
-- A member of the class itself whose signature holds another value class that is not derived as `AnyVal`.
+- A member of the class itself whose signature holds another value class that is not derived as `AnyVal`. Scala links the member to a forwarder that returns or takes the erased host value, while kotlinc compiled the member against the underlying type (`String` for a `value class Label(val text: String)`, `Int` for `UInt`) or `Object` for a generic one, so the forwarder would have to box and unbox at every such position; this is not done yet.
 - An interface member with a body that is `suspend`, `vararg` or defaulted. This is a limit: a Scala implementor inherits such a member through a forwarder that would bypass a Kotlin override of the name-mangled host method, so the dispatch cannot be made correct.
 - A type parameter bounded by it. This is a limit: scalac erases the bound to the class itself, while kotlinc erases the type parameter to the underlying type, so no signature can link to both.
 - `kotlin.time.Duration` and the unsigned types (`UInt`, `ULong`, `UByte`, `UShort`) keep their current representation: they live in the Kotlin standard library that Kettle derives once for every consumer, so their shape cannot depend on a consumer's feature setting.
