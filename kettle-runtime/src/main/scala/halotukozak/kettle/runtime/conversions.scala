@@ -13,8 +13,12 @@ implicit def scalaUnitToKotlin[T](unit: Unit | T): kotlin.Unit.type | T =
 
 implicit def scalaUnitValueToKotlin(unit: Unit): kotlin.Unit.type = kotlin.Unit
 
-// Int and Long literals to UInt and ULong, checked while compiling. Like Kotlin, only a non-negative literal
-// converts; a variable, any other expression or a negative literal is a compile error.
+// Int and Long literals to the unsigned types, checked while compiling. Like Kotlin, only a literal that fits the
+// target converts; a variable, any other expression or an out-of-range literal is a compile error.
+inline implicit def intToUByte(inline value: Int): kotlin.UByte = ${ ubyteFromInt('value) }
+
+inline implicit def intToUShort(inline value: Int): kotlin.UShort = ${ ushortFromInt('value) }
+
 inline implicit def intToUInt(inline value: Int): kotlin.UInt = ${ uintFromInt('value) }
 
 inline implicit def intToULong(inline value: Int): kotlin.ULong = ${ ulongFromInt('value) }
@@ -22,6 +26,14 @@ inline implicit def intToULong(inline value: Int): kotlin.ULong = ${ ulongFromIn
 inline implicit def longToULong(inline value: Long): kotlin.ULong = ${ ulongFromLong('value) }
 
 // Macro bodies of the conversions above.
+private def ubyteFromInt(value: Expr[Int])(using Quotes): Expr[kotlin.UByte] =
+  requireLiteralInRange(value, "Int", "UByte", 0, 255)
+  '{ kotlin.toUByte($value)() }
+
+private def ushortFromInt(value: Expr[Int])(using Quotes): Expr[kotlin.UShort] =
+  requireLiteralInRange(value, "Int", "UShort", 0, 65535)
+  '{ kotlin.toUShort($value)() }
+
 private def uintFromInt(value: Expr[Int])(using Quotes): Expr[kotlin.UInt] =
   requireNonNegativeLiteral(value, "Int", "UInt")
   '{ kotlin.toUInt($value)() }
@@ -33,6 +45,24 @@ private def ulongFromInt(value: Expr[Int])(using Quotes): Expr[kotlin.ULong] =
 private def ulongFromLong(value: Expr[Long])(using Quotes): Expr[kotlin.ULong] =
   requireNonNegativeLiteral(value, "Long", "ULong")
   '{ kotlin.toULong($value)() }
+
+private def requireLiteralInRange(
+  value: Expr[Int],
+  source: String,
+  target: String,
+  min: Int,
+  max: Int,
+)(using Quotes,
+): Unit =
+  import quotes.reflect.report
+  value.value match
+    case None =>
+      report.errorAndAbort(
+        s"Only a literal converts to $target, as in Kotlin. Convert the value explicitly with kotlin.to$target(value)()",
+      )
+    case Some(literal) if literal < min || literal > max =>
+      report.errorAndAbort(s"The $source literal $literal does not fit $target")
+    case Some(_) => ()
 
 private def requireNonNegativeLiteral[T](
   value: Expr[T],
