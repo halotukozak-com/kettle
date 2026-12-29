@@ -280,7 +280,7 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
         // kotlinc types such a parameter as Object; a class whose constructor takes kotlin.Result gets a public
         // constructor over the boxed Result that unboxes into kotlinc's erased one.
         val resultBridged = bridgesResultCtorParam(type, nested)
-        if (!isValueClass && type.isResult && !resultBridged) {
+        if (!isValueClass && type.isDirectResult && !resultBridged) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.VALUE_CLASS,
                 "class",
