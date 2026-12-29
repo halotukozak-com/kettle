@@ -2,6 +2,7 @@ package halotukozak.kettle.runtime
 
 import scala.language.implicitConversions
 import scala.quoted.*
+import scala.util.NotGiven
 
 implicit def kotlinUnitToScala[T](unit: kotlin.Unit.type | T): Unit | T = (unit: Any) match
   case _: kotlin.Unit.type => ()
@@ -56,18 +57,18 @@ implicit def scalaFunction0ToKotlin[R](f: () => R): kotlin.jvm.functions.Functio
 
 implicit def scalaFunction1ToKotlin[A, R](f: A => R): kotlin.jvm.functions.Function1[A, R] = a => f(a)
 
-implicit def scalaFunction0DiscardingToKotlin(f: () => Any): kotlin.jvm.functions.Function0[Unit] = () =>
+implicit def scalaFunction0DiscardingToKotlin[R](f: () => R)(using NotGiven[R =:= Unit])
+  : kotlin.jvm.functions.Function0[Unit] = () =>
   f()
   ()
 
-implicit def scalaFunction1DiscardingToKotlin[A](f: A => Any): kotlin.jvm.functions.Function1[A, Unit] =
-  a =>
-    f(a)
-    ()
+implicit def scalaFunction1DiscardingToKotlin[A, R](f: A => R)(using NotGiven[R =:= Unit])
+  : kotlin.jvm.functions.Function1[A, Unit] = a =>
+  f(a)
+  ()
 
-implicit def scalaFunction2DiscardingToKotlin[A, B](
-  f: (A, B) => Any,
-): kotlin.jvm.functions.Function2[A, B, Unit] = (a, b) =>
+implicit def scalaFunction2DiscardingToKotlin[A, B, R](f: (A, B) => R)(using NotGiven[R =:= Unit])
+  : kotlin.jvm.functions.Function2[A, B, Unit] = (a, b) =>
   f(a, b)
   ()
 
