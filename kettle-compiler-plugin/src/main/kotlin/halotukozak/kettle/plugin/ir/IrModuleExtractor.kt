@@ -439,7 +439,7 @@ internal class IrModuleExtractor(
         return irClass.declarations
             .asSequence()
             .filterIsInstance<IrConstructor>()
-            .filter { !it.isPrimary }
+            .filter { !it.isPrimary && !it.isHiddenDeprecated }
             .map { ctor ->
                 KSecondaryConstructor(
                     params = ctor.regularParameters.map { it.toKotlin() },
