@@ -3,6 +3,7 @@ package halotukozak.kettle.runtime
 import kotlin.`Result$Failure` as KResultFailure
 import kotlin.coroutines.Continuation
 
+import scala.language.implicitConversions
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.{Failure, Success}
 
@@ -19,10 +20,35 @@ type SuspendFunction[T, R] =
   kotlin.jvm.functions.Function2[T, Continuation[R], Object] &
     kotlin.jvm.functions.Function2[? >: T, ? >: Continuation[? >: R], ?]
 
+// Views of a plain Scala function as one returning `Suspend`. A lambda with no parameter or an annotated one is typed
+// before overload resolution and so reaches the `A => Suspend[R]` overload as `A => R`; these views close that gap.
+implicit def scalaFunction0ToSuspend[R](f: () => R): () => Suspend[R] = () => f()
+
+implicit def scalaFunction1ToSuspend[A, R](f: A => R): A => Suspend[R] = a => f(a)
+
+implicit def scalaFunction2ToSuspend[A, B, R](f: (A, B) => R): (A, B) => Suspend[R] = (a, b) => f(a, b)
+
+implicit def scalaFunction3ToSuspend[A, B, C, R](f: (A, B, C) => R): (A, B, C) => Suspend[R] = (a, b, c) => f(a, b, c)
+
+// A Scala lambda that returns `()` hands Kotlin a `BoxedUnit`; a Kotlin caller expects `kotlin.Unit`.
+private def kotlinResult(result: Any): Object = result match
+  case _: scala.runtime.BoxedUnit => kotlin.Unit
+  case other => other.asInstanceOf[Object]
+
+// The same bridge as [suspend], for a suspend lambda without value parameters -- a real Function1 CPS shape.
+type SuspendFunction0[R] =
+  kotlin.jvm.functions.Function1[Continuation[R], Object] & kotlin.jvm.functions.Function1[? >: Continuation[? >: R], ?]
+
+def suspend0[R](block: () => Suspend[R]): SuspendFunction0[R] =
+  new kotlin.jvm.functions.Function1[Continuation[R], Object]:
+    override def invoke(continuation: Continuation[R]): Object =
+      kotlinResult(block()(using continuation))
+  .asInstanceOf[SuspendFunction0[R]]
+
 def suspend[T, R](block: T => Suspend[R]): SuspendFunction[T, R] =
   new kotlin.jvm.functions.Function2[T, Continuation[R], Object]:
     override def invoke(value: T, continuation: Continuation[R]): Object =
-      block(value)(using continuation).asInstanceOf[Object]
+      kotlinResult(block(value)(using continuation))
   .asInstanceOf[SuspendFunction[T, R]]
 
 // The same bridge as [suspend], for a two-value-parameter suspend lambda (FlowKt.scan/runningFold's
@@ -34,7 +60,7 @@ type SuspendFunction2[T1, T2, R] =
 def suspend2[T1, T2, R](block: (T1, T2) => Suspend[R]): SuspendFunction2[T1, T2, R] =
   new kotlin.jvm.functions.Function3[T1, T2, Continuation[R], Object]:
     override def invoke(v1: T1, v2: T2, continuation: Continuation[R]): Object =
-      block(v1, v2)(using continuation).asInstanceOf[Object]
+      kotlinResult(block(v1, v2)(using continuation))
   .asInstanceOf[SuspendFunction2[T1, T2, R]]
 
 // The same bridge as [suspend], for a three-value-parameter suspend lambda (Flow.combine's 3-flow
@@ -46,7 +72,7 @@ type SuspendFunction3[T1, T2, T3, R] =
 def suspend3[T1, T2, T3, R](block: (T1, T2, T3) => Suspend[R]): SuspendFunction3[T1, T2, T3, R] =
   new kotlin.jvm.functions.Function4[T1, T2, T3, Continuation[R], Object]:
     override def invoke(v1: T1, v2: T2, v3: T3, continuation: Continuation[R]): Object =
-      block(v1, v2, v3)(using continuation).asInstanceOf[Object]
+      kotlinResult(block(v1, v2, v3)(using continuation))
   .asInstanceOf[SuspendFunction3[T1, T2, T3, R]]
 
 // The mirror of [Future.fromSuspend]: lets plain Scala code IMPLEMENT a derived suspend member (e.g.

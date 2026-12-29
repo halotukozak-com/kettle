@@ -1,8 +1,8 @@
 package kettle.consumer.reverse
 
 import halotukozak.kettle.runtime.*
-import kettle.sample.{handler, twice}
+import kettle.sample.{adder, combine, handler, twice}
 
 object Consumer {
-  def run: String = List(twice()(4), handler(1)).mkString("|")
+  def run: String = List(twice()(4), handler(1), adder(5)(1), combine()(6, 7)).mkString("|")
 }

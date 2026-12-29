@@ -265,7 +265,12 @@ internal fun KFunctionDecl.withCurriedTwins(
     } else {
         emptyList()
     }
-    return overloads + curried + suspending
+    val suspendingCurried = if (mapper.features.suspendLambdaOverloads) {
+        curried.mapNotNull { it.synthesizeSuspendLambdaCurried() }
+    } else {
+        emptyList()
+    }
+    return overloads + curried + suspending + suspendingCurried
 }
 
 /**
