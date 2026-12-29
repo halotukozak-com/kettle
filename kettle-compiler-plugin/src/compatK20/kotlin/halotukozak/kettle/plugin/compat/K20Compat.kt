@@ -89,7 +89,7 @@ public object K20Compat : KettleCompat {
         .firstOrNull { it.type.classFqName?.asString() == "kotlin.jvm.JvmName" }
         ?.let(::firstConstantString)
 
-    override fun isHiddenDeprecated(function: IrSimpleFunction): Boolean {
+    override fun isHiddenDeprecated(function: IrFunction): Boolean {
         val deprecated = function.annotations.firstOrNull { it.type.classFqName == StandardNames.FqNames.deprecated }
         val level = deprecated?.let { it.getValueArgument(2) } as? IrGetEnumValue
         val levelName = level

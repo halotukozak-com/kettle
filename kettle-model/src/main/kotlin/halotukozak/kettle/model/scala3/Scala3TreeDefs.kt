@@ -1,5 +1,6 @@
 package halotukozak.kettle.model.scala3
 
+import halotukozak.kettle.model.intermediate.KSourceLocation
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NES
@@ -106,7 +107,22 @@ public class Scala3DefaultForward(
      * never dropped and takes no bit of kotlinc's own mask, so [mask] is shifted by one position.
      */
     public val leadingOuter: Boolean = false,
-) : Scala3DefDefSynthesis
+    /**
+     * Where the declaration this overload omits a parameter of is written, set when a collision between two
+     * omission overloads of that declaration is left for the pass over the whole owner to refuse, which no longer
+     * knows the declaration.
+     */
+    public val declaredAt: KSourceLocation? = null,
+) : Scala3DefDefSynthesis {
+    public fun declaredAt(location: KSourceLocation): Scala3DefaultForward = Scala3DefaultForward(
+        droppedParams,
+        mask,
+        droppedDirectResultIndices,
+        targetsSecondaryConstructor,
+        leadingOuter,
+        location,
+    )
+}
 
 /**
  * Marks a [Scala3DefDef] as a SYNTHESIZED curried `inline` overload of an ordinary method whose last
