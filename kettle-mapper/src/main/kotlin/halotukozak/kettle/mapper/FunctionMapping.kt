@@ -468,6 +468,7 @@ private fun KFunctionDecl.usingClauseStaysLeadingReason(
     primary: Scala3DefDef,
     bridges: DirectResultBridges,
 ): String? = when {
+    isPropertyAccessor -> "it is a property accessor"
     !isFinal || isAbstract -> "it is open or abstract"
     !jvmOwnerIsStatic -> instanceMemberLeadingReason(ownerIsValueClass, memberOwner)
     else -> null

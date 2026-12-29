@@ -95,7 +95,10 @@ private fun layoutOf(methods: List<Scala3DefDef>, ownerFullName: NonEmptyString?
     // The alias under the real JVM name of a renamed function follows the function it names.
     val needTrailing = omitting.flatMapTo(mutableSetOf()) { listOfNotNull(it.name, it.jvmMethodName) }
     for ([name, overloads] in contextual.groupBy { it.name }) {
-        if (name !in needTrailing) continue
+        if (name !in needTrailing) {
+            if (overloads.keepsReceiverFirst()) trailing += name
+            continue
+        }
         val staysFirst = overloads.firstOrNull { !it.usingLast }
         val declaredTwice = overloads.groupBy { it.scalaOrderKey }.values.firstOrNull { it.size > 1 }
         if (staysFirst == null && declaredTwice == null) {
@@ -107,6 +110,13 @@ private fun layoutOf(methods: List<Scala3DefDef>, ownerFullName: NonEmptyString?
     }
     return ContextLayout(trailing, leading)
 }
+
+/**
+ * Scala puts a leading `using` clause before the extension receiver, which hides `recv.f[T](x)` from a caller and
+ * leaves a `reified` type argument no way in. When every overload of the name can take the clause last and one is an
+ * extension, they all do, so the receiver call form works.
+ */
+private fun List<Scala3DefDef>.keepsReceiverFirst(): Boolean = any { it.receiverParam != null } && all { it.usingLast }
 
 private fun KotlinToScala3Mapper.refuseMixedContextLayout(fullName: NonEmptyString, staysFirst: Scala3DefDef?) {
     val cause = if (staysFirst == null) {
