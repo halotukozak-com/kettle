@@ -59,8 +59,8 @@ internal fun KFunctionDecl.bridgesPosition(type: KTypeRef, ownerIsValueClass: Bo
 /**
  * [genericValueClassBridgeable] for a non-generic value class, which also bridges in a function with defaulted
  * parameters: each default-argument overload unboxes it before calling kotlinc's `$default` host. That includes a
- * suspend function with defaulted parameters that does not return a value class, since the result arrives through
- * the Continuation (see [bridgesReturn]). A member of a value class bridges it in a defaulted non-suspend member
+ * suspend function with defaulted parameters, also one with a vararg or a value-class return, since the result
+ * arrives through the Continuation (see [bridgesReturn]). A member of a value class bridges it in a defaulted non-suspend member
  * without a vararg.
  */
 context(mapper: KotlinToScala3Mapper)
@@ -73,8 +73,7 @@ private fun KFunctionDecl.nonGenericValueClassBridgeable(ownerIsValueClass: Bool
         }
 
 private val KFunctionDecl.bridgeableSuspendShape: Boolean
-    get() = valueParameters.any { it.hasDefault } &&
-        Scala3TypeMapping.tableStakesValueClassUnderlying(returnType) == null
+    get() = valueParameters.any { it.hasDefault }
 
 /**
  * [bridgesPosition] for the return type. A suspend function delivers its result through the Continuation, so a
@@ -189,9 +188,13 @@ internal fun KFunctionDecl.representsGenericValueClassParameter(type: KTypeRef, 
         (!type.isNullable && suspendGenericValueClassParameterBridgeable(ownerIsValueClass)) ||
         bridgesNullableParameter(type, ownerIsValueClass, isVararg = false)
 
+/** [representsGenericValueClass] for the extension receiver, which a suspend function bridges like a parameter. */
+internal fun KFunctionDecl.representsGenericValueClassReceiver(type: KTypeRef, ownerIsValueClass: Boolean): Boolean =
+    representsGenericValueClass(type, ownerIsValueClass) ||
+        (!type.isNullable && suspendGenericValueClassParameterBridgeable(ownerIsValueClass))
+
 private fun KFunctionDecl.suspendGenericValueClassParameterBridgeable(ownerIsValueClass: Boolean): Boolean =
-    isSuspend && !ownerIsValueClass && !isAbstract && extensionReceiver == null && contextParameters.isEmpty() &&
-        valueParameters.none { it.hasDefault || it.isVararg }
+    isSuspend && !ownerIsValueClass && !isAbstract
 
 /**
  * True when a context parameter of this function is a non-null value class that is bridged: kotlinc compiles
@@ -388,7 +391,10 @@ private fun KFunctionDecl.mapErased(
         // `(III)`). Done here, with this function's own precise `fn.location`, so a single-declaration
         // collision names the function's real source line; the same pass is also chained at every mapped-
         // function call site to catch a cross-declaration collision.
-        val resolved = (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(ownerFullName)
+        val resolved = (listOf(primary) + forwarders).resolveDefaultOverloadCollisions(
+            ownerFullName,
+            deferSharedCallShape = true,
+        )
         // The curried twin is `inline` and leaves no JVM method, so it takes no part in the erasure-collision pass.
         withCurriedTwins(resolved, jvmOwnerIsStatic).withKTypeTwins().withCapturedSuperclassTwins()
     }

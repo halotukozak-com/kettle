@@ -501,6 +501,50 @@ class DefaultArgumentMappingTest {
     }
 
     @Test
+    fun `two omissions of one function that a declared sibling covers are not refused`() {
+        val sibling = KFunctionDecl(
+            NES("basic"),
+            KTypeRef.STRING,
+            valueParameters = [
+                KValueParam(NES("name"), KTypeRef.STRING, hasDefault = true),
+                KValueParam(NES("flag"), KTypeRef.BOOLEAN),
+            ],
+        )
+        val twoDefaults = KFunctionDecl(
+            NES("basic"),
+            KTypeRef.STRING,
+            valueParameters = [
+                KValueParam(NES("name"), KTypeRef.STRING, hasDefault = true),
+                KValueParam(NES("description"), KTypeRef.STRING, hasDefault = true),
+                KValueParam(NES("flag"), KTypeRef.BOOLEAN),
+            ],
+            location = KSourceLocation(NES("Basic.kt"), 4),
+        )
+
+        val result = mapHolderWithFunctions([sibling, twoDefaults])
+
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 0)
+    }
+
+    @Test
+    fun `two omissions of one function that nothing declared covers refuse the second`() {
+        val result = mapHolder(
+            KFunctionDecl(
+                NES("basic"),
+                KTypeRef.STRING,
+                valueParameters = [
+                    KValueParam(NES("name"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("description"), KTypeRef.STRING, hasDefault = true),
+                    KValueParam(NES("flag"), KTypeRef.BOOLEAN),
+                ],
+                location = KSourceLocation(NES("Basic.kt"), 4),
+            ),
+        )
+
+        result.unsupported.shouldHaveRefusals(UnsupportedConstruct.DEFAULT_ARGUMENT, 1)
+    }
+
+    @Test
     fun `an erased-signature collision refuses that overload with a located DEFAULT_ARGUMENT diagnostic`() {
         // fun clash(a: Int, b: Int = 1, c: Int, d: Int = 2): trailing run is 1 (d), so the drop-d suffix
         // [a,b,c] and the drop-b single [a,c,d] both erase to (III) -- first-seen (drop-d) wins and

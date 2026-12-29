@@ -15,10 +15,12 @@ import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeRef
 import halotukozak.kettle.model.scala3.kotlinGetterName
+import halotukozak.kettle.model.scala3.kotlinSetterName
 import halotukozak.kettle.util.BreakContext
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 import halotukozak.kettle.util.dot
+import halotukozak.kettle.util.plus
 
 /*
  * A `@JvmInline value class` as a Scala `AnyVal` class, behind the `valueClassAnyVal` feature.
@@ -98,7 +100,7 @@ internal fun KClassDecl.mapAnyValClassDef(pkg: NonEmptyString?): Scala3ClassDef 
         .filter { function -> function.supportedAsAnyValMember(fullName) }
     val methods = context(location) {
         copy(functions = supported).mapMemberFunctions(fullName, false) +
-            properties.mapNotNull { it.toAnyValGetter(fullName, param.name) }
+            properties.flatMap { it.toAnyValAccessors(fullName, param.name) }
     }
     return Scala3ClassDef(
         packageName = pkg,
@@ -120,12 +122,6 @@ context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
     val types = listOfNotNull(returnType) + valueParameters.map { it.type }
     return when {
-        isSuspend -> "a suspend member"
-
-        typeParameters.isNotEmpty() -> "a generic member"
-
-        extensionReceiver != null -> "a member extension"
-
         types.any { it.isUnsupportedAnyValMemberType() } ->
             "a member whose signature holds a value class not derived as a Scala AnyVal class"
 
@@ -147,15 +143,33 @@ private fun KFunctionDecl.supportedAsAnyValMember(ownerFullName: NonEmptyString)
     return false
 }
 
+/** The getter of a public property of the value class and, for a `var`, its setter, both as `def`s. */
+context(mapper: KotlinToScala3Mapper)
+private fun KPropertyDecl.toAnyValAccessors(
+    ownerFullName: NonEmptyString,
+    underlying: NonEmptyString,
+): List<Scala3DefDef> {
+    val getter = toAnyValGetter(ownerFullName, underlying) ?: return []
+    return if (isMutable) [getter, toAnyValSetter(getter.returnType)] else [getter]
+}
+
+private fun KPropertyDecl.toAnyValSetter(valueType: Scala3TypeRef): Scala3DefDef = Scala3DefDef(
+    name = name + "_=",
+    params = [Scala3Param(NES("value"), valueType)],
+    returnType = Scala3TypeRef.UNIT,
+    hasParamClause = true,
+    jvmOwnerIsStatic = false,
+    hostSourceName = kotlinSetterName(name),
+)
+
 /**
- * A public, read-only property of the value class as a parameterless `def`: scalac does not forward a `val` of a
- * value class, but it does forward a `def`.
+ * A public property of the value class as a parameterless `def`: scalac does not forward a `val` of a value class,
+ * but it does forward a `def`.
  */
 context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.toAnyValGetter(ownerFullName: NonEmptyString, underlying: NonEmptyString): Scala3DefDef? {
     if (visibility != KVisibility.PUBLIC || name == underlying) return null
     val reason = when {
-        isMutable -> "a mutable property, whose setter name is mangled"
         type.isUnsupportedAnyValMemberType() -> "a property holding a value class not derived as a Scala AnyVal class"
         else -> null
     }

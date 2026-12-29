@@ -1334,7 +1334,7 @@ class ValueClassMappingTest {
     }
 
     @Test
-    fun `a non-null generic value class parameter of a suspend function with a default stays refused`() {
+    fun `a non-null generic value class parameter of a suspend function with a default derives`() {
         val result = mapTopLevel(
             KFunctionDecl(
                 NES("load"),
@@ -1346,7 +1346,22 @@ class ValueClassMappingTest {
                 ],
             ),
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("declaring its own type parameter(s)")
+        result.diagnostics.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a non-null generic value class receiver and context parameter of a suspend function derive`() {
+        val result = mapTopLevel(
+            KFunctionDecl(
+                NES("shift"),
+                KTypeRef.STRING,
+                isSuspend = true,
+                extensionReceiver = KValueParam(NES("receiver"), boxOfStringRef),
+                contextParameters = [KValueParam(NES("ctx"), KTypeRef.STRING)],
+                valueParameters = [KValueParam(NES("n"), KTypeRef.INT, hasDefault = true)],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
     }
 
     @Test

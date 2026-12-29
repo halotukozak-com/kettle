@@ -218,18 +218,27 @@ private fun KotlinToScala3Mapper.refuseValueClassCollision(ownerFullName: NonEmp
  * A declared overload always wins over a synthesized one with the same erasure, regardless of declaration
  * order; two declared overloads are both kept.
  *
+ * With [deferSharedCallShape], used while one function's own family is mapped and its sibling overloads are not
+ * in the list yet, two synthesized overloads of that function that share an erased signature and a Scala call
+ * shape are both kept: a declared sibling may cover them, which only the later pass over the whole owner can see,
+ * and that pass refuses the second one when nothing declared does.
+ *
  * The collision itself is decided on JVM ERASURE, not on `Scala3TypeRef` structural equality the way
  * [resolveOperatorAliasCollisions] does: two structurally distinct Scala3TypeRefs can erase
  * identically (a type-parameter reference and `Any`, `Box[String]` and `Box[Int]`), and only the
  * erased form determines whether the JVM accepts both methods.
  */
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
-internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(ownerFullName: NonEmptyString): List<Scala3DefDef> =
-    keepingCurriedTwins { it.resolveDefaultOverloadCollisionsUntwinned(ownerFullName) }
+internal fun List<Scala3DefDef>.resolveDefaultOverloadCollisions(
+    ownerFullName: NonEmptyString,
+    deferSharedCallShape: Boolean = false,
+): List<Scala3DefDef> =
+    keepingCurriedTwins { it.resolveDefaultOverloadCollisionsUntwinned(ownerFullName, deferSharedCallShape) }
 
 context(mapper: KotlinToScala3Mapper, location: KSourceLocation)
 private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
-    ownerFullName: NonEmptyString
+    ownerFullName: NonEmptyString,
+    deferSharedCallShape: Boolean,
 ): List<Scala3DefDef> {
     val resolved = resolveJvmNameOverloadCollisions(ownerFullName)
     val synthesized = resolved.filter { it.synthesis is Scala3DefaultForward }
@@ -257,7 +266,8 @@ private fun List<Scala3DefDef>.resolveDefaultOverloadCollisionsUntwinned(
 
                         sameShape.any { it.synthesis !is Scala3DefaultForward } -> Unit
 
-                        sameShape.isNotEmpty() -> mapper.refuseDefaultCollision(ownerFullName, def, key)
+                        sameShape.isNotEmpty() ->
+                            mapper.refuseOrDefer(ownerFullName, def, key, deferSharedCallShape)?.let { this += it }
 
                         def.name.isConstructor -> mapper.refuseConstructorCollision(ownerFullName, def, key)
 
@@ -426,20 +436,36 @@ private fun KotlinToScala3Mapper.refuseJvmNameCollision(ownerFullName: NonEmptyS
 }
 
 context(location: KSourceLocation)
+private fun KotlinToScala3Mapper.refuseOrDefer(
+    ownerFullName: NonEmptyString,
+    def: Scala3DefDef,
+    key: NonEmptyString,
+    defer: Boolean,
+): Scala3DefDef? = if (defer) {
+    def.copy(synthesis = (def.synthesis as Scala3DefaultForward).declaredAt(location))
+} else {
+    refuseDefaultCollision(ownerFullName, def, key)
+    null
+}
+
+context(location: KSourceLocation)
 private fun KotlinToScala3Mapper.refuseDefaultCollision(
     ownerFullName: NonEmptyString,
     def: Scala3DefDef,
     key: NonEmptyString,
 ) {
-    refuse(
-        UnsupportedConstruct.DEFAULT_ARGUMENT,
-        "function",
-        ownerFullName dot def.name,
-        "omitting its defaulted parameter would produce the JVM signature $key, which another " +
-            "overload of the same name already occupies; scalac cannot keep the two apart, because their " +
-            "Scala parameter types are equal and a call with those arguments would be ambiguous, so that " +
-            "specific overload is skipped and the parameter must be supplied explicitly",
-    )
+    val declaredAt = (def.synthesis as? Scala3DefaultForward)?.declaredAt ?: location
+    context(declaredAt) {
+        refuse(
+            UnsupportedConstruct.DEFAULT_ARGUMENT,
+            "function",
+            ownerFullName dot def.name,
+            "omitting its defaulted parameter would produce the JVM signature $key, which another " +
+                "overload of the same name already occupies; scalac cannot keep the two apart, because their " +
+                "Scala parameter types are equal and a call with those arguments would be ambiguous, so that " +
+                "specific overload is skipped and the parameter must be supplied explicitly",
+        )
+    }
 }
 
 context(location: KSourceLocation)
