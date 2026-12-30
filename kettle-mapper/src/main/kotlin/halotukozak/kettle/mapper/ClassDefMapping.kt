@@ -279,7 +279,7 @@ private fun KClassDecl.mapCtorParams(nested: Boolean): CtorParams {
     val mappedCtorParams = primaryConstructorParams.mapIndexed { index, (name, type) ->
         // kotlinc types such a parameter as Object; a class whose constructor takes kotlin.Result gets a public
         // constructor over the boxed Result that unboxes into kotlinc's erased one.
-        val resultBridged = bridgesResultCtorParam(type, nested)
+        val resultBridged = bridgesResultCtorParam(type)
         if (!isValueClass && type.isDirectResult && !resultBridged) {
             mapper.refuseAndAbort(
                 UnsupportedConstruct.VALUE_CLASS,
@@ -318,9 +318,8 @@ private fun KClassDecl.bridgesCtorParam(type: KTypeRef, bridgeable: Boolean): Bo
     (bridgeable && type.isBridgedGenericValueClass) || (isValueClass && type.isBridgedNonGenericValueClass)
 
 /** A plain, non-data class whose primary constructor Scala can see takes a non-null `kotlin.Result` as a boxed parameter. */
-private fun KClassDecl.bridgesResultCtorParam(type: KTypeRef, nested: Boolean): Boolean = type.isDirectResult &&
-    !nested && kind == KDeclKind.CLASS && !isValueClass && !isAbstract && !isSealed && !isInner &&
-    primaryConstructorVisibility.isVisibleToScala
+private fun KClassDecl.bridgesResultCtorParam(type: KTypeRef): Boolean = type.isDirectResult &&
+    kind == KDeclKind.CLASS && !isValueClass && (primaryConstructorVisibility.isVisibleToScala || isSealed)
 
 private fun KClassDecl.bridgesGenericCtorParams(nested: Boolean): Boolean =
     !nested && kind == KDeclKind.CLASS && !isValueClass && !isAbstract && !isSealed && !isInner &&
