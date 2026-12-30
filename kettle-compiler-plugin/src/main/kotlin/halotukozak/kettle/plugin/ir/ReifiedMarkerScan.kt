@@ -192,6 +192,7 @@ private class ReifiedUseScan(
     }
 
     private fun IrCall.isStatefulCandidate(): Boolean = this !in droppedCalls && !symbol.owner.isInline &&
+        argumentsByParameter.none { (_, argument) -> argument == null } &&
         inlinedLambdaDepth == followedBodyDepth &&
         argumentsByParameter.none { (_, argument) ->
             argument is IrFunctionExpression || argument is IrCallableReference<*>

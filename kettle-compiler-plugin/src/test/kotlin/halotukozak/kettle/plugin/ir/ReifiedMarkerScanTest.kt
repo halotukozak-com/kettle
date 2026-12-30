@@ -774,9 +774,7 @@ class ReifiedMarkerScanTest {
             "omittedDefault",
             "inlineCallee",
             "usedResult",
-            "storedResult",
             "inCondition",
-            "inTry",
             "elvis",
             "inLambda",
             "blockUnitNotLast",
@@ -788,6 +786,8 @@ class ReifiedMarkerScanTest {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
         }
         verdicts["storedParameter"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["storedResult"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["inTry"] shouldEqual Verdict(holdsMarker = true, simple = true)
     }
 
     @Test
