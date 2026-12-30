@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
+import org.jetbrains.kotlin.ir.expressions.IrBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
 import org.jetbrains.kotlin.ir.expressions.IrCallableReference
 import org.jetbrains.kotlin.ir.expressions.IrClassReference
@@ -81,7 +82,7 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`,
- * unless every suspend call is a plain call of parameters whose result initializes a variable: the
+ * unless every suspend call is a plain call without lambda arguments whose result is used by an enclosing expression: the
  * post-compile rewrite then gives it a state machine of its own.
  * Anything the scan cannot classify (a reified
  * callee whose body is not visible, not readable on the classpath or suspend; a non-inlined lambda nested in an inlined lambda or a followed callee,
@@ -174,8 +175,8 @@ private class ReifiedUseScan(
     private var suspendCallCount = 0
     private var statefulCallRefused = false
 
-    /** Calls whose result initializes a variable, which kotlinc casts and stores right after the call. */
-    private val initializerCalls = mutableSetOf<IrCall>()
+    /** Calls that stand as a statement of their own, so that kotlinc pops their result. */
+    private val droppedCalls = mutableSetOf<IrCall>()
 
     /**
      * Whether every suspend call is one whose result is used: the rewrite builds a state
@@ -190,9 +191,11 @@ private class ReifiedUseScan(
         else -> null
     }
 
-    private fun IrCall.isStatefulCandidate(): Boolean = this in initializerCalls && !symbol.owner.isInline &&
+    private fun IrCall.isStatefulCandidate(): Boolean = this !in droppedCalls && !symbol.owner.isInline &&
         inlinedLambdaDepth == followedBodyDepth &&
-        argumentsByParameter.all { (_, argument) -> argument is IrGetValue } &&
+        argumentsByParameter.none { (_, argument) ->
+            argument is IrFunctionExpression || argument is IrCallableReference<*>
+        } &&
         !type.isUnit() && !type.isNothing() && type.classOrNull?.owner?.isValue != true
 
     override fun visitReturn(expression: IrReturn): IrExpression {
@@ -456,10 +459,20 @@ private class ReifiedUseScan(
         return calls
     }
 
+    override fun visitBlockBody(body: IrBlockBody): IrBody {
+        body.statements.mapNotNullTo(droppedCalls) { (it as? IrExpression)?.initializingCall() }
+        return super.visitBlockBody(body)
+    }
+
+    override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
+        val dropped = if (expression.type.isUnit()) expression.statements else expression.statements.dropLast(1)
+        dropped.mapNotNullTo(droppedCalls) { (it as? IrExpression)?.initializingCall() }
+        return super.visitContainerExpression(expression)
+    }
+
     override fun visitVariable(declaration: IrVariable): IrStatement {
         val objectClass = declaration.type.classOrNull?.owner
         markUnclassifiable(objectClass?.isAnonymousObject == true)
-        declaration.initializer?.initializingCall()?.let { initializerCalls += it }
         return super.visitVariable(declaration)
     }
 

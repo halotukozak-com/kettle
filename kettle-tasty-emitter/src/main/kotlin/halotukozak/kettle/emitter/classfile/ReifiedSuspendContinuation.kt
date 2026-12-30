@@ -262,11 +262,20 @@ internal object ReifiedSuspendContinuation {
             localSlot: Int,
             narrowTo: JvmInternalName? = null,
         ) {
+            emitReloadOntoStack(frame, spill, narrowTo)
+            visitVarInsn(spill.kind.store, localSlot)
+        }
+
+        /** Loads the continuation's [spill] field onto the operand stack, narrowed to [narrowTo] like [emitReload]. */
+        fun MethodVisitor.emitReloadOntoStack(
+            frame: Frame,
+            spill: Spill,
+            narrowTo: JvmInternalName? = null,
+        ) {
             require(spill in spills) { "$spill is not a field of $name" }
             visitVarInsn(Opcode.ALOAD, frame.continuationSlot)
             visitFieldInsn(Opcode.GETFIELD, name, spill.fieldName, spill.kind.descriptor)
             if (narrowTo != null && narrowTo != JvmTypes.OBJECT) visitTypeInsn(Opcode.CHECKCAST, narrowTo)
-            visitVarInsn(spill.kind.store, localSlot)
         }
 
         /** Records in the continuation which suspension point the variant is about to reach. */
