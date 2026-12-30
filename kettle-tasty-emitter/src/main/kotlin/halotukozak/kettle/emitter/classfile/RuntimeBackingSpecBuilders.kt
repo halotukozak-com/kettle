@@ -390,7 +390,7 @@ internal fun memberDescriptor(d: Scala3DefDef, kotlincHost: Boolean): Descriptor
     kotlincHost = kotlincHost,
 )
 
-private fun genericCtorBridgeOf(classDef: Scala3ClassDef): RuntimeBackingSpec.GenericCtorBridge? = classDef
+internal fun genericCtorBridgeOf(classDef: Scala3ClassDef): RuntimeBackingSpec.GenericCtorBridge? = classDef
     .takeIf {
         it.genericValueClassCtorParams.isNotEmpty() ||
             (!it.isEnum && it.ctorParams.any { param -> param.type.isNullableAnyVal })

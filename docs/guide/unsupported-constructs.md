@@ -78,7 +78,7 @@ Refused:
 - A generic value class as a constructor parameter of a nested class, an abstract or sealed class, or a class whose constructor is not public.
 - A generic value class as a context parameter of a `suspend` function or of a member of a value class, and a nullable one anywhere as a context parameter or an abstract receiver.
 - A nullable generic value class as a `var` (a non-null one works, as a class member and at the top level).
-- A `kotlin.Result` parameter of the primary constructor of a nested, abstract, sealed or inner class. The class is not derived, because kotlinc types the parameter as `Object`. A plain top-level class with a non-null `kotlin.Result` parameter derives: it gets a public constructor over the boxed `Result` that unboxes into kotlinc's. A nullable `Result<T>?` parameter needs no bridge: kotlinc keeps the plain `Result` type for it.
+- A non-null `kotlin.Result` parameter of a primary constructor that is `private` or `protected` and not a sealed class's. kotlinc types the parameter as `Object` and Scala could not call the constructor anyway, so the class is not derived. A top-level, nested, inner, abstract, sealed, data or enum class with a public or `internal` constructor derives: it gets a public constructor over the boxed `Result` that unboxes into kotlinc's. A nullable `Result<T>?` parameter needs no bridge: kotlinc keeps the plain `Result` type for it.
 
 The companion `apply` runs the class's `init` blocks, so an argument they reject throws as it does in Kotlin. For a value class over another value class, `apply` takes the innermost underlying value and only the outer class's blocks run.
 
