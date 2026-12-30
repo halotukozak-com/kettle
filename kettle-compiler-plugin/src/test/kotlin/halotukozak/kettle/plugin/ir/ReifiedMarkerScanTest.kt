@@ -725,6 +725,11 @@ class ReifiedMarkerScanTest {
                 return result
             }
 
+            suspend inline fun <reified T> storedParameter(x: Any?, n: String): String {
+                val result = respond(n)
+                return result + (x is T)
+            }
+
             suspend inline fun <reified T> inCondition(x: Any?): String = if (present(x) && x is T) respond("a") else "b"
 
             suspend inline fun <reified T> inTry(x: Any?): String = try {
@@ -782,6 +787,7 @@ class ReifiedMarkerScanTest {
         for (name in refused) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
         }
+        verdicts["storedParameter"] shouldEqual Verdict(holdsMarker = true, simple = true)
     }
 
     @Test
