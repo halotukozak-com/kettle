@@ -113,10 +113,12 @@ import org.objectweb.asm.Type as AsmType
  *
  * A suspend host whose single suspending call has its result used (`val n = settle(x)`) has no tail to hand the
  * continuation over at. When [SuspendVariant] says where the variant lives, such a host gets a state machine of its
- * own, built by [ReifiedSuspendContinuation]: the arguments and primitive locals are spilled into a generated
- * continuation before the call, a `COROUTINE_SUSPENDED` goes up, and the resumption re-enters the variant, restores
- * the locals and carries on after the call. Only a static host with one suspension point, no try/catch and no loop
- * qualifies, and the stack at the call must hold nothing but its arguments.
+ * own, built by [ReifiedSuspendContinuation]: the arguments and locals set so far are spilled into a generated
+ * continuation before each call, a `COROUTINE_SUSPENDED` goes up, and the resumption re-enters the variant, restores
+ * the locals and carries on after the call. The resume label sits where the call was, so inside a try range when the
+ * call is, and a failure delivered on resumption reaches the handler. Only a static host whose suspend calls all
+ * have their result used and that has no loop qualifies, and the stack at each call must hold nothing but its
+ * arguments.
  *
  * Anything outside the proven shapes (other marker kinds, unknown parameter names,
  * any other `invokedynamic`, calls into non-public members) is refused with a reason instead of rewritten.
@@ -1285,7 +1287,6 @@ internal object ReifiedClassVariantRewriter {
             handler: Label,
             type: Type
         ) {
-            prefix.unsupported("a try/catch block")
             val handlerType = type.internalName
             if (!access.isTrusted(handlerType) && !access.isPublicClass(handlerType)) {
                 reject(
@@ -1424,8 +1425,6 @@ internal object ReifiedClassVariantRewriter {
             suspensionCount != statefulCalls.size ->
                 "the result of a suspend call is used in a host with a suspension point that is not a plain static call"
 
-            tryCatchOps.isNotEmpty() -> "the result of a suspend call is used in a host with a try/catch"
-
             backwardJump -> "the result of a suspend call is used in a host that loops"
 
             castingParameter != null || replacesResult ->
@@ -1547,9 +1546,22 @@ internal object ReifiedClassVariantRewriter {
             sites: List<List<SpillSite>>,
         ) {
             val start = Label()
+            val stubs = statefulCalls.map { Label() }
             val resumes = statefulCalls.map { Label() }
             dispatchOps = listOf { visitor ->
-                with(layout) { visitor.emitPrologue(frame, listOf(start) + resumes) }
+                with(layout) { visitor.emitPrologue(frame, listOf(start) + stubs) }
+                // The reload runs outside any try range: inside one, a handler would see the locals as unset.
+                stubs.forEachIndexed { index, stub ->
+                    visitor.visitLabel(stub)
+                    for (evidenceOp in evidenceOps()) evidenceOp(visitor)
+                    with(layout) {
+                        for (site in sites[index]) {
+                            visitor
+                                .emitReload(frame, site.spill, site.variantSlot, site.narrowTo)
+                        }
+                    }
+                    visitor.visitJumpInsn(Opcode.GOTO, resumes[index])
+                }
                 visitor.visitLabel(start)
             }
             generatedClasses = mapOf(layout.name to layout.generate())
@@ -1580,11 +1592,7 @@ internal object ReifiedClassVariantRewriter {
                 with(ReifiedSuspendContinuation) { visitor.emitReturnIfSuspended() }
                 visitor.visitJumpInsn(Opcode.GOTO, join)
                 visitor.visitLabel(resume)
-                for (evidenceOp in evidenceOps()) evidenceOp(visitor)
-                with(layout) {
-                    for (site in sites) visitor.emitReload(frame, site.spill, site.variantSlot, site.narrowTo)
-                    visitor.emitThrowOnFailure(frame)
-                }
+                with(layout) { visitor.emitThrowOnFailure(frame) }
                 visitor.visitVarInsn(Opcode.ALOAD, frame.resultSlot)
                 visitor.visitLabel(join)
             }

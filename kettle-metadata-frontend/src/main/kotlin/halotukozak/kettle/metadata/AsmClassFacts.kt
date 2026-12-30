@@ -318,7 +318,7 @@ internal object AsmClassFacts {
     }
 
     /**
-     * A suspend host whose suspension points all have their result used (cast, then stored) and no `try`: kotlinc
+     * A suspend host whose suspension points all have their result used (cast, then stored): kotlinc
      * compiles it into one linear body that never checks for `COROUTINE_SUSPENDED`, which Kettle turns into a state
      * machine of its own. Each call must be static and take the host's own, never reassigned `Continuation`; how the
      * operand stack looks at a call is left to the rewrite, which refuses what it cannot spill.
@@ -329,7 +329,7 @@ internal object AsmClassFacts {
         val continuationReassigned = instructions.any {
             it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
         }
-        return calls.isNotEmpty() && tryCatchBlocks.isEmpty() && !continuationReassigned && calls.all { call ->
+        return calls.isNotEmpty() && !continuationReassigned && calls.all { call ->
             val result = call.nextRealInsnSkippingInlineMarkers()
             call.opcode == Opcodes.INVOKESTATIC && call.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
                 call.previousRealInsnSkippingInlineMarkers().let {

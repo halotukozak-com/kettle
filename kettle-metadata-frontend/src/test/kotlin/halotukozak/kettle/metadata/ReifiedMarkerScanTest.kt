@@ -695,7 +695,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a suspend host that stores the result of a suspend call inside a try block is not simple`() {
+    fun `a suspend host that stores the result of a suspend call inside a try block is simple`() {
         val bytes = hostClass {
             suspendMethod("guardedStore") {
                 val start = Label()
@@ -714,7 +714,7 @@ class ReifiedMarkerScanTest {
             }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("guardedStore"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("guardedStore"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
 
     @Test
