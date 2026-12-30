@@ -682,10 +682,10 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a suspend host that uses the result of its suspend call is not simple`() {
+    fun `a suspend host that drops the result of its suspend call and carries on is simple`() {
         val bytes = hostClass { suspendHost("continues", 1) { visitInsn(Opcodes.POP) } }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("continues"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("continues"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
 
     @Test
@@ -800,7 +800,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a suspend host that uses the result of an inlined suspend lambda call is not simple`() {
+    fun `a suspend host that drops the result of an inlined suspend lambda call and carries on is simple`() {
         val bytes = hostClass {
             suspendMethod("lambda") {
                 visitVarInsn(Opcodes.ALOAD, 0)
@@ -821,6 +821,6 @@ class ReifiedMarkerScanTest {
             }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("lambda"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("lambda"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
 }

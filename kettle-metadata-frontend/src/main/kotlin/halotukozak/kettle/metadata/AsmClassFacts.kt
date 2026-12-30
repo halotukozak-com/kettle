@@ -318,7 +318,8 @@ internal object AsmClassFacts {
     }
 
     /**
-     * A suspend host whose suspension points all have their result used (cast, then stored): kotlinc
+     * A suspend host whose suspension points all have their result used (cast, then stored) or returned straight away,
+     * with at least one used: kotlinc
      * compiles it into one linear body that never checks for `COROUTINE_SUSPENDED`, which Kettle turns into a state
      * machine of its own. Each call must be static and take the host's own, never reassigned `Continuation`; how the
      * operand stack looks at a call is left to the rewrite, which refuses what it cannot spill.
@@ -329,15 +330,33 @@ internal object AsmClassFacts {
         val continuationReassigned = instructions.any {
             it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
         }
-        return calls.isNotEmpty() && !continuationReassigned && calls.all { call ->
-            val result = call.nextRealInsnSkippingInlineMarkers()
-            call.opcode == Opcodes.INVOKESTATIC && call.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
+        return calls.any { it.needsStateMachine(continuationSlot) } && !continuationReassigned && calls.all { call ->
+            (call.isStaticSuspendCall() || call.isFunctionValueCall()) &&
                 call.previousRealInsnSkippingInlineMarkers().let {
                     it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
                 } &&
-                (result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE || result.isReifiedAsCast())
+                call.resultIsUsedOrReturnedOrDropped()
         }
     }
+
+    private fun MethodInsnNode.isStaticSuspendCall(): Boolean =
+        opcode == Opcodes.INVOKESTATIC && desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)
+
+    private fun MethodInsnNode.isFunctionValueCall(): Boolean =
+        opcode == Opcodes.INVOKEINTERFACE && !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && followsBeforeSuspendMarker()
+
+    private fun MethodInsnNode.needsStateMachine(continuationSlot: Int): Boolean {
+        val dropped = nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.POP
+        return resultIsUsed() || (dropped && !returnsResultOrUnit() && !returnsHeldLocal(continuationSlot))
+    }
+
+    private fun MethodInsnNode.resultIsUsed(): Boolean {
+        val result = nextRealInsnSkippingInlineMarkers()
+        return result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE || result.isReifiedAsCast()
+    }
+
+    private fun MethodInsnNode.resultIsUsedOrReturnedOrDropped(): Boolean =
+        resultIsUsed() || returnsResultOrUnit() || nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.POP
 
     /**
      * Whether the call's result is returned straight away, or popped and replaced by `Unit` right before the return;
@@ -404,7 +423,18 @@ internal object AsmClassFacts {
     }
 
     private fun MethodInsnNode.isSuspensionPoint(): Boolean =
-        desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || previousRealInsn().isInlineMarkerCall(BEFORE_SUSPEND_MARKER)
+        desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || followsBeforeSuspendMarker()
+
+    /** The call comes right after `InlineMarker.mark(0)`, possibly with other markers, such as the `Unit` result one, between. */
+    private fun MethodInsnNode.followsBeforeSuspendMarker(): Boolean {
+        var previous = previousRealInsn()
+        while (previous.isInlineMarkerCall()) {
+            val argument = previous?.previousRealInsn()
+            if (argument is InsnNode && argument.opcode == Opcodes.ICONST_0 + BEFORE_SUSPEND_MARKER) return true
+            previous = argument?.previousRealInsn()
+        }
+        return false
+    }
 
     private fun MethodInsnNode.nextRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
         var next = this.next
