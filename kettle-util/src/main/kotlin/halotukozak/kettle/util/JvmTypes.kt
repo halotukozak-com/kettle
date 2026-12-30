@@ -25,6 +25,9 @@ public object JvmTypes {
         JvmInternalName("kotlin/jvm/internal/DefaultConstructorMarker")
     public const val COROUTINES_INTERNAL_PREFIX: String = "kotlin/coroutines/jvm/internal/"
     public val SUSPEND_LAMBDA: JvmInternalName = JvmInternalName("${COROUTINES_INTERNAL_PREFIX}SuspendLambda")
+    public val CONTINUATION_IMPL: JvmInternalName = JvmInternalName("${COROUTINES_INTERNAL_PREFIX}ContinuationImpl")
+    public val RESULT_KT: JvmInternalName = JvmInternalName("kotlin/ResultKt")
+    public val ILLEGAL_STATE_EXCEPTION: JvmInternalName = JvmInternalName("java/lang/IllegalStateException")
     public val COROUTINE_INTRINSICS: JvmInternalName = JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt")
 
     public val SCALA_PRODUCT: JvmInternalName = JvmInternalName("scala/Product")

@@ -27,8 +27,8 @@ import org.objectweb.asm.Label
  * forwarder's own generic skip reason.
  */
 internal object SuspendRuntimeBacking {
-    private val GET_COROUTINE_SUSPENDED = NES("getCOROUTINE_SUSPENDED")
-    private val GET_COROUTINE_SUSPENDED_DESCRIPTOR = JvmNames.NO_ARG_OBJECT_DESCRIPTOR
+    internal val GET_COROUTINE_SUSPENDED = NES("getCOROUTINE_SUSPENDED")
+    internal val GET_COROUTINE_SUSPENDED_DESCRIPTOR = JvmNames.NO_ARG_OBJECT_DESCRIPTOR
     private val BOX_IMPL = NES("box-impl")
 
     /**
