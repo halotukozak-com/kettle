@@ -378,18 +378,17 @@ internal object ReifiedClassVariantRewriter {
     )
 
     /**
-     * Reads the first instruction that follows a suspending call, past its after-suspend marker: [consumed] is whether
-     * the callee's result is used (cast, then stored) rather than returned or dropped.
+     * Reads the first instruction that follows a suspending call, past its after-suspend marker: [consumed] is
+     * whether the callee's result is used (cast, stored, passed on) rather than returned or dropped, which are the
+     * tail shapes a state machine must not be built for. The `as T` of a reified type is one op, told by [cast].
      */
     private class ResultUseProbe : MethodVisitor(APIVersion.ASM9) {
-        private enum class Phase { START, KIND, NAME, MARKER, CAST }
-
         var decided = false
             private set
         var consumed = false
             private set
         private var afterMarkerConstant = false
-        private var phase = Phase.START
+        private var castSeen = false
 
         private fun decide(isConsumed: Boolean) {
             if (!decided) {
@@ -398,15 +397,19 @@ internal object ReifiedClassVariantRewriter {
             }
         }
 
+        fun cast() {
+            if (decided) return
+            if (afterMarkerConstant) decide(true) else castSeen = true
+        }
+
         override fun visitInsn(opcode: Opcode) {
             if (decided) return
             when {
                 opcode == Opcode.NOP -> Unit
-                phase == Phase.CAST -> decide(opcode != Opcode.ARETURN)
-                afterMarkerConstant || phase != Phase.START -> decide(false)
+                castSeen -> decide(opcode != Opcode.ARETURN)
+                afterMarkerConstant -> decide(true)
                 opcode == Opcode.ICONST_1 -> afterMarkerConstant = true
-                opcode.underlying in Opcode.ICONST_0.underlying..Opcode.ICONST_5.underlying -> phase = Phase.KIND
-                else -> decide(false)
+                else -> decide(opcode != Opcode.ARETURN && opcode != Opcode.POP)
             }
         }
 
@@ -418,61 +421,25 @@ internal object ReifiedClassVariantRewriter {
             isInterface: Boolean,
         ) {
             if (decided) return
-            when {
-                phase == Phase.CAST -> decide(true)
-                phase == Phase.NAME && owner == JvmTypes.INTRINSICS && name == MARKER -> phase = Phase.MARKER
-                afterMarkerConstant && owner == JvmTypes.INLINE_MARKER -> afterMarkerConstant = false
-                else -> decide(false)
-            }
+            if (afterMarkerConstant && owner == JvmTypes.INLINE_MARKER) afterMarkerConstant = false else decide(true)
         }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
-            when {
-                decided -> Unit
-                phase == Phase.CAST -> decide(true)
-                phase == Phase.MARKER -> if (opcode == Opcode.CHECKCAST) phase = Phase.CAST else decide(false)
-                afterMarkerConstant -> decide(false)
-                else -> decide(opcode == Opcode.CHECKCAST)
-            }
-        }
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) = decide(true)
 
-        override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
-            when {
-                decided -> Unit
-                phase == Phase.CAST -> decide(true)
-                else -> decide(opcode == Opcode.ASTORE && !afterMarkerConstant && phase == Phase.START)
-            }
-        }
+        override fun visitVarInsn(opcode: Opcode, varIndex: Int) = decide(true)
 
         override fun visitFieldInsn(
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: Descriptor
-        ) = decide(phase == Phase.CAST)
+        ) = decide(true)
 
-        override fun visitLdcInsn(value: Any?) {
-            when {
-                decided -> Unit
+        override fun visitLdcInsn(value: Any?) = decide(true)
 
-                afterMarkerConstant || phase == Phase.KIND -> {
-                    afterMarkerConstant = false
-                    phase = Phase.NAME
-                }
+        override fun visitIntInsn(opcode: Opcode, operand: Int) = decide(true)
 
-                else -> decide(phase == Phase.CAST)
-            }
-        }
-
-        override fun visitIntInsn(opcode: Opcode, operand: Int) {
-            when {
-                decided -> Unit
-                opcode == Opcode.BIPUSH && phase == Phase.START && !afterMarkerConstant -> phase = Phase.KIND
-                else -> decide(phase == Phase.CAST)
-            }
-        }
-
-        override fun visitJumpInsn(opcode: Opcode, label: Label) = decide(false)
+        override fun visitJumpInsn(opcode: Opcode, label: Label) = decide(true)
     }
 
     /** Where the replay of `new X; dup; invokespecial X.<init>()V` of a captured class has got to. */
@@ -1482,8 +1449,9 @@ internal object ReifiedClassVariantRewriter {
 
         private fun resultIsConsumed(call: StatefulCall): Boolean {
             val probe = ResultUseProbe()
-            for (op in ops.subList(call.callIndex + 1, ops.size)) {
-                op(probe)
+            val castIndices = suspendCasts.map { it.index }.toSet()
+            for (index in call.callIndex + 1..<ops.size) {
+                if (index in castIndices) probe.cast() else ops[index](probe)
                 if (probe.decided) break
             }
             return probe.consumed
