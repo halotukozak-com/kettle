@@ -456,6 +456,7 @@ internal fun KFunctionDecl.buildPrimaryDefDef(
         reifiedClassParams = reifiedClassParams,
         reifiedKTypeParams = reifiedKTypeParams,
         reifiedDelegateDescriptor = reifiedDelegateDescriptor.takeIf { reifiedClassParams.isNotEmpty() },
+        reifiedDelegatesToOverload = reifiedDelegatesToOverload && reifiedClassParams.isNotEmpty(),
         reifiedCapturedSuperclasses = reifiedCapturedSuperclasses.mapValues { (_, internalName) ->
             val path = internalName.toString()
             Scala3TypeRef(NES(path.substringBeforeLast('/').replace('/', '.')), NES(path.substringAfterLast('/')))

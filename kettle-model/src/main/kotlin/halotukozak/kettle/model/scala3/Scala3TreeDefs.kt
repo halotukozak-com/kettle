@@ -452,6 +452,12 @@ public data class Scala3DefDef(
      */
     val reifiedDelegateDescriptor: Descriptor? = null,
     /**
+     * True when the IR showed this reified `suspend` variant to be a delegation to a same-named overload; see
+     * [halotukozak.kettle.model.intermediate.KFunctionDecl.reifiedDelegatesToOverload]. A host that does not pair
+     * with that overload after compilation is refused.
+     */
+    val reifiedDelegatesToOverload: Boolean = false,
+    /**
      * The package this method is qualified-private to (`private[pkg] def`), or null for an unrestricted method.
      * Pickled as `PRIVATEqualified` over a reference to the package, so scalac rejects a caller outside it;
      * the compiled method itself stays public.
