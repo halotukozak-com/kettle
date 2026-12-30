@@ -16,7 +16,7 @@ Which Kotlin constructs Kettle derives, and how they look from Scala 3. A row me
 | `Nothing?` parameter of a member, also of a nested class (`fun pick(other: A, marker: Nothing?)`) | takes `null`: `plain.pick("x", null)` |
 | Top-level functions and properties | plain members of the package, no wrapper class |
 | `object` and `companion object` | the Kotlin class plus one stable value that is Kotlin's own instance, so identity, `when` over sealed objects and passing the object into Kotlin work; the companion of a nested class or interface is reachable as `Outer.In.make()` and as `Outer.In.Companion.make()`; a jar derived by an earlier version has the old `Foo$` shape and must be re-derived; [limits](unsupported-constructs.md#object-and-companion-shapes) |
-| `data class` | a `case class` with `copy`, `equals`, `hashCode`, `unapply` and a `Mirror.Product` |
+| `data class` | a `case class` with `copy` (every field can be omitted or set by name, through `copy$default$N` getters), `equals`, `hashCode`, `unapply` and a `Mirror.Product` |
 | `enum class` | a Scala 3 `enum` with `values`, `valueOf` and `ordinal` |
 | `sealed class` / `sealed interface` | a `sealed trait`, so `match` is checked for exhaustiveness and `when` over it becomes an exhaustive `match`; this also holds when a child is declared inside another class, whether that is the sealed type itself, a sibling in the same class or an unrelated class. A hierarchy with a child Kettle does not emit stays an ordinary open type and Kettle reports why |
 | Extension functions | extension methods, called with dot syntax |
