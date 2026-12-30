@@ -84,7 +84,7 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * unless it has exactly one suspend call, a plain call of parameters whose result initializes a variable, and no `try`: the
  * post-compile rewrite then gives it a state machine of its own.
  * Anything the scan cannot classify (a reified
- * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda or a followed callee,
+ * callee whose body is not visible, not readable on the classpath or suspend; a non-inlined lambda nested in an inlined lambda or a followed callee,
  * which kotlinc may regenerate) answers `false`.
  */
 internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
@@ -387,7 +387,7 @@ private class ReifiedUseScan(
             }
         }
         if (clonedScope != null && expression !in regeneratedLambdas) return visitNestedLambda(expression)
-        if (inlinedLambdaDepth > followedBodyDepth || expression in regeneratedLambdas) {
+        if (inlinedLambdaDepth > followedBodyDepth) {
             unclassifiable = true
             return super.visitFunctionExpression(expression)
         }

@@ -2068,6 +2068,54 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a nullable Result constructor parameter keeps its type and is not bridged`() {
+        val result = mapModuleWithClass(
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Handler"),
+                shape = KPlainClass(),
+                primaryConstructorParams = [KValueParam(NES("result"), resultRef(KTypeRef.INT, nullable = true))],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single()
+            .unit.classDef
+            .shouldNotBeNull()
+            .ctorParams
+            .map { it.name } shouldEqual [NES("result")]
+    }
+
+    @Test
+    fun `a data class with a Result constructor parameter derives without a diagnostic`() {
+        val result = mapModuleWithClass(
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Box"),
+                shape = KPlainClass(isData = true),
+                primaryConstructorParams = [KValueParam(NES("result"), resultRef(KTypeRef.INT))],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+    }
+
+    @Test
+    fun `an abstract property of a nullable Result derives without a diagnostic`() {
+        val result = mapModuleWithClass(
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Slot"),
+                shape = KPlainClass(),
+                properties = [
+                    KPropertyDecl(NES("pending"), resultRef(KTypeRef.INT, nullable = true), isAbstract = true),
+                ],
+                isAbstract = true,
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+    }
+
+    @Test
     fun `an abstract member with a Result receiver stays unmarked`() {
         val peeker = KClassDecl(
             packageName = PKG,
