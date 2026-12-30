@@ -13,12 +13,13 @@ import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.util.CheckClassAdapter
 import scala.reflect.ClassTag
 import java.io.PrintWriter
 import java.io.StringWriter
-import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
@@ -89,9 +90,11 @@ class ReifiedSuspendStateMachineTest {
         (outcome as ReifiedSuspendStateMachine.Outcome.Declined).reason shouldContain "ClassTag"
     }
 
-    @Test
-    fun `a host that holds a state machine suspends and resumes through the generated continuation`() {
-        val machine = built("twoPoints", "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+    @ParameterizedTest
+    @MethodSource("versions")
+    fun `a host that holds a state machine suspends and resumes through the generated continuation`(version: String) {
+        val machine =
+            built("twoPoints", "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;", version)
         val classes = facadeOf(machine)
         val loader = InMemoryClassLoader(*classes.toList().toTypedArray(), parent = javaClass.classLoader)
         classes.forEach { (name, bytes) -> verify(name, bytes, loader) }
@@ -123,9 +126,11 @@ class ReifiedSuspendStateMachineTest {
         results.map { it.getOrNull() } shouldContain "true:7:11:31"
     }
 
-    @Test
-    fun `a primitive class tag matches the boxed value in the same state machine`() {
-        val machine = built("twoPoints", "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;")
+    @ParameterizedTest
+    @MethodSource("versions")
+    fun `a primitive class tag matches the boxed value in the same state machine`(version: String) {
+        val machine =
+            built("twoPoints", "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;", version)
         val classes = facadeOf(machine)
         val loader = InMemoryClassLoader(*classes.toList().toTypedArray(), parent = javaClass.classLoader)
         val facade = loader.loadClass(FACADE.toString().replace('/', '.'))
@@ -159,7 +164,11 @@ class ReifiedSuspendStateMachineTest {
         results.map { it.getOrNull() } shouldContain "true:1:2:4"
     }
 
-    private fun built(name: String, hostDescriptor: String): ReifiedSuspendStateMachine {
+    private fun built(
+        name: String,
+        hostDescriptor: String,
+        version: String
+    ): ReifiedSuspendStateMachine {
         val request = ReifiedSuspendStateMachine.Request(
             hostBytes = hostBytes,
             hostOwner = host,
@@ -174,7 +183,7 @@ class ReifiedSuspendStateMachineTest {
             hasKTypeEvidence = false,
             access = access,
         )
-        return when (val outcome = ReifiedSuspendStateMachine.build(request, source)) {
+        return when (val outcome = ReifiedSuspendStateMachine.build(request, sources.getValue(version))) {
             is ReifiedSuspendStateMachine.Outcome.Built -> outcome.machine
             is ReifiedSuspendStateMachine.Outcome.Declined -> error("declined: ${outcome.reason}")
         }
@@ -198,11 +207,15 @@ class ReifiedSuspendStateMachineTest {
         withClue(name) { output.toString().shouldBeBlank() }
     }
 
-    private companion object {
+    companion {
         val FACADE = JvmInternalName("halotukozak/kettle/emitter/coroutines/GeneratedFacade")
         const val VARIANT = "twoPointsVariant"
         const val VARIANT_DESCRIPTOR =
             "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;Lscala/reflect/ClassTag;)Ljava/lang/Object;"
-        val source = CoroutineTransformerSource([Path.of(System.getProperty("kettle.coroutineCompiler.jar"))])
+        private const val DECLINE_LINE = "2.1.21"
+        private val source = CoroutineCompilers.source(DECLINE_LINE)
+        private val sources = CoroutineCompilers.versions().associateWith(CoroutineCompilers::source)
+
+        fun versions(): List<String> = CoroutineCompilers.versions()
     }
 }
