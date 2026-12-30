@@ -1236,11 +1236,21 @@ internal object ReifiedClassVariantRewriter {
         private fun isSuspendingCall(owner: JvmInternalName, descriptor: Descriptor): Boolean =
             descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) || isFunctionValueCall(owner, descriptor)
 
+        /**
+         * Only markers and labels lie between the before-suspend marker and the call. A sealed prologue records no
+         * instruction past its end, so it counts only a call right behind the marker.
+         */
+        private fun followsBeforeSuspendMarker(): Boolean =
+            if (sealed) {
+                beforeSuspendMarkerIndex == ops.lastIndex
+            } else {
+                (beforeSuspendMarkerIndex + 1..ops.lastIndex).all { it in markerOps || it in labelIndices }
+            }
+
         /** The call of a suspending function value, which carries no trailing `Continuation` in its descriptor. */
         private fun isFunctionValueCall(owner: JvmInternalName, descriptor: Descriptor): Boolean =
             !descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) && owner != JvmTypes.INLINE_MARKER &&
-                beforeSuspendMarkerIndex >= 0 &&
-                (beforeSuspendMarkerIndex + 1..ops.lastIndex).all { it in markerOps || it in labelIndices }
+                beforeSuspendMarkerIndex >= 0 && followsBeforeSuspendMarker()
 
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
         private fun replayClonedSingleton(owner: JvmInternalName) {
