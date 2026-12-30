@@ -258,7 +258,7 @@ public companion fun RuntimeBackingSpec.allFor(unit: Scala3SourceUnit): List<Run
         ?.methods
         ?.filter {
             it.suspendClause != null && it.synthesis == null && !it.valueClassMemberBridge &&
-                !it.bridgesGenericValueClass()
+                it.reifiedClassParams.isEmpty() && !it.bridgesGenericValueClass()
         }?.mapNotNull { def -> classMemberSuspendForwarder(def, host = rootInternalName) }
         ?.takeIf { it.isNotEmpty() }
         ?.let { entries ->

@@ -116,8 +116,9 @@ import org.objectweb.asm.Type as AsmType
  * own, built by [ReifiedSuspendContinuation]: the arguments and locals set so far are spilled into a generated
  * continuation before each call, a `COROUTINE_SUSPENDED` goes up, and the resumption re-enters the variant, restores
  * the locals and carries on after the call. The resume label sits where the call was, so inside a try range when the
- * call is, and a failure delivered on resumption reaches the handler. Only a static host whose suspend calls all
- * have their result used and that has no loop qualifies. The operand stack under a call's arguments is spilled
+ * call is, and a failure delivered on resumption reaches the handler. Only a host whose suspend calls are all static
+ * calls with their result used and that has no loop qualifies. The host may be a member of an instance: a variant that
+ * is a method of that instance keeps it in the continuation, and a variant of a facade fetches it again on a resumption. The operand stack under a call's arguments is spilled
  * and rebuilt too when every entry on it has a known, nameable type.
  *
  * Anything outside the proven shapes (other marker kinds, unknown parameter names,
@@ -139,6 +140,7 @@ internal object ReifiedClassVariantRewriter {
         val facade: JvmInternalName,
         val name: NonEmptyString,
         val descriptor: Descriptor,
+        val storesReceiver: Boolean = false,
     )
 
     private val CLASS_TAG = JvmInternalName("scala/reflect/ClassTag")
@@ -526,6 +528,7 @@ internal object ReifiedClassVariantRewriter {
         private var replacementSlot = 0
         private var replacesResult = false
 
+        private val leading = if (isStatic) 0 else 1
         private val prefix = SuspensionPrefix(parameterLocals())
         private val statefulCalls = mutableListOf<StatefulCall>()
         private var suspensionCount = 0
@@ -634,6 +637,9 @@ internal object ReifiedClassVariantRewriter {
             !isStatic && index == 0 -> 0
             else -> staticSlot(if (isStatic) index else index - 1)
         }
+
+        /** The first variant slot above every local of the host. */
+        private val freeSlot: Int get() = staticSlot(maxLocals - leading)
 
         private fun staticSlot(index: Int): Int = when {
             index < tagSlot -> index + 1
@@ -767,7 +773,7 @@ internal object ReifiedClassVariantRewriter {
         override fun visitVarInsn(opcode: Opcode, varIndex: Int) {
             val shifted = slot(varIndex)
             prefix.localInstruction(opcode, varIndex)
-            if (varIndex == continuationLocal) trackContinuationUse(opcode)
+            if (continuationLocal != null && varIndex == continuationLocal + leading) trackContinuationUse(opcode)
             if (opcode.underlying in Opcode.ILOAD.underlying..Opcode.ALOAD.underlying) loadCount++
             val followsPoppedResult = heldValue == HeldValue.POPPED && opcode == Opcode.ALOAD
             add { it.visitVarInsn(opcode, shifted) }
@@ -1463,8 +1469,6 @@ internal object ReifiedClassVariantRewriter {
             suspendVariant == null ->
                 "the result of a suspend call is used, but this variant has no method of its own to resume into"
 
-            !isStatic || hostInstance != null -> "the result of a suspend call is used in a host that is not static"
-
             suspensionCount != statefulCalls.size ->
                 "the result of a suspend call is used in a host with a suspension point that is not a plain static call"
 
@@ -1527,8 +1531,9 @@ internal object ReifiedClassVariantRewriter {
         private fun parameterLocals(): Map<Int, PrefixLocal> {
             val types = suspendVariant?.let { Type.getArgumentTypes(it.descriptor) }.orEmpty()
             val arguments = types.takeWhile { it.descriptor != JvmTypes.CONTINUATION_DESCRIPTOR }
-            var local = 0
-            return arguments.associate { type ->
+            var local = leading
+            val receiver = if (isStatic) emptyMap() else mapOf(0 to PrefixLocal(SpillKind.OBJECT, hostOwner))
+            return receiver + arguments.associate { type ->
                 val kind = slotKind(type.descriptor)
                 local to PrefixLocal(kind, type.internalName.takeIf { kind == SpillKind.OBJECT }).also {
                     local += type.size
@@ -1555,22 +1560,22 @@ internal object ReifiedClassVariantRewriter {
             fun spill(kind: SpillKind, variantSlot: Int) = spills.getOrPut(kind to variantSlot) {
                 Spill(kind, nextIndex.getOrDefault(kind, 0).also { nextIndex[kind] = it + 1 })
             }
-            var local = 0
+            var local = leading
             val argumentSites = arguments.map { type ->
                 val kind = slotKind(type.descriptor)
                 SpillSite(spill(kind, slot(local)), slot(local), type.internalName.takeIf { kind == SpillKind.OBJECT })
                     .also { local += type.size }
             }
-            val parkingBase = staticSlot(maxLocals) + 2
+            val parkingBase = freeSlot + 2
             return statefulCalls.map { call ->
                 var parking = parkingBase
                 val parked = (call.held + call.arguments).map { value ->
                     ParkedValue(value.kind, parking).also { parking += value.slots }
                 }
                 PointSites(
-                    locals = argumentSites + call.locals.filterKeys { it >= hostParameterSlots }.map { (index, held) ->
-                        SpillSite(spill(held.kind, slot(index)), slot(index), held.narrowTo)
-                    },
+                    locals = argumentSites + call.locals
+                        .filterKeys { it >= hostParameterSlots + leading }
+                        .map { (index, held) -> SpillSite(spill(held.kind, slot(index)), slot(index), held.narrowTo) },
                     held = call.held.zip(parked).map { (value, place) ->
                         SpillSite(spill(value.kind, place.slot), place.slot, value.type)
                     },
@@ -1616,14 +1621,15 @@ internal object ReifiedClassVariantRewriter {
                 host = variant.facade,
                 variantName = variant.name,
                 hostIsStatic = false,
+                storesReceiver = variant.storesReceiver,
                 evidence = evidence.map { it.descriptor },
                 arguments = arguments.map { it.descriptor },
                 spills = sites.flatMap { it.locals + it.held }.map { it.spill }.toSet(),
             )
             val frame = ReifiedSuspendContinuation.Frame(
-                continuationParameter = slot(continuation),
-                continuationSlot = staticSlot(maxLocals),
-                resultSlot = staticSlot(maxLocals) + 1,
+                continuationParameter = slot(continuation + leading),
+                continuationSlot = freeSlot,
+                resultSlot = freeSlot + 1,
                 evidenceSlots = reified.indices.map(::rawClassSlot),
             )
             installStateMachine(layout, frame, sites)
@@ -1652,6 +1658,7 @@ internal object ReifiedClassVariantRewriter {
                 // The reload runs outside any try range: inside one, a handler would see the locals as unset.
                 stubs.forEachIndexed { index, stub ->
                     visitor.visitLabel(stub)
+                    hostInstanceOp()?.invoke(visitor)
                     for (evidenceOp in evidenceOps()) evidenceOp(visitor)
                     with(layout) {
                         for (site in sites[index].locals) {
