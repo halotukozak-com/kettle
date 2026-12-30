@@ -74,12 +74,17 @@ public object TastyAttributionPass {
 
     /**
      * Walks [rootDir] and ensures every `.tasty` has an attributed sibling `.class`. [externalClassBytes]
-     * reads classes outside [rootDir] (the derivation classpath) for the reified rewriter's access checks.
+     * reads classes outside [rootDir] (the derivation classpath) for the reified rewriter's access checks;
+     * [compilerClasspath] is where the Kotlin compiler jar of kotlinc's coroutine transformer is searched for.
      */
     @IgnorableReturnValue
-    public fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report {
+    public fun run(
+        rootDir: Path,
+        compilerClasspath: List<Path> = [],
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
+    ): Report {
         if (!Files.isDirectory(rootDir)) return Report()
-        val backing = RuntimeBackingPass.run(rootDir, externalClassBytes)
+        val backing = RuntimeBackingPass.run(rootDir, compilerClasspath, externalClassBytes)
         val refusedVariantUnits = applyFallbacks(rootDir, backing.refusedReifiedHosts)
         val patched = mutableListOf<Path>()
         val created = mutableListOf<Path>()

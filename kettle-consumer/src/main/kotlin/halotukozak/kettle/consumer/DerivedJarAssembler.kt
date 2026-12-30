@@ -116,6 +116,7 @@ public object DerivedJarAssembler {
             root,
             outJar,
             classpathIndex::bytesOf,
+            classpath,
             specsFor,
             emissionWorkers,
             beforeEmission,
@@ -141,6 +142,7 @@ public object DerivedJarAssembler {
         workRoot: Path,
         outJar: Path,
         classpathClassBytes: (JvmInternalName) -> ByteArray?,
+        classpath: List<Path>,
         specsFor: (Scala3SourceUnit) -> List<RuntimeBackingSpec>,
         emissionWorkers: Int,
         beforeEmission: (Scala3SourceUnit) -> Unit,
@@ -181,7 +183,7 @@ public object DerivedJarAssembler {
 
         // Runs RuntimeBackingPass.run(work) first, then attributes every .tasty's sibling .class with the
         // TASTY/Scala attributes.
-        val report = TastyAttributionPass.run(work, classpathClassBytes)
+        val report = TastyAttributionPass.run(work, classpath, classpathClassBytes)
 
         // TastyAttributionPass matches a .tasty to its sibling .class by directory-relative path only, so
         // a META-INF/versions/N/ versioned copy is structurally invisible to it. Patch every versioned copy

@@ -20,6 +20,10 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.castNothi
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
+import halotukozak.kettle.emitter.coroutines.CoroutineTransformerSource
+import halotukozak.kettle.emitter.coroutines.ReifiedSuspendStateMachine
+import halotukozak.kettle.emitter.coroutines.asReasonSuffix
+import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.emitter.reified.ReifiedDelegationRewriter
 import halotukozak.kettle.model.scala3.isConstructor
@@ -352,6 +356,37 @@ internal object ModuleFacadeRuntimeBacking {
         ?: facadeParams.lastIndex
 
     /**
+     * The variant of this reified suspend forwarder made by kotlinc's coroutine transformer, when the host needs a state
+     * machine and the forwarder is the plain shape that [suspendVariantOf] describes; null when it is some other shape.
+     */
+    private fun RuntimeBackingSpec.Forwarder.stateMachineOf(
+        facade: JvmInternalName,
+        hostName: NonEmptyString,
+        hostBytes: ByteArray?,
+        transformers: CoroutineTransformerSource,
+        access: ClassAccess,
+    ): ReifiedSuspendStateMachine.Outcome? {
+        val isPlain = reifiedClassParams.isNotEmpty() && hostBytes != null && !reifiedDelegatesToOverload &&
+            reifiedDelegateDescriptor == null && suspendVariantOf(facade) != null
+        if (!isPlain) return null
+        return ReifiedSuspendStateMachine.build(
+            ReifiedSuspendStateMachine.Request(
+                hostBytes = hostBytes,
+                hostOwner = hostInternalName,
+                hostName = hostName,
+                hostDescriptor = hostDescriptor,
+                variantOwner = facade,
+                variantName = name,
+                variantDescriptor = descriptor,
+                reifiedParameters = reifiedClassParams,
+                hasKTypeEvidence = reifiedKTypeParams.isNotEmpty(),
+                access = access,
+            ),
+            transformers,
+        )
+    }
+
+    /**
      * Where the state machine of a suspend forwarder resumes: its own method of the facade. A forwarder that rewrites
      * its arguments or its result around the host call (a vararg `Seq`, a bridged value class) has no such method.
      */
@@ -509,6 +544,7 @@ internal object ModuleFacadeRuntimeBacking {
         spec: RuntimeBackingSpec.ModuleFacade,
         externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
         base: ByteArray? = null,
+        transformers: CoroutineTransformerSource = CoroutineTransformerSource(),
         hostClassBytes: (JvmInternalName) -> ByteArray?,
     ): BackingResult<Applied> {
         val moduleInternalName = spec.moduleInternalName ?: return BackingResult.Skipped(
@@ -818,6 +854,21 @@ internal object ModuleFacadeRuntimeBacking {
                         val forwarderType = Type.getType(forwarder.descriptor)
                         val hostType = Type.getType(forwarder.hostDescriptor)
                         val hostBytes = hostClassBytes(forwarder.hostInternalName)
+                        val stateMachine = forwarder.stateMachineOf(
+                            moduleInternalName,
+                            effectiveHostName,
+                            hostBytes,
+                            transformers,
+                            ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
+                        )
+                        if (stateMachine is ReifiedSuspendStateMachine.Outcome.Built) {
+                            val helper = stateMachine.machine.helper
+                            method(helper.name, helper.descriptor, helper.access) { helper.body(this) }
+                            method(forwarder.name, forwarder.descriptor) { stateMachine.machine.variantBody(this) }
+                            extraClasses.putAll(stateMachine.machine.extraClasses)
+                            continue
+                        }
+                        val transformerDeclined = (stateMachine as? ReifiedSuspendStateMachine.Outcome.Declined)?.reason
                         val reifiedOps = when {
                             forwarder.reifiedClassParams.isEmpty() -> {
                                 null
@@ -890,7 +941,11 @@ internal object ModuleFacadeRuntimeBacking {
                                 }
 
                                 is ReifiedClassVariantRewriter.Result.Skip -> {
-                                    refuseReified(forwarder.hostInternalName, forwarder.hostName, result.reason)
+                                    refuseReified(
+                                        forwarder.hostInternalName,
+                                        forwarder.hostName,
+                                        result.reason + transformerDeclined.asReasonSuffix(),
+                                    )
                                     null
                                 }
                             }
@@ -1256,7 +1311,7 @@ internal object ModuleFacadeRuntimeBacking {
             facade = onlyUnhandled,
             interfaceInternalNames = [],
         )
-        return when (val result = apply(moduleSpec, externalClassBytes, moduleBytes, hostClassBytes)) {
+        return when (val result = apply(moduleSpec, externalClassBytes, moduleBytes, hostClassBytes = hostClassBytes)) {
             is BackingResult.Backed -> result.value
             is BackingResult.Skipped -> Applied(moduleBytes, [result.reason])
         }

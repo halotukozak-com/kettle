@@ -48,6 +48,34 @@ val kettleKotlinVersion: String =
         ?: error("kettleKotlinVersion (gradle.properties) is not set")
 val kotlinReflectProbe = resolvableProbe("kotlinReflectProbe")
 
+// kotlinc's coroutine transformer runs in an isolated class loader over the user's own compiler jar. The code that
+// drives it is compiled here against the 2.1 compiler line, which the 2.1 to 2.3 lines accept, and ships as
+// resources only, so the compiler's shaded ASM never reaches this module's class path.
+val coroutineBridge: SourceSet = sourceSets.create("coroutineBridge")
+val coroutineBridgeResourceDir = "halotukozak/kettle/emitter/coroutines/bridge-classes"
+val coroutineBridgeShared = tasks.register<Copy>("coroutineBridgeSharedSources") {
+    from(rootProject.file("kettle-util/src/main/kotlin/halotukozak/kettle/util")) {
+        include("JvmInternalName.kt", "Descriptor.kt", "NonEmptyString.kt", "JvmTypes.kt", "JvmNames.kt")
+    }
+    into(layout.buildDirectory.dir("generated/coroutineBridgeShared/halotukozak/kettle/util"))
+}
+kotlin.sourceSets.named("coroutineBridge") {
+    kotlin.srcDir(coroutineBridgeShared.map { layout.buildDirectory.dir("generated/coroutineBridgeShared").get() })
+}
+val kettleKotlinLine21: String =
+    findTypedProperty<String>("kettleKotlinLine21Version")
+        ?: error("kettleKotlinLine21Version (gradle.properties) is not set")
+tasks.processResources {
+    from(coroutineBridge.output.classesDirs) {
+        into(coroutineBridgeResourceDir)
+        rename { "$it.bin" }
+    }
+}
+
+// The Kotlin compiler of the line the coroutine bridge is built for, as a file: the transformer tests run kotlinc's own
+// coroutine transformer from it, so it must not be on the test class path itself.
+val coroutineCompilerProbe = detachedJarProbe("coroutineCompilerProbe")
+
 dependencies {
     implementation(project(":kettle-model"))
     implementation(project(":kettle-util"))
@@ -55,6 +83,9 @@ dependencies {
     implementation(libs.tasty.core) // org.scala-lang:tasty-core_3 -- see tastyCore in gradle/libs.versions.toml for the pinned version -- buffer/tag/hash primitives
     implementation(libs.tasty.query) // ch.epfl.scala:tasty-query_3:1.8.0 — stdlib symbol lookup
     implementation(libs.asm) // org.ow2.asm:asm:9.10.1 — ClassFileEditor only (see its file KDoc)
+
+    "coroutineBridgeCompileOnly"("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettleKotlinLine21")
+    "coroutineBridgeCompileOnly"(kotlin("stdlib"))
 
     testFixturesApi(libs.kotest.assertions.core)
     testFixturesApi(project(":kettle-testkit"))
@@ -86,6 +117,7 @@ dependencies {
     add("arrowRaiseKtorServerProbe", "io.arrow-kt:arrow-raise-ktor-server-jvm:$kettleArrowRelease")
     add("arrowRaiseKtorServerProbe", kotlin("stdlib"))
     add("kotlinReflectProbe", "org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinVersion")
+    add("coroutineCompilerProbe", "org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettleKotlinLine21")
 
     // The real arrow-raise-ktor-server(-resources) routing hosts and an in-memory ktor engine: the suspend-lambda
     // clone rows serve real requests through the rewritten hosts.
@@ -123,6 +155,7 @@ tasks.test {
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     inputs.files(arrowRaiseKtorServerProbe).withPropertyName("arrowRaiseKtorServerClasspath")
     inputs.files(kotlinReflectProbe).withPropertyName("kotlinReflectJar")
+    inputs.files(coroutineCompilerProbe).withPropertyName("coroutineCompilerJar")
     inputs.files(kettleRuntimeJar).withPropertyName("kettleRuntimeJarFile")
     // Captured at configuration time as FileCollections, not as resolved paths: a
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes, and reading
@@ -134,6 +167,7 @@ tasks.test {
     val extContextFixtureFiles = files(extContextFixture)
     val arrowRaiseKtorServerFiles = files(arrowRaiseKtorServerProbe)
     val kotlinReflectFiles = files(kotlinReflectProbe)
+    val coroutineCompilerFiles = files(coroutineCompilerProbe)
     val kettleRuntimeFiles = files(kettleRuntimeJar)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
@@ -143,6 +177,7 @@ tasks.test {
                 "-Dkettle.extContextFixture.jar=${extContextFixtureFiles.asPath}",
                 "-Dkettle.arrowRaiseKtorServer.classpath=${arrowRaiseKtorServerFiles.asPath}",
                 "-Dkettle.kotlinReflect.jar=${kotlinReflectFiles.asPath}",
+                "-Dkettle.coroutineCompiler.jar=${coroutineCompilerFiles.asPath}",
                 "-Dkettle.kettleRuntime.jar=${kettleRuntimeFiles.asPath}",
             )
         },

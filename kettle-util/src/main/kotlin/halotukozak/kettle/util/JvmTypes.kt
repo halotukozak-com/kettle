@@ -30,6 +30,7 @@ public object JvmTypes {
     public val ILLEGAL_STATE_EXCEPTION: JvmInternalName = JvmInternalName("java/lang/IllegalStateException")
     public val COROUTINE_INTRINSICS: JvmInternalName = JvmInternalName("kotlin/coroutines/intrinsics/IntrinsicsKt")
 
+    public val SCALA_CLASS_TAG: JvmInternalName = JvmInternalName("scala/reflect/ClassTag")
     public val SCALA_PRODUCT: JvmInternalName = JvmInternalName("scala/Product")
     public val SCALA_BOXED_UNIT: JvmInternalName = JvmInternalName("scala/runtime/BoxedUnit")
     public val SCALA_NOTHING: JvmInternalName = JvmInternalName($$"scala/runtime/Nothing$")
@@ -42,6 +43,7 @@ public object JvmTypes {
     public val SCALA_NOTHING_DESCRIPTOR: Descriptor = SCALA_NOTHING.asDescriptor()
     public val SCALA_NULL_DESCRIPTOR: Descriptor = SCALA_NULL.asDescriptor()
     public val CLASS_DESCRIPTOR: Descriptor = CLASS.asDescriptor()
+    public val SCALA_CLASS_TAG_DESCRIPTOR: Descriptor = SCALA_CLASS_TAG.asDescriptor()
     public val STRING_DESCRIPTOR: Descriptor = STRING.asDescriptor()
     public val KTYPE_DESCRIPTOR: Descriptor = KTYPE.asDescriptor()
     public val CONTINUATION_DESCRIPTOR: Descriptor = CONTINUATION.asDescriptor()
