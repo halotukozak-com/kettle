@@ -111,14 +111,15 @@ import org.objectweb.asm.Type as AsmType
  * classes as extra constructor arguments; the clones are returned in [Result.Ok.extraClasses].
  * The `needClassReification` calls kotlinc emits before such an instantiation are dropped.
  *
- * A suspend host whose single suspending call has its result used (`val n = settle(x)`) has no tail to hand the
- * continuation over at. When [SuspendVariant] says where the variant lives, such a host gets a state machine of its
- * own, built by [ReifiedSuspendContinuation]: the arguments and locals set so far are spilled into a generated
- * continuation before each call, a `COROUTINE_SUSPENDED` goes up, and the resumption re-enters the variant, restores
- * the locals and carries on after the call. The resume label sits where the call was, so inside a try range when the
- * call is, and a failure delivered on resumption reaches the handler. Only a static host whose suspend calls all
- * have their result used and that has no loop qualifies. The operand stack under a call's arguments is spilled
- * and rebuilt too when every entry on it has a known, nameable type.
+ * A suspend host with a suspending call that has no tail to hand the continuation over at (its result is used,
+ * or dropped before more code runs) gets, when [SuspendVariant] says where the variant lives, a state machine of its
+ * own, built by [ReifiedSuspendContinuation]: the arguments, the locals set on every path so far and the operand
+ * stack under the call are spilled into a generated continuation before each call, a `COROUTINE_SUSPENDED` goes up,
+ * and the resumption re-enters the variant, restores the state and carries on after the call. The resume label sits
+ * where the call was, so inside a try range when the call is, and a failure delivered on resumption reaches the
+ * handler. Static suspend calls and calls of suspending function values qualify, in branches, loops, after a `try`
+ * and in a handler, mixed with tail calls; the host must be static and every stack entry must have a known, nameable
+ * type.
  *
  * Anything outside the proven shapes (other marker kinds, unknown parameter names,
  * any other `invokedynamic`, calls into non-public members) is refused with a reason instead of rewritten.
@@ -411,7 +412,7 @@ internal object ReifiedClassVariantRewriter {
                 castSeen -> decide(opcode != Opcode.ARETURN)
                 afterMarkerConstant -> decide(true)
                 opcode == Opcode.ICONST_1 -> afterMarkerConstant = true
-                else -> decide(opcode != Opcode.ARETURN && opcode != Opcode.POP)
+                else -> decide(opcode != Opcode.ARETURN)
             }
         }
 
@@ -1238,7 +1239,8 @@ internal object ReifiedClassVariantRewriter {
         /** The call of a suspending function value, which carries no trailing `Continuation` in its descriptor. */
         private fun isFunctionValueCall(owner: JvmInternalName, descriptor: Descriptor): Boolean =
             !descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) && owner != JvmTypes.INLINE_MARKER &&
-                beforeSuspendMarkerIndex >= 0 && beforeSuspendMarkerIndex == ops.lastIndex
+                beforeSuspendMarkerIndex >= 0 &&
+                (beforeSuspendMarkerIndex + 1..ops.lastIndex).all { it in markerOps || it in labelIndices }
 
         /** A read of a cloned singleton's `INSTANCE` becomes a new clone built from the tag classes. */
         private fun replayClonedSingleton(owner: JvmInternalName) {

@@ -82,8 +82,8 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`,
- * unless every suspend call is a plain call without lambda arguments whose result is used by an enclosing expression: the
- * post-compile rewrite then gives it a state machine of its own.
+ * unless every suspend call is a plain call without lambda arguments (a tail call among them): the post-compile
+ * rewrite then gives it a state machine of its own.
  * Anything the scan cannot classify (a reified
  * callee whose body is not visible, not readable on the classpath or suspend; a non-inlined lambda nested in an inlined lambda or a followed callee,
  * which kotlinc may regenerate) answers `false`.

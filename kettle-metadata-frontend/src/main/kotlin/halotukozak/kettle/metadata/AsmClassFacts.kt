@@ -330,7 +330,7 @@ internal object AsmClassFacts {
         val continuationReassigned = instructions.any {
             it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
         }
-        return calls.any { it.resultIsUsed() } && !continuationReassigned && calls.all { call ->
+        return calls.any { it.needsStateMachine(continuationSlot) } && !continuationReassigned && calls.all { call ->
             (call.isStaticSuspendCall() || call.isFunctionValueCall()) &&
                 call.previousRealInsnSkippingInlineMarkers().let {
                     it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
@@ -343,8 +343,12 @@ internal object AsmClassFacts {
         opcode == Opcodes.INVOKESTATIC && desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)
 
     private fun MethodInsnNode.isFunctionValueCall(): Boolean =
-        opcode == Opcodes.INVOKEINTERFACE && !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
-            previousRealInsn().isInlineMarkerCall(BEFORE_SUSPEND_MARKER)
+        opcode == Opcodes.INVOKEINTERFACE && !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && followsBeforeSuspendMarker()
+
+    private fun MethodInsnNode.needsStateMachine(continuationSlot: Int): Boolean {
+        val dropped = nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.POP
+        return resultIsUsed() || (dropped && !returnsResultOrUnit() && !returnsHeldLocal(continuationSlot))
+    }
 
     private fun MethodInsnNode.resultIsUsed(): Boolean {
         val result = nextRealInsnSkippingInlineMarkers()
@@ -419,7 +423,18 @@ internal object AsmClassFacts {
     }
 
     private fun MethodInsnNode.isSuspensionPoint(): Boolean =
-        desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || previousRealInsn().isInlineMarkerCall(BEFORE_SUSPEND_MARKER)
+        desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || followsBeforeSuspendMarker()
+
+    /** The call comes right after `InlineMarker.mark(0)`, possibly with other markers, such as the `Unit` result one, between. */
+    private fun MethodInsnNode.followsBeforeSuspendMarker(): Boolean {
+        var previous = previousRealInsn()
+        while (previous.isInlineMarkerCall()) {
+            val argument = previous?.previousRealInsn()
+            if (argument is InsnNode && argument.opcode == Opcodes.ICONST_0 + BEFORE_SUSPEND_MARKER) return true
+            previous = argument?.previousRealInsn()
+        }
+        return false
+    }
 
     private fun MethodInsnNode.nextRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
         var next = this.next
