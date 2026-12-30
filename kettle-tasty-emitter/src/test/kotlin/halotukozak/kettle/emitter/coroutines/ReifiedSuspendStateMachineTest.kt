@@ -6,6 +6,7 @@ import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -313,8 +314,8 @@ class ReifiedSuspendStateMachineTest {
         const val VARIANT = "variantOfHost"
         const val OBJECT_ARGUMENT = "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         const val NO_ARGUMENTS = "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        const val CLASS_TAG = "Lscala/reflect/ClassTag;"
-        const val KTYPE = "Lkotlin/reflect/KType;"
+        val CLASS_TAG = JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR.toString()
+        val KTYPE = JvmTypes.KTYPE_DESCRIPTOR.toString()
         val source = CoroutineTransformerSource([Path.of(System.getProperty("kettle.coroutineCompiler.jar"))])
     }
 }
