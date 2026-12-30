@@ -160,6 +160,9 @@ private class ReifiedUseScan(
     /** Tail calls of an inline suspend callee that [followDelegation] scans in place of a plain call. */
     private val followedTailCalls = mutableSetOf<IrCall>()
 
+    /** Calls of an inline suspend callee whose result is used; only the suspend calls of its body count. */
+    private val followedConsumedCalls = mutableSetOf<IrCall>()
+
     init {
         tailCalls += tailTarget?.implicitUnitTail().orEmpty()
     }
@@ -186,7 +189,7 @@ private class ReifiedUseScan(
     private fun IrCall.isStatefulShape(): Boolean = inlinedLambdaDepth == followedBodyDepth &&
         argumentsByParameter.none { (_, argument) -> argument == null } &&
         argumentsByParameter.none { (_, argument) ->
-            argument is IrFunctionExpression || argument is IrCallableReference<*>
+            (argument is IrFunctionExpression && symbol.owner.isInline) || argument is IrCallableReference<*>
         } &&
         !type.isNothing() && type.classOrNull?.owner?.isValue != true
 
@@ -287,6 +290,7 @@ private class ReifiedUseScan(
     }
 
     private fun noteSuspendCall(expression: IrCall) {
+        if (expression in followedConsumedCalls) return
         if (expression.followsInlineSuspendBody()) {
             followInlineSuspendBody(expression.symbol.owner)
             return
@@ -544,11 +548,13 @@ private class ReifiedUseScan(
     private fun followDelegation(call: IrCall, callee: IrSimpleFunction) {
         val bound = call.boundReifiedArguments(callee)
         if (bound.isEmpty()) return
-        if (!callee.isInline || (callee.isSuspend && !call.isTailCall && clonedScope == null) || callee in visiting) {
+        val consumed = callee.isSuspend && !call.isTailCall && clonedScope == null
+        if (!call.canBeFollowed(callee, consumed)) {
             markReifiedCallee(true)
             return
         }
-        if (callee.isSuspend) followedTailCalls += call
+        if (callee.isSuspend && !consumed) followedTailCalls += call
+        if (consumed) followedConsumedCalls += call
         val typeOfOnly = bound.filterValues { !it.isBareReified || it.classifierOrNull in typeOfOnly }.keys
         val arrayClassOnly = bound.filterValues { it.isArrayOfReified }.keys
         if (callee.body == null) {
@@ -568,14 +574,19 @@ private class ReifiedUseScan(
         found = found || nested.found
         markUnclassifiable(nested.unclassifiable)
         addTypeOf(nested.typeOfParameters.flatMap { bound.getValue(it).reifiedMentions() })
-        if (clonedScope == null) absorbSuspensions(nested)
+        if (clonedScope == null) absorbSuspensions(nested, consumed)
     }
 
+    private fun IrCall.canBeFollowed(callee: IrSimpleFunction, consumed: Boolean): Boolean =
+        callee.isInline && (!consumed || isStatefulShape()) && callee !in visiting
+
     /** What the followed callee's body adds to the suspend calls of this scan: its calls, its `try`, its non-tail calls. */
-    private fun absorbSuspensions(nested: ReifiedUseScan) {
-        suspendCallOutsideTail = suspendCallOutsideTail || nested.suspendCallOutsideTail
+    private fun absorbSuspensions(nested: ReifiedUseScan, consumed: Boolean) {
+        val consumedSuspension = consumed && nested.suspendCallCount > 0
+        suspendCallOutsideTail = suspendCallOutsideTail || consumedSuspension || nested.suspendCallOutsideTail
         suspendCallCount += nested.suspendCallCount
-        statefulCallRefused = statefulCallRefused || nested.suspendCallOutsideTail
+        statefulCallRefused = statefulCallRefused || nested.suspendCallOutsideTail ||
+            (consumedSuspension && nested.suspendCallCount != 1)
     }
 
     /**

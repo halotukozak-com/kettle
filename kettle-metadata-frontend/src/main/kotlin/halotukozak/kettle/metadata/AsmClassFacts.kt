@@ -340,7 +340,7 @@ internal object AsmClassFacts {
     }
 
     private fun MethodInsnNode.isStaticSuspendCall(): Boolean =
-        opcode == Opcodes.INVOKESTATIC && desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)
+        (opcode == Opcodes.INVOKESTATIC || opcode == Opcodes.INVOKEVIRTUAL) && desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)
 
     private fun MethodInsnNode.isFunctionValueCall(): Boolean =
         opcode == Opcodes.INVOKEINTERFACE && !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && followsBeforeSuspendMarker()

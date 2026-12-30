@@ -921,12 +921,12 @@ class ReifiedMarkerScanTest {
             "inlineCallee",
             "elvis",
             "inLambda",
-            "delegatingResultUsed",
-            "delegatingStored",
-            "delegatingInTry",
         )
         for (name in refused) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
+        }
+        for (name in listOf("delegatingResultUsed", "delegatingStored", "delegatingInTry")) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
         }
         verdicts["inCondition"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["blockUnitNotLast"] shouldEqual Verdict(holdsMarker = true, simple = true)
@@ -985,5 +985,62 @@ class ReifiedMarkerScanTest {
         verdicts["shortSwitch"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["conditionChain"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["typeChain"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `a suspend host that hands a lambda holding a reified call to a non-inline suspend function inside try and finally is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            class Response(val payload: String)
+
+            suspend fun load(payload: String): String = payload
+
+            suspend inline fun <reified T> Response.read(): T = load(payload) as T
+
+            suspend fun <R> runIn(context: String, block: suspend () -> R): R = block()
+
+            class Statement(@PublishedApi internal val flag: Boolean) {
+                @PublishedApi
+                internal fun complete() {}
+
+                suspend fun fetch(): Response = Response("r")
+
+                suspend inline fun <reified T> body(noinline block: suspend (T) -> String): String {
+                    val response = fetch()
+                    try {
+                        val result = if (flag) {
+                            runIn("engine") {
+                                val value = response.read<T>()
+                                block(value)
+                            }
+                        } else {
+                            val value = response.read<T>()
+                            block(value)
+                        }
+                        return result
+                    } finally {
+                        complete()
+                    }
+                }
+
+                suspend inline fun <reified T> lambdaOnly(noinline block: suspend (T) -> String): String {
+                    val response = fetch()
+                    return runIn("engine") {
+                        val value = response.read<T>()
+                        block(value)
+                    }
+                }
+
+                suspend inline fun <reified T> directOnly(noinline block: suspend (T) -> String): String {
+                    val response = fetch()
+                    val value = response.read<T>()
+                    return block(value)
+                }
+            }
+            """,
+        )
+        verdicts.filterValues { !it.simple }.keys shouldEqual emptySet()
     }
 }

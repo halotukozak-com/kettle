@@ -1276,6 +1276,7 @@ internal object ReifiedClassVariantRewriter {
         private fun replayClonedConstructorCall(owner: JvmInternalName, descriptor: Descriptor) {
             val target = cloner.cloneName(owner)
             val extended = cloner.withExtraParameters(descriptor, owner)
+            prefix.call(Opcode.INVOKESPECIAL, owner, CONSTRUCTOR_NAME, descriptor)
             add {
                 pushExtras(it, owner)
                 it.visitMethodInsn(Opcode.INVOKESPECIAL, target, CONSTRUCTOR_NAME, extended, false)
@@ -1456,14 +1457,17 @@ internal object ReifiedClassVariantRewriter {
             return candidate
         }
 
-        /** A static call taking the trailing `Continuation`, or the interface call of a suspending function value. */
+        /** A static or virtual call taking the trailing `Continuation`, or the interface call of a suspending function value. */
         private fun isStateMachineCallShape(
             opcode: Opcode,
             owner: JvmInternalName,
             descriptor: Descriptor,
         ): Boolean = when (opcode) {
-            Opcode.INVOKESTATIC -> descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL)
+            Opcode.INVOKESTATIC, Opcode.INVOKEVIRTUAL ->
+                descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL)
+
             Opcode.INVOKEINTERFACE -> isFunctionValueCall(owner, descriptor)
+
             else -> false
         }
 
