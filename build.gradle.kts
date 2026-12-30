@@ -24,6 +24,17 @@ allprojects {
     version = releaseVersion?.also(::requireReleaseVersion) ?: "0.1.0-SNAPSHOT"
 }
 
+// CI-only coverage (-Pcoverage). JaCoCo rather than Kover: its report only reads the execution data that the tests
+// left behind, so it never triggers the frozen testKt* suites or a task a job excluded with -x.
+if (providers.gradleProperty("coverage").isPresent) {
+    subprojects {
+        apply(plugin = "jacoco")
+        extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.14" }
+        tasks.withType<Test>().configureEach { finalizedBy(tasks.withType<JacocoReport>()) }
+        tasks.withType<JacocoReport>().configureEach { reports.xml.required.set(true) }
+    }
+}
+
 // Tests leak temp directories; give each Test task its own, self-cleaning java.io.tmpdir (see helper).
 subprojects {
     isolateTestTempDir()
