@@ -335,7 +335,7 @@ internal object AsmClassFacts {
                 call.previousRealInsnSkippingInlineMarkers().let {
                     it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
                 } &&
-                (result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE)
+                (result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE || result.isReifiedAsCast())
         }
     }
 
@@ -375,6 +375,14 @@ internal object AsmClassFacts {
         val cast = marker.nextRealInsn()
         return marker.isReifiedMarker() && marker.markerKind() == AS_MARKER_KIND &&
             cast?.opcode == Opcodes.CHECKCAST && cast.nextRealInsnSkippingNops()?.opcode == Opcodes.ARETURN
+    }
+
+    /** The `as T` of a reified type parameter applied to the value on the stack: `iconst kind; ldc "T"; reifiedOperationMarker; checkcast`. */
+    private fun AbstractInsnNode?.isReifiedAsCast(): Boolean {
+        if (this?.isMarkerArgument() != true) return false
+        val marker = nextRealInsn()?.nextRealInsn() as? MethodInsnNode ?: return false
+        return marker.isReifiedMarker() && marker.markerKind() == AS_MARKER_KIND &&
+            marker.nextRealInsn()?.opcode == Opcodes.CHECKCAST
     }
 
     private fun AbstractInsnNode.nextRealInsnSkippingNops(): AbstractInsnNode? {

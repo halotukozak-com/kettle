@@ -117,8 +117,8 @@ import org.objectweb.asm.Type as AsmType
  * continuation before each call, a `COROUTINE_SUSPENDED` goes up, and the resumption re-enters the variant, restores
  * the locals and carries on after the call. The resume label sits where the call was, so inside a try range when the
  * call is, and a failure delivered on resumption reaches the handler. Only a static host whose suspend calls all
- * have their result used and that has no loop qualifies, and the stack at each call must hold nothing but its
- * arguments.
+ * have their result used and that has no loop qualifies. The operand stack under a call's arguments is spilled
+ * and rebuilt too when every entry on it has a known, nameable type.
  *
  * Anything outside the proven shapes (other marker kinds, unknown parameter names,
  * any other `invokedynamic`, calls into non-public members) is refused with a reason instead of rewritten.
@@ -331,10 +331,43 @@ internal object ReifiedClassVariantRewriter {
         val continuationLoadIndex: Int,
         val callIndex: Int,
         val argumentSlots: Int,
-        val depth: Int,
+        val stack: List<StackValue>,
         val continuationDirectlyBefore: Boolean,
         val locals: Map<Int, PrefixLocal>,
         val refusal: String?,
+    ) {
+        private val heldCount: Int? = run {
+            var remaining = argumentSlots
+            var index = stack.size
+            while (remaining > 0 && index > 0) remaining -= stack[--index].slots
+            index.takeIf { remaining == 0 }
+        }
+
+        /** Whether the call's arguments are whole stack entries. */
+        val aligned: Boolean get() = heldCount != null
+
+        /** The entries under the call's arguments and its continuation, which a resumption has to rebuild. */
+        val held: List<StackValue> get() = stack.take(heldCount ?: 0)
+
+        /** The call's arguments, without the continuation that follows them. */
+        val arguments: List<StackValue> get() = stack.drop(heldCount ?: 0).dropLast(1)
+    }
+
+    /** A stack entry parked in the local [slot] while the entries above it are spilled. */
+    private class ParkedValue(val kind: SpillKind, val slot: Int)
+
+    /** What a suspension point keeps: its locals and the held stack entries, and where the stack is parked meanwhile. */
+    private class PointSites(
+        val locals: List<SpillSite>,
+        val held: List<SpillSite>,
+        val parked: List<ParkedValue>,
+    )
+
+    /** The op at [index] casts to a reified type what a suspend call returned, through the boxed class in the slot [cls]. */
+    private class SuspendCast(
+        val index: Int,
+        val bound: JvmInternalName,
+        val cls: Int
     )
 
     /** A local the generated continuation keeps across the suspension, with its slot in the variant. */
@@ -345,8 +378,9 @@ internal object ReifiedClassVariantRewriter {
     )
 
     /**
-     * Reads the first instruction that follows a suspending call, past its after-suspend marker: [consumed] is whether
-     * the callee's result is used (cast, then stored) rather than returned or dropped.
+     * Reads the first instruction that follows a suspending call, past its after-suspend marker: [consumed] is
+     * whether the callee's result is used (cast, stored, passed on) rather than returned or dropped, which are the
+     * tail shapes a state machine must not be built for. The `as T` of a reified type is one op, told by [cast].
      */
     private class ResultUseProbe : MethodVisitor(APIVersion.ASM9) {
         var decided = false
@@ -354,6 +388,7 @@ internal object ReifiedClassVariantRewriter {
         var consumed = false
             private set
         private var afterMarkerConstant = false
+        private var castSeen = false
 
         private fun decide(isConsumed: Boolean) {
             if (!decided) {
@@ -362,12 +397,19 @@ internal object ReifiedClassVariantRewriter {
             }
         }
 
+        fun cast() {
+            if (decided) return
+            if (afterMarkerConstant) decide(true) else castSeen = true
+        }
+
         override fun visitInsn(opcode: Opcode) {
             if (decided) return
             when {
                 opcode == Opcode.NOP -> Unit
+                castSeen -> decide(opcode != Opcode.ARETURN)
+                afterMarkerConstant -> decide(true)
                 opcode == Opcode.ICONST_1 -> afterMarkerConstant = true
-                else -> decide(false)
+                else -> decide(opcode != Opcode.ARETURN && opcode != Opcode.POP)
             }
         }
 
@@ -379,28 +421,25 @@ internal object ReifiedClassVariantRewriter {
             isInterface: Boolean,
         ) {
             if (decided) return
-            if (afterMarkerConstant && owner == JvmTypes.INLINE_MARKER) afterMarkerConstant = false else decide(false)
+            if (afterMarkerConstant && owner == JvmTypes.INLINE_MARKER) afterMarkerConstant = false else decide(true)
         }
 
-        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
-            if (!afterMarkerConstant) decide(opcode == Opcode.CHECKCAST) else decide(false)
-        }
+        override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) = decide(true)
 
-        override fun visitVarInsn(opcode: Opcode, varIndex: Int) =
-            decide(opcode == Opcode.ASTORE && !afterMarkerConstant)
+        override fun visitVarInsn(opcode: Opcode, varIndex: Int) = decide(true)
 
         override fun visitFieldInsn(
             opcode: Opcode,
             owner: JvmInternalName,
             name: NonEmptyString,
             descriptor: Descriptor
-        ) = decide(false)
+        ) = decide(true)
 
-        override fun visitLdcInsn(value: Any?) = decide(false)
+        override fun visitLdcInsn(value: Any?) = decide(true)
 
-        override fun visitIntInsn(opcode: Opcode, operand: Int) = decide(false)
+        override fun visitIntInsn(opcode: Opcode, operand: Int) = decide(true)
 
-        override fun visitJumpInsn(opcode: Opcode, label: Label) = decide(false)
+        override fun visitJumpInsn(opcode: Opcode, label: Label) = decide(opcode != Opcode.GOTO)
     }
 
     /** Where the replay of `new X; dup; invokespecial X.<init>()V` of a captured class has got to. */
@@ -479,6 +518,7 @@ internal object ReifiedClassVariantRewriter {
         /** The ops index of the last `InlineMarker.mark(0)`, which the call of a suspending function value follows. */
         private var beforeSuspendMarkerIndex = -1
         private val suspendingCalls = mutableListOf<SuspendingCall>()
+        private val suspendCasts = mutableListOf<SuspendCast>()
         private var lastSuspendCallIsFunctionValue = false
 
         /** Where a `pop` of a suspend call result has got to on the way to `aload local; areturn`, and the slot loaded. */
@@ -486,7 +526,7 @@ internal object ReifiedClassVariantRewriter {
         private var replacementSlot = 0
         private var replacesResult = false
 
-        private val prefix = SuspensionPrefix()
+        private val prefix = SuspensionPrefix(parameterLocals())
         private val statefulCalls = mutableListOf<StatefulCall>()
         private var suspensionCount = 0
         private var continuationLoads = 0
@@ -977,6 +1017,7 @@ internal object ReifiedClassVariantRewriter {
                 else -> castingParameter = parameter
             }
             ops += { it.castSuspendResult { visitVarInsn(Opcode.ALOAD, cls) } }
+            suspendCasts += SuspendCast(ops.lastIndex, bound, cls)
         }
 
         private fun pendingArrayMarker(): Boolean =
@@ -1074,7 +1115,7 @@ internal object ReifiedClassVariantRewriter {
             isInterface: Boolean,
         ) {
             if (owner == JvmTypes.INTRINSICS && name == MARKER) {
-                prefix.unsupported("a reified marker before the suspension")
+                prefix.reifiedMarker()
                 openMarker()
                 return
             }
@@ -1096,7 +1137,7 @@ internal object ReifiedClassVariantRewriter {
             val target = capturedSuperclasses[owner] ?: cloner.retarget(owner)
             val targetDescriptor = cloner.retarget(descriptor)
             val extendsSuspendCall = isSuspendCallOrItsMarker(owner, descriptor)
-            val stateMachineCandidate = noteCall(opcode, owner, descriptor)
+            val stateMachineCandidate = noteCall(opcode, owner, name, descriptor)
             val isBeforeSuspendMarker = owner == JvmTypes.INLINE_MARKER && lastConst?.first == BEFORE_SUSPEND_MARKER
             val emit: (
                 MethodVisitor
@@ -1304,7 +1345,7 @@ internal object ReifiedClassVariantRewriter {
         ) {
             val concat = bootstrapMethodHandle?.owner == JvmTypes.STRING_CONCAT_FACTORY.toString() &&
                 bootstrapMethodArguments.all { it is String || it is Int }
-            prefix.unsupported("an invokedynamic before the suspension")
+            if (concat) prefix.dynamic(descriptor) else prefix.unsupported("an invokedynamic before the suspension")
             val labels = typeSwitchLabels(bootstrapMethodHandle, bootstrapMethodArguments)
             if (concat || labels != null) {
                 labels?.firstOrNull { !access.isTrusted(it) && !access.isPublicClass(it) }?.let {
@@ -1376,13 +1417,14 @@ internal object ReifiedClassVariantRewriter {
         private fun noteCall(
             opcode: Opcode,
             owner: JvmInternalName,
-            descriptor: Descriptor
+            name: NonEmptyString,
+            descriptor: Descriptor,
         ): Boolean {
             val candidate = opcode == Opcode.INVOKESTATIC && isSuspendingCallWithMarker(descriptor)
             if (isSuspendingCall(owner, descriptor)) suspensionCount++
             when {
                 owner == JvmTypes.INLINE_MARKER -> prefix.inlineMarker()
-                !candidate -> prefix.call(opcode, owner, descriptor)
+                !candidate -> prefix.call(opcode, owner, name, descriptor)
             }
             return candidate
         }
@@ -1397,7 +1439,7 @@ internal object ReifiedClassVariantRewriter {
                 continuationLoadIndex = lastContinuationLoadIndex,
                 callIndex = ops.lastIndex,
                 argumentSlots = argumentSlots,
-                depth = prefix.depth,
+                stack = prefix.stack,
                 continuationDirectlyBefore = continuationLoadPrecedesMarker(),
                 locals = prefix.localsSnapshot(),
                 refusal = prefix.refusal,
@@ -1407,8 +1449,9 @@ internal object ReifiedClassVariantRewriter {
 
         private fun resultIsConsumed(call: StatefulCall): Boolean {
             val probe = ResultUseProbe()
-            for (op in ops.subList(call.callIndex + 1, ops.size)) {
-                op(probe)
+            val castIndices = suspendCasts.map { it.index }.toSet()
+            for (index in call.callIndex + 1..<ops.size) {
+                if (index in castIndices) probe.cast() else ops[index](probe)
                 if (probe.decided) break
             }
             return probe.consumed
@@ -1443,19 +1486,53 @@ internal object ReifiedClassVariantRewriter {
 
         private fun pointRefusal(): String? {
             val unknown = statefulCalls.last().refusal
-            val loaded = statefulCalls.firstOrNull { it.depth != it.argumentSlots }
+            val misaligned = statefulCalls.firstOrNull { !it.aligned }
+            val unspillable = statefulCalls.flatMap { it.held }.firstNotNullOfOrNull(::heldRefusal)
             val inaccessible = statefulCalls.flatMap { it.locals.values }.firstNotNullOfOrNull { local ->
                 local.narrowTo?.takeIf { it.startsWith("[") || !(access.isTrusted(it) || access.isPublicClass(it)) }
             }
             return when {
                 unknown != null -> "the operand stack at the suspension point is unknown: $unknown"
 
-                loaded != null -> "the operand stack at the suspension point holds more than the call's arguments"
+                misaligned != null -> "the arguments of a suspend call are not whole operand stack entries"
+
+                unspillable != null -> "the operand stack under a suspend call cannot be kept: $unspillable"
 
                 inaccessible != null ->
                     "a local kept across a suspension has the type $inaccessible, which the variant cannot name"
 
                 else -> null
+            }
+        }
+
+        private fun heldRefusal(value: StackValue): String? {
+            val type = value.type
+            return when {
+                value.uninitialized -> "an object that is still being constructed"
+
+                value.kind != SpillKind.OBJECT -> null
+
+                type == null -> "a reference of unknown type"
+
+                type.startsWith("[") || !(access.isTrusted(type) || access.isPublicClass(type)) ->
+                    "a value of the type $type, which the variant cannot name"
+
+                cloner.retarget(type) != type || type in capturedSuperclasses ->
+                    "a value of the type $type, which the variant replaces"
+
+                else -> null
+            }
+        }
+
+        private fun parameterLocals(): Map<Int, PrefixLocal> {
+            val types = suspendVariant?.let { Type.getArgumentTypes(it.descriptor) }.orEmpty()
+            val arguments = types.takeWhile { it.descriptor != JvmTypes.CONTINUATION_DESCRIPTOR }
+            var local = 0
+            return arguments.associate { type ->
+                val kind = slotKind(type.descriptor)
+                local to PrefixLocal(kind, type.internalName.takeIf { kind == SpillKind.OBJECT }).also {
+                    local += type.size
+                }
             }
         }
 
@@ -1471,7 +1548,7 @@ internal object ReifiedClassVariantRewriter {
          * Per suspension point, the locals the generated continuation keeps: every argument of the variant and each
          * local set before that point. A variant slot of a kind has the same spill field at every point.
          */
-        private fun spillSites(arguments: List<Type>): List<List<SpillSite>> {
+        private fun spillSites(arguments: List<Type>): List<PointSites> {
             val nextIndex = mutableMapOf<SpillKind, Int>()
             val spills = mutableMapOf<Pair<SpillKind, Int>, Spill>()
 
@@ -1484,16 +1561,28 @@ internal object ReifiedClassVariantRewriter {
                 SpillSite(spill(kind, slot(local)), slot(local), type.internalName.takeIf { kind == SpillKind.OBJECT })
                     .also { local += type.size }
             }
+            val parkingBase = staticSlot(maxLocals) + 2
             return statefulCalls.map { call ->
-                argumentSites + call.locals.filterKeys { it >= hostParameterSlots }.map { (index, held) ->
-                    SpillSite(spill(held.kind, slot(index)), slot(index), held.narrowTo)
+                var parking = parkingBase
+                val parked = (call.held + call.arguments).map { value ->
+                    ParkedValue(value.kind, parking).also { parking += value.slots }
                 }
+                PointSites(
+                    locals = argumentSites + call.locals.filterKeys { it >= hostParameterSlots }.map { (index, held) ->
+                        SpillSite(spill(held.kind, slot(index)), slot(index), held.narrowTo)
+                    },
+                    held = call.held.zip(parked).map { (value, place) ->
+                        SpillSite(spill(value.kind, place.slot), place.slot, value.type)
+                    },
+                    parked = parked,
+                )
             }
         }
 
         private fun buildStateMachine() {
             val consumed = statefulCalls.map(::resultIsConsumed)
             if (consumed.none { it }) return
+            if (consumed.all { it }) replaceSuspendCastsByPlainCasts()
             val refusal = "a suspend call whose result is not used shares the host with one whose result is used"
                 .takeIf { !consumed.all { it } } ?: statefulRefusal()
             if (refusal != null) {
@@ -1529,7 +1618,7 @@ internal object ReifiedClassVariantRewriter {
                 hostIsStatic = false,
                 evidence = evidence.map { it.descriptor },
                 arguments = arguments.map { it.descriptor },
-                spills = sites.flatten().map { it.spill }.toSet(),
+                spills = sites.flatMap { it.locals + it.held }.map { it.spill }.toSet(),
             )
             val frame = ReifiedSuspendContinuation.Frame(
                 continuationParameter = slot(continuation),
@@ -1540,10 +1629,20 @@ internal object ReifiedClassVariantRewriter {
             installStateMachine(layout, frame, sites)
         }
 
+        /** In a state machine a suspend result is an ordinary value, so `as T` of it needs no casting continuation. */
+        private fun replaceSuspendCastsByPlainCasts() {
+            for (site in suspendCasts) {
+                ops[site.index] =
+                    { it.cast(site.bound) { visitVarInsn(Opcode.ALOAD, site.cls) } }
+            }
+            suspendCasts.clear()
+            castingParameter = null
+        }
+
         private fun installStateMachine(
             layout: ReifiedSuspendContinuation.Layout,
             frame: ReifiedSuspendContinuation.Frame,
-            sites: List<List<SpillSite>>,
+            sites: List<PointSites>,
         ) {
             val start = Label()
             val stubs = statefulCalls.map { Label() }
@@ -1555,10 +1654,10 @@ internal object ReifiedClassVariantRewriter {
                     visitor.visitLabel(stub)
                     for (evidenceOp in evidenceOps()) evidenceOp(visitor)
                     with(layout) {
-                        for (site in sites[index]) {
-                            visitor
-                                .emitReload(frame, site.spill, site.variantSlot, site.narrowTo)
+                        for (site in sites[index].locals) {
+                            visitor.emitReload(frame, site.spill, site.variantSlot, site.narrowTo)
                         }
+                        for (site in sites[index].held) visitor.emitReloadOntoStack(frame, site.spill, site.narrowTo)
                     }
                     visitor.visitJumpInsn(Opcode.GOTO, resumes[index])
                 }
@@ -1574,15 +1673,18 @@ internal object ReifiedClassVariantRewriter {
             layout: ReifiedSuspendContinuation.Layout,
             frame: ReifiedSuspendContinuation.Frame,
             call: StatefulCall,
-            sites: List<SpillSite>,
+            sites: PointSites,
             label: Int,
             resume: Label,
         ) {
             val join = Label()
             ops[call.continuationLoadIndex] = { visitor ->
+                val parked = if (sites.held.isEmpty()) emptyList() else sites.parked
                 with(layout) {
-                    for (site in sites) visitor.emitSpill(frame, site.spill, site.variantSlot)
+                    for (place in parked.asReversed()) visitor.visitVarInsn(place.kind.store, place.slot)
+                    for (site in sites.locals + sites.held) visitor.emitSpill(frame, site.spill, site.variantSlot)
                     visitor.emitSetLabel(frame, label)
+                    for (place in parked) visitor.visitVarInsn(place.kind.load, place.slot)
                     visitor.emitLoadContinuation(frame)
                 }
             }
