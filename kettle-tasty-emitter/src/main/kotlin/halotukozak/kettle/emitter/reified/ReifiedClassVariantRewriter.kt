@@ -439,7 +439,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitIntInsn(opcode: Opcode, operand: Int) = decide(true)
 
-        override fun visitJumpInsn(opcode: Opcode, label: Label) = decide(true)
+        override fun visitJumpInsn(opcode: Opcode, label: Label) = decide(opcode != Opcode.GOTO)
     }
 
     /** Where the replay of `new X; dup; invokespecial X.<init>()V` of a captured class has got to. */
