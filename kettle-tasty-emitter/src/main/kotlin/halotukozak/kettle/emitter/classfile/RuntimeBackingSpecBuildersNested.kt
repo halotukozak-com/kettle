@@ -10,6 +10,7 @@ import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.CopyOverload
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.EnumClass
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ModuleFacade
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.PlainAccessors
+import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassErasureBridge
 import halotukozak.kettle.emitter.classfile.RuntimeBackingSpec.ValueClassMemberBridgeRoot
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3ConstructorApply
@@ -237,7 +238,8 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                     ]
                 }
 
-                !cls.isEnum && !cls.isTrait && cls.values.any { !it.isAbstract && !it.valueClassMemberBridge } -> {
+                !cls.isEnum && !cls.isTrait &&
+                    cls.values.any { !it.isAbstract && !it.valueClassMemberBridge && !it.directBridgeGetter } -> {
                     [plainAccessorsSpec(nestedRootInternalName, cls.simpleName, cls.values)]
                 }
 
@@ -252,6 +254,7 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
                 out += listOfNotNull(operatorAliasRootSpecFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(ctorDefaultForwardSpecFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(valueClassMemberBridgeSpec(cls, nestedRootInternalName, cls.simpleName))
+                out += listOfNotNull(nestedGenericCtorBridgeSpec(cls, nestedRootInternalName))
                 out += listOfNotNull(erasureOverloadRootFor(cls, nestedRootInternalName, cls.simpleName))
                 out += listOfNotNull(reifiedMemberSpec(cls, nestedRootInternalName, cls.simpleName))
                 if (!cls.isCase && !cls.isEnum && !cls.isValueClass) {
@@ -286,6 +289,19 @@ private val nestedSpecsForFunction: DeepRecursiveFunction<NestedWalk, Unit> =
             if (nestedCompanion != null) callRecursive(NestedWalk(nestedCompanion, cls.owner, null, out))
         }
         standaloneNestedModuleSpecsForFunction.callRecursive(walk)
+    }
+
+private fun nestedGenericCtorBridgeSpec(cls: Scala3ClassDef, rootInternalName: JvmInternalName): RuntimeBackingSpec? =
+    ifOrNull(cls.genericValueClassCtorParams.isNotEmpty() && !cls.isTrait) {
+        genericCtorBridgeOf(cls)?.let {
+            ValueClassErasureBridge(
+                rootInternalName = rootInternalName,
+                moduleInternalName = null,
+                simpleName = cls.simpleName,
+                valueClassErasureForwarders = [],
+                genericCtorBridge = it,
+            )
+        }
     }
 
 private fun companionCreatorsSpec(

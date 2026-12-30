@@ -31,6 +31,7 @@ import org.jetbrains.kotlin.ir.expressions.IrTry
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperator
 import org.jetbrains.kotlin.ir.expressions.IrTypeOperatorCall
 import org.jetbrains.kotlin.ir.expressions.IrWhen
+import org.jetbrains.kotlin.ir.symbols.IrClassSymbol
 import org.jetbrains.kotlin.ir.symbols.IrTypeParameterSymbol
 import org.jetbrains.kotlin.ir.types.IrSimpleType
 import org.jetbrains.kotlin.ir.types.IrType
@@ -606,7 +607,8 @@ private class ReifiedUseScan(
             return
         }
         for ((parameter, argument) in bound) {
-            val kinds = facts.markerKinds[parameter.owner.name.asString()].orEmpty()
+            val declared = facts.markerKinds[parameter.owner.name.asString()].orEmpty()
+            val kinds = if (argument.erasesToClass) declared intersect setOf(TYPE_OF_MARKER_KIND) else declared
             if (kinds.isEmpty()) continue
             found = true
             if (TYPE_OF_MARKER_KIND in kinds) addTypeOf(argument.reifiedMentions())
@@ -690,6 +692,13 @@ private class ReifiedUseScan(
             val element = simple.arguments.singleOrNull()?.typeOrNull ?: return false
             return element.isBareReified || element.isArrayOfReified
         }
+
+    /**
+     * A class type, `List<T>` or `Array<List<T>>`: kotlinc resolves every marker of it but `typeOf` to the erased class
+     * and leaves none behind. An array of a bare reified parameter, at any depth, still leaves one.
+     */
+    private val IrType.erasesToClass: Boolean
+        get() = classifierOrNull is IrClassSymbol && !isArrayOfReified
 
     private val IrType.mentionsReified: Boolean
         get() = classifierOrNull in reified || (this as? IrSimpleType)?.arguments.orEmpty().any {

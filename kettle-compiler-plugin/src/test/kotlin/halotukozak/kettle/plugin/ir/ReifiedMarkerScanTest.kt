@@ -1,5 +1,6 @@
 package halotukozak.kettle.plugin.ir
 
+import halotukozak.kettle.metadata.InlineCalleeReader
 import halotukozak.kettle.plugin.support.KettleCompilation
 import io.kotest.assertions.withClue
 import io.kotest.matchers.equals.shouldEqual
@@ -9,16 +10,17 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrModuleFragment
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.junit.jupiter.api.Test
+import java.nio.file.Path
 
 class ReifiedMarkerScanTest {
     private data class Verdict(val holdsMarker: Boolean?, val simple: Boolean)
 
     /** The verdicts are read inside the IR callback: lowering rewrites the bodies once generation returns. */
-    private fun verdicts(source: String): Map<String, Verdict> {
+    private fun verdicts(source: String, callees: InlineCalleeReader? = null): Map<String, Verdict> {
         var captured: Map<String, Verdict>? = null
         val _ = KettleCompilation.compile(
             "Reified.kt" to source.trimIndent(),
-            onIrModule = { module -> captured = module.reifiedFunctions() },
+            onIrModule = { module -> captured = module.reifiedFunctions(callees) },
         )
         return withClue("onIrModule never fired") { captured.shouldNotBeNull() }
     }
@@ -41,8 +43,19 @@ class ReifiedMarkerScanTest {
         return withClue("onIrModule never fired") { captured.shouldNotBeNull() }
     }
 
-    private fun IrModuleFragment.reifiedFunctions(): Map<String, Verdict> = reifiedFunctionDecls()
-        .associate { it.name.asString() to Verdict(it.hostHoldsReifiedMarker(null), it.reifiedMarkersAreSimple(null)) }
+    private fun IrModuleFragment.reifiedFunctions(callees: InlineCalleeReader?): Map<String, Verdict> =
+        reifiedFunctionDecls().associate {
+            it.name.asString() to Verdict(it.hostHoldsReifiedMarker(callees), it.reifiedMarkersAreSimple(callees))
+        }
+
+    private val stdlibCallees = InlineCalleeReader(
+        listOf(
+            Path.of(
+                Unit::class.java.protectionDomain.codeSource.location
+                    .toURI(),
+            ),
+        ),
+    )
 
     private fun IrModuleFragment.reifiedFunctionDecls(): List<IrSimpleFunction> = files
         .flatMap { file -> file.declarations.flatMap { it.withNestedFunctions() } }
@@ -434,6 +447,64 @@ class ReifiedMarkerScanTest {
         )
         verdicts["plainSuspend"]?.simple shouldEqual true
         verdicts["suspending"]?.simple shouldEqual false
+    }
+
+    @Test
+    fun `a combine over an array factory and a suspend transform behind a crossinline source builder is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            interface Sink<in T> {
+                suspend fun emit(value: T)
+            }
+
+            interface Source<out T> {
+                suspend fun collect(sink: Sink<T>)
+            }
+
+            inline fun <T> sourceOf(crossinline block: suspend Sink<T>.() -> Unit): Source<T> = object : Source<T> {
+                override suspend fun collect(sink: Sink<T>) {
+                    sink.block()
+                }
+            }
+
+            suspend fun <T : Any, R> combineLatest(
+                sink: Sink<R>,
+                sources: Array<Source<T>>,
+                arrayFactory: () -> Array<T?>,
+                transform: suspend Sink<R>.(Array<T>) -> Unit,
+            ) {}
+
+            inline fun <reified T : Any, R> combineAll(
+                sources: List<Source<T>>,
+                crossinline transform: suspend (Array<T>) -> R,
+            ): Source<R> {
+                val sourceArray = sources.toTypedArray()
+                return sourceOf {
+                    combineLatest(this, sourceArray, { arrayOfNulls<T>(sourceArray.size) }, { emit(transform(it)) })
+                }
+            }
+            """,
+            stdlibCallees,
+        )
+        verdicts["combineAll"] shouldEqual Verdict(holdsMarker = true, simple = true)
+    }
+
+    @Test
+    fun `an array creation over a class type mentioning the parameter leaves no marker but one over an array of it does`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            inline fun <reified T> ofLists(values: List<List<T>>): Array<List<T>> = values.toTypedArray()
+
+            inline fun <reified T> ofArrays(values: List<Array<T>>): Array<Array<T>> = values.toTypedArray()
+            """,
+            stdlibCallees,
+        )
+        verdicts["ofLists"] shouldEqual Verdict(holdsMarker = false, simple = false)
+        verdicts["ofArrays"] shouldEqual Verdict(holdsMarker = true, simple = false)
     }
 
     @Test

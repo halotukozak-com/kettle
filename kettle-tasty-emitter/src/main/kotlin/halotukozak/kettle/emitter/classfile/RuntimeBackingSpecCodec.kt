@@ -186,6 +186,7 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
         valueClassReturn,
         contextCount,
         reifiedDelegateDescriptor,
+        reifiedDelegatesToOverload,
     ) in defaultForwarders
     ) {
         val receiverText = receiverToken(receiverSource)
@@ -221,7 +222,8 @@ public companion fun RuntimeBackingSpec.render(spec: RuntimeBackingSpec): String
             underlyingSuffix + reifiedSuffix(reifiedClassParams, reifiedKTypeParams) +
             boxedReturnSuffix(boxedReturn) + valueClassSuffix +
             (if (contextCount == 0) "" else " ${SidecarSuffixTag.CONTEXT.token} $contextCount") +
-            (reifiedDelegateDescriptor?.let { " ${SidecarSuffixTag.DELEGATE.token} $it" } ?: "")
+            (reifiedDelegateDescriptor?.let { " ${SidecarSuffixTag.DELEGATE.token} $it" } ?: "") +
+            (if (reifiedDelegatesToOverload) " ${SidecarSuffixTag.DELEGATING.token}" else "")
     }
     val usingLast = if (spec is UsingLastRoot) spec.adapters else facade?.usingLastAdapters.orEmpty()
     for ((name, targetName, targetDescriptor, contextCount, valueCount) in usingLast) {
