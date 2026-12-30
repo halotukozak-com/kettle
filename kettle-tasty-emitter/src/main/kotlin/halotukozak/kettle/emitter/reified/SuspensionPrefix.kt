@@ -21,6 +21,7 @@ internal class StackValue(
     val kind: SpillKind,
     val type: JvmInternalName? = null,
     val uninitialized: Boolean = false,
+    val isNull: Boolean = false,
 ) {
     val slots: Int get() = if (kind == SpillKind.LONG || kind == SpillKind.DOUBLE) 2 else 1
 }
@@ -261,7 +262,7 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
 
             Opcode.NOP.underlying -> Unit
 
-            Opcode.ACONST_NULL.underlying -> push(SpillKind.OBJECT)
+            Opcode.ACONST_NULL.underlying -> values += StackValue(SpillKind.OBJECT, isNull = true)
 
             in Opcode.ICONST_M1.underlying..Opcode.ICONST_5.underlying -> push(SpillKind.INT)
 
@@ -419,7 +420,9 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     private fun storeReference(local: Int) {
         val value = pop() ?: return
         val type = value.type
-        if (type == null || value.uninitialized) {
+        if (value.isNull && locals[local] != null) {
+            noteStore(local)
+        } else if (type == null || value.uninitialized) {
             unsupported("a reference of unknown type stored in a local")
         } else {
             locals[local] = PrefixLocal(SpillKind.OBJECT, type)

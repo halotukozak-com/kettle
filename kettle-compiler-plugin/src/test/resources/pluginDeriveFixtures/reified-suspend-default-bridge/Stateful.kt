@@ -12,12 +12,12 @@ suspend fun park(): Int = suspendCoroutine { continuation -> pending = continuat
 
 suspend fun settle(n: Int): Int = park() + n
 
-suspend inline fun <reified T> probe(x: Any?, n: Int, extra: Int = 5, label: String = "p"): String = try {
+suspend inline fun <reified T> probe(x: Any?, n: Int, extra: Int = 5, label: String = "p", note: String? = null): String = try {
     val first = settle(n)
     val second = settle(first + extra)
-    label + ":" + (x is T).toString() + ":" + first + ":" + second
+    label + ":" + note + ":" + (x is T).toString() + ":" + first + ":" + second
 } catch (e: IllegalStateException) {
-    label + ":failed:" + e.message
+    label + ":" + note + ":failed:" + e.message
 }
 
 private fun takePending(): Continuation<Int> {
