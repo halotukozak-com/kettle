@@ -852,4 +852,91 @@ class ReifiedMarkerScanTest {
 
         AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("lambda"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
+
+    @Test
+    fun `a suspend host that hands a placeholder null to a suspend call whose result it stores is simple`() {
+        val bytes = hostClass {
+            suspendMethod("placeholderStored") {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitInsn(Opcodes.ACONST_NULL)
+                inlineMarker(0)
+                visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/scan/Other", "next", SUSPEND_DESC, false)
+                inlineMarker(1)
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 2)
+                visitVarInsn(Opcodes.ALOAD, 2)
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("placeholderStored"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a suspend host that hands a local holding null to a suspend call whose result it stores is simple`() {
+        val bytes = hostClass {
+            suspendMethod("nullLocal") {
+                visitInsn(Opcodes.ACONST_NULL)
+                visitVarInsn(Opcodes.ASTORE, 2)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ALOAD, 2)
+                inlineMarker(0)
+                visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/scan/Other", "next", SUSPEND_DESC, false)
+                inlineMarker(1)
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 3)
+                visitVarInsn(Opcodes.ALOAD, 3)
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("nullLocal"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a suspend host that hands a local holding another value to a suspend call is not simple`() {
+        val bytes = hostClass {
+            suspendMethod("otherLocal") {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ASTORE, 2)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ALOAD, 2)
+                inlineMarker(0)
+                visitMethodInsn(Opcodes.INVOKESTATIC, "kettle/scan/Other", "next", SUSPEND_DESC, false)
+                inlineMarker(1)
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 3)
+                visitVarInsn(Opcodes.ALOAD, 3)
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("otherLocal"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a suspend host that calls an inlined suspend lambda with a placeholder null continuation is simple`() {
+        val bytes = hostClass {
+            suspendMethod("lambdaPlaceholder") {
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitTypeInsn(Opcodes.CHECKCAST, "kotlin/jvm/functions/Function2")
+                visitVarInsn(Opcodes.ALOAD, 0)
+                inlineMarker(3)
+                visitInsn(Opcodes.ACONST_NULL)
+                visitMethodInsn(
+                    Opcodes.INVOKEINTERFACE,
+                    "kotlin/jvm/functions/Function2",
+                    "invoke",
+                    "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+                    true,
+                )
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 2)
+                visitVarInsn(Opcodes.ALOAD, 2)
+                visitInsn(Opcodes.ARETURN)
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("lambdaPlaceholder"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
 }
