@@ -274,6 +274,11 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             hostName = kotlinSetterName(value.name),
             companionOuterInternalName = companionOuterInternalName,
             companionFieldName = companionFieldNameFor(host),
+            hostNameResolution = if (value.erasesAnyVal()) {
+                HostNameResolution.KOTLIN_VALUE_CLASS_MANGLED
+            } else {
+                HostNameResolution.EXACT
+            },
         )
     }
     // A getter-less, @JvmField-hoisted companion val (KmProperty.getterSignature == null,

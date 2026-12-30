@@ -1386,6 +1386,10 @@ internal object ReifiedClassVariantRewriter {
             return candidate
         }
 
+        /** The continuation load, the marker's constant and the marker call, with nothing but labels between them. */
+        private fun continuationLoadPrecedesMarker(): Boolean = lastContinuationLoadIndex >= 0 &&
+            (lastContinuationLoadIndex + 1..beforeSuspendMarkerIndex).count { it !in labelIndices } == 2
+
         private fun recordStatefulCall(descriptor: Descriptor) {
             val argumentSlots = Type.getArgumentTypes(descriptor).sumOf { it.size }
             statefulCalls += StatefulCall(
@@ -1393,7 +1397,7 @@ internal object ReifiedClassVariantRewriter {
                 callIndex = ops.lastIndex,
                 argumentSlots = argumentSlots,
                 depth = prefix.depth,
-                continuationDirectlyBefore = lastContinuationLoadIndex == beforeSuspendMarkerIndex - 2,
+                continuationDirectlyBefore = continuationLoadPrecedesMarker(),
                 locals = prefix.localsSnapshot(),
                 refusal = prefix.refusal,
             )
