@@ -379,7 +379,15 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Test compiler plugin
-        run: ./gradlew :kettle-compiler-plugin:test --continue -PscalaTestVersion=${{ matrix.scala3-version }}
+        run: ./gradlew :kettle-compiler-plugin:test --continue -Pcoverage -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      - name: Upload coverage to Codecov
+        if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: compiler-plugin
+          fail_ci_if_error: false
 
       - name: Summarize skipped tests
         if: always()
@@ -444,7 +452,15 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build and test everything else
-        run: ./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test -PscalaTestVersion=${{ matrix.scala3-version }}
+        run: ./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test -Pcoverage -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      - name: Upload coverage to Codecov
+        if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: rest
+          fail_ci_if_error: false
 
       - name: Summarize skipped tests
         if: always()
@@ -496,8 +512,16 @@ jobs:
 
       - name: Test Gradle plugin
         run: >-
-          ./gradlew :kettle-gradle-plugin:test --continue
+          ./gradlew :kettle-gradle-plugin:test --continue -Pcoverage
           -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      - name: Upload coverage to Codecov
+        if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          flags: gradle-plugin
+          fail_ci_if_error: false
 
       - name: Summarize skipped tests
         if: always()
