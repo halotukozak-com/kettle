@@ -16,7 +16,7 @@ import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import io.kotest.matchers.collections.shouldContainAll
-import io.kotest.matchers.shouldBe
+import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldBeBlank
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.Label
@@ -158,7 +158,7 @@ class ReifiedSuspendContinuationTest {
         val bytes = layout.generate()
         verify(bytes, loader())
         val clazz = loader().loadClass("kettle.sample.Facade\$probe\$1")
-        clazz.superclass.name shouldBe "kotlin.coroutines.jvm.internal.ContinuationImpl"
+        clazz.superclass.name shouldEqual "kotlin.coroutines.jvm.internal.ContinuationImpl"
         clazz.fields.map { it.name } shouldContainAll listOf("result", "label", "evidence0", "I\$0")
     }
 
@@ -171,17 +171,16 @@ class ReifiedSuspendContinuationTest {
     fun `a callee that completes at once returns its value without a suspension`() {
         SettleCallee.suspends = false
         val completion = Completion()
-        probe(completion) shouldBe 101
-        completion.outcome shouldBe null
+        probe(completion) shouldEqual 101
+        completion.outcome shouldEqual null
     }
 
     @Test
     fun `a callee that suspends resumes the variant with the spilled argument through the generated class`() {
         SettleCallee.suspends = true
         val completion = Completion()
-        probe(completion) shouldBe COROUTINE_SUSPENDED
-        val parked = requireNotNull(SettleCallee.parked) { "the callee parked the continuation it was handed" }
-        parked.resume(41)
-        completion.outcome shouldBe Result.success(42)
+        probe(completion) shouldEqual COROUTINE_SUSPENDED
+        SettleCallee.parked?.resume(41)
+        completion.outcome shouldEqual Result.success(42)
     }
 }
