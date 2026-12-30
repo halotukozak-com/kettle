@@ -26,13 +26,13 @@ internal class StackValue(
 }
 
 /** The operand stack and the locals known to be set on every path that reaches a point. */
-private class FlowState(val stack: List<StackValue>, val locals: Map<Int, PrefixLocal>)
+private class FlowState(val stack: List<StackValue>, val locals: Map<Int, PrefixLocal>,)
 
 /**
  * The instructions of a host, tracked for the typed operand stack they leave and the locals they set, so that the
  * state at each suspending call can be read off. Forward jumps are followed: the state at a jump is kept for its
  * target and merged with the state that falls through to it, so only locals set on every path count as set. A
- * backward jump is not understood.
+ * backward jump must meet the operand stack its target had.
  *
  * Only loads, constants, stores, plain arithmetic, field reads, calls and the casts around a suspend result are
  * understood. Anything else makes [refusal] say why the stack at the suspension point cannot be told, which the
@@ -51,6 +51,7 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     private val pending = mutableMapOf<Label, FlowState>()
     private val labelSteps = mutableMapOf<Label, Int>()
     private val labelLocals = mutableMapOf<Label, Map<Int, PrefixLocal>>()
+    private val labelStacks = mutableMapOf<Label, List<SpillKind>>()
     private val handlers = mutableMapOf<Label, Handler>()
     private val storeLog = mutableListOf<Pair<Int, Int>>()
     private var step = 0
@@ -58,7 +59,11 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     /** Slots that two paths reaching a label filled with different types; a call must not be made while one is set. */
     private val ambiguous = mutableSetOf<Int>()
 
-    private class Handler(val start: Label, val end: Label, val type: JvmInternalName)
+    private class Handler(
+        val start: Label,
+        val end: Label,
+        val type: JvmInternalName
+    )
 
     var refusal: String? = null
         private set
@@ -71,16 +76,17 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     /** Whether a local holds different types on different paths, so that it cannot be kept across a suspension. */
     val hasAmbiguousLocal: Boolean get() = ambiguous.isNotEmpty()
 
-    fun tryCatch(start: Label, end: Label, handler: Label, type: JvmInternalName) {
+    fun tryCatch(
+        start: Label,
+        end: Label,
+        handler: Label,
+        type: JvmInternalName
+    ) {
         handlers.putIfAbsent(handler, Handler(start, end, type))
     }
 
     fun jump(opcode: Opcode, label: Label) {
         step++
-        if (label in labelSteps) {
-            unsupported("a backward jump")
-            return
-        }
         when (opcode.underlying) {
             Opcode.GOTO.underlying -> Unit
 
@@ -92,7 +98,8 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
 
             else -> unsupported("the jump $opcode before the suspension")
         }
-        reach(label, FlowState(values.toList(), locals.toMap()))
+        val state = FlowState(values.toList(), locals.toMap())
+        if (label in labelSteps) backEdge(label, state) else reach(label, state)
         if (opcode == Opcode.GOTO) reachable = false
     }
 
@@ -114,6 +121,7 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
             }
         }
         labelLocals[label] = locals.toMap()
+        labelStacks[label] = values.map { it.kind }
     }
 
     /** `return` and `athrow` end the path; what the instruction takes off the stack goes with it. */
@@ -125,6 +133,10 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
             else -> popSlots(1)
         }
         reachable = false
+    }
+
+    private fun backEdge(head: Label, state: FlowState) {
+        if (state.stack.map { it.kind } != labelStacks[head]) unsupported("a loop that keeps a different operand stack")
     }
 
     private fun reach(label: Label, state: FlowState) {

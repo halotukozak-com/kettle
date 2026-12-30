@@ -331,13 +331,20 @@ internal object AsmClassFacts {
             it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
         }
         return calls.any { it.resultIsUsed() } && !continuationReassigned && calls.all { call ->
-            call.opcode == Opcodes.INVOKESTATIC && call.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
+            (call.isStaticSuspendCall() || call.isFunctionValueCall()) &&
                 call.previousRealInsnSkippingInlineMarkers().let {
                     it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
                 } &&
                 call.resultIsUsedOrReturnedOrDropped()
         }
     }
+
+    private fun MethodInsnNode.isStaticSuspendCall(): Boolean =
+        opcode == Opcodes.INVOKESTATIC && desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)
+
+    private fun MethodInsnNode.isFunctionValueCall(): Boolean =
+        opcode == Opcodes.INVOKEINTERFACE && !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
+            previousRealInsn().isInlineMarkerCall(BEFORE_SUSPEND_MARKER)
 
     private fun MethodInsnNode.resultIsUsed(): Boolean {
         val result = nextRealInsnSkippingInlineMarkers()

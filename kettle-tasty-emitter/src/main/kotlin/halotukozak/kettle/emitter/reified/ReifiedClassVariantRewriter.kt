@@ -149,6 +149,8 @@ internal object ReifiedClassVariantRewriter {
     private const val DROPPED_UNIT_OPS = 2
     private const val BEFORE_SUSPEND_MARKER = 0
     private const val HEX_RADIX = 16
+    private const val UNSUPPORTED_CONSUMED_CALL =
+        "the result of a suspend call is used, but the call is not a plain call"
     private const val CONTINUATION_CLASS_INFIX = "\$kettleResume\$"
 
     fun rewrite(
@@ -526,8 +528,14 @@ internal object ReifiedClassVariantRewriter {
         private var replacementSlot = 0
         private var replacesResult = false
 
+        /** The state machine call whose result the host replaces with a value it held. */
+        private var replacedCall: StatefulCall? = null
+
         private val prefix = SuspensionPrefix(parameterLocals())
         private val statefulCalls = mutableListOf<StatefulCall>()
+
+        /** The ops indices of suspension points that are not state machine calls. */
+        private val otherSuspensions = mutableListOf<Int>()
 
         /** The ops of `InlineMarker.mark(n)` calls: the constant pushed for each and the call. */
         private val markerOps = mutableSetOf<Int>()
@@ -535,9 +543,7 @@ internal object ReifiedClassVariantRewriter {
         private var continuationLoads = 0
         private var continuationReassigned = false
         private var lastContinuationLoadIndex = -1
-        private var backwardJump = false
         private var maxLocals = 0
-        private val visitedLabels = mutableSetOf<Label>()
 
         /** The operations that dispatch on the generated continuation before the body, when the host is a state machine. */
         var dispatchOps: List<(MethodVisitor) -> Unit> = emptyList()
@@ -862,6 +868,7 @@ internal object ReifiedClassVariantRewriter {
             labelIndices += shifted.map { it - 1 }
             ops.removeAt(poppedSuspendResultIndex)
             suspendingCalls.last().local = replacementSlot
+            replacedCall = statefulCalls.lastOrNull()
             replacesResult = true
             poppedSuspendResultIndex = -1
             add { it.returnReplaced() }
@@ -1147,7 +1154,7 @@ internal object ReifiedClassVariantRewriter {
             ) -> Unit = { it.visitMethodInsn(opcode, target, name, targetDescriptor, isInterface) }
             addCall(owner, descriptor, emit)
             if (isBeforeSuspendMarker) beforeSuspendMarkerIndex = ops.lastIndex
-            if (stateMachineCandidate) recordStatefulCall(descriptor)
+            if (stateMachineCandidate) recordStatefulCall(opcode, descriptor)
             if (extendsSuspendCall) suspendCallIndex = ops.lastIndex
             endPrologueAfter(opcode, name)
         }
@@ -1306,7 +1313,6 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitJumpInsn(opcode: Opcode, label: Label) {
             prefix.jump(opcode, label)
-            if (label in visitedLabels) backwardJump = true
             if (opcode == Opcode.GOTO) {
                 keepingHeldValue { add { it.visitJumpInsn(opcode, label) } }
             } else {
@@ -1316,7 +1322,6 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitLabel(label: Label) {
             prefix.label(label)
-            visitedLabels += label
             ops += { it.visitLabel(label) }
             labelIndices += ops.lastIndex
         }
@@ -1374,7 +1379,6 @@ internal object ReifiedClassVariantRewriter {
             vararg labels: Label
         ) {
             prefix.unsupported("a switch before the suspension")
-            if (labels.any { it in visitedLabels } || dflt in visitedLabels) backwardJump = true
             add { it.visitTableSwitchInsn(min, max, dflt, *labels) }
         }
 
@@ -1384,7 +1388,6 @@ internal object ReifiedClassVariantRewriter {
             labels: Array<Label>?
         ) {
             prefix.unsupported("a switch before the suspension")
-            if (labels.orEmpty().any { it in visitedLabels } || dflt in visitedLabels) backwardJump = true
             add { it.visitLookupSwitchInsn(dflt, keys, labels) }
         }
 
@@ -1420,9 +1423,11 @@ internal object ReifiedClassVariantRewriter {
             name: NonEmptyString,
             descriptor: Descriptor,
         ): Boolean {
-            val candidate = opcode == Opcode.INVOKESTATIC && descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) &&
-                continuationLoadPrecedes(ops.size)
-            if (isSuspendingCall(owner, descriptor)) suspensionCount++
+            val candidate = isStateMachineCallShape(opcode, owner, descriptor) && continuationLoadPrecedes(ops.size)
+            if (isSuspendingCall(owner, descriptor)) {
+                suspensionCount++
+                if (!candidate) otherSuspensions += ops.size
+            }
             when {
                 owner == JvmTypes.INLINE_MARKER -> {
                     prefix.inlineMarker()
@@ -1434,12 +1439,24 @@ internal object ReifiedClassVariantRewriter {
             return candidate
         }
 
+        /** A static call taking the trailing `Continuation`, or the interface call of a suspending function value. */
+        private fun isStateMachineCallShape(
+            opcode: Opcode,
+            owner: JvmInternalName,
+            descriptor: Descriptor,
+        ): Boolean = when (opcode) {
+            Opcode.INVOKESTATIC -> descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL)
+            Opcode.INVOKEINTERFACE -> isFunctionValueCall(owner, descriptor)
+            else -> false
+        }
+
         /** The host's continuation is loaded right before the call at [callIndex], with only labels and inline markers between. */
         private fun continuationLoadPrecedes(callIndex: Int): Boolean = lastContinuationLoadIndex >= 0 &&
             (lastContinuationLoadIndex + 1..<callIndex).all { it in labelIndices || it in markerOps }
 
-        private fun recordStatefulCall(descriptor: Descriptor) {
-            val argumentSlots = Type.getArgumentTypes(descriptor).sumOf { it.size }
+        private fun recordStatefulCall(opcode: Opcode, descriptor: Descriptor) {
+            val receiverSlots = if (opcode == Opcode.INVOKESTATIC) 0 else 1
+            val argumentSlots = Type.getArgumentTypes(descriptor).sumOf { it.size } + receiverSlots
             statefulCalls += StatefulCall(
                 continuationLoadIndex = lastContinuationLoadIndex,
                 callIndex = ops.lastIndex,
@@ -1454,10 +1471,10 @@ internal object ReifiedClassVariantRewriter {
             prefix.suspended(argumentSlots)
         }
 
-        private fun resultIsConsumed(call: StatefulCall): Boolean {
+        private fun resultIsConsumed(callIndex: Int): Boolean {
             val probe = ResultUseProbe()
             val castIndices = suspendCasts.map { it.index }.toSet()
-            for (index in call.callIndex + 1..<ops.size) {
+            for (index in callIndex + 1..<ops.size) {
                 if (index in castIndices) probe.cast() else ops[index](probe)
                 if (probe.decided) break
             }
@@ -1474,8 +1491,6 @@ internal object ReifiedClassVariantRewriter {
 
             suspensionCount != statefulCalls.size ->
                 "the result of a suspend call is used in a host with a suspension point that is not a plain static call"
-
-            backwardJump -> "the result of a suspend call is used in a host that loops"
 
             castingParameter != null || replacesResult ->
                 "a suspend call result is cast to a reified type in a host whose call result is also used"
@@ -1587,8 +1602,15 @@ internal object ReifiedClassVariantRewriter {
         }
 
         private fun buildStateMachine() {
-            val consumed = statefulCalls.map(::resultIsConsumed)
-            if (consumed.none { it }) return
+            val consumed = statefulCalls.map { it !== replacedCall && resultIsConsumed(it.callIndex) }
+            if (consumed.none { it }) {
+                if (otherSuspensions.any(::resultIsConsumed)) reject(UNSUPPORTED_CONSUMED_CALL)
+                return
+            }
+            if (otherSuspensions.any(::resultIsConsumed)) {
+                reject(UNSUPPORTED_CONSUMED_CALL)
+                return
+            }
             replaceSuspendCastsByPlainCasts()
             val refusal = statefulRefusal()
             if (refusal != null) {
@@ -1708,7 +1730,7 @@ internal object ReifiedClassVariantRewriter {
 
         override fun visitEnd() {
             if (pendingKind != null) reject("a reified marker is not followed by its operation")
-            if (statefulCalls.isNotEmpty()) buildStateMachine()
+            if (statefulCalls.isNotEmpty() || otherSuspensions.isNotEmpty()) buildStateMachine()
         }
     }
 }
