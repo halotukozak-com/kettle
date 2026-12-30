@@ -1240,12 +1240,11 @@ internal object ReifiedClassVariantRewriter {
          * Only markers and labels lie between the before-suspend marker and the call. A sealed prologue records no
          * instruction past its end, so it counts only a call right behind the marker.
          */
-        private fun followsBeforeSuspendMarker(): Boolean =
-            if (sealed) {
-                beforeSuspendMarkerIndex == ops.lastIndex
-            } else {
-                (beforeSuspendMarkerIndex + 1..ops.lastIndex).all { it in markerOps || it in labelIndices }
-            }
+        private fun followsBeforeSuspendMarker(): Boolean = if (sealed) {
+            beforeSuspendMarkerIndex == ops.lastIndex
+        } else {
+            (beforeSuspendMarkerIndex + 1..ops.lastIndex).all { it in markerOps || it in labelIndices }
+        }
 
         /** The call of a suspending function value, which carries no trailing `Continuation` in its descriptor. */
         private fun isFunctionValueCall(owner: JvmInternalName, descriptor: Descriptor): Boolean =
