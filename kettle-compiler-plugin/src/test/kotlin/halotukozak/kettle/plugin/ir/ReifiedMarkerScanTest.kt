@@ -957,6 +957,8 @@ class ReifiedMarkerScanTest {
 
             suspend inline fun <reified T> elvis(x: Any?): String = (x as? T)?.let { respond(it.toString()) } ?: respond("n")
 
+            suspend inline fun <reified T> inInlinedLambda(x: Any?): String = inlineRun { respond((x is T).toString()) }
+
             suspend inline fun <reified T> inLambda(x: Any?): String {
                 inlineRun { if (x is T) return respond("a") }
                 return respond("b")
@@ -990,13 +992,15 @@ class ReifiedMarkerScanTest {
             "valueClassResult",
             "omittedDefault",
             "inlineCallee",
-            "elvis",
             "inLambda",
         )
         for (name in refused) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
         }
         for (name in listOf("delegatingResultUsed", "delegatingStored", "delegatingInTry")) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
+        }
+        for (name in listOf("elvis", "inInlinedLambda")) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
         }
         verdicts["inCondition"] shouldEqual Verdict(holdsMarker = true, simple = true)

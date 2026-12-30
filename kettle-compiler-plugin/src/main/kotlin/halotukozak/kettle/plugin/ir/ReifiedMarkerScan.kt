@@ -187,8 +187,7 @@ private class ReifiedUseScan(
     val isStatefulSuspension: Boolean
         get() = suspendCallCount >= 1 && !statefulCallRefused
 
-    private fun IrCall.isStatefulShape(): Boolean = inlinedLambdaDepth == followedBodyDepth &&
-        argumentsByParameter.none { (_, argument) -> argument == null } &&
+    private fun IrCall.isStatefulShape(): Boolean = argumentsByParameter.none { (_, argument) -> argument == null } &&
         argumentsByParameter.none { (_, argument) ->
             (argument is IrFunctionExpression && symbol.owner.isInline) || argument is IrCallableReference<*>
         } &&
@@ -198,6 +197,10 @@ private class ReifiedUseScan(
 
     override fun visitReturn(expression: IrReturn): IrExpression {
         val inTailScope = tryDepth == 0 && inlinedLambdaDepth == followedBodyDepth
+        if (expression.returnTargetSymbol == tailTarget?.symbol && inlinedLambdaDepth > followedBodyDepth) {
+            suspendCallOutsideTail = true
+            statefulCallRefused = true
+        }
         if (expression.returnTargetSymbol == tailTarget?.symbol && inTailScope) {
             tailCalls += expression.value.returnedCalls()
         }
@@ -428,7 +431,7 @@ private class ReifiedUseScan(
             }
         }
         if (clonedScope != null && expression !in regeneratedLambdas) return visitNestedLambda(expression)
-        if (inlinedLambdaDepth > followedBodyDepth) {
+        if (inlinedLambdaDepth > followedBodyDepth && !expression.function.isSuspend) {
             unclassifiable = true
             return super.visitFunctionExpression(expression)
         }
