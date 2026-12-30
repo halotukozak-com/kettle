@@ -1,0 +1,13 @@
+# A pull request runs only the test jobs its paths select; a job that did not run keeps its last uploaded coverage.
+flag_management:
+  default_rules:
+    carryforward: true
+
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true

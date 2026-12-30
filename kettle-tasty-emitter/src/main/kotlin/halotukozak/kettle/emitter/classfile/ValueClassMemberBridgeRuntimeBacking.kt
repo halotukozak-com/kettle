@@ -138,7 +138,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
      * [bridge]'s descriptor as kotlinc compiled it: [RuntimeBackingSpec.ValueClassMemberBridge.hostDescriptor]
      * when a generic value class is bridged, else `Object` at every direct `kotlin.Result` position.
      */
-    private fun hostDescriptorOf(bridge: RuntimeBackingSpec.ValueClassMemberBridge): Descriptor {
+    internal fun hostDescriptorOf(bridge: RuntimeBackingSpec.ValueClassMemberBridge): Descriptor {
         bridge.hostDescriptor?.let { return it }
         val type = Type.getMethodType(bridge.descriptor)
         val params = type.argumentTypes.mapIndexed { index, argType ->
@@ -166,6 +166,34 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         }
     }
 
+    /** Converts the argument just loaded for [bridge]'s parameter [index] to the type the host method takes. */
+    internal fun MethodVisitor.emitHostArgument(
+        bridge: RuntimeBackingSpec.ValueClassMemberBridge,
+        index: Int,
+        argType: Type,
+        hostParam: Type,
+    ) {
+        if (index in bridge.paramBridgedIndices) {
+            emitUnboxParam(bridge, argType, hostParam)
+        } else if (argType.descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
+            hostParam.descriptor != JvmTypes.OBJECT_DESCRIPTOR
+        ) {
+            visitTypeInsn(Opcode.CHECKCAST, hostParam)
+        }
+    }
+
+    /** Boxes the host method's result into [bridge]'s return type when that position is bridged. */
+    internal fun MethodVisitor.emitBridgedReturn(bridge: RuntimeBackingSpec.ValueClassMemberBridge) {
+        if (!bridge.returnBridged) return
+        if (bridge.hostDescriptor == null) {
+            with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
+        } else {
+            val box = Type.getReturnType(bridge.descriptor).internalName
+            val raw = Type.getReturnType(hostDescriptorOf(bridge)).descriptor
+            visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, Descriptor("($raw)L$box;"), false)
+        }
+    }
+
     /** Emits [bridge]'s whole body into [this@emitBody]: `ALOAD 0`; `GETFIELD` the underlying value ONLY when
      *  [target] is a static twin (shape 1, [Target.fieldDescriptor] non-null); load every declared
      *  parameter from local slots; `INVOKEVIRTUAL`/`INVOKESTATIC` [target]; return [bridge]'s own return
@@ -184,13 +212,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
         var slot = 1
         for ((index, argType) in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
-            if (index in bridge.paramBridgedIndices) {
-                emitUnboxParam(bridge, argType, hostParams[index])
-            } else if (argType.descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
-                hostParams[index].descriptor != JvmTypes.OBJECT_DESCRIPTOR
-            ) {
-                visitTypeInsn(Opcode.CHECKCAST, hostParams[index])
-            }
+            emitHostArgument(bridge, index, argType, hostParams[index])
             slot += argType.size
         }
         visitMethodInsn(
@@ -200,15 +222,7 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             target.methodDescriptor,
             false,
         )
-        if (bridge.returnBridged) {
-            if (bridge.hostDescriptor == null) {
-                with(DirectBoxBridgeRuntimeBacking) { emitBoxImpl() }
-            } else {
-                val box = Type.getReturnType(bridge.descriptor).internalName
-                val raw = Type.getReturnType(hostDescriptorOf(bridge)).descriptor
-                visitMethodInsn(Opcode.INVOKESTATIC, box, JvmNames.BOX_IMPL, Descriptor("($raw)L$box;"), false)
-            }
-        }
+        emitBridgedReturn(bridge)
         visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
 
