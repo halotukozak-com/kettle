@@ -1601,7 +1601,7 @@ class ReifiedClassVariantRewriterTest {
     @Test
     fun `an anonymous class extending a continuation state machine base is refused`() {
         val result = rewriteMatcher(
-            anonymousClass(superName = "kotlin/coroutines/jvm/internal/ContinuationImpl") {
+            anonymousClass(superName = "kotlin/coroutines/jvm/internal/RestrictedContinuationImpl") {
                 visitVarInsn(Opcode.ALOAD, 1)
                 marker(3, "T")
                 visitTypeInsn(Opcode.INSTANCEOF, JvmInternalName("java/lang/Object"))
