@@ -175,9 +175,6 @@ private class ReifiedUseScan(
     private var suspendCallCount = 0
     private var statefulCallRefused = false
 
-    /** Calls that stand as a statement of their own, so that kotlinc pops their result. */
-    private val droppedCalls = mutableSetOf<IrCall>()
-
     /**
      * Whether every suspend call is one whose result is used: the rewrite builds a state
      * machine for it, so it need not be a tail call.
@@ -185,18 +182,13 @@ private class ReifiedUseScan(
     val isStatefulSuspension: Boolean
         get() = suspendCallCount >= 1 && !statefulCallRefused
 
-    private fun IrExpression.initializingCall(): IrCall? = when (this) {
-        is IrCall -> this
-        is IrTypeOperatorCall -> argument.initializingCall()
-        else -> null
-    }
-
-    private fun IrCall.isStatefulCandidate(): Boolean = this !in droppedCalls && !symbol.owner.isInline &&
-        inlinedLambdaDepth == followedBodyDepth &&
+    private fun IrCall.isStatefulShape(): Boolean = inlinedLambdaDepth == followedBodyDepth &&
         argumentsByParameter.none { (_, argument) ->
             argument is IrFunctionExpression || argument is IrCallableReference<*>
         } &&
-        !type.isUnit() && !type.isNothing() && type.classOrNull?.owner?.isValue != true
+        !type.isNothing() && type.classOrNull?.owner?.isValue != true
+
+    private fun IrCall.isStatefulCandidate(): Boolean = !symbol.owner.isInline && isStatefulShape()
 
     override fun visitReturn(expression: IrReturn): IrExpression {
         val inTailScope = tryDepth == 0 && inlinedLambdaDepth == followedBodyDepth
@@ -288,18 +280,20 @@ private class ReifiedUseScan(
         markUnreachable(callee)
         inlinedLambdas += expression.inlinedLambdaArguments()
         regeneratedLambdas += expression.crossinlineLambdaArguments()
-        if (clonedScope == null && callee.isSuspend) {
-            suspendCallCount++
-            if (!expression.isPlainTailCall && expression !in followedTailCalls &&
-                !expression.returnsHeldValueAfterSuspension()
-            ) {
-                suspendCallOutsideTail = true
-                if (!expression.isStatefulCandidate()) statefulCallRefused = true
-            } else {
-                statefulCallRefused = true
-            }
-        }
+        if (clonedScope == null && callee.isSuspend) noteSuspendCall(expression)
         return super.visitCall(expression)
+    }
+
+    private fun noteSuspendCall(expression: IrCall) {
+        suspendCallCount++
+        if (!expression.isPlainTailCall && expression !in followedTailCalls &&
+            !expression.returnsHeldValueAfterSuspension()
+        ) {
+            suspendCallOutsideTail = true
+            if (!expression.isStatefulCandidate()) statefulCallRefused = true
+        } else if (!expression.isPlainTailCall || !expression.isStatefulShape()) {
+            statefulCallRefused = true
+        }
     }
 
     /**
@@ -457,17 +451,6 @@ private class ReifiedUseScan(
             }
         })
         return calls
-    }
-
-    override fun visitBlockBody(body: IrBlockBody): IrBody {
-        body.statements.mapNotNullTo(droppedCalls) { (it as? IrExpression)?.initializingCall() }
-        return super.visitBlockBody(body)
-    }
-
-    override fun visitContainerExpression(expression: IrContainerExpression): IrExpression {
-        val dropped = if (expression.type.isUnit()) expression.statements else expression.statements.dropLast(1)
-        dropped.mapNotNullTo(droppedCalls) { (it as? IrExpression)?.initializingCall() }
-        return super.visitContainerExpression(expression)
     }
 
     override fun visitVariable(declaration: IrVariable): IrStatement {

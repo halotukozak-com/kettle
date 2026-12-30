@@ -318,7 +318,8 @@ internal object AsmClassFacts {
     }
 
     /**
-     * A suspend host whose suspension points all have their result used (cast, then stored): kotlinc
+     * A suspend host whose suspension points all have their result used (cast, then stored) or returned straight away,
+     * with at least one used: kotlinc
      * compiles it into one linear body that never checks for `COROUTINE_SUSPENDED`, which Kettle turns into a state
      * machine of its own. Each call must be static and take the host's own, never reassigned `Continuation`; how the
      * operand stack looks at a call is left to the rewrite, which refuses what it cannot spill.
@@ -329,15 +330,22 @@ internal object AsmClassFacts {
         val continuationReassigned = instructions.any {
             it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
         }
-        return calls.isNotEmpty() && !continuationReassigned && calls.all { call ->
-            val result = call.nextRealInsnSkippingInlineMarkers()
+        return calls.any { it.resultIsUsed() } && !continuationReassigned && calls.all { call ->
             call.opcode == Opcodes.INVOKESTATIC && call.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
                 call.previousRealInsnSkippingInlineMarkers().let {
                     it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
                 } &&
-                (result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE || result.isReifiedAsCast())
+                call.resultIsUsedOrReturnedOrDropped()
         }
     }
+
+    private fun MethodInsnNode.resultIsUsed(): Boolean {
+        val result = nextRealInsnSkippingInlineMarkers()
+        return result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE || result.isReifiedAsCast()
+    }
+
+    private fun MethodInsnNode.resultIsUsedOrReturnedOrDropped(): Boolean =
+        resultIsUsed() || returnsResultOrUnit() || nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.POP
 
     /**
      * Whether the call's result is returned straight away, or popped and replaced by `Unit` right before the return;

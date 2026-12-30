@@ -8,6 +8,7 @@ import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NonEmptyString
+import org.objectweb.asm.Label
 
 /** A host local set before a suspension: its spill [kind] and, for a reference, the type its value was cast to. */
 internal data class PrefixLocal(val kind: SpillKind, val narrowTo: JvmInternalName? = null)
@@ -24,9 +25,14 @@ internal class StackValue(
     val slots: Int get() = if (kind == SpillKind.LONG || kind == SpillKind.DOUBLE) 2 else 1
 }
 
+/** The operand stack and the locals known to be set on every path that reaches a point. */
+private class FlowState(val stack: List<StackValue>, val locals: Map<Int, PrefixLocal>)
+
 /**
- * The straight-line instructions of a host, tracked for the typed operand stack they leave and the locals they set,
- * so that the state at each suspending call can be read off.
+ * The instructions of a host, tracked for the typed operand stack they leave and the locals they set, so that the
+ * state at each suspending call can be read off. Forward jumps are followed: the state at a jump is kept for its
+ * target and merged with the state that falls through to it, so only locals set on every path count as set. A
+ * backward jump is not understood.
  *
  * Only loads, constants, stores, plain arithmetic, field reads, calls and the casts around a suspend result are
  * understood. Anything else makes [refusal] say why the stack at the suspension point cannot be told, which the
@@ -41,13 +47,134 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
 
     val stack: List<StackValue> get() = values.toList()
 
+    private var reachable = true
+    private val pending = mutableMapOf<Label, FlowState>()
+    private val labelSteps = mutableMapOf<Label, Int>()
+    private val labelLocals = mutableMapOf<Label, Map<Int, PrefixLocal>>()
+    private val handlers = mutableMapOf<Label, Handler>()
+    private val storeLog = mutableListOf<Pair<Int, Int>>()
+    private var step = 0
+
+    /** Slots that two paths reaching a label filled with different types; a call must not be made while one is set. */
+    private val ambiguous = mutableSetOf<Int>()
+
+    private class Handler(val start: Label, val end: Label, val type: JvmInternalName)
+
     var refusal: String? = null
         private set
 
-    /** The host locals a store set so far, by host local index. */
-    private val locals = linkedMapOf<Int, PrefixLocal>()
+    /** The host locals known to be set here, by host local index. */
+    private var locals = linkedMapOf<Int, PrefixLocal>().also { it.putAll(parameters) }
 
     fun localsSnapshot(): Map<Int, PrefixLocal> = locals.toMap()
+
+    /** Whether a local holds different types on different paths, so that it cannot be kept across a suspension. */
+    val hasAmbiguousLocal: Boolean get() = ambiguous.isNotEmpty()
+
+    fun tryCatch(start: Label, end: Label, handler: Label, type: JvmInternalName) {
+        handlers.putIfAbsent(handler, Handler(start, end, type))
+    }
+
+    fun jump(opcode: Opcode, label: Label) {
+        step++
+        if (label in labelSteps) {
+            unsupported("a backward jump")
+            return
+        }
+        when (opcode.underlying) {
+            Opcode.GOTO.underlying -> Unit
+
+            Opcode.IFEQ.underlying, Opcode.IFNE.underlying, Opcode.IFLT.underlying, Opcode.IFGE.underlying,
+            Opcode.IFGT.underlying, Opcode.IFLE.underlying, Opcode.IFNULL.underlying, Opcode.IFNONNULL.underlying,
+            -> popSlots(1)
+
+            in Opcode.IF_ICMPEQ.underlying..Opcode.IF_ACMPNE.underlying -> popSlots(2)
+
+            else -> unsupported("the jump $opcode before the suspension")
+        }
+        reach(label, FlowState(values.toList(), locals.toMap()))
+        if (opcode == Opcode.GOTO) reachable = false
+    }
+
+    fun label(label: Label) {
+        step++
+        labelSteps[label] = step
+        val incoming = pending.remove(label)
+        val handler = handlers[label]
+        when {
+            reachable && incoming != null -> adopt(merge(FlowState(values.toList(), locals.toMap()), incoming))
+
+            !reachable && incoming != null -> adopt(incoming)
+
+            !reachable && handler != null -> adopt(handlerState(handler))
+
+            !reachable -> {
+                unsupported("code that no jump of the host reaches before the suspension")
+                reachable = true
+            }
+        }
+        labelLocals[label] = locals.toMap()
+    }
+
+    /** `return` and `athrow` end the path; what the instruction takes off the stack goes with it. */
+    private fun terminate(opcode: Opcode) {
+        step++
+        when (opcode.underlying) {
+            Opcode.RETURN.underlying -> Unit
+            Opcode.LRETURN.underlying, Opcode.DRETURN.underlying -> popSlots(2)
+            else -> popSlots(1)
+        }
+        reachable = false
+    }
+
+    private fun reach(label: Label, state: FlowState) {
+        val known = pending[label]
+        pending[label] = if (known == null) state else merge(known, state)
+    }
+
+    private fun adopt(state: FlowState) {
+        values.clear()
+        values += state.stack
+        locals = linkedMapOf<Int, PrefixLocal>().also { it.putAll(state.locals) }
+        reachable = true
+    }
+
+    private fun handlerState(handler: Handler): FlowState {
+        val from = labelSteps[handler.start]
+        val until = labelSteps[handler.end]
+        val atStart = labelLocals[handler.start]
+        if (from == null || until == null || atStart == null) {
+            unsupported("an exception handler whose try range is not known")
+            return FlowState(emptyList(), emptyMap())
+        }
+        val rewritten = storeLog.filter { (at, _) -> at in from..until }.map { it.second }.toSet()
+        return FlowState(
+            listOf(StackValue(SpillKind.OBJECT, handler.type)),
+            atStart.filterKeys { it !in rewritten },
+        )
+    }
+
+    private fun merge(first: FlowState, second: FlowState): FlowState {
+        if (first.stack.size != second.stack.size ||
+            first.stack.zip(second.stack).any { (a, b) -> a.kind != b.kind || a.uninitialized != b.uninitialized }
+        ) {
+            unsupported("operand stacks of different shapes meeting at a label")
+            return first
+        }
+        val stack = first.stack.zip(second.stack).map { (a, b) ->
+            if (a.type == b.type) a else StackValue(a.kind, null, a.uninitialized)
+        }
+        val merged = linkedMapOf<Int, PrefixLocal>()
+        for ((slot, local) in first.locals) {
+            val other = second.locals[slot] ?: continue
+            if (local == other) {
+                merged[slot] = local
+            } else {
+                ambiguous += slot
+            }
+        }
+        return FlowState(stack, merged)
+    }
 
     /** The suspending call consumed [argumentSlots] of the stack and left the result of type `Object`. */
     fun suspended(argumentSlots: Int) {
@@ -98,6 +225,7 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     }
 
     fun localInstruction(opcode: Opcode, local: Int) {
+        step++
         val underlying = opcode.underlying
         when (underlying) {
             Opcode.ISTORE.underlying -> store(local, SpillKind.INT, 1)
@@ -109,7 +237,7 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
             Opcode.LLOAD.underlying -> push(SpillKind.LONG)
             Opcode.FLOAD.underlying -> push(SpillKind.FLOAT)
             Opcode.DLOAD.underlying -> push(SpillKind.DOUBLE)
-            Opcode.ALOAD.underlying -> push(SpillKind.OBJECT, (locals[local] ?: parameters[local])?.narrowTo)
+            Opcode.ALOAD.underlying -> push(SpillKind.OBJECT, locals[local]?.narrowTo)
             else -> unsupported("a local instruction $opcode before the suspension")
         }
     }
@@ -117,6 +245,8 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     fun instruction(opcode: Opcode) {
         val underlying = opcode.underlying
         when (underlying) {
+            in Opcode.IRETURN.underlying..Opcode.RETURN.underlying, Opcode.ATHROW.underlying -> terminate(opcode)
+
             Opcode.NOP.underlying -> Unit
 
             Opcode.ACONST_NULL.underlying -> push(SpillKind.OBJECT)
@@ -130,6 +260,8 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
             in Opcode.DCONST_0.underlying..Opcode.DCONST_1.underlying -> push(SpillKind.DOUBLE)
 
             Opcode.DUP.underlying -> duplicate()
+
+            Opcode.POP.underlying -> popSlots(1)
 
             in Opcode.IADD.underlying..Opcode.DREM.underlying -> {
                 val kind = ARITHMETIC_KINDS[(underlying - Opcode.IADD.underlying) % ARITHMETIC_KINDS.size]
@@ -253,6 +385,11 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
         for (index in values.indices) if (values[index] === receiver) values[index] = ready
     }
 
+    private fun noteStore(local: Int) {
+        storeLog += step to local
+        ambiguous -= local
+    }
+
     private fun storeReference(local: Int) {
         val value = pop() ?: return
         val type = value.type
@@ -260,6 +397,7 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
             unsupported("a reference of unknown type stored in a local")
         } else {
             locals[local] = PrefixLocal(SpillKind.OBJECT, type)
+            noteStore(local)
         }
     }
 
@@ -271,6 +409,7 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     ) {
         popSlots(slots)
         locals[local] = PrefixLocal(kind, narrowTo)
+        noteStore(local)
     }
 
     private companion object {
