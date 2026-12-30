@@ -2087,6 +2087,19 @@ class ValueClassMappingTest {
     }
 
     @Test
+    fun `a data class with a Result constructor parameter derives without a diagnostic`() {
+        val result = mapModuleWithClass(
+            KClassDecl(
+                packageName = PKG,
+                simpleName = NES("Box"),
+                shape = KPlainClass(isData = true),
+                primaryConstructorParams = [KValueParam(NES("result"), resultRef(KTypeRef.INT))],
+            ),
+        )
+        result.diagnostics.shouldBeEmpty()
+    }
+
+    @Test
     fun `an abstract property of a nullable Result derives without a diagnostic`() {
         val result = mapModuleWithClass(
             KClassDecl(
