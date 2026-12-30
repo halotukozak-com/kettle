@@ -283,9 +283,23 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
 
             in Opcode.INEG.underlying..Opcode.DNEG.underlying -> Unit
 
+            in Opcode.ISHL.underlying..Opcode.LUSHR.underlying -> {
+                val kind = integralKind(underlying - Opcode.ISHL.underlying)
+                popSlots(kind.slotsOf() + 1)
+                push(kind)
+            }
+
+            in Opcode.IAND.underlying..Opcode.LXOR.underlying -> {
+                val kind = integralKind(underlying - Opcode.IAND.underlying)
+                popSlots(kind.slotsOf() * 2)
+                push(kind)
+            }
+
             else -> unsupported("the instruction $opcode before the suspension")
         }
     }
+
+    private fun integralKind(offset: Int): SpillKind = if (offset % 2 == 0) SpillKind.INT else SpillKind.LONG
 
     private fun SpillKind.slotsOf(): Int = if (this == SpillKind.LONG || this == SpillKind.DOUBLE) 2 else 1
 

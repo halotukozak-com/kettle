@@ -351,6 +351,9 @@ internal object ModuleFacadeRuntimeBacking {
     }
         ?: facadeParams.lastIndex
 
+    private fun Descriptor.takesContinuation(): Boolean =
+        Type.getArgumentTypes(this).any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
+
     /**
      * Where the state machine of a suspend forwarder resumes: its own method of the facade. A forwarder that rewrites
      * its arguments or its result around the host call (a vararg `Seq`, a bridged value class) has no such method.
@@ -963,6 +966,11 @@ internal object ModuleFacadeRuntimeBacking {
                     forwarder.reifiedClassParams.isNotEmpty() -> {
                         val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
                         val bridge = NES($$"$${forwarder.hostName}$default")
+                        val bridgeVariant = if (forwarder.defaultMethodDescriptor.takesContinuation()) {
+                            ReifiedClassVariantRewriter.SuspendVariant(moduleInternalName, bridge, bridgeDescriptor)
+                        } else {
+                            null
+                        }
                         val rewritten = rewrittenDefaultBridges.getOrPut(bridge to bridgeDescriptor) {
                             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
                             @Suppress("ForbiddenMethodCall")
@@ -993,6 +1001,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 hostClassBytes,
                                 externalClassBytes,
                                 forwarder.reifiedKTypeParams.toSet(),
+                                suspendVariant = bridgeVariant,
                             )
                         }
                         val mismatch = (rewritten as? ReifiedClassVariantRewriter.Result.Ok)

@@ -132,8 +132,7 @@ internal object AsmClassFacts {
             }
         } && (
             !host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) ||
-                methods.all { it.suspendCallsOnlyInTailPosition() } ||
-                methods.singleOrNull()?.everySuspensionResultIsUsed() == true
+                methods.all { it.suspendCallsOnlyInTailPosition() || it.everySuspensionResultIsUsed() }
         )
     }
 
