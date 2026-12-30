@@ -72,18 +72,6 @@ private fun KPropertyDecl.refusesScalaOverride(callsMangledGetter: Boolean): Boo
 private fun KPropertyDecl.hasMangledResultGetter(ownerIsValueClass: Boolean): Boolean =
     !ownerIsValueClass && jvmGetterName != null && type.isDirectResult
 
-context(mapper: KotlinToScala3Mapper, _: BreakContext, _: KSourceLocation)
-private fun KPropertyDecl.refuseAbstractNullableResult(fullName: NonEmptyString, ownerIsValueClass: Boolean) {
-    if (!ownerIsValueClass && isAbstract && type.isResult && type.isNullable) {
-        mapper.refuseAndAbort(
-            UnsupportedConstruct.VALUE_CLASS,
-            "property",
-            fullName,
-            "an abstract property of a nullable kotlin.Result has no bridge to its name-mangled JVM getter",
-        )
-    }
-}
-
 /** An AnyVal-typed var that overrides an aliased var repeats the alias, or scalac sees an unrelated second var. */
 context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.repeatsAliasedAnyValVar(): Boolean =
@@ -122,7 +110,6 @@ internal fun KPropertyDecl.toScala3(
         val underlying = bridgedValueClassUnderlying(hasOwnAccessor, ownerIsValueClass, isConstructorProperty)
         val bridgedGetter = underlying != null || hasMangledResultGetter(ownerIsValueClass) ||
             (hasOwnAccessor && type.isBridgedGenericValueClass)
-        refuseAbstractNullableResult(ownerFullName dot name, ownerIsValueClass)
         if (erased == null) {
             val boxedGetter =
                 !isMutable && !isAbstract && !isOverride && !ownerIsValueClass && type.isBoxedGenericValueClass

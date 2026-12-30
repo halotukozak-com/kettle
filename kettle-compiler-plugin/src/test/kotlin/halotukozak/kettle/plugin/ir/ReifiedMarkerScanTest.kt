@@ -462,7 +462,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a crossinline lambda stays unclassifiable, a lambda nested in a lambda and a SAM lambda are simple`() {
+    fun `a crossinline lambda and a SAM lambda are simple, a lambda nested in an inlined lambda is not`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -491,7 +491,6 @@ class ReifiedMarkerScanTest {
             """,
         )
         val refused = listOf(
-            "viaCrossinline",
             "nestedInInlined",
             "typeOfInside",
             "typeOfThroughCallee",
@@ -499,6 +498,7 @@ class ReifiedMarkerScanTest {
         for (name in refused) {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
         }
+        withClue("viaCrossinline") { verdicts["viaCrossinline"]?.simple shouldEqual true }
         withClue("viaSam") { verdicts["viaSam"]?.simple shouldEqual true }
         withClue("nestedLambda") { verdicts["nestedLambda"]?.simple shouldEqual true }
     }
