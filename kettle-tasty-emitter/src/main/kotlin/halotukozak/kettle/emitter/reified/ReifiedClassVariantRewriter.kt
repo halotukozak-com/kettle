@@ -1756,23 +1756,8 @@ internal object ReifiedClassVariantRewriter {
                     visitor.visitLabel(stub)
                     hostInstanceOp()?.invoke(visitor)
                     for (evidenceOp in evidenceOps()) evidenceOp(visitor)
-                    with(layout) {
-                        for (site in sites[index].locals) {
-                            if (site.spill == null) {
-                                visitor.visitInsn(Opcode.ACONST_NULL)
-                                visitor.visitVarInsn(Opcode.ASTORE, site.variantSlot)
-                            } else {
-                                visitor.emitReload(frame, site.spill, site.variantSlot, site.narrowTo)
-                            }
-                        }
-                        for (site in sites[index].held) {
-                            if (site.spill == null) {
-                                visitor.visitInsn(Opcode.ACONST_NULL)
-                            } else {
-                                visitor.emitReloadOntoStack(frame, site.spill, site.narrowTo)
-                            }
-                        }
-                    }
+                    for (site in sites[index].locals) visitor.reloadLocal(layout, frame, site)
+                    for (site in sites[index].held) visitor.reloadHeld(layout, frame, site)
                     visitor.visitJumpInsn(Opcode.GOTO, resumes[index])
                 }
                 visitor.visitLabel(start)
@@ -1780,6 +1765,32 @@ internal object ReifiedClassVariantRewriter {
             generatedClasses = mapOf(layout.name to layout.generate())
             statefulCalls.forEachIndexed { index, call ->
                 installSuspensionPoint(layout, frame, call, sites[index], index + 1, resumes[index])
+            }
+        }
+
+        /** Sets the local of [site] again on a resumption: a value from its spill, or `null` when it held the constant. */
+        private fun MethodVisitor.reloadLocal(
+            layout: ReifiedSuspendContinuation.Layout,
+            frame: ReifiedSuspendContinuation.Frame,
+            site: SpillSite,
+        ) {
+            if (site.spill == null) {
+                visitInsn(Opcode.ACONST_NULL)
+                visitVarInsn(Opcode.ASTORE, site.variantSlot)
+            } else {
+                with(layout) { emitReload(frame, site.spill, site.variantSlot, site.narrowTo) }
+            }
+        }
+
+        private fun MethodVisitor.reloadHeld(
+            layout: ReifiedSuspendContinuation.Layout,
+            frame: ReifiedSuspendContinuation.Frame,
+            site: SpillSite,
+        ) {
+            if (site.spill == null) {
+                visitInsn(Opcode.ACONST_NULL)
+            } else {
+                with(layout) { emitReloadOntoStack(frame, site.spill, site.narrowTo) }
             }
         }
 
