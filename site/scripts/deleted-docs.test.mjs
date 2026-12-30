@@ -21,8 +21,11 @@ const DELETED = [
   'docs/README.md',
 ];
 
+// The list of tracked files outgrew execFileSync's default 1 MiB output limit.
+const MAX_LISTING_BYTES = 64 * 1024 * 1024;
+
 const tracked = () =>
-  execFileSync('git', ['ls-files', '-z'], { cwd: REPO, encoding: 'utf8' })
+  execFileSync('git', ['ls-files', '-z'], { cwd: REPO, encoding: 'utf8', maxBuffer: MAX_LISTING_BYTES })
     .split('\0')
     .filter((file) => file && file !== SELF && !/\.(png|jpg|jar|ico|woff2?|svg)$/.test(file));
 
