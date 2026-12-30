@@ -149,7 +149,6 @@ internal object ReifiedClassVariantRewriter {
     private val IS_MARKED_NULLABLE = NES("isMarkedNullable")
     private const val DEFAULT_SUFFIX = "\$default"
     private const val DEFAULT_TAIL_SLOTS = 2
-    private const val DROPPED_UNIT_OPS = 2
     private const val BEFORE_SUSPEND_MARKER = 0
     private const val INLINE_SUSPEND_MARKER = 3
     private const val HEX_RADIX = 16
@@ -520,6 +519,13 @@ internal object ReifiedClassVariantRewriter {
         private var poppedSuspendResultIndex = -1
         private var unitAfterPopIndex = -1
 
+        /** The `pop` and `Unit` of an inlined body that drops the `Unit` of the one before and builds its own. */
+        private var trailingPopIndex = -1
+        private var trailingUnitIndex = -1
+
+        /** The `nop` and `goto` ops that kotlinc leaves between inlined bodies. */
+        private val transparentIndices = mutableSetOf<Int>()
+
         /** The reified parameter the result of a suspend call is cast to, once the host does so. */
         private var castingParameter: Int? = null
 
@@ -827,10 +833,12 @@ internal object ReifiedClassVariantRewriter {
                 pendingKind == ENUM_KIND && opcode == Opcode.ICONST_0 && !enumArrayOpen -> enumArrayOpen = true
                 isPopOfSuspendCall(opcode) -> keepPopOfSuspendCall(opcode)
                 isReturnOfReplacedResult(opcode) -> returnReplacedResult(opcode)
+                isTrailingPopOfUnit(opcode) -> keepTrailingPop(opcode)
                 isReturnOfDroppedUnit(opcode) -> returnCalleeResult(opcode)
                 opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> addReturn(opcode)
                 else -> keepingHeldValue(opcode == Opcode.NOP) { addPlainInsn(opcode) }
             }
+            if (opcode == Opcode.NOP) transparentIndices += ops.lastIndex
         }
 
         private fun expectDupAfterCapturedNew(opcode: Opcode) {
@@ -894,22 +902,41 @@ internal object ReifiedClassVariantRewriter {
             addReturn(opcode)
         }
 
-        private fun isReturnOfDroppedUnit(opcode: Opcode): Boolean =
-            opcode == Opcode.ARETURN && unitAfterPopIndex >= 0 &&
-                (unitAfterPopIndex + 1..ops.lastIndex).all { it in labelIndices }
+        private fun isReturnOfDroppedUnit(opcode: Opcode): Boolean {
+            val lastUnit = if (trailingUnitIndex >= 0) trailingUnitIndex else unitAfterPopIndex
+            return opcode == Opcode.ARETURN && lastUnit >= 0 && (lastUnit + 1..ops.lastIndex).all { it in labelIndices }
+        }
+
+        private fun isTrailingPopOfUnit(opcode: Opcode): Boolean = opcode == Opcode.POP && unitAfterPopIndex >= 0 &&
+            trailingPopIndex < 0 &&
+            (unitAfterPopIndex + 1..ops.lastIndex).all { it in labelIndices || it in transparentIndices }
+
+        private fun keepTrailingPop(opcode: Opcode) {
+            add { it.visitInsn(opcode) }
+            trailingPopIndex = ops.lastIndex
+        }
+
+        private fun removeOp(index: Int) {
+            val shiftedLabels = labelIndices.filter { it > index }
+            labelIndices.removeAll(shiftedLabels.toSet())
+            labelIndices += shiftedLabels.map { it - 1 }
+            val shiftedTransparent = transparentIndices.filter { it > index }
+            transparentIndices.removeAll(shiftedTransparent.toSet())
+            transparentIndices += shiftedTransparent.map { it - 1 }
+            ops.removeAt(index)
+        }
 
         /**
          * kotlinc drops a `Unit` callee's result, COROUTINE_SUSPENDED included, and returns `Unit`; the variant
          * returns the callee's result instead, which is `Unit` whenever the callee did not suspend.
          */
         private fun returnCalleeResult(opcode: Opcode) {
-            val shifted = labelIndices.filter { it > unitAfterPopIndex }
-            labelIndices.removeAll(shifted.toSet())
-            labelIndices += shifted.map { it - DROPPED_UNIT_OPS }
-            ops.removeAt(unitAfterPopIndex)
-            ops.removeAt(poppedSuspendResultIndex)
+            val dropped = listOf(trailingUnitIndex, trailingPopIndex, unitAfterPopIndex, poppedSuspendResultIndex)
+            for (index in dropped.filter { it >= 0 }) removeOp(index)
             unitAfterPopIndex = -1
             poppedSuspendResultIndex = -1
+            trailingPopIndex = -1
+            trailingUnitIndex = -1
             addReturn(opcode)
         }
 
@@ -1133,11 +1160,12 @@ internal object ReifiedClassVariantRewriter {
             }
             val target = cloner.retarget(owner)
             val targetDescriptor = cloner.retarget(descriptor)
-            val unitAfterPop =
-                opcode == Opcode.GETSTATIC && owner == JvmTypes.KOTLIN_UNIT && name == JvmNames.INSTANCE &&
-                    poppedSuspendResultIndex == ops.lastIndex && poppedSuspendResultIndex >= 0
+            val isUnit = opcode == Opcode.GETSTATIC && owner == JvmTypes.KOTLIN_UNIT && name == JvmNames.INSTANCE
+            val unitAfterPop = isUnit && poppedSuspendResultIndex == ops.lastIndex && poppedSuspendResultIndex >= 0
+            val unitAfterTrailingPop = isUnit && trailingPopIndex == ops.lastIndex && trailingPopIndex >= 0
             add { it.visitFieldInsn(opcode, target, name, targetDescriptor) }
             if (unitAfterPop) unitAfterPopIndex = ops.lastIndex
+            if (unitAfterTrailingPop) trailingUnitIndex = ops.lastIndex
         }
 
         override fun visitMethodInsn(
@@ -1380,6 +1408,7 @@ internal object ReifiedClassVariantRewriter {
             prefix.jump(opcode, label)
             if (opcode == Opcode.GOTO) {
                 keepingHeldValue { add { it.visitJumpInsn(opcode, label) } }
+                transparentIndices += ops.lastIndex
             } else {
                 add { it.visitJumpInsn(opcode, label) }
             }

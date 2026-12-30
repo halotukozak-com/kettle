@@ -970,6 +970,27 @@ class ReifiedMarkerScanTest {
                 inlineRun { record((x is T).toString()) }
             }
 
+            suspend inline fun <reified T> respondUnit(x: Any?) { record((x is T).toString()) }
+
+            suspend inline fun <reified T> statusThenRespond(x: Any?) {
+                record("status")
+                respondUnit<T>(x)
+            }
+
+            inline fun <reified T> typeInfoOf(): String {
+                val kind = try { T::class.toString() } catch (e: Throwable) { null }
+                return kind ?: "none"
+            }
+
+            suspend fun respondTyped(message: Any?, info: String) {}
+
+            suspend inline fun <reified T> respondInline(message: T) { respondTyped(message, typeInfoOf<T>()) }
+
+            suspend inline fun <reified T> respondAfterStatus(status: String, message: T) {
+                record(status)
+                respondInline(message)
+            }
+
             suspend inline fun <reified T> blockUnitNotLast(x: Any?) {
                 record((x is T).toString())
                 record("after")
@@ -998,6 +1019,8 @@ class ReifiedMarkerScanTest {
             "inlineCallee",
             "inLambda",
             "unitInInlinedLambda",
+            "statusThenRespond",
+            "respondAfterStatus",
         )
         for (name in refused) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
