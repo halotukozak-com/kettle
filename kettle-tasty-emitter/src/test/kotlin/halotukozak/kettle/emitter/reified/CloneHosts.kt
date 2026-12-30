@@ -122,6 +122,68 @@ inline fun CloneSource.keepIf(crossinline predicate: suspend (Any?) -> Boolean):
 /** The shape of `Flow.filterIsInstance`: the reified lambda sits in nested classes with continuation state machines. */
 inline fun <reified R> CloneSource.keepInstances(): CloneSource = keepIf { it is R }
 
+interface TypedSink<in T> {
+    suspend fun emit(value: T)
+}
+
+interface TypedSource<out T> {
+    suspend fun collect(sink: TypedSink<T>)
+}
+
+suspend fun <T : Any, R> combineLatest(
+    sink: TypedSink<R>,
+    sources: Array<TypedSource<T>>,
+    arrayFactory: () -> Array<T?>,
+    transform: suspend TypedSink<R>.(Array<T>) -> Unit,
+) {
+    val latest = arrayFactory()
+    for ((index, source) in sources.withIndex()) {
+        source.collect(
+            object : TypedSink<T> {
+                override suspend fun emit(value: T) {
+                    latest[index] = value
+                }
+            },
+        )
+    }
+    sink.transform(latest.requireNoNulls())
+}
+
+/** The shape of `combine(Iterable<Flow<T>>)`: a reified array factory and a transform inside an anonymous source. */
+inline fun <reified T : Any, R> combineAll(
+    sources: List<TypedSource<T>>,
+    crossinline transform: suspend (Array<T>) -> R,
+): TypedSource<R> {
+    val sourceArray = sources.toTypedArray()
+    return object : TypedSource<R> {
+        override suspend fun collect(sink: TypedSink<R>) {
+            combineLatest(sink, sourceArray, { arrayOfNulls<T>(sourceArray.size) }, { emit(transform(it)) })
+        }
+    }
+}
+
+fun arrayDescriber(): suspend (Array<String>) -> String = { values ->
+    values::class.java.simpleName + values.joinToString("+")
+}
+
+fun <T> typedSourceOf(vararg values: T): TypedSource<T> = object : TypedSource<T> {
+    override suspend fun collect(sink: TypedSink<T>) {
+        for (value in values) sink.emit(value)
+    }
+}
+
+fun <T> collectTyped(source: TypedSource<T>): List<T> = runSuspending {
+    val seen = mutableListOf<T>()
+    source.collect(
+        object : TypedSink<T> {
+            override suspend fun emit(value: T) {
+                seen += value
+            }
+        },
+    )
+    seen
+}
+
 fun sourceOf(vararg values: Any?): CloneSource = object : CloneSource {
     override suspend fun collect(sink: CloneSink) {
         for (value in values) {
