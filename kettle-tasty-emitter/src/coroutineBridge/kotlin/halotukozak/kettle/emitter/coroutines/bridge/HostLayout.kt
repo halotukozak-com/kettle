@@ -9,16 +9,16 @@ import org.jetbrains.org.objectweb.asm.tree.VarInsnNode
 
 /**
  * The parameter slots of a suspend host and of the method made from it. The host takes its arguments, then its
- * continuation; the made method takes the continuation before the `ClassTag` of each reified type, while kotlinc's
+ * continuation; the made method takes the continuation before the evidence of each reified type, while kotlinc's
  * transformer wants the continuation last. [shifted] and [fromTransformer] translate between the two arrangements.
  */
-internal class HostLayout(host: MethodNode, val evidenceCount: Int) {
+internal class HostLayout(host: MethodNode, private val evidence: List<ReifiedEvidence>) {
+    val evidenceCount: Int = evidence.size
     val isStatic: Boolean = host.access and Opcodes.ACC_STATIC != 0
     val arguments: List<Type> = Type.getArgumentTypes(host.desc).dropLast(1)
     val returnType: Type = Type.getReturnType(host.desc)
 
     private val continuationType: Type = Type.getObjectType(JvmTypes.CONTINUATION.toString())
-    private val evidenceType: Type = Type.getObjectType(JvmTypes.SCALA_CLASS_TAG.toString())
     private val lastArgument: Type = Type.getArgumentTypes(host.desc).lastOrNull() ?: Type.VOID_TYPE
 
     val continuationSlot: Int = (if (isStatic) 0 else 1) + arguments.sumOf { it.size }
@@ -32,9 +32,9 @@ internal class HostLayout(host: MethodNode, val evidenceCount: Int) {
         if (lastArgument != continuationType) refuse("the host does not take a continuation as its last parameter")
     }
 
-    private fun evidenceTypes(): Array<Type> = Array(evidenceCount) { evidenceType }
+    private fun evidenceTypes(): Array<Type> = Array(evidenceCount) { Type.getObjectType(evidence[it].type.toString()) }
 
-    /** The slot of the `ClassTag` of the [index]th reified type in the arrangement the transformer sees. */
+    /** The slot of the evidence of the [index]th reified type in the arrangement the transformer sees. */
     fun evidenceSlot(index: Int): Int = continuationSlot + index
 
     /** A copy of [host] that takes the `ClassTag` arguments before its continuation, every local after them moved up. */

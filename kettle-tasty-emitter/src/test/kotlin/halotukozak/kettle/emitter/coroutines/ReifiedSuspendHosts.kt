@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.coroutines
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import kotlin.reflect.typeOf
 
 object Parking {
     @JvmField
@@ -32,6 +33,81 @@ suspend inline fun <reified T> classLiteral(x: Any?): String {
 suspend inline fun <reified T> nullableCheck(x: Any?): String {
     val settled = settle(1)
     return (x is T?).toString() + ":" + settled
+}
+
+suspend inline fun <reified T> castTo(x: Any?): String {
+    val settled = settle(1)
+    val cast = x as T
+    return "$cast:$settled"
+}
+
+suspend inline fun <reified T : Comparable<T>> castToBounded(x: Any?): String {
+    val settled = settle(1)
+    val cast = x as T
+    return cast.compareTo(cast).toString() + ":" + settled
+}
+
+suspend inline fun <reified T> safeCastTo(x: Any?): String {
+    val settled = settle(1)
+    val cast = x as? T
+    return "$cast:$settled"
+}
+
+suspend inline fun <reified T> nulls(n: Int): String {
+    val settled = settle(1)
+    val array = arrayOfNulls<T>(n)
+    return array.javaClass.simpleName + ":" + array.size + ":" + settled
+}
+
+inline fun <reified A : Any> simpleNameOf(): String = A::class.java.simpleName
+
+suspend inline fun <reified T> arrayLiteral(): String {
+    val settled = settle(1)
+    return simpleNameOf<Array<T>>() + ":" + settled
+}
+
+suspend inline fun <reified T> typeName(): String {
+    val settled = settle(1)
+    return typeOf<T>().toString() + ":" + settled
+}
+
+suspend inline fun <reified T> nullableTypeName(): String {
+    val settled = settle(1)
+    return typeOf<T?>().toString() + ":" + settled
+}
+
+suspend inline fun <reified T> nullIsT(): String {
+    val settled = settle(1)
+    return (null is T).toString() + ":" + settled
+}
+
+suspend inline fun <reified U> innerIs(x: Any?): String {
+    val settled = settle(1)
+    return (x is U).toString() + ":" + settled
+}
+
+suspend inline fun <reified T> callsInner(x: Any?): String {
+    val inner = innerIs<T>(x)
+    val settled = settle(2)
+    return "$inner:$settled:" + (x as? T)
+}
+
+suspend inline fun <reified T> inLambda(x: Any?, y: Any?): String {
+    val settled = settle(1)
+    return listOf(x, y).map { it is T }.toString() + ":" + settled
+}
+
+suspend inline fun <reified T : Enum<T>> enumNames(): String {
+    val settled = settle(1)
+    return enumValues<T>().size.toString() + ":" + settled
+}
+
+suspend inline fun <reified T> anonymous(x: Any?): String {
+    val settled = settle(1)
+    val probe = object {
+        fun test() = x is T
+    }
+    return probe.test().toString() + ":" + settled
 }
 
 fun resumeParked(value: Int) {

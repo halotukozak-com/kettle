@@ -114,6 +114,10 @@ Each subfolder here is one test, discovered and run by `PluginDeriveFixtureFacto
         - `expectFiles` / `expectNoFiles` -- comma-separated relative emitted paths (for example
           `kettle/sample/Point.tasty`) that must / must not be present, matched exactly against the emitted
           file list. IR-plugin and `arrowCore` only; fail loudly in derived-jar mode.
+        - `expectFilesOnKotlinLines` -- comma-separated Kotlin lines (`19`..`24`); when set, `expectFiles` is only
+          enforced by the per-line `testKt<line>` task of one of them. A fixture whose `expectFiles` names output
+          that exists only where an engine path applies (for example the continuation class of kotlinc's own
+          coroutine transformer, which only some lines take) uses it.
         - `expectWarningCount` -- semicolon-separated `min..max=text` entries (either bound may be empty, for
           example `2..=anonymous-class body is dropped`): the number of Kettle warnings containing `text` must
           lie in the range. IR-plugin only. A malformed entry fails fast.

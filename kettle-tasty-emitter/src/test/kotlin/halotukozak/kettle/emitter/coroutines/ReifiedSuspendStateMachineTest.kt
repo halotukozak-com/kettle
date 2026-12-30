@@ -12,6 +12,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.util.CheckClassAdapter
@@ -22,6 +23,8 @@ import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
+import kotlin.reflect.KType
+import kotlin.reflect.typeOf
 
 class ReifiedSuspendStateMachineTest {
     private val host = JvmInternalName("halotukozak/kettle/emitter/coroutines/ReifiedSuspendHostsKt")
@@ -30,24 +33,27 @@ class ReifiedSuspendStateMachineTest {
         ?.use { it.readBytes() } ?: error("the test host class is missing")
     private val access = ClassAccess { if (it == host) hostBytes else null }
 
-    private fun request(name: String, variant: String = name): ReifiedSuspendStateMachine.Request =
-        ReifiedSuspendStateMachine.Request(
-            hostBytes = hostBytes,
-            hostOwner = host,
-            hostName = NES(name),
-            hostDescriptor = Descriptor("(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
-            variantOwner = host,
-            variantName = NES(variant),
-            variantDescriptor = Descriptor(
-                "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
-            ),
-            reifiedParameters = [NES("T")],
-            hasKTypeEvidence = false,
-            access = access,
-        )
+    private fun request(
+        name: String,
+        variant: String = name,
+        hostDescriptor: String = OBJECT_ARGUMENT,
+        evidenceDescriptor: String = CLASS_TAG,
+    ): ReifiedSuspendStateMachine.Request = ReifiedSuspendStateMachine.Request(
+        hostBytes = hostBytes,
+        hostOwner = host,
+        hostName = NES(name),
+        hostDescriptor = Descriptor(hostDescriptor),
+        variantOwner = host,
+        variantName = NES(variant),
+        variantDescriptor = Descriptor(
+            hostDescriptor.replace(")Ljava/lang/Object;", "$evidenceDescriptor)Ljava/lang/Object;"),
+        ),
+        reifiedParameters = [NES("T")],
+        access = access,
+    )
 
-    private fun declinedReason(name: String): String? =
-        when (val outcome = ReifiedSuspendStateMachine.build(request(name), source)) {
+    private fun declinedReason(name: String, hostDescriptor: String = OBJECT_ARGUMENT): String? =
+        when (val outcome = ReifiedSuspendStateMachine.build(request(name, hostDescriptor = hostDescriptor), source)) {
             is ReifiedSuspendStateMachine.Outcome.Declined -> outcome.reason
             is ReifiedSuspendStateMachine.Outcome.Built -> error("$name was turned into a state machine")
         }
@@ -58,13 +64,23 @@ class ReifiedSuspendStateMachineTest {
     }
 
     @Test
-    fun `a reified operation other than an is-check is declined with its operation`() {
-        declinedReason("classLiteral") shouldContain "reified operation"
+    fun `an enumValues marker is declined with its operation`() {
+        declinedReason("enumNames", NO_ARGUMENTS) shouldContain "operation kind 5"
     }
 
     @Test
-    fun `an is-check of a nullable type is declined`() {
-        declinedReason("nullableCheck") shouldContain "reified operation"
+    fun `a host that instantiates a class it reifies is declined`() {
+        declinedReason("anonymous") shouldContain "instantiates"
+    }
+
+    @Test
+    fun `a typeOf marker whose evidence is a class tag is declined`() {
+        val outcome = ReifiedSuspendStateMachine.build(
+            request("typeName", hostDescriptor = NO_ARGUMENTS, evidenceDescriptor = CLASS_TAG),
+            source,
+        )
+
+        (outcome as ReifiedSuspendStateMachine.Outcome.Declined).reason shouldContain "KType"
     }
 
     @Test
@@ -80,7 +96,6 @@ class ReifiedSuspendStateMachineTest {
                 "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;Ljava/lang/Object;)Ljava/lang/Object;",
             ),
             reifiedParameters = [NES("T")],
-            hasKTypeEvidence = false,
             access = access,
         )
 
@@ -91,18 +106,149 @@ class ReifiedSuspendStateMachineTest {
 
     @Test
     fun `a host that holds a state machine suspends and resumes through the generated continuation`() {
-        val machine = built("twoPoints", "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        val classes = facadeOf(machine)
-        val loader = InMemoryClassLoader(*classes.toList().toTypedArray(), parent = javaClass.classLoader)
-        classes.forEach { (name, bytes) -> verify(name, bytes, loader) }
-        val facade = loader.loadClass(FACADE.toString().replace('/', '.'))
-        val variant = facade.getMethod(
-            VARIANT,
-            Any::class.java,
-            Long::class.javaPrimitiveType,
-            Continuation::class.java,
-            ClassTag::class.java,
+        val outcome = run(
+            "twoPoints",
+            "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            [tag<String>()],
+            ["a", 7L],
+            resumptions = [10, 20],
         )
+
+        outcome.started shouldEqual COROUTINE_SUSPENDED
+        outcome.afterFirst shouldEqual 0
+        outcome.results.map { it.getOrNull() } shouldContain "true:7:11:31"
+    }
+
+    @Test
+    fun `a primitive class tag matches the boxed value in the same state machine`() {
+        val outcome = run(
+            "twoPoints",
+            "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            [ClassTag.apply<Any?>(Int::class.javaPrimitiveType)],
+            listOf<Any?>(5, 1L),
+            resumptions = [1, 2],
+        )
+
+        outcome.results.map { it.getOrNull() } shouldContain "true:1:2:4"
+    }
+
+    @Test
+    fun `a class literal of the type is the raw class of the tag`() {
+        resultOf("classLiteral", OBJECT_ARGUMENT, [tag<String>()], ["x"]) shouldEqual "String:11:x"
+        val primitive = ClassTag.apply<Any?>(Int::class.javaPrimitiveType)
+        resultOf("classLiteral", OBJECT_ARGUMENT, [primitive], ["x"]) shouldEqual "int:11:x"
+    }
+
+    @Test
+    fun `a class literal of the type is the class of the classifier of a KType evidence`() {
+        resultOf("classLiteral", OBJECT_ARGUMENT, [typeOf<List<String>>()], ["x"]) shouldEqual "List:11:x"
+    }
+
+    @Test
+    fun `a class literal of an array of the type is the class of an array of its box`() {
+        resultOf("arrayLiteral", NO_ARGUMENTS, [tag<String>()], []) shouldEqual "String[]:11"
+        resultOf("arrayLiteral", NO_ARGUMENTS, [ClassTag.apply<Any?>(Int::class.javaPrimitiveType)], []) shouldEqual
+            "Integer[]:11"
+    }
+
+    @Test
+    fun `an is-check of a nullable type accepts null and tests every other value`() {
+        resultOf("nullableCheck", OBJECT_ARGUMENT, [tag<String>()], [null]) shouldEqual "true:11"
+        resultOf("nullableCheck", OBJECT_ARGUMENT, [tag<String>()], ["a"]) shouldEqual "true:11"
+        resultOf("nullableCheck", OBJECT_ARGUMENT, [tag<String>()], [3]) shouldEqual "false:11"
+    }
+
+    @Test
+    fun `null is T asks a KType evidence whether it admits null`() {
+        resultOf("nullIsT", NO_ARGUMENTS, [typeOf<String>()], []) shouldEqual "false:11"
+        resultOf("nullIsT", NO_ARGUMENTS, [typeOf<String?>()], []) shouldEqual "true:11"
+    }
+
+    @Test
+    fun `a cast to the type passes a value of the class and refuses another after the resumption`() {
+        resultOf("castTo", OBJECT_ARGUMENT, [tag<String>()], ["a"]) shouldEqual "a:11"
+        failureOf("castTo", OBJECT_ARGUMENT, [tag<String>()], [3]).shouldBeInstanceOf<ClassCastException>()
+    }
+
+    @Test
+    fun `a cast to a bounded type keeps the bound for what follows`() {
+        resultOf("castToBounded", OBJECT_ARGUMENT, [tag<String>()], ["a"]) shouldEqual "0:11"
+    }
+
+    @Test
+    fun `a safe cast gives the value of the class and null for another`() {
+        resultOf("safeCastTo", OBJECT_ARGUMENT, [tag<String>()], ["a"]) shouldEqual "a:11"
+        resultOf("safeCastTo", OBJECT_ARGUMENT, [tag<String>()], [3]) shouldEqual "null:11"
+    }
+
+    @Test
+    fun `an array of the type is an array of the class of the tag`() {
+        resultOf("nulls", "(ILkotlin/coroutines/Continuation;)Ljava/lang/Object;", [tag<String>()], [3]) shouldEqual
+            "String[]:3:11"
+    }
+
+    @Test
+    fun `typeOf of the type is the KType evidence, made nullable for T question mark`() {
+        resultOf("typeName", NO_ARGUMENTS, [typeOf<List<String>>()], []) shouldEqual
+            "kotlin.collections.List<kotlin.String>:11"
+        resultOf("nullableTypeName", NO_ARGUMENTS, [typeOf<String>()], []) shouldEqual "kotlin.String?:11"
+        resultOf("nullableTypeName", NO_ARGUMENTS, [typeOf<String?>()], []) shouldEqual "kotlin.String?:11"
+    }
+
+    @Test
+    fun `markers of an inlined reified host reach the evidence under the name of the host`() {
+        val outcome = run("callsInner", OBJECT_ARGUMENT, [tag<String>()], ["a"], resumptions = [10, 20])
+
+        outcome.results.single().getOrNull() shouldEqual "true:11:22:a"
+    }
+
+    @Test
+    fun `markers inside an inlined lambda are rewritten like any other`() {
+        resultOf(
+            "inLambda",
+            "(Ljava/lang/Object;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            [tag<String>()],
+            ["a", 2],
+        ) shouldEqual
+            "[true, false]:11"
+    }
+
+    private class Outcome(
+        val started: Any?,
+        val afterFirst: Int,
+        val results: List<Result<Any?>>
+    )
+
+    private inline fun <reified T> tag() = ClassTag.apply<Any?>(T::class.java)
+
+    private fun resultOf(
+        name: String,
+        hostDescriptor: String,
+        evidence: List<Any>,
+        arguments: List<Any?>
+    ): Any? = run(name, hostDescriptor, evidence, arguments).results.single().getOrThrow()
+
+    private fun failureOf(
+        name: String,
+        hostDescriptor: String,
+        evidence: List<Any>,
+        arguments: List<Any?>
+    ): Throwable? = run(name, hostDescriptor, evidence, arguments).results.single().exceptionOrNull()
+
+    private fun run(
+        name: String,
+        hostDescriptor: String,
+        evidence: List<Any>,
+        arguments: List<Any?>,
+        resumptions: List<Int> = [10],
+    ): Outcome {
+        val tail = evidence.joinToString("") { if (it is KType) KTYPE else CLASS_TAG }
+        val variantDescriptor = hostDescriptor.replace(")Ljava/lang/Object;", "$tail)Ljava/lang/Object;")
+        val classes = facadeOf(built(name, hostDescriptor, variantDescriptor), variantDescriptor)
+        val loader = InMemoryClassLoader(*classes.toList().toTypedArray(), parent = javaClass.classLoader)
+        classes.forEach { (className, bytes) -> verify(className, bytes, loader) }
+        val facade = loader.loadClass(FACADE.toString().replace('/', '.'))
+        val variant = facade.methods.single { it.name == VARIANT }
         val results = mutableListOf<Result<Any?>>()
         val outer = object : Continuation<Any?> {
             override val context = EmptyCoroutineContext
@@ -113,53 +259,20 @@ class ReifiedSuspendStateMachineTest {
         }
 
         val started = variant
-            .invoke(facade.getField("MODULE\$").get(null), "a", 7L, outer, ClassTag.apply<Any?>(String::class.java))
-        resumeParked(10)
-        val betweenPoints = results.size
-        resumeParked(20)
-
-        started shouldEqual COROUTINE_SUSPENDED
-        betweenPoints shouldEqual 0
-        results.map { it.getOrNull() } shouldContain "true:7:11:31"
-    }
-
-    @Test
-    fun `a primitive class tag matches the boxed value in the same state machine`() {
-        val machine = built("twoPoints", "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;")
-        val classes = facadeOf(machine)
-        val loader = InMemoryClassLoader(*classes.toList().toTypedArray(), parent = javaClass.classLoader)
-        val facade = loader.loadClass(FACADE.toString().replace('/', '.'))
-        val variant = facade.getMethod(
-            VARIANT,
-            Any::class.java,
-            Long::class.javaPrimitiveType,
-            Continuation::class.java,
-            ClassTag::class.java,
-        )
-        val results = mutableListOf<Result<Any?>>()
-        val outer = object : Continuation<Any?> {
-            override val context = EmptyCoroutineContext
-
-            override fun resumeWith(result: Result<Any?>) {
-                results += result
-            }
+            .invoke(facade.getField("MODULE\$").get(null), *arguments.toTypedArray(), outer, *evidence.toTypedArray())
+        var afterFirst = 0
+        for ((index, value) in resumptions.withIndex()) {
+            resumeParked(value)
+            if (index == 0) afterFirst = results.size
         }
-
-        variant
-            .invoke(
-                facade.getField("MODULE\$").get(null),
-                5,
-                1L,
-                outer,
-                ClassTag.apply<Any?>(Int::class.javaPrimitiveType),
-            )
-        resumeParked(1)
-        resumeParked(2)
-
-        results.map { it.getOrNull() } shouldContain "true:1:2:4"
+        return Outcome(started, afterFirst, results)
     }
 
-    private fun built(name: String, hostDescriptor: String): ReifiedSuspendStateMachine {
+    private fun built(
+        name: String,
+        hostDescriptor: String,
+        variantDescriptor: String
+    ): ReifiedSuspendStateMachine {
         val request = ReifiedSuspendStateMachine.Request(
             hostBytes = hostBytes,
             hostOwner = host,
@@ -167,11 +280,8 @@ class ReifiedSuspendStateMachineTest {
             hostDescriptor = Descriptor(hostDescriptor),
             variantOwner = FACADE,
             variantName = NES(VARIANT),
-            variantDescriptor = Descriptor(
-                "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;Lscala/reflect/ClassTag;)Ljava/lang/Object;",
-            ),
+            variantDescriptor = Descriptor(variantDescriptor),
             reifiedParameters = [NES("T")],
-            hasKTypeEvidence = false,
             access = access,
         )
         return when (val outcome = ReifiedSuspendStateMachine.build(request, source)) {
@@ -180,10 +290,10 @@ class ReifiedSuspendStateMachineTest {
         }
     }
 
-    private fun facadeOf(machine: ReifiedSuspendStateMachine): Map<String, ByteArray> {
+    private fun facadeOf(machine: ReifiedSuspendStateMachine, variantDescriptor: String): Map<String, ByteArray> {
         val facade = ClassFileEditor.moduleClass(FACADE, []) {
             method(machine.helper.name, machine.helper.descriptor, machine.helper.access) { machine.helper.body(this) }
-            method(NES(VARIANT), Descriptor(VARIANT_DESCRIPTOR), AccessFlag.PUBLIC) { machine.variantBody(this) }
+            method(NES(VARIANT), Descriptor(variantDescriptor), AccessFlag.PUBLIC) { machine.variantBody(this) }
         }
         return mapOf(FACADE.toString() to facade) + machine.extraClasses.mapKeys { it.key.toString() }
     }
@@ -200,9 +310,11 @@ class ReifiedSuspendStateMachineTest {
 
     private companion object {
         val FACADE = JvmInternalName("halotukozak/kettle/emitter/coroutines/GeneratedFacade")
-        const val VARIANT = "twoPointsVariant"
-        const val VARIANT_DESCRIPTOR =
-            "(Ljava/lang/Object;JLkotlin/coroutines/Continuation;Lscala/reflect/ClassTag;)Ljava/lang/Object;"
+        const val VARIANT = "variantOfHost"
+        const val OBJECT_ARGUMENT = "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        const val NO_ARGUMENTS = "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        const val CLASS_TAG = "Lscala/reflect/ClassTag;"
+        const val KTYPE = "Lkotlin/reflect/KType;"
         val source = CoroutineTransformerSource([Path.of(System.getProperty("kettle.coroutineCompiler.jar"))])
     }
 }

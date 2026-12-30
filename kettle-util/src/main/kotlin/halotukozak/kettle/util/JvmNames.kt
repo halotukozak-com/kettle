@@ -41,6 +41,17 @@ public object JvmNames {
         Descriptor("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;")
     public val NO_ARG_METHOD_TYPE_DESCRIPTOR: Descriptor = Descriptor("()Ljava/lang/invoke/MethodType;")
 
+    /** The members that turn evidence into the class a reified operation tests against or builds from. */
+    public val CAST: NonEmptyString = NES("cast")
+    public val GET_CLASS: NonEmptyString = NES("getClass")
+    public val NEW_INSTANCE: NonEmptyString = NES("newInstance")
+    public val IS_MARKED_NULLABLE: NonEmptyString = NES("isMarkedNullable")
+    public val GET_CLASSIFIER: NonEmptyString = NES("getClassifier")
+    public val GET_JAVA_CLASS: NonEmptyString = NES("getJavaClass")
+    public val GET_ARGUMENTS: NonEmptyString = NES("getArguments")
+    public val TO_ARRAY: NonEmptyString = NES("toArray")
+    public val NULLABLE_TYPE_OF: NonEmptyString = NES("nullableTypeOf")
+
     /** The method of a coroutine continuation that kotlinc's state machine re-enters on a resumption. */
     public val INVOKE_SUSPEND: NonEmptyString = NES("invokeSuspend")
 

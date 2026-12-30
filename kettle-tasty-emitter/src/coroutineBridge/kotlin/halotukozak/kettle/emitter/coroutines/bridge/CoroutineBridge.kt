@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.coroutines.bridge
 
+import halotukozak.kettle.util.JvmInternalName
 import org.jetbrains.org.objectweb.asm.ClassReader
 import org.jetbrains.org.objectweb.asm.ClassWriter
 import org.jetbrains.org.objectweb.asm.Opcodes
@@ -14,7 +15,7 @@ import org.jetbrains.org.objectweb.asm.tree.MethodNode
 object CoroutineBridge {
     /**
      * Turns the compiled body of the suspend host [hostName] of [hostClass] into a state machine that takes the
-     * `Class` of each name in [evidence] after its continuation. Returns two class files: a holder of the single
+     * evidence of each name in [evidence] after its continuation, of the type [evidenceTypes] gives at the same index. Returns two class files: a holder of the single
      * method [helperName] to add to [helperOwner], and the continuation class [shellName] that method resumes through.
      */
     @JvmStatic
@@ -26,12 +27,14 @@ object CoroutineBridge {
         helperName: String,
         shellName: String,
         evidence: List<String>,
+        evidenceTypes: List<String>,
     ): List<ByteArray> {
         val owner = ClassNode().also { ClassReader(hostClass).accept(it, ClassReader.SKIP_FRAMES) }
         val host = owner.methods.singleOrNull { it.name == hostName && it.desc == hostDescriptor }
             ?: refuse("the host class declares no method $hostName$hostDescriptor")
-        val layout = HostLayout(host, evidence.size)
-        val prepared = ReifiedMarkers(layout, evidence).rewrite(layout.shifted(host))
+        val reified = evidence.zip(evidenceTypes) { name, type -> ReifiedEvidence(name, JvmInternalName(type)) }
+        val layout = HostLayout(host, reified)
+        val prepared = ReifiedMarkers(layout, reified).rewrite(layout.shifted(host))
         val continuation = ContinuationClass(shellName, helperOwner, helperName, layout)
         val transformed = StateMachine(helperOwner, continuation).apply(prepared, layout).also { it.name = helperName }
         return listOf(holderOf(transformed), continuation.generate())

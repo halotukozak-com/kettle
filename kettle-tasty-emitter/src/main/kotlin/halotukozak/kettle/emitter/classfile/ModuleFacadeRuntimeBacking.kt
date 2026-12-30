@@ -379,7 +379,6 @@ internal object ModuleFacadeRuntimeBacking {
                 variantName = name,
                 variantDescriptor = descriptor,
                 reifiedParameters = reifiedClassParams,
-                hasKTypeEvidence = reifiedKTypeParams.isNotEmpty(),
                 access = access,
             ),
             transformers,
