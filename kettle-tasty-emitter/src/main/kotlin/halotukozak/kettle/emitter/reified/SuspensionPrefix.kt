@@ -259,22 +259,22 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
         val underlying = opcode.underlying
         when (underlying) {
             in Opcode.IRETURN.underlying..Opcode.RETURN.underlying, Opcode.ATHROW.underlying -> terminate(opcode)
-
             Opcode.NOP.underlying -> Unit
-
             Opcode.ACONST_NULL.underlying -> values += StackValue(SpillKind.OBJECT, isNull = true)
-
             in Opcode.ICONST_M1.underlying..Opcode.ICONST_5.underlying -> push(SpillKind.INT)
-
             in Opcode.LCONST_0.underlying..Opcode.LCONST_1.underlying -> push(SpillKind.LONG)
-
             in Opcode.FCONST_0.underlying..Opcode.FCONST_2.underlying -> push(SpillKind.FLOAT)
-
             in Opcode.DCONST_0.underlying..Opcode.DCONST_1.underlying -> push(SpillKind.DOUBLE)
-
             Opcode.DUP.underlying -> duplicate()
-
             Opcode.POP.underlying -> popSlots(1)
+            in Opcode.IADD.underlying..Opcode.LXOR.underlying -> arithmetic(underlying)
+            else -> unsupported("the instruction $opcode before the suspension")
+        }
+    }
+
+    private fun arithmetic(underlying: Int) {
+        when (underlying) {
+            in Opcode.INEG.underlying..Opcode.DNEG.underlying -> Unit
 
             in Opcode.IADD.underlying..Opcode.DREM.underlying -> {
                 val kind = ARITHMETIC_KINDS[(underlying - Opcode.IADD.underlying) % ARITHMETIC_KINDS.size]
@@ -282,21 +282,17 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
                 push(kind)
             }
 
-            in Opcode.INEG.underlying..Opcode.DNEG.underlying -> Unit
-
             in Opcode.ISHL.underlying..Opcode.LUSHR.underlying -> {
                 val kind = integralKind(underlying - Opcode.ISHL.underlying)
                 popSlots(kind.slotsOf() + 1)
                 push(kind)
             }
 
-            in Opcode.IAND.underlying..Opcode.LXOR.underlying -> {
+            else -> {
                 val kind = integralKind(underlying - Opcode.IAND.underlying)
                 popSlots(kind.slotsOf() * 2)
                 push(kind)
             }
-
-            else -> unsupported("the instruction $opcode before the suspension")
         }
     }
 
