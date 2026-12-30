@@ -116,13 +116,17 @@ internal fun KClassDecl.mapAnyValClassDef(pkg: NonEmptyString?): Scala3ClassDef 
 private val ANY_MEMBERS: Set<String> = setOf("toString", "hashCode", "equals")
 
 context(mapper: KotlinToScala3Mapper)
-private fun KTypeRef.isUnsupportedAnyValMemberType(): Boolean = isValueClass && !isAnyValValueClass()
+private fun KTypeRef.isBridgedAnyValMemberType(): Boolean = isBridgedGenericValueClass || isBridgedNonGenericValueClass
+
+context(mapper: KotlinToScala3Mapper)
+private fun KTypeRef.isUnsupportedAnyValMemberType(): Boolean =
+    isValueClass && !isAnyValValueClass() && !isBridgedAnyValMemberType()
 
 context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
     val types = listOfNotNull(returnType) + valueParameters.map { it.type }
     return when {
-        types.any { it.isUnsupportedAnyValMemberType() } ->
+        types.any { it.isValueClass && !it.isAnyValValueClass() && !bridgesPosition(it, false) } ->
             "a member whose signature holds a value class not derived as a Scala AnyVal class"
 
         else -> null
@@ -169,8 +173,10 @@ private fun KPropertyDecl.toAnyValSetter(valueType: Scala3TypeRef): Scala3DefDef
 context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.toAnyValGetter(ownerFullName: NonEmptyString, underlying: NonEmptyString): Scala3DefDef? {
     if (visibility != KVisibility.PUBLIC || name == underlying) return null
+    val bridged = type.isBridgedAnyValMemberType()
     val reason = when {
         type.isUnsupportedAnyValMemberType() -> "a property holding a value class not derived as a Scala AnyVal class"
+        bridged && isMutable -> "a mutable property holding a value class not derived as a Scala AnyVal class"
         else -> null
     }
     if (reason != null) {
@@ -186,10 +192,16 @@ private fun KPropertyDecl.toAnyValGetter(ownerFullName: NonEmptyString, underlyi
     }
     return Scala3DefDef(
         name = name,
-        returnType = if (type.isAnyValValueClass()) type.anyValReference() else type.toScala3(),
+        returnType = if (bridged) type.toScala3() else type.erasedValueClassReference() ?: type.toScala3(),
         hasParamClause = false,
         jvmOwnerIsStatic = false,
         hostSourceName = kotlinGetterName(name),
+        directBridgeReturn = bridged,
+        directBridgeUnderlying = if (bridged) {
+            listOfNotNull(type.bridgedUnderlying?.let { Scala3DefDef.BRIDGE_RETURN to it }).toMap()
+        } else {
+            emptyMap()
+        },
     )
 }
 

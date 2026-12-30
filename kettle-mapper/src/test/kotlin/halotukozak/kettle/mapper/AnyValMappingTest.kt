@@ -231,13 +231,37 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a member of the class whose signature holds a value class not derived as AnyVal is refused with a diagnostic`() {
-        val other = KTypeRef(SAMPLE, NES("Other"), isValueClass = true, valueClassUnderlying = KTypeRef.STRING)
+    fun `a member of the class that holds a nullable value class not derived as AnyVal is refused with a diagnostic`() {
+        val other = KTypeRef(
+            SAMPLE,
+            NES("Other"),
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef.STRING,
+            isNullable = true,
+        )
         val result = map(
             ON,
             [percentClass(functions = [fn("holdsOther", params = [KValueParam(NES("o"), other)])])],
         )
         result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.holdsOther", "not supported yet")
+    }
+
+    @Test
+    fun `a member of the class that holds a value class not derived as AnyVal is derived and bridged`() {
+        val other = KTypeRef(SAMPLE, NES("Other"), isValueClass = true, valueClassUnderlying = KTypeRef.STRING)
+        val result = map(
+            ON,
+            [percentClass(functions = [fn("holdsOther", returnType = other, params = [KValueParam(NES("o"), other)])])],
+        )
+        result.diagnostics.shouldBeEmpty()
+        val method = result.units
+            .single { it.unit.classDef?.simpleName == NES("Percent") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("holdsOther") }
+        method.directBridgeReturn.shouldBeTrue()
+        method.directBridgeParamIndices shouldEqual setOf(0)
     }
 
     @Test
