@@ -218,9 +218,18 @@ private fun nestedClass(
     withMarker: Boolean = true,
     markerKind: Int = 3,
     readsOwnInstance: Boolean = false,
+    withConstructor: Boolean = false,
 ): ByteArray {
     val writer = ClassWriter(0)
     writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, NESTED, signature, superName, null)
+    if (withConstructor) {
+        with(writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)) {
+            visitCode()
+            visitInsn(Opcodes.RETURN)
+            visitMaxs(0, 1)
+            visitEnd()
+        }
+    }
     if (readsOwnInstance) {
         with(writer.visitMethod(Opcodes.ACC_PUBLIC, "self", "()V", null, null)) {
             visitCode()
@@ -433,8 +442,17 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a nested continuation of a suspend function makes the host not simple`() {
-        nestedIsSimple(nestedClass(superName = "kotlin/coroutines/jvm/internal/ContinuationImpl")).shouldBeFalse()
+    fun `a nested continuation of a suspend function keeps the host simple`() {
+        nestedIsSimple(
+            nestedClass(superName = "kotlin/coroutines/jvm/internal/ContinuationImpl", withConstructor = true),
+        ).shouldBeTrue()
+    }
+
+    @Test
+    fun `a nested restricted continuation makes the host not simple`() {
+        nestedIsSimple(
+            nestedClass(superName = "kotlin/coroutines/jvm/internal/RestrictedContinuationImpl"),
+        ).shouldBeFalse()
     }
 
     @Test

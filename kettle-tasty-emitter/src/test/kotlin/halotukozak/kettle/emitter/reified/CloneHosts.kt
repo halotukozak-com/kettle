@@ -95,6 +95,53 @@ inline fun <reified T> objectOverRoute(): Supplier<suspend () -> String> = objec
     override fun get(): suspend () -> String = { onAnotherThread(typeOf<T>().toString()) }
 }
 
+interface CloneSink {
+    suspend fun emit(value: Any?)
+}
+
+interface CloneSource {
+    suspend fun collect(sink: CloneSink)
+}
+
+/** The shape of kotlinx.coroutines `Flow.filter`: an anonymous source whose suspend `collect` wraps an anonymous sink. */
+inline fun CloneSource.keepIf(crossinline predicate: suspend (Any?) -> Boolean): CloneSource {
+    val upstream = this
+    return object : CloneSource {
+        override suspend fun collect(sink: CloneSink) {
+            upstream.collect(
+                object : CloneSink {
+                    override suspend fun emit(value: Any?) {
+                        if (predicate(value)) sink.emit(value)
+                    }
+                },
+            )
+        }
+    }
+}
+
+/** The shape of `Flow.filterIsInstance`: the reified lambda sits in nested classes with continuation state machines. */
+inline fun <reified R> CloneSource.keepInstances(): CloneSource = keepIf { it is R }
+
+fun sourceOf(vararg values: Any?): CloneSource = object : CloneSource {
+    override suspend fun collect(sink: CloneSink) {
+        for (value in values) {
+            sink.emit(onAnotherThread(value))
+        }
+    }
+}
+
+fun collectAll(source: CloneSource): List<Any?> = runSuspending {
+    val seen = mutableListOf<Any?>()
+    source.collect(
+        object : CloneSink {
+            override suspend fun emit(value: Any?) {
+                seen += value
+            }
+        },
+    )
+    seen
+}
+
 class CloneUser
 
 fun stringType(): KType = kotlin.jvm.internal.Reflection
