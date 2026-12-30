@@ -81,7 +81,7 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * A suspend host also needs every suspend call to be a plain tail call (`if`/`when` branches included) outside `try`,
- * unless it has exactly one suspend call, a plain call whose result initializes a variable, and no `try`: the
+ * unless every suspend call is a plain call whose result initializes a variable and it has no `try`: the
  * post-compile rewrite then gives it a state machine of its own.
  * Anything the scan cannot classify (a reified
  * callee whose body is not visible, not readable on the classpath or suspend; a lambda passed to a `crossinline` parameter, a non-inlined lambda nested in an inlined lambda or a followed callee,
@@ -90,7 +90,7 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
 internal fun IrSimpleFunction.reifiedMarkersAreSimple(callees: InlineCalleeReader?): Boolean =
     reifiedUseScan(callees)?.let {
         it.found && !it.unclassifiable &&
-            (!isSuspend || !it.suspendCallOutsideTail || it.isSingleStatefulSuspension)
+            (!isSuspend || !it.suspendCallOutsideTail || it.isStatefulSuspension)
     } == true
 
 /**
@@ -179,11 +179,11 @@ private class ReifiedUseScan(
     private val initializerCalls = mutableSetOf<IrCall>()
 
     /**
-     * Whether the only suspend call is one whose result is used, with no `try` to bypass: the rewrite builds a state
+     * Whether every suspend call is one whose result is used, with no `try` to bypass: the rewrite builds a state
      * machine for it, so it need not be a tail call.
      */
-    val isSingleStatefulSuspension: Boolean
-        get() = suspendCallCount == 1 && !statefulCallRefused && !sawTry
+    val isStatefulSuspension: Boolean
+        get() = suspendCallCount >= 1 && !statefulCallRefused && !sawTry
 
     private fun IrExpression.initializingCall(): IrCall? = when (this) {
         is IrCall -> this
@@ -295,6 +295,8 @@ private class ReifiedUseScan(
             ) {
                 suspendCallOutsideTail = true
                 if (!expression.isStatefulCandidate()) statefulCallRefused = true
+            } else {
+                statefulCallRefused = true
             }
         }
         return super.visitCall(expression)

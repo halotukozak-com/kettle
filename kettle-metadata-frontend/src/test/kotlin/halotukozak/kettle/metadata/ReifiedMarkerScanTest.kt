@@ -683,7 +683,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a suspend host that stores the results of two suspend calls is not simple`() {
+    fun `a suspend host that stores the results of two suspend calls is simple`() {
         val bytes = hostClass {
             suspendHost("twice", 2) {
                 visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
@@ -691,7 +691,7 @@ class ReifiedMarkerScanTest {
             }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("twice"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("twice"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
 
     @Test

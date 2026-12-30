@@ -133,7 +133,7 @@ internal object AsmClassFacts {
         } && (
             !host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) ||
                 methods.all { it.suspendCallsOnlyInTailPosition() } ||
-                methods.singleOrNull()?.hasOneSuspensionWhoseResultIsUsed() == true
+                methods.singleOrNull()?.everySuspensionResultIsUsed() == true
         )
     }
 
@@ -318,25 +318,25 @@ internal object AsmClassFacts {
     }
 
     /**
-     * A suspend host with exactly one suspension point whose result is used (cast, then stored) and no `try`: kotlinc
+     * A suspend host whose suspension points all have their result used (cast, then stored) and no `try`: kotlinc
      * compiles it into one linear body that never checks for `COROUTINE_SUSPENDED`, which Kettle turns into a state
-     * machine of its own. The call must be static and take the host's own, never reassigned `Continuation`; how the
-     * operand stack looks at the call is left to the rewrite, which refuses what it cannot spill.
+     * machine of its own. Each call must be static and take the host's own, never reassigned `Continuation`; how the
+     * operand stack looks at a call is left to the rewrite, which refuses what it cannot spill.
      */
-    private fun MethodNode.hasOneSuspensionWhoseResultIsUsed(): Boolean {
+    private fun MethodNode.everySuspensionResultIsUsed(): Boolean {
         val continuationSlot = continuationSlot()
-        val suspensionPoints = instructions.filterIsInstance<MethodInsnNode>().filter { it.isSuspensionPoint() }
-        val call = suspensionPoints.singleOrNull() ?: return false
+        val calls = instructions.filterIsInstance<MethodInsnNode>().filter { it.isSuspensionPoint() }
         val continuationReassigned = instructions.any {
             it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
         }
-        val result = call.nextRealInsnSkippingInlineMarkers()
-        return tryCatchBlocks.isEmpty() && !continuationReassigned && call.opcode == Opcodes.INVOKESTATIC &&
-            call.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
-            call.previousRealInsnSkippingInlineMarkers().let {
-                it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
-            } &&
-            (result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE)
+        return calls.isNotEmpty() && tryCatchBlocks.isEmpty() && !continuationReassigned && calls.all { call ->
+            val result = call.nextRealInsnSkippingInlineMarkers()
+            call.opcode == Opcodes.INVOKESTATIC && call.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
+                call.previousRealInsnSkippingInlineMarkers().let {
+                    it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
+                } &&
+                (result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE)
+        }
     }
 
     /**
