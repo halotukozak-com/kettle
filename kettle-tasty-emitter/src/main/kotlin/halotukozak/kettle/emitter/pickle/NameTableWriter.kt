@@ -121,6 +121,13 @@ internal class NameTableWriter {
         for (ref in paramRefs.drop(paramsBeforeTypeParams)) it.writeInt(ref)
     }
 
+    /** Interns the `DEFAULTGETTER` name for the parameter at 0-based [parameterIndex] of [methodNameRef]. */
+    internal fun defaultGetter(methodNameRef: Int, parameterIndex: Int): Int =
+        intern(Key.DefaultGetter(methodNameRef, parameterIndex), DEFAULTGETTER) {
+            it.writeNat(methodNameRef)
+            it.writeNat(parameterIndex)
+        }
+
     /** The encoded name table, ready to be length-framed by [TastyFileWriter]. */
     internal fun toByteArray(): ByteArray = concat(entries)
 
@@ -153,6 +160,8 @@ internal class NameTableWriter {
             val result: NonEmptyString,
             val params: List<NonEmptyString>,
         ) : Key
+
+        data class DefaultGetter(val methodNameRef: Int, val parameterIndex: Int) : Key
 
         data class ObjectClass(val baseNameRef: Int) : Key
 
@@ -192,6 +201,7 @@ internal class NameTableWriter {
         internal const val UTF8: Int = 1
         internal const val QUALIFIED: Int = 2
         internal const val SIGNED: Int = 63
+        internal const val DEFAULTGETTER: Int = 11
 
         /** TASTY NameTags.OBJECTCLASS — the module-class name derived from a base name. */
         internal const val OBJECTCLASS: Int = 23

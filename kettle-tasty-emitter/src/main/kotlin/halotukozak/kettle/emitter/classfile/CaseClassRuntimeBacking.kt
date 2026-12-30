@@ -30,13 +30,13 @@ import org.objectweb.asm.Label
  * from real scalac output; this is a second ASM-importing file (beyond [ClassFileEditor]) because method
  * bodies for a branching protocol need `Type`/`Label`/`Opcode` directly.
  *
+ * `copy` gets one `copy$default$N` getter per constructor parameter, returning the receiver's own field, so Scala
+ * can omit or name any `copy` argument. The reduced `copy` overloads ([RuntimeBackingSpec.CopyOverload], see
+ * [constructFromSuppliedAndFields]) remain for the call shapes they already serve.
+ *
  * Deliberately NOT emitted (do not "complete" this without new measured evidence): `equals`/`hashCode`/
- * `toString` on the root -- kotlinc's data-class versions are already correct. Scala's
- * `copy$default$N`/`DEFAULTGETTER` mechanism -- out of scope; partial `copy` ships instead via
- * [RuntimeBackingSpec.CopyOverload] (see [constructFromSuppliedAndFields]), with a documented limitation:
- * when two candidate drops erase to the same descriptor, first-seen-wins keeps only the trailing-suffix
- * drop. Static forwarders (`Point.apply`/etc.) -- measured that real consumers reach these only through
- * `Point$.MODULE$`.
+ * `toString` on the root -- kotlinc's data-class versions are already correct. Static forwarders
+ * (`Point.apply`/etc.) -- measured that real consumers reach these only through `Point$.MODULE$`.
  */
 internal object CaseClassRuntimeBacking {
     private val MIRROR_PRODUCT_INTERNAL_NAME = JvmInternalName($$"scala/deriving/Mirror$Product")
@@ -466,6 +466,17 @@ internal object CaseClassRuntimeBacking {
             realAccessors.map { it.descriptor }.asMethodDescriptor(rootDesc),
         ) {
             constructAndReturn(root, ctorDescriptor, realAccessors.map { it.descriptor })
+        }
+
+        for ([index, accessor] in realAccessors.withIndex()) {
+            method(
+                ScalaRuntimeMemberNames.defaultGetterName(ScalaRuntimeMemberNames.COPY, index),
+                accessor.descriptor.asNoArgMethodDescriptor(),
+            ) {
+                visitVarInsn(Opcode.ALOAD, 0)
+                loadMember(root, accessor.name, fieldDescriptors[index], accessor.descriptor)
+                visitInsn(Type.getType(accessor.descriptor).getOpcode(Opcode.IRETURN))
+            }
         }
 
         // One real reduced-arity `copy` overload per spec.copyOverloads entry. Its omitted

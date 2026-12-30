@@ -42,6 +42,8 @@ public data class Scala3Param(
      *  real kotlinc host method's descriptor is computed from; only the PICKLED type tree becomes
      *  `scala.<repeated>[T]`, and only the module-facade forwarder's OWN descriptor becomes Seq-shaped. */
     val isVararg: Boolean = false,
+    /** True when scalac must find a default getter for this parameter: pickled as `HASDEFAULT`. */
+    val hasDefault: Boolean = false,
 )
 
 /*
@@ -242,6 +244,18 @@ public class Scala3CopyOverload(public val suppliedIndices: List<Int>) : Scala3D
         require(suppliedIndices == suppliedIndices.sorted()) {
             "copyOverload.suppliedIndices must be in ascending constructor-parameter order, got $suppliedIndices"
         }
+    }
+}
+
+/**
+ * Marks a [Scala3DefDef] as the default getter `<method>$default$<N>` of the parameter at [parameterIndex] (0-based) of
+ * a method whose [Scala3Param.hasDefault] is set. It pickles as a body-less member whose name is the `DEFAULTGETTER`
+ * form scalac expects, flagged `SYNTHETIC`; the runtime backing supplies the real method.
+ */
+public class Scala3DefaultGetter(public val method: NonEmptyString, public val parameterIndex: Int) :
+    Scala3DefDefSynthesis {
+    init {
+        require(parameterIndex >= 0) { "default getter parameter index must not be negative, got $parameterIndex" }
     }
 }
 

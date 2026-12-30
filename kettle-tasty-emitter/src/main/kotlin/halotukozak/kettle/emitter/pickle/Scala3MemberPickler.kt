@@ -8,6 +8,7 @@ import halotukozak.kettle.model.scala3.Scala3CapturedSuperclassInline
 import halotukozak.kettle.model.scala3.Scala3ClassDef
 import halotukozak.kettle.model.scala3.Scala3CurriedInline
 import halotukozak.kettle.model.scala3.Scala3DefDef
+import halotukozak.kettle.model.scala3.Scala3DefaultGetter
 import halotukozak.kettle.model.scala3.Scala3EnumCase
 import halotukozak.kettle.model.scala3.Scala3KTypeInline
 import halotukozak.kettle.model.scala3.Scala3Param
@@ -159,7 +160,7 @@ internal class Scala3MemberPickler(
         )
 
         val content = concatPicked(
-            listOf(plain(buffer { writeNat(names.utf8(def.name.toString())) })) +
+            listOf(plain(buffer { writeNat(defDefNameRef(def)) })) +
                 typeAndParamClauses +
                 listOf(
                     // A suspend-derived DEFDEF's return type pickles as ORtype(<returnType>,
@@ -366,11 +367,19 @@ internal class Scala3MemberPickler(
                 [
                     plain(buffer { writeNat(names.utf8(param.name.toString())) }),
                     types.selfAwareTpt(paramType, owner, methodTypeParamLabels),
+                    plain(buffer { if (param.hasDefault) writeByte(TastyFormat.HASDEFAULT()) }),
                 ],
             )
             lengthFramedPicked(TastyFormat.PARAM(), inner)
         },
     )
+
+    private fun defDefNameRef(def: Scala3DefDef): Int = when (val synthesis = def.synthesis) {
+        is Scala3DefaultGetter ->
+            names.defaultGetter(names.utf8(synthesis.method.toString()), synthesis.parameterIndex)
+
+        else -> names.utf8(def.name.toString())
+    }
 
     /**
      * A minimal placeholder rhs, written strictly between the return-type `tpt` and the flags block -- the
@@ -418,6 +427,7 @@ internal class Scala3MemberPickler(
     private fun pickleDefDefFlags(def: Scala3DefDef): Picked = plain(
         buffer {
             if (def.isAbstract) writeByte(TastyFormat.ABSTRACT())
+            if (def.synthesis is Scala3DefaultGetter) writeByte(TastyFormat.SYNTHETIC())
             if (def.isProtected) writeByte(TastyFormat.PROTECTED())
             if (def.isFinal) writeByte(TastyFormat.FINAL())
             if (def.isInlineTwin) writeByte(TastyFormat.INLINE())

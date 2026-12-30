@@ -4,6 +4,7 @@ import halotukozak.kettle.model.scala3.Scala3CopyOverload
 import halotukozak.kettle.model.scala3.Scala3CtorDefaultApply
 import halotukozak.kettle.model.scala3.Scala3DefDef
 import halotukozak.kettle.model.scala3.Scala3DefaultForward
+import halotukozak.kettle.model.scala3.Scala3DefaultGetter
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeParam
@@ -47,7 +48,16 @@ internal object CaseClassSynthesis {
         val positional = ctorParams.mapIndexed { index, param ->
             Scala3DefDef(name = NES("_${index + 1}"), returnType = param.type, hasParamClause = false)
         }
-        val fullArityCopy = Scala3DefDef(ScalaRuntimeMemberNames.COPY, selfType, params = ctorParams)
+        val copyParams = ctorParams.map { it.copy(hasDefault = true) }
+        val fullArityCopy = Scala3DefDef(ScalaRuntimeMemberNames.COPY, selfType, params = copyParams)
+        val copyDefaultGetters = copyParams.mapIndexed { index, param ->
+            Scala3DefDef(
+                name = ScalaRuntimeMemberNames.defaultGetterName(ScalaRuntimeMemberNames.COPY, index),
+                returnType = param.type,
+                hasParamClause = false,
+                synthesis = Scala3DefaultGetter(ScalaRuntimeMemberNames.COPY, index),
+            )
+        }
         val protocol = [
             Scala3DefDef(
                 NES("equals"),
@@ -75,7 +85,7 @@ internal object CaseClassSynthesis {
             ),
         ]
         val partialCopies = if (synthesizePartialCopy) copyOverloads(selfType, ctorParams, classTypeParams) else []
-        return [fullArityCopy] + partialCopies + protocol + positional
+        return [fullArityCopy] + copyDefaultGetters + partialCopies + protocol + positional
     }
 
     /**
@@ -85,7 +95,7 @@ internal object CaseClassSynthesis {
      *  2. every SINGLE-parameter drop at a non-final position -- supply all but index `i`, `i = 0..n-2`.
      *     (`i = n-1` is already candidate 1's `k = 1` case.)
      *
-     * An arbitrary subset omission beyond these needs real Scala default-getters and isn't supported yet.
+     * Any other omission or named argument is served by the `copy$default$N` getters of the full-arity `copy`.
      *
      * Collision rule (deliberate, and deliberately silent): a candidate whose [halotukozak.kettle.mapper.jvmOverloadKey]
      * duplicates an earlier candidate's -- including the full-arity `copy`'s -- is dropped with no
@@ -94,8 +104,8 @@ internal object CaseClassSynthesis {
      * (where drop-x and drop-y both erase to `(I)LPoint;`). This differs from the collision guard on
      * user-written default arguments, which does diagnose, because there the user really did write the
      * ambiguous overload.
-     * Consequence, documented honestly: for a data class whose fields share a JVM type, only the
-     * trailing-suffix drops survive -- `p.copy(x = 10)` works on `Point(x, y)`, `p.copy(y = 20)` does not.
+     * For a data class whose fields share a JVM type only the trailing-suffix drops survive as overloads;
+     * `p.copy(y = 20)` on `Point(x, y)` resolves to the full-arity `copy` and its default getter for `x`.
      */
     private fun copyOverloads(
         selfType: Scala3TypeRef,

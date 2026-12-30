@@ -298,7 +298,6 @@ An extension property derives as an `extension` getter, and a `var` also as a se
 
 | Limit | What happens |
 |---|---|
-| Data class `copy` | Not every combination of omitted fields is offered |
 | Default package | Only Scala code in the empty package can name the classes |
 | A `protected` member of a Kotlin class | Pickled as Scala `protected`: a subclass calls and overrides it. The JVM also lets code in the same package reach a `protected` member, but Scala does not, so a non-subclass in that package cannot call it. A `protected` member of a Kotlin object is not derived |
 | A final member of a Kotlin class | Pickled `final`: a Scala override is a compile error (`cannot override final member`), as in Kotlin |

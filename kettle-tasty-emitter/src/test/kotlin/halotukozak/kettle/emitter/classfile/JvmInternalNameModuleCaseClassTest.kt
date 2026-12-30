@@ -127,7 +127,7 @@ class JvmInternalNameModuleCaseClassTest {
         result.shouldBeInstanceOf<BackingResult.Backed<CaseClassRuntimeBacking.Applied>>()
         result.value.skippedForwarders shouldEqual emptyList()
         sha256(result.value.moduleBytes) shouldEqual "379a3b526b75d886297fe29a12ca4a7c1ceaf688d9c9207f044050f819acb449"
-        sha256(result.value.rootBytes) shouldEqual "19e5e2bdb374f07bab320cc1e7f34f70b9a6ed2882b9fd902b81c07562b7d662"
+        sha256(result.value.rootBytes) shouldEqual "e2eb84d1e2e2f8d4209512c2bfe0bf3e4b89b7329d4d0fc32a46d93c735febb5"
     }
 
     private fun stubSuspendHost(internalName: String): ByteArray =
