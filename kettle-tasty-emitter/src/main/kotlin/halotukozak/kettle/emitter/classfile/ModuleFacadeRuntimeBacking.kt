@@ -823,7 +823,13 @@ internal object ModuleFacadeRuntimeBacking {
                             }
 
                             else -> when (
-                                val result = forwarder.reifiedDelegateDescriptor?.let { overload ->
+                                val result = (
+                                    forwarder.reifiedDelegateDescriptor ?: ReifiedDelegationRewriter.pairedOverload(
+                                        hostBytes,
+                                        effectiveHostName,
+                                        forwarder.hostDescriptor,
+                                    )
+                                )?.let { overload ->
                                     ReifiedDelegationRewriter.rewrite(
                                         hostBytes,
                                         forwarder.hostInternalName,
@@ -949,7 +955,13 @@ internal object ModuleFacadeRuntimeBacking {
                             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
                             @Suppress("ForbiddenMethodCall")
                             val bytes = requireNotNull(hostBytes)
-                            forwarder.reifiedDelegateDescriptor?.let { overload ->
+                            (
+                                forwarder.reifiedDelegateDescriptor ?: ReifiedDelegationRewriter.pairedOverloadOfBridge(
+                                    bytes,
+                                    forwarder.hostName,
+                                    forwarder.defaultMethodDescriptor,
+                                )
+                            )?.let { overload ->
                                 ReifiedDelegationRewriter.rewrite(
                                     bytes,
                                     forwarder.hostInternalName,

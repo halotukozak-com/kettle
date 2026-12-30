@@ -476,6 +476,7 @@ internal class IrModuleExtractor(
         // "logger"), so no receiverName()-style synthesis is needed.
         val contextParams = function.contextParameters
         val returnType = function.returnType.toKotlin().markedIfBoxedOverrideOf(function)
+        val delegates = function.delegatesToSiblingOverload()
         return KFunctionDecl(
             name = NES(function.name.asString()),
             returnType = returnType,
@@ -504,7 +505,8 @@ internal class IrModuleExtractor(
             // every other function keeps the default `true` unconditionally.
             hasDispatchableTwin = !ownerIsValueClass || function.overriddenSymbols.isNotEmpty(),
             hostHoldsReifiedMarker = function.hostHoldsReifiedMarker(inlineCallees),
-            reifiedMarkersAreSimple = function.reifiedMarkersAreSimple(inlineCallees),
+            reifiedMarkersAreSimple = delegates || function.reifiedMarkersAreSimple(inlineCallees),
+            reifiedDelegatesToOverload = delegates,
             reifiedKTypeParameterNames = function.reifiedTypeOfParameterNames(inlineCallees),
         )
     }

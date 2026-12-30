@@ -30,13 +30,13 @@ import org.objectweb.asm.tree.VarInsnNode
  * own `$$forInline` body is the same copy over its own parameters. The host is a pure delegation when it is that copy
  * behind a prologue that only builds the extra argument from reified markers.
  */
-internal object ReifiedDelegation {
+public object ReifiedDelegation {
     /**
      * The descriptor of the overload that the static host [jvmName]`[descriptor]` delegates to, or null when it is not
      * a pure delegation to exactly one public static overload. A host with defaulted parameters qualifies only when its
      * `$default` bridge is the standard one, see [isStandardDefaultBridge].
      */
-    internal fun overloadOf(
+    public fun overloadOf(
         bytes: ByteArray,
         jvmName: NonEmptyString,
         descriptor: Descriptor
