@@ -183,6 +183,7 @@ private class ReifiedUseScan(
         get() = suspendCallCount >= 1 && !statefulCallRefused
 
     private fun IrCall.isStatefulShape(): Boolean = inlinedLambdaDepth == followedBodyDepth &&
+        argumentsByParameter.none { (_, argument) -> argument == null } &&
         argumentsByParameter.none { (_, argument) ->
             argument is IrFunctionExpression || argument is IrCallableReference<*>
         } &&

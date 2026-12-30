@@ -127,11 +127,7 @@ internal object ValueClassRuntimeBacking {
         for ([index, argType] in Type.getArgumentTypes(bridge.descriptor).withIndex()) {
             visitVarInsn(argType.getOpcode(Opcode.ILOAD), slot)
             slot += argType.size
-            if (argType.descriptor == JvmTypes.OBJECT_DESCRIPTOR &&
-                targetArgs[index].descriptor != JvmTypes.OBJECT_DESCRIPTOR
-            ) {
-                visitTypeInsn(Opcode.CHECKCAST, targetArgs[index])
-            }
+            with(ValueClassMemberBridgeRuntimeBacking) { emitHostArgument(bridge, index, argType, targetArgs[index]) }
         }
         visitMethodInsn(
             if (isStatic) Opcode.INVOKESTATIC else Opcode.INVOKEVIRTUAL,
@@ -140,6 +136,7 @@ internal object ValueClassRuntimeBacking {
             target.methodDescriptor,
             false,
         )
+        with(ValueClassMemberBridgeRuntimeBacking) { emitBridgedReturn(bridge) }
         visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
 
