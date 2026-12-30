@@ -393,6 +393,15 @@ jobs:
           flags: compiler-plugin
           fail_ci_if_error: false
 
+      - name: Upload test results to Codecov
+        if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
+        uses: codecov/codecov-action@v7
+        with:
+          report_type: test_results
+          use_oidc: true
+          flags: compiler-plugin
+          fail_ci_if_error: false
+
       - name: Summarize skipped tests
         if: always()
         run: python3 -I .github/scripts/skipped_tests.py . --summary "$GITHUB_STEP_SUMMARY"
@@ -470,6 +479,15 @@ jobs:
           flags: rest
           fail_ci_if_error: false
 
+      - name: Upload test results to Codecov
+        if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
+        uses: codecov/codecov-action@v7
+        with:
+          report_type: test_results
+          use_oidc: true
+          flags: rest
+          fail_ci_if_error: false
+
       - name: Summarize skipped tests
         if: always()
         run: python3 -I .github/scripts/skipped_tests.py . --summary "$GITHUB_STEP_SUMMARY"
@@ -531,6 +549,15 @@ jobs:
         if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
         uses: codecov/codecov-action@v7
         with:
+          use_oidc: true
+          flags: gradle-plugin
+          fail_ci_if_error: false
+
+      - name: Upload test results to Codecov
+        if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
+        uses: codecov/codecov-action@v7
+        with:
+          report_type: test_results
           use_oidc: true
           flags: gradle-plugin
           fail_ci_if_error: false
