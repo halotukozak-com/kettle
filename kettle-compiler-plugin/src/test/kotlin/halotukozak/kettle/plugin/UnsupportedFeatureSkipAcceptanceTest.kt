@@ -36,7 +36,7 @@ class UnsupportedFeatureSkipAcceptanceTest {
                         fun twice(x: Int): Int = x * 2
                     }
 
-                    class Unsupported {
+                    object Unsupported {
                         suspend inline fun <reified T> nameOf(value: T): String = T::class.simpleName ?: "?"
                     }
                 """.trimIndent(),
