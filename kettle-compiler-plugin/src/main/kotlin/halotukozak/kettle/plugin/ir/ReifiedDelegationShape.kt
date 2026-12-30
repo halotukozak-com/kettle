@@ -50,8 +50,9 @@ private fun IrConstructorCall.isBuiltFromEvidenceOnly(): Boolean {
 
 private fun IrExpression.holdsOnlyEvidence(allowTypeOf: Boolean): Boolean {
     val scan = EvidenceOnlyScan(allowTypeOf)
-    transform(scan, null)
-    return !scan.hasOtherWork
+    val isWork = this is IrCall || this is IrConstructorCall || this is IrGetValue
+    if (!isWork) transformChildrenVoid(scan)
+    return !isWork && !scan.hasOtherWork
 }
 
 private class EvidenceOnlyScan(private val allowTypeOf: Boolean) : IrElementTransformerVoid() {
