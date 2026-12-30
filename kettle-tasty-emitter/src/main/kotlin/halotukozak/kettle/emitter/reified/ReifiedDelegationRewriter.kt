@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.reified
 import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.metadata.ReifiedDelegation
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
@@ -22,6 +23,27 @@ import halotukozak.kettle.util.removeSuffix
  * where the host is read, which hands over the overload's descriptor.
  */
 internal object ReifiedDelegationRewriter {
+    /**
+     * The overload that the host [hostName]`[hostDescriptor]` is a pure delegation to, read from [hostBytes], for a
+     * host whose pairing was not recorded when it was extracted (the compiler plugin runs before any host bytes exist).
+     */
+    fun pairedOverload(
+        hostBytes: ByteArray,
+        hostName: NonEmptyString,
+        hostDescriptor: Descriptor,
+    ): Descriptor? = ReifiedDelegation.overloadOf(hostBytes, hostName, hostDescriptor)
+
+    /** [pairedOverload] for the host that the `$default` bridge with [bridgeDescriptor] stands in for. */
+    fun pairedOverloadOfBridge(
+        hostBytes: ByteArray,
+        hostName: NonEmptyString,
+        bridgeDescriptor: Descriptor,
+    ): Descriptor? {
+        val bridge = Type.getMethodType(bridgeDescriptor)
+        val host = Type.getMethodDescriptor(bridge.returnType, bridge.argumentTypes.dropLast(DEFAULT_TAIL_ARGUMENTS))
+        return pairedOverload(hostBytes, hostName, host)
+    }
+
     fun rewrite(
         hostBytes: ByteArray,
         hostInternalName: JvmInternalName,
