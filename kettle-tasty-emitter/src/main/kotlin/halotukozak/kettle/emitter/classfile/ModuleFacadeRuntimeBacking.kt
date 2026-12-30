@@ -836,6 +836,21 @@ internal object ModuleFacadeRuntimeBacking {
                                 null
                             }
 
+                            forwarder.reifiedDelegatesToOverload && forwarder.reifiedDelegateDescriptor == null &&
+                                ReifiedDelegationRewriter.pairedOverload(
+                                    hostBytes,
+                                    effectiveHostName,
+                                    forwarder.hostDescriptor,
+                                ) == null -> {
+                                refuseReified(
+                                    forwarder.hostInternalName,
+                                    forwarder.hostName,
+                                    "kettle: $moduleInternalName.${forwarder.name}: the compiled host is not a pure " +
+                                        "delegation to the same-named inline overload; skipped",
+                                )
+                                null
+                            }
+
                             else -> when (
                                 val result = (
                                     forwarder.reifiedDelegateDescriptor ?: ReifiedDelegationRewriter.pairedOverload(
@@ -975,14 +990,20 @@ internal object ModuleFacadeRuntimeBacking {
                             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
                             @Suppress("ForbiddenMethodCall")
                             val bytes = requireNotNull(hostBytes)
-                            (
-                                forwarder.reifiedDelegateDescriptor ?: ReifiedDelegationRewriter.pairedOverloadOfBridge(
+                            val overload = forwarder.reifiedDelegateDescriptor
+                                ?: ReifiedDelegationRewriter.pairedOverloadOfBridge(
                                     bytes,
                                     forwarder.hostName,
                                     forwarder.defaultMethodDescriptor,
                                 )
-                            )?.let { overload ->
-                                ReifiedDelegationRewriter.rewrite(
+                            when {
+                                overload == null && forwarder.reifiedDelegatesToOverload ->
+                                    ReifiedClassVariantRewriter.Result.Skip(
+                                        "kettle: $moduleInternalName.${forwarder.name}: the compiled default bridge " +
+                                            "is not a pure delegation to the same-named inline overload; skipped",
+                                    )
+
+                                overload != null -> ReifiedDelegationRewriter.rewrite(
                                     bytes,
                                     forwarder.hostInternalName,
                                     bridge,
@@ -993,16 +1014,18 @@ internal object ModuleFacadeRuntimeBacking {
                                     externalClassBytes,
                                     forwarder.reifiedKTypeParams.toSet(),
                                 )
-                            } ?: ReifiedClassVariantRewriter.rewrite(
-                                bytes,
-                                bridge,
-                                forwarder.defaultMethodDescriptor,
-                                forwarder.reifiedClassParams,
-                                hostClassBytes,
-                                externalClassBytes,
-                                forwarder.reifiedKTypeParams.toSet(),
-                                suspendVariant = bridgeVariant,
-                            )
+
+                                else -> ReifiedClassVariantRewriter.rewrite(
+                                    bytes,
+                                    bridge,
+                                    forwarder.defaultMethodDescriptor,
+                                    forwarder.reifiedClassParams,
+                                    hostClassBytes,
+                                    externalClassBytes,
+                                    forwarder.reifiedKTypeParams.toSet(),
+                                    suspendVariant = bridgeVariant,
+                                )
+                            }
                         }
                         val mismatch = (rewritten as? ReifiedClassVariantRewriter.Result.Ok)
                             ?.let { kTypeMismatch(it, forwarder.reifiedKTypeParams, forwarder.name) }

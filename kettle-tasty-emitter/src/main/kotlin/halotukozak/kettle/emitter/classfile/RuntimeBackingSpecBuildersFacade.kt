@@ -210,6 +210,7 @@ internal companion fun RuntimeBackingSpec.facadeForwarders(
             reifiedClassParams = def.reifiedClassParams,
             reifiedKTypeParams = def.reifiedKTypeParams,
             reifiedDelegateDescriptor = def.reifiedDelegateDescriptor,
+            reifiedDelegatesToOverload = def.reifiedDelegatesToOverload,
             boxedReturn = def.boxedReturn(),
         )
     }

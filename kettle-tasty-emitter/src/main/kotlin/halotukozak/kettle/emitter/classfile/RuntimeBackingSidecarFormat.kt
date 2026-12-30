@@ -76,6 +76,10 @@ internal val FORWARDER_KTYPE = NES("ktype")
  *  of the overload a reified variant delegates to -- see [Forwarder.reifiedDelegateDescriptor]. */
 internal val FORWARDER_DELEGATE = NES("delegate")
 
+/** The optional `suspendforwarder` sidecar token (right after [FORWARDER_DELEGATE]'s pair) marking a host that the IR
+ *  showed to delegate to an overload -- see [Forwarder.reifiedDelegatesToOverload]. */
+internal val FORWARDER_DELEGATING = NES("delegating")
+
 /** The optional, always-last `forwarder`/`suspendforwarder`/`valueclasserasureforwarder` sidecar token introducing
  *  a [RuntimeBackingSpec.BoxedReturn] as `boxreturn <boxInternalName> <rootDescriptor> <0|1>`. */
 internal val BOXED_RETURN = NES("boxreturn")
@@ -135,6 +139,7 @@ internal enum class SidecarSuffixTag(val token: NonEmptyString, val arity: Int) 
     VALUE_CLASS_RETURN(NES("vcreturn"), arity = 0),
     CONTEXT(NES("context"), arity = 1),
     DELEGATE(NES("delegate"), arity = 1),
+    DELEGATING(NES("delegating"), arity = 0),
     ;
 
     companion {
@@ -246,7 +251,7 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
         " $FORWARDER_DELEGATE ${forwarder.reifiedDelegateDescriptor}"
     } else {
         ""
-    }
+    } + if (forwarder.reifiedDelegatesToOverload) " $FORWARDER_DELEGATING" else ""
     return "$directive ${name.escapeSidecarName()} ${hostName.escapeSidecarName()} $descriptor $hostInternalName " +
         (if (hostIsStatic) HOST_STATIC else HOST_INSTANCE) + companionSuffix + varargSuffix + hostDescSuffix +
         mangledSuffix + directBridgeSuffix + reifiedSuffix + boxedReturnSuffix(forwarder.boxedReturn)
@@ -256,7 +261,9 @@ internal fun forwarderLine(directive: String, forwarder: Forwarder): String {
  *  `"suspendforwarder "`) -- shared by [Forwarder]/`suspendForwarders`'s directives, whose bodies are
  *  byte-identical; [originalLine] is only for error messages. */
 internal fun parseForwarder(originalLine: String, body: String): Forwarder {
-    val [boxedReturn, allParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
+    val [boxedReturn, boxedFreeParts] = splitBoxedReturn(body.split(" ").map { it.toNonEmpty() })
+    val delegating = boxedFreeParts.lastOrNull() == FORWARDER_DELEGATING
+    val allParts = if (delegating) boxedFreeParts.dropLast(1) else boxedFreeParts
     val hasDelegate = allParts.size >= 2 && allParts[allParts.size - 2] == FORWARDER_DELEGATE
     val reifiedDelegateDescriptor = ifOrNull(hasDelegate) { allParts.last().toDescriptor() }
     val withoutDelegate = if (hasDelegate) allParts.dropLast(2) else allParts
@@ -327,5 +334,6 @@ internal fun parseForwarder(originalLine: String, body: String): Forwarder {
         boxedReturn = boxedReturn,
         reifiedKTypeParams = reifiedKTypeParams,
         reifiedDelegateDescriptor = reifiedDelegateDescriptor,
+        reifiedDelegatesToOverload = delegating,
     )
 }

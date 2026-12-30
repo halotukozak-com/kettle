@@ -370,6 +370,17 @@ class AnonymousClassClonerTest {
     }
 
     @Test
+    fun `a combine over an array factory and a suspend transform in an anonymous source is cloned and builds a typed array`() {
+        val cloned = variant("combineAll", listOf("T"), listOf(CLASS_TAG))
+        val sources = listOf(typedSourceOf("a"), typedSourceOf("b"))
+        val transform = arrayDescriber()
+
+        val combined = cloned.facade.call("combineAll", sources, transform, tag(String::class.java)).shouldNotBeNull()
+
+        collectTyped(combined as TypedSource<*>) shouldContainExactly listOf("String[]a+b")
+    }
+
+    @Test
     fun `a suspend lambda with a second constructor is refused`() {
         val reason = refusalOf { node ->
             node.methods.add(MethodNode(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null))
