@@ -34,9 +34,6 @@ if (providers.gradleProperty("coverage").isPresent) {
         tasks.withType<JacocoReport>().configureEach { reports.xml.required.set(true) }
     }
 
-    // A module's own report counts only its own classes, but most tests run code of other modules: the compiler
-    // plugin's tests drive the mapper and the emitter. This task reports every module against every execution file
-    // left in the build. It depends on no other task, so it never runs tests or compiles.
     apply(plugin = "jacoco")
     extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.14" }
     tasks.register<JacocoReport>("coverageReport") {
