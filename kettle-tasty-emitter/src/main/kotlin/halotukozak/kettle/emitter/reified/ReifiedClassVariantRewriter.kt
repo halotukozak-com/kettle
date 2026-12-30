@@ -831,14 +831,12 @@ internal object ReifiedClassVariantRewriter {
                 pendingKind == TYPE_OF_KIND && opcode == Opcode.ACONST_NULL -> replaceTypeOfPlaceholder()
                 pendingKind == ENUM_KIND && opcode == Opcode.ACONST_NULL -> replaceEnumClassPlaceholder()
                 pendingKind == ENUM_KIND && opcode == Opcode.ICONST_0 && !enumArrayOpen -> enumArrayOpen = true
-                isPopOfSuspendCall(opcode) -> keepPopOfSuspendCall(opcode)
+                isPopOfDroppedResult(opcode) -> keepDroppedResultPop(opcode)
                 isReturnOfReplacedResult(opcode) -> returnReplacedResult(opcode)
-                isTrailingPopOfUnit(opcode) -> keepTrailingPop(opcode)
                 isReturnOfDroppedUnit(opcode) -> returnCalleeResult(opcode)
                 opcode.underlying in Opcode.IRETURN.underlying..Opcode.RETURN.underlying -> addReturn(opcode)
                 else -> keepingHeldValue(opcode == Opcode.NOP) { addPlainInsn(opcode) }
             }
-            if (opcode == Opcode.NOP) transparentIndices += ops.lastIndex
         }
 
         private fun expectDupAfterCapturedNew(opcode: Opcode) {
@@ -867,10 +865,18 @@ internal object ReifiedClassVariantRewriter {
         private fun isPopOfSuspendCall(opcode: Opcode): Boolean =
             opcode == Opcode.POP && suspendCallIndex == ops.lastIndex && suspendCallIndex >= 0
 
-        private fun keepPopOfSuspendCall(opcode: Opcode) {
+        private fun isPopOfDroppedResult(opcode: Opcode): Boolean =
+            isPopOfSuspendCall(opcode) || isTrailingPopOfUnit(opcode)
+
+        private fun keepDroppedResultPop(opcode: Opcode) {
+            val ofSuspendCall = isPopOfSuspendCall(opcode)
             add { it.visitInsn(opcode) }
-            poppedSuspendResultIndex = ops.lastIndex
-            heldValue = HeldValue.POPPED
+            if (ofSuspendCall) {
+                poppedSuspendResultIndex = ops.lastIndex
+                heldValue = HeldValue.POPPED
+            } else {
+                trailingPopIndex = ops.lastIndex
+            }
         }
 
         private fun isReturnOfReplacedResult(opcode: Opcode): Boolean =
@@ -907,14 +913,15 @@ internal object ReifiedClassVariantRewriter {
             return opcode == Opcode.ARETURN && lastUnit >= 0 && (lastUnit + 1..ops.lastIndex).all { it in labelIndices }
         }
 
+        private fun noteUnitAfterDroppedResult() {
+            val pop = ops.lastIndex - 1
+            if (pop >= 0 && pop == poppedSuspendResultIndex) unitAfterPopIndex = ops.lastIndex
+            if (pop >= 0 && pop == trailingPopIndex) trailingUnitIndex = ops.lastIndex
+        }
+
         private fun isTrailingPopOfUnit(opcode: Opcode): Boolean = opcode == Opcode.POP && unitAfterPopIndex >= 0 &&
             trailingPopIndex < 0 &&
             (unitAfterPopIndex + 1..ops.lastIndex).all { it in labelIndices || it in transparentIndices }
-
-        private fun keepTrailingPop(opcode: Opcode) {
-            add { it.visitInsn(opcode) }
-            trailingPopIndex = ops.lastIndex
-        }
 
         private fun removeOp(index: Int) {
             val shiftedLabels = labelIndices.filter { it > index }
@@ -947,6 +954,7 @@ internal object ReifiedClassVariantRewriter {
 
         private fun addPlainInsn(opcode: Opcode) {
             add { it.visitInsn(opcode) }
+            if (opcode == Opcode.NOP) transparentIndices += ops.lastIndex
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             when {
                 value in 0..5 -> lastConst = value to ops.lastIndex
@@ -1161,11 +1169,8 @@ internal object ReifiedClassVariantRewriter {
             val target = cloner.retarget(owner)
             val targetDescriptor = cloner.retarget(descriptor)
             val isUnit = opcode == Opcode.GETSTATIC && owner == JvmTypes.KOTLIN_UNIT && name == JvmNames.INSTANCE
-            val unitAfterPop = isUnit && poppedSuspendResultIndex == ops.lastIndex && poppedSuspendResultIndex >= 0
-            val unitAfterTrailingPop = isUnit && trailingPopIndex == ops.lastIndex && trailingPopIndex >= 0
             add { it.visitFieldInsn(opcode, target, name, targetDescriptor) }
-            if (unitAfterPop) unitAfterPopIndex = ops.lastIndex
-            if (unitAfterTrailingPop) trailingUnitIndex = ops.lastIndex
+            if (isUnit) noteUnitAfterDroppedResult()
         }
 
         override fun visitMethodInsn(
