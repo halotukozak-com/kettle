@@ -1,16 +1,22 @@
 package halotukozak.kettle.emitter.reified
 
 import halotukozak.kettle.emitter.asm.Opcode
+import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.ReifiedSuspendContinuation.SpillKind
 import halotukozak.kettle.util.Descriptor
+import halotukozak.kettle.util.JvmInternalName
+
+/** A host local set before a suspension: its spill [kind] and, for a reference, the type its value was cast to. */
+internal data class PrefixLocal(val kind: SpillKind, val narrowTo: JvmInternalName? = null)
 
 /**
- * The instructions of a host up to its first suspending call, tracked for the operand stack they leave and the locals
- * they set.
+ * The straight-line instructions of a host, tracked for the operand stack they leave and the locals they set, so that
+ * the state at each suspending call can be read off.
  *
- * Only loads, constants, primitive stores and plain arithmetic are understood. Anything else makes [refusal] say why
- * the stack at the suspension point cannot be told to hold nothing but the call's arguments, which the variant needs
- * because a resumption re-enters the method with an empty stack.
+ * Only loads, constants, stores, plain arithmetic and the unboxing of a suspend result are understood. Anything else
+ * makes [refusal] say why the stack at the suspension point cannot be told to hold nothing but the call's arguments,
+ * which the variant needs because a resumption re-enters the method with an empty stack. The refusal sticks, so what a
+ * point reads of it is whether anything up to that point was not understood.
  */
 internal class SuspensionPrefix {
     var depth = 0
@@ -19,21 +25,28 @@ internal class SuspensionPrefix {
     var refusal: String? = null
         private set
 
-    /** The host locals a primitive store set before the suspension, by host local index. */
-    val primitiveLocals = linkedMapOf<Int, SpillKind>()
+    /** The host locals a store set so far, by host local index. */
+    private val locals = linkedMapOf<Int, PrefixLocal>()
 
-    private var open = true
+    private var castTo: JvmInternalName? = null
 
-    fun close() {
-        open = false
+    fun localsSnapshot(): Map<Int, PrefixLocal> = locals.toMap()
+
+    /** The suspending call consumed [argumentSlots] of the stack and left the result of type `Object`. */
+    fun suspended(argumentSlots: Int) {
+        castTo = null
+        depth += 1 - argumentSlots
     }
 
     fun unsupported(what: String) {
-        if (open && refusal == null) refusal = what
+        castTo = null
+        if (refusal == null) refusal = what
     }
 
+    private fun takeCast(): JvmInternalName? = castTo.also { castTo = null }
+
     fun localInstruction(opcode: Opcode, local: Int) {
-        if (!open) return
+        val cast = takeCast()
         val underlying = opcode.underlying
         when (underlying) {
             Opcode.ISTORE.underlying -> store(local, SpillKind.INT, 1)
@@ -44,7 +57,14 @@ internal class SuspensionPrefix {
 
             Opcode.DSTORE.underlying -> store(local, SpillKind.DOUBLE, 2)
 
-            Opcode.ASTORE.underlying -> unsupported("a reference stored in a local before the suspension")
+            Opcode.ASTORE.underlying ->
+                if (cast ==
+                    null
+                ) {
+                    unsupported("a reference stored in a local without a cast")
+                } else {
+                    store(local, SpillKind.OBJECT, 1, cast)
+                }
 
             in Opcode.ILOAD.underlying..Opcode.ALOAD.underlying ->
                 depth += if (underlying == Opcode.LLOAD.underlying || underlying == Opcode.DLOAD.underlying) 2 else 1
@@ -54,7 +74,7 @@ internal class SuspensionPrefix {
     }
 
     fun instruction(opcode: Opcode) {
-        if (!open) return
+        castTo = null
         val underlying = opcode.underlying
         when (underlying) {
             Opcode.NOP.underlying -> Unit
@@ -79,7 +99,7 @@ internal class SuspensionPrefix {
     }
 
     fun intOperand(opcode: Opcode) {
-        if (!open) return
+        castTo = null
         if (opcode == Opcode.BIPUSH || opcode == Opcode.SIPUSH) {
             depth += 1
         } else {
@@ -88,11 +108,12 @@ internal class SuspensionPrefix {
     }
 
     fun constant(value: Any?) {
-        if (open) depth += if (value is Long || value is Double) 2 else 1
+        castTo = null
+        depth += if (value is Long || value is Double) 2 else 1
     }
 
     fun fieldInstruction(opcode: Opcode, descriptor: Descriptor) {
-        if (!open) return
+        castTo = null
         if (opcode == Opcode.GETSTATIC) {
             depth += if (descriptor == SpillKind.LONG.descriptor || descriptor == SpillKind.DOUBLE.descriptor) 2 else 1
         } else {
@@ -102,19 +123,44 @@ internal class SuspensionPrefix {
 
     /** `InlineMarker.mark(int)`: consumes the constant pushed for it. */
     fun inlineMarker() {
-        if (open) depth -= 1
+        castTo = null
+        depth -= 1
+    }
+
+    /** A `checkcast` is remembered for the store or the unboxing that may follow it; any other type instruction is not understood. */
+    fun typeInstruction(opcode: Opcode, type: JvmInternalName) {
+        if (opcode == Opcode.CHECKCAST) {
+            castTo = type
+        } else {
+            unsupported("a type instruction before the suspension")
+        }
+    }
+
+    /** The unboxing `Number.intValue()` that kotlinc applies right after the cast of a suspend result; any other call is not understood. */
+    fun call(
+        opcode: Opcode,
+        owner: JvmInternalName,
+        descriptor: Descriptor
+    ) {
+        val cast = takeCast()
+        val returned = Type.getReturnType(descriptor)
+        val unboxing = opcode == Opcode.INVOKEVIRTUAL && owner == cast && Type.getArgumentTypes(descriptor).isEmpty() &&
+            returned.sort !in NON_PRIMITIVE_SORTS
+        if (unboxing) depth += returned.size - 1 else unsupported("a call before the suspension")
     }
 
     private fun store(
         local: Int,
         kind: SpillKind,
-        slots: Int
+        slots: Int,
+        narrowTo: JvmInternalName? = null,
     ) {
         depth -= slots
-        primitiveLocals[local] = kind
+        locals[local] = PrefixLocal(kind, narrowTo)
     }
 
     private companion object {
+        val NON_PRIMITIVE_SORTS = setOf(Type.Sort.OBJECT, Type.Sort.ARRAY, Type.Sort.VOID)
         val SLOTS_BY_ARITHMETIC_KIND = intArrayOf(1, 2, 1, 2)
     }
 }
