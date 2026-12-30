@@ -130,7 +130,11 @@ internal object AsmClassFacts {
                 insn.isCapturedNew(JvmInternalName(node.name), classBytes, capturableTypeVariables) ||
                     insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes)
             }
-        } && (!host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || methods.all { it.suspendCallsOnlyInTailPosition() })
+        } && (
+            !host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) ||
+                methods.all { it.suspendCallsOnlyInTailPosition() } ||
+                methods.singleOrNull()?.hasOneSuspensionWhoseResultIsUsed() == true
+        )
     }
 
     /**
@@ -288,7 +292,7 @@ internal object AsmClassFacts {
     }
 
     /**
-     * A suspend host is rewritable only when it has no state machine: an `inline` suspend function compiles to a
+     * A suspend host is rewritable by replaying it only when it has no state machine: an `inline` suspend function compiles to a
      * plain body that the variant replays with its own `Continuation`. That is sound when every suspension point (a
      * call taking the trailing `Continuation`, or a call kotlinc brackets with the before-suspend inline marker)
      * passes the host's own, never reassigned `Continuation`, returns its result straight away, so a
@@ -311,6 +315,28 @@ internal object AsmClassFacts {
                 } &&
                 guarded.none { index in it }
         }
+    }
+
+    /**
+     * A suspend host with exactly one suspension point whose result is used (cast, then stored) and no `try`: kotlinc
+     * compiles it into one linear body that never checks for `COROUTINE_SUSPENDED`, which Kettle turns into a state
+     * machine of its own. The call must be static and take the host's own, never reassigned `Continuation`; how the
+     * operand stack looks at the call is left to the rewrite, which refuses what it cannot spill.
+     */
+    private fun MethodNode.hasOneSuspensionWhoseResultIsUsed(): Boolean {
+        val continuationSlot = continuationSlot()
+        val suspensionPoints = instructions.filterIsInstance<MethodInsnNode>().filter { it.isSuspensionPoint() }
+        val call = suspensionPoints.singleOrNull() ?: return false
+        val continuationReassigned = instructions.any {
+            it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
+        }
+        val result = call.nextRealInsnSkippingInlineMarkers()
+        return tryCatchBlocks.isEmpty() && !continuationReassigned && call.opcode == Opcodes.INVOKESTATIC &&
+            call.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) &&
+            call.previousRealInsnSkippingInlineMarkers().let {
+                it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
+            } &&
+            (result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE)
     }
 
     /**

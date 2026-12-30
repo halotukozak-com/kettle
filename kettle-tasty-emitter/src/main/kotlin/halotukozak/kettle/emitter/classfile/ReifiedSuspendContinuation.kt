@@ -69,7 +69,7 @@ internal object ReifiedSuspendContinuation {
 
     /**
      * A generated continuation class [name] for the variant [variantName] of [host], called as [hostIsStatic] says.
-     * The variant takes the [evidence] values, then one value per [arguments] descriptor, then the `Continuation`,
+     * The variant takes one value per [arguments] descriptor, then the `Continuation`, then the [evidence] values,
      * and returns `Object`. [spills] are the locals a suspension keeps in the continuation.
      */
     class Layout(
@@ -87,7 +87,7 @@ internal object ReifiedSuspendContinuation {
 
         val variantDescriptor: Descriptor
             get() = Descriptor(
-                "(${(evidence + arguments).joinToString("")}${JvmTypes.CONTINUATION_DESCRIPTOR})" +
+                "(${arguments.joinToString("")}${JvmTypes.CONTINUATION_DESCRIPTOR}${evidence.joinToString("")})" +
                     JvmTypes.OBJECT_DESCRIPTOR,
             )
 
@@ -167,12 +167,12 @@ internal object ReifiedSuspendContinuation {
                 if (!hostIsStatic) {
                     visitFieldInsn(Opcode.GETSTATIC, host, JvmNames.MODULE_FIELD, host.asDescriptor())
                 }
+                arguments.forEach { pushDummy(it) }
+                visitVarInsn(Opcode.ALOAD, 0)
                 evidence.forEachIndexed { index, descriptor ->
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitFieldInsn(Opcode.GETFIELD, name, evidenceField(index), descriptor)
                 }
-                arguments.forEach { pushDummy(it) }
-                visitVarInsn(Opcode.ALOAD, 0)
                 visitMethodInsn(
                     if (hostIsStatic) Opcode.INVOKESTATIC else Opcode.INVOKEVIRTUAL,
                     host,
@@ -252,15 +252,20 @@ internal object ReifiedSuspendContinuation {
             visitFieldInsn(Opcode.PUTFIELD, name, spill.fieldName, spill.kind.descriptor)
         }
 
-        /** Loads the continuation's [spill] field into the local [localSlot]. */
+        /**
+         * Loads the continuation's [spill] field into the local [localSlot], narrowed to [narrowTo] when the local
+         * holds a reference of a more specific type than the field's.
+         */
         fun MethodVisitor.emitReload(
             frame: Frame,
             spill: Spill,
-            localSlot: Int
+            localSlot: Int,
+            narrowTo: JvmInternalName? = null,
         ) {
             require(spill in spills) { "$spill is not a field of $name" }
             visitVarInsn(Opcode.ALOAD, frame.continuationSlot)
             visitFieldInsn(Opcode.GETFIELD, name, spill.fieldName, spill.kind.descriptor)
+            if (narrowTo != null && narrowTo != JvmTypes.OBJECT) visitTypeInsn(Opcode.CHECKCAST, narrowTo)
             visitVarInsn(spill.kind.store, localSlot)
         }
 

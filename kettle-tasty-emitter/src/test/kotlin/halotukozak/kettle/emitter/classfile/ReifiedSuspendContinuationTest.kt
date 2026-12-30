@@ -58,7 +58,7 @@ class ReifiedSuspendContinuationTest {
         spills = setOf(spillN),
     )
 
-    private val frame = Frame(continuationParameter = 2, continuationSlot = 3, resultSlot = 4, evidenceSlots = [0])
+    private val frame = Frame(continuationParameter = 1, continuationSlot = 3, resultSlot = 4, evidenceSlots = [2])
 
     private fun verify(bytes: ByteArray, loader: ClassLoader) {
         val output = StringWriter()
@@ -89,10 +89,10 @@ class ReifiedSuspendContinuationTest {
         with(layout) { emitPrologue(frame, listOf(start, resume)) }
         visitLabel(start)
         with(layout) {
-            emitSpill(frame, spillN, 1)
+            emitSpill(frame, spillN, 0)
             emitSetLabel(frame, 1)
         }
-        visitVarInsn(Opcode.ILOAD, 1)
+        visitVarInsn(Opcode.ILOAD, 0)
         with(layout) { emitLoadContinuation(frame) }
         visitMethodInsn(
             Opcode.INVOKESTATIC,
@@ -105,7 +105,7 @@ class ReifiedSuspendContinuationTest {
         visitJumpInsn(Opcode.GOTO, after)
         visitLabel(resume)
         with(layout) {
-            emitReload(frame, spillN, 1)
+            emitReload(frame, spillN, 0)
             emitThrowOnFailure(frame)
         }
         visitVarInsn(Opcode.ALOAD, frame.resultSlot)
@@ -118,7 +118,7 @@ class ReifiedSuspendContinuationTest {
             Descriptor("()I"),
             false,
         )
-        visitVarInsn(Opcode.ILOAD, 1)
+        visitVarInsn(Opcode.ILOAD, 0)
         visitInsn(Opcode.IADD)
         visitMethodInsn(
             Opcode.INVOKESTATIC,
@@ -149,8 +149,8 @@ class ReifiedSuspendContinuationTest {
 
     private fun probe(completion: Continuation<Any?>): Any? {
         val host = Class.forName("kettle.sample.Facade", true, loader())
-        val method = host.getMethod("probe", String::class.java, Int::class.javaPrimitiveType, Continuation::class.java)
-        return method.invoke(null, "evidence", 1, completion)
+        val method = host.getMethod("probe", Int::class.javaPrimitiveType, Continuation::class.java, String::class.java)
+        return method.invoke(null, 1, completion, "evidence")
     }
 
     @Test

@@ -352,6 +352,17 @@ internal object ModuleFacadeRuntimeBacking {
         ?: facadeParams.lastIndex
 
     /**
+     * Where the state machine of a suspend forwarder resumes: its own method of the facade. A forwarder that rewrites
+     * its arguments or its result around the host call (a vararg `Seq`, a bridged value class) has no such method.
+     */
+    private fun RuntimeBackingSpec.Forwarder.suspendVariantOf(
+        facade: JvmInternalName,
+    ): ReifiedClassVariantRewriter.SuspendVariant? = ifOrNull(
+        varargElementInternalName == null && !directBridgeReturn && directBridgeParamIndices.isEmpty() &&
+            boxedReturn == null,
+    ) { ReifiedClassVariantRewriter.SuspendVariant(facade, name, descriptor) }
+
+    /**
      * The op that turns the repeated `Seq` parameter of a facade method into the array the replayed host
      * body reads from that same local; empty when [forwarder] has no repeated parameter. The `Seq` takes the
      * slot of the host's array parameter (local 0 is the facade's own `this`).
@@ -849,6 +860,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     hostClassBytes,
                                     externalClassBytes,
                                     forwarder.reifiedKTypeParams.toSet(),
+                                    suspendVariant = forwarder.suspendVariantOf(moduleInternalName),
                                 )
                             ) {
                                 is ReifiedClassVariantRewriter.Result.Ok -> {
