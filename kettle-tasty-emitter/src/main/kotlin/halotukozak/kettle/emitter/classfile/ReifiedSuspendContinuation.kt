@@ -28,6 +28,7 @@ internal object ReifiedSuspendContinuation {
     private val INVOKE_SUSPEND = NES("invokeSuspend")
     private val RESULT = NES("result")
     private val LABEL = NES("label")
+    private val RECEIVER = NES("receiver")
     private val THROW_ON_FAILURE = NES("throwOnFailure")
     private val OBJECT_TO_VOID = Descriptor("(${JvmTypes.OBJECT_DESCRIPTOR})${JvmTypes.VOID_PRIMITIVE}")
     private val STRING_TO_VOID = Descriptor("(${JvmTypes.STRING_DESCRIPTOR})${JvmTypes.VOID_PRIMITIVE}")
@@ -69,6 +70,8 @@ internal object ReifiedSuspendContinuation {
 
     /**
      * A generated continuation class [name] for the variant [variantName] of [host], called as [hostIsStatic] says.
+     * A variant that is a method of an instance of [host] and not of its module object has that instance kept in the
+     * continuation, when [storesReceiver] is set, and is re-entered on it.
      * The variant takes one value per [arguments] descriptor, then the `Continuation`, then the [evidence] values,
      * and returns `Object`. [spills] are the locals a suspension keeps in the continuation.
      */
@@ -77,6 +80,7 @@ internal object ReifiedSuspendContinuation {
         val host: JvmInternalName,
         val variantName: NonEmptyString,
         val hostIsStatic: Boolean,
+        val storesReceiver: Boolean = false,
         val evidence: List<Descriptor>,
         val arguments: List<Descriptor>,
         val spills: Set<Spill>,
@@ -93,7 +97,8 @@ internal object ReifiedSuspendContinuation {
 
         val constructorDescriptor: Descriptor
             get() = Descriptor(
-                "(${JvmTypes.CONTINUATION_DESCRIPTOR}${evidence.joinToString("")})${JvmTypes.VOID_PRIMITIVE}",
+                "(${JvmTypes.CONTINUATION_DESCRIPTOR}${if (storesReceiver) host.asDescriptor() else ""}" +
+                    "${evidence.joinToString("")})${JvmTypes.VOID_PRIMITIVE}",
             )
 
         private val ownDescriptor: Descriptor get() = name.asDescriptor()
@@ -124,6 +129,7 @@ internal object ReifiedSuspendContinuation {
             val synthetic = AccessFlag.PUBLIC or AccessFlag.SYNTHETIC
             visitField(synthetic, RESULT, JvmTypes.OBJECT_DESCRIPTOR)
             visitField(synthetic, LABEL, SpillKind.INT.descriptor)
+            if (storesReceiver) visitField(synthetic, RECEIVER, host.asDescriptor())
             evidence.forEachIndexed { index, descriptor -> visitField(synthetic, evidenceField(index), descriptor) }
             spills.forEach { visitField(synthetic, it.fieldName, it.kind.descriptor) }
         }
@@ -141,6 +147,11 @@ internal object ReifiedSuspendContinuation {
                     false,
                 )
                 var slot = 2
+                if (storesReceiver) {
+                    visitVarInsn(Opcode.ALOAD, 0)
+                    visitVarInsn(Opcode.ALOAD, slot++)
+                    visitFieldInsn(Opcode.PUTFIELD, name, RECEIVER, host.asDescriptor())
+                }
                 evidence.forEachIndexed { index, descriptor ->
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitVarInsn(Opcode.ALOAD, slot++)
@@ -164,8 +175,15 @@ internal object ReifiedSuspendContinuation {
                 visitLdcInsn(RESUMED_BIT)
                 visitInsn(Opcode.IOR)
                 visitFieldInsn(Opcode.PUTFIELD, name, LABEL, SpillKind.INT.descriptor)
-                if (!hostIsStatic) {
-                    visitFieldInsn(Opcode.GETSTATIC, host, JvmNames.MODULE_FIELD, host.asDescriptor())
+                when {
+                    hostIsStatic -> Unit
+
+                    storesReceiver -> {
+                        visitVarInsn(Opcode.ALOAD, 0)
+                        visitFieldInsn(Opcode.GETFIELD, name, RECEIVER, host.asDescriptor())
+                    }
+
+                    else -> visitFieldInsn(Opcode.GETSTATIC, host, JvmNames.MODULE_FIELD, host.asDescriptor())
                 }
                 arguments.forEach { pushDummy(it) }
                 visitVarInsn(Opcode.ALOAD, 0)
@@ -217,6 +235,7 @@ internal object ReifiedSuspendContinuation {
             visitTypeInsn(Opcode.NEW, name)
             visitInsn(Opcode.DUP)
             visitVarInsn(Opcode.ALOAD, frame.continuationParameter)
+            if (storesReceiver) visitVarInsn(Opcode.ALOAD, 0)
             frame.evidenceSlots.forEach { visitVarInsn(Opcode.ALOAD, it) }
             visitMethodInsn(Opcode.INVOKESPECIAL, name, CONSTRUCTOR_NAME, constructorDescriptor, false)
             visitVarInsn(Opcode.ASTORE, frame.continuationSlot)

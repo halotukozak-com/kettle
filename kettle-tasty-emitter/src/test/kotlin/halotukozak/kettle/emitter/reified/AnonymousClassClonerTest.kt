@@ -40,6 +40,7 @@ import org.objectweb.asm.Type as AsmType
 
 private const val HOSTS = "halotukozak.kettle.emitter.reified.CloneHosts"
 private const val KTYPE = "Lkotlin/reflect/KType;"
+private const val HOST_INTERNAL = "halotukozak/kettle/emitter/reified/CloneHosts"
 private const val CLASS_TAG = "Lscala/reflect/ClassTag;"
 private const val ORIGINAL_ROUTE = "halotukozak/kettle/emitter/reified/CloneHosts\$route\$1"
 
@@ -349,6 +350,23 @@ class AnonymousClassClonerTest {
             hostClassBytes = { if (it == original) changed else hostOnly(it) },
         )
         return result.shouldBeInstanceOf<Skip>().reason
+    }
+
+    @Test
+    fun `the continuations of a suspend collect in nested anonymous classes are cloned and filter by the reified type`() {
+        val cloned = variant("keepInstances", listOf("R"), listOf(KTYPE))
+        val source = sourceOf("a", 1, "b", 2.0)
+
+        val filtered = cloned.facade.call("keepInstances", source, kTypeOf(String::class.java)).shouldNotBeNull()
+
+        collectAll(filtered as CloneSource) shouldContainExactly listOf("a", "b")
+        val originals = cloned.result.extraClasses.values.flatMap { bytes ->
+            ClassNode()
+                .also { ClassReader(bytes).accept(it, 0) }
+                .referencedClasses()
+                .filter { it.startsWith("$HOST_INTERNAL\$keepInstances") && !it.endsWith("\$ct") }
+        }
+        originals.shouldBeEmpty()
     }
 
     @Test

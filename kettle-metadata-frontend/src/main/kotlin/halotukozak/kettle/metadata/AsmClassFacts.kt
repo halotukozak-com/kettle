@@ -556,7 +556,7 @@ internal object AsmClassFacts {
             true
         }
 
-        node.superName != SUSPEND_LAMBDA -> {
+        node.superName != SUSPEND_LAMBDA && node.superName != CONTINUATION_IMPL -> {
             false
         }
 
@@ -564,7 +564,7 @@ internal object AsmClassFacts {
             val creates = node.methods.filter { it.name == "create" }
             val created = creates.flatMap { it.instantiatedFamily(ownerInternalName) }.toSet()
             node.methods.count { it.name == CONSTRUCTOR_NAME.toString() } == 1 &&
-                (creates.isEmpty() || created == setOf(node.name))
+                (node.superName == CONTINUATION_IMPL || creates.isEmpty() || created == setOf(node.name))
         }
     }
 
@@ -661,6 +661,7 @@ internal object AsmClassFacts {
     private const val NEED_CLASS_REIFICATION = "needClassReification"
 
     private val SUSPEND_LAMBDA = JvmTypes.SUSPEND_LAMBDA.toString()
+    private val CONTINUATION_IMPL = JvmTypes.CONTINUATION_IMPL.toString()
     private val UNIT_OWNER = JvmTypes.KOTLIN_UNIT.toString()
 
     private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")

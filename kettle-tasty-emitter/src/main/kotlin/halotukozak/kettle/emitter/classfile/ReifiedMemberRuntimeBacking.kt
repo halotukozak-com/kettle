@@ -8,6 +8,7 @@ import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitB
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
 
@@ -61,11 +62,30 @@ internal object ReifiedMemberRuntimeBacking {
                 forwarder.hostDescriptor,
                 forwarder.reifiedClassParams,
                 forwarder.reifiedKTypeParams,
+                suspendVariant = suspendVariantOf(forwarder),
             ) ?: return
             val returnType = Type.getReturnType(forwarder.descriptor)
             methods += Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) {
                 for (op in ops) op(this)
                 visitInsn(returnType.getOpcode(Opcode.IRETURN))
+            }
+        }
+
+        private fun suspendVariantOf(
+            forwarder: RuntimeBackingSpec.Forwarder,
+        ): ReifiedClassVariantRewriter.SuspendVariant? {
+            val suspends = Type.getArgumentTypes(forwarder.descriptor).any {
+                it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR
+            }
+            return if (suspends) {
+                ReifiedClassVariantRewriter.SuspendVariant(
+                    spec.rootInternalName,
+                    forwarder.name,
+                    forwarder.descriptor,
+                    storesReceiver = true,
+                )
+            } else {
+                null
             }
         }
 
@@ -129,6 +149,7 @@ internal object ReifiedMemberRuntimeBacking {
             reified: List<NonEmptyString>,
             kTypes: List<NonEmptyString>,
             reportedHost: NonEmptyString = hostName,
+            suspendVariant: ReifiedClassVariantRewriter.SuspendVariant? = null,
         ): List<(MethodVisitor) -> Unit>? {
             val result = ReifiedClassVariantRewriter.rewrite(
                 rootBytes,
@@ -139,6 +160,7 @@ internal object ReifiedMemberRuntimeBacking {
                 externalClassBytes,
                 kTypes.toSet(),
                 hostInstance = { it.visitVarInsn(Opcode.ALOAD, 0) },
+                suspendVariant = suspendVariant,
             )
             return when (result) {
                 is ReifiedClassVariantRewriter.Result.Skip -> {
