@@ -12,6 +12,7 @@ import halotukozak.kettle.model.intermediate.KValueParam
 import halotukozak.kettle.model.intermediate.KVisibility
 import halotukozak.kettle.model.intermediate.UnsupportedConstruct
 import halotukozak.kettle.model.scala3.Scala3CopyOverload
+import halotukozak.kettle.model.scala3.Scala3DefaultGetter
 import halotukozak.kettle.model.scala3.Scala3Param
 import halotukozak.kettle.model.scala3.Scala3TypeAlias
 import halotukozak.kettle.model.scala3.Scala3TypeRef
@@ -74,6 +75,8 @@ class DataClassMappingTest {
             .map { it.name.toString() } shouldEqual
             listOf(
                 "copy",
+                $$"copy$default$1",
+                $$"copy$default$2",
                 "copy",
                 "copy",
                 "equals",
@@ -87,6 +90,17 @@ class DataClassMappingTest {
                 "_1",
                 "_2",
             )
+    }
+
+    @Test
+    fun `the full-arity copy marks every parameter as defaulted and has one getter per parameter`() {
+        val methods = mapOne(PKG, pointDecl()).classDef.shouldNotBeNull().methods
+        val fullCopy = methods.first { it.name == NES("copy") }
+        fullCopy.params.map { it.hasDefault } shouldEqual listOf(true, true)
+        val getters = methods.filter { it.synthesis is Scala3DefaultGetter }
+        getters.map { it.name.toString() } shouldEqual listOf($$"copy$default$1", $$"copy$default$2")
+        getters.map { it.returnType } shouldEqual listOf(Scala3TypeRef.INT, Scala3TypeRef.INT)
+        getters.map { it.hasParamClause } shouldEqual listOf(false, false)
     }
 
     @Test
