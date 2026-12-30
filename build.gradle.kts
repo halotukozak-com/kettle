@@ -33,6 +33,25 @@ if (providers.gradleProperty("coverage").isPresent) {
         tasks.withType<Test>().configureEach { finalizedBy(tasks.withType<JacocoReport>()) }
         tasks.withType<JacocoReport>().configureEach { reports.xml.required.set(true) }
     }
+
+    // A module's own report counts only its own classes, but most tests run code of other modules: the compiler
+    // plugin's tests drive the mapper and the emitter. This task reports every module against every execution file
+    // left in the build. It depends on no other task, so it never runs tests or compiles.
+    apply(plugin = "jacoco")
+    extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.14" }
+    tasks.register<JacocoReport>("coverageReport") {
+        val modules = subprojects.map { it.layout.projectDirectory }
+        executionData.setFrom(modules.map { fileTree(it.dir("build/jacoco")) { include("*.exec") } })
+        classDirectories.setFrom(
+            modules.flatMap { module ->
+                listOf("kotlin", "java", "scala").map { fileTree(module.dir("build/classes/$it/main")) }
+            },
+        )
+        sourceDirectories.setFrom(
+            modules.flatMap { module -> listOf("kotlin", "java", "scala").map { module.dir("src/main/$it") } },
+        )
+        reports.xml.required.set(true)
+    }
 }
 
 // Tests leak temp directories; give each Test task its own, self-cleaning java.io.tmpdir (see helper).
