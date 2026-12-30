@@ -966,6 +966,10 @@ class ReifiedMarkerScanTest {
 
             suspend fun record(v: String) {}
 
+            suspend inline fun <reified T> unitInInlinedLambda(x: Any?) {
+                inlineRun { record((x is T).toString()) }
+            }
+
             suspend inline fun <reified T> blockUnitNotLast(x: Any?) {
                 record((x is T).toString())
                 record("after")
@@ -993,6 +997,7 @@ class ReifiedMarkerScanTest {
             "omittedDefault",
             "inlineCallee",
             "inLambda",
+            "unitInInlinedLambda",
         )
         for (name in refused) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }

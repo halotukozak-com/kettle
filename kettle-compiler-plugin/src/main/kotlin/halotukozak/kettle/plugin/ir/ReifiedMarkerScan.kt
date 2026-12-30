@@ -179,6 +179,7 @@ private class ReifiedUseScan(
     private var suspendCallCount = 0
     private var statefulCallRefused = false
     private var suspendCallInTry = false
+    private val unitLambdaResultCalls = mutableSetOf<IrCall>()
 
     /**
      * Whether every suspend call is one whose result is used: the rewrite builds a state
@@ -191,7 +192,7 @@ private class ReifiedUseScan(
         argumentsByParameter.none { (_, argument) ->
             (argument is IrFunctionExpression && symbol.owner.isInline) || argument is IrCallableReference<*>
         } &&
-        !type.isNothing() && type.classOrNull?.owner?.isValue != true
+        !type.isNothing() && type.classOrNull?.owner?.isValue != true && this !in unitLambdaResultCalls
 
     private fun IrCall.isStatefulCandidate(): Boolean = !symbol.owner.isInline && isStatefulShape()
 
@@ -214,6 +215,16 @@ private class ReifiedUseScan(
         } finally {
             tryDepth--
         }
+    }
+
+    /**
+     * The `Unit` calls that end an inlined lambda: kotlinc pops their result and builds a fresh `Unit`, a shape the
+     * variant undoes only when it is the host's own return.
+     */
+    private fun IrSimpleFunction.unitResultCalls(): List<IrCall> {
+        val last = (body as? IrBlockBody)?.statements?.lastOrNull()
+        val value = if (last is IrReturn) last.value else last as? IrExpression
+        return value?.returnedCalls().orEmpty().filter { it.type.isUnit() }
     }
 
     /** The last statement of a `Unit` block body is returned without a `return` in the IR. */
@@ -423,6 +434,7 @@ private class ReifiedUseScan(
 
     override fun visitFunctionExpression(expression: IrFunctionExpression): IrExpression {
         if (expression in inlinedLambdas) {
+            unitLambdaResultCalls += expression.function.unitResultCalls()
             inlinedLambdaDepth++
             try {
                 return super.visitFunctionExpression(expression)
