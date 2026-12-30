@@ -562,6 +562,152 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a suspend host calling an inline suspend callee that runs code after its one suspend call is simple`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            open class Node {
+                var initial: Node? = null
+            }
+
+            suspend inline fun <S : Node> Node.addChild(state: S, init: suspend S.() -> Unit): S {
+                state.init()
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.addInitial(state: S, init: suspend S.() -> Unit): S {
+                addChild(state, init)
+                initial = state
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.addNested(state: S, init: suspend S.() -> Unit): S {
+                val added = addInitial(state, init)
+                initial = added
+                return added
+            }
+
+            fun interface Probe {
+                fun accepts(value: Any?): Boolean
+            }
+
+            inline fun <reified D : Any> probe(): Probe = object : Probe {
+                override fun accepts(value: Any?): Boolean = value is D
+            }
+
+            class Holder(val probe: Probe) : Node()
+
+            suspend inline fun <reified T : Any> initialNode(init: suspend Node.() -> Unit): Node =
+                Node().addInitial(Holder(probe<T>()), init)
+
+            suspend inline fun <reified T> initialChecked(x: Any?, init: suspend Node.() -> Unit): Node =
+                Node().addInitial(if (x is T) Node() else Node(), init)
+
+            suspend inline fun <reified T> nestedNode(x: Any?, init: suspend Node.() -> Unit): Node =
+                Node().addNested(if (x is T) Node() else Node(), init)
+            """,
+        )
+        verdicts["initialNode"]?.simple shouldEqual true
+        verdicts["initialChecked"]?.simple shouldEqual true
+        verdicts["nestedNode"]?.simple shouldEqual true
+    }
+
+    @Test
+    fun `an inline suspend callee that suspends twice, inside try, with a lambda expression or nested too deep stays unclassifiable`() {
+        val verdicts = verdicts(
+            """
+            package kettle.sample
+
+            class Node {
+                var initial: Node? = null
+            }
+
+            suspend fun record(node: Node) {}
+
+            suspend inline fun <S : Node> Node.addTwice(state: S, init: suspend S.() -> Unit): S {
+                record(state)
+                state.init()
+                initial = state
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.addGuarded(state: S, init: suspend S.() -> Unit): S {
+                try {
+                    state.init()
+                } finally {
+                    initial = state
+                }
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.addWithLambda(state: S, init: suspend S.() -> Unit): S {
+                state.init()
+                initial = state
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.hop1(state: S, init: suspend S.() -> Unit): S {
+                hop2(state, init)
+                initial = state
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.hop2(state: S, init: suspend S.() -> Unit): S {
+                hop3(state, init)
+                initial = state
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.hop3(state: S, init: suspend S.() -> Unit): S {
+                hop4(state, init)
+                initial = state
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.hop4(state: S, init: suspend S.() -> Unit): S {
+                hop5(state, init)
+                initial = state
+                return state
+            }
+
+            suspend inline fun <S : Node> Node.hop5(state: S, init: suspend S.() -> Unit): S {
+                state.init()
+                initial = state
+                return state
+            }
+
+            suspend inline fun <reified T> twice(x: Any?, init: suspend Node.() -> Unit): Node =
+                Node().addTwice(if (x is T) Node() else Node(), init)
+
+            suspend inline fun <reified T> guarded(x: Any?, init: suspend Node.() -> Unit): Node =
+                Node().addGuarded(if (x is T) Node() else Node(), init)
+
+            suspend inline fun <reified T> withLambda(x: Any?): Node =
+                Node().addWithLambda(if (x is T) Node() else Node(), { record(this) })
+
+            suspend inline fun <reified T> tooDeep(x: Any?, init: suspend Node.() -> Unit): Node =
+                Node().hop1(if (x is T) Node() else Node(), init)
+
+            suspend inline fun <reified T> callerGuarded(x: Any?, init: suspend Node.() -> Unit): Node {
+                val node = Node()
+                try {
+                    node.hop5(if (x is T) Node() else Node(), init)
+                } finally {
+                    node.initial = node
+                }
+                return node
+            }
+            """,
+        )
+        verdicts["twice"]?.simple shouldEqual false
+        verdicts["guarded"]?.simple shouldEqual false
+        verdicts["withLambda"]?.simple shouldEqual false
+        verdicts["tooDeep"]?.simple shouldEqual false
+        verdicts["callerGuarded"]?.simple shouldEqual false
+    }
+
+    @Test
     fun `a suspend lambda of the host may hold typeOf and suspend calls that are not tail calls`() {
         val names = typeOfNames(
             """
@@ -782,6 +928,9 @@ class ReifiedMarkerScanTest {
         for (name in refused) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
         }
+        verdicts["inCondition"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["blockUnitNotLast"] shouldEqual Verdict(holdsMarker = true, simple = true)
+        verdicts["usedResult"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["storedParameter"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["storedResult"] shouldEqual Verdict(holdsMarker = true, simple = true)
         verdicts["usedResult"] shouldEqual Verdict(holdsMarker = true, simple = true)

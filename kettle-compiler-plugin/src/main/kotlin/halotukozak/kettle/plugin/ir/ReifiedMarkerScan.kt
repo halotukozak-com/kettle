@@ -174,6 +174,7 @@ private class ReifiedUseScan(
 
     private var suspendCallCount = 0
     private var statefulCallRefused = false
+    private var suspendCallInTry = false
 
     /**
      * Whether every suspend call is one whose result is used: the rewrite builds a state
@@ -286,7 +287,12 @@ private class ReifiedUseScan(
     }
 
     private fun noteSuspendCall(expression: IrCall) {
+        if (expression.followsInlineSuspendBody()) {
+            followInlineSuspendBody(expression.symbol.owner)
+            return
+        }
         suspendCallCount++
+        if (tryDepth > 0) suspendCallInTry = true
         if (!expression.isPlainTailCall && expression !in followedTailCalls &&
             !expression.returnsHeldValueAfterSuspension()
         ) {
@@ -306,6 +312,39 @@ private class ReifiedUseScan(
     private fun IrCall.returnsHeldValueAfterSuspension(): Boolean {
         val callee = symbol.owner
         return isTailCall && callee.isSuspend && callee.isInline && callee.returnsHeldValue(depth = 0)
+    }
+
+    /**
+     * A call of a same-module inline suspend callee without reified parameters whose arguments are plain values: kotlinc
+     * inlines its body into the host, so the suspend calls in that body are the host's own. The held-value shape
+     * stays with [returnsHeldValueAfterSuspension].
+     */
+    private fun IrCall.followsInlineSuspendBody(): Boolean {
+        val callee = symbol.owner
+        return callee.isInline && callee.body != null && !callee.hasReifiedTypeParameter &&
+            callee !in visiting && visiting.size < MAX_FOLLOWED_CALLS &&
+            isStatefulShape() && !returnsHeldValueAfterSuspension()
+    }
+
+    /**
+     * Scans [callee] in place of the call. It must make exactly one suspend call, a plain call or a function-value
+     * invoke with plain arguments, outside `try` and not its tail call, and the call itself must sit outside `try`.
+     */
+    private fun followInlineSuspendBody(callee: IrSimpleFunction) {
+        val nested = ReifiedUseScan(
+            emptySet(),
+            callees,
+            tailTarget = callee,
+            inlinedBody = true,
+            visiting = visiting + callee,
+        )
+        callee.transformChildrenVoid(nested)
+        markUnclassifiable(nested.unclassifiable)
+        suspendCallOutsideTail = true
+        suspendCallCount += nested.suspendCallCount
+        suspendCallInTry = suspendCallInTry || tryDepth > 0
+        statefulCallRefused = statefulCallRefused || tryDepth > 0 || nested.statefulCallRefused ||
+            nested.suspendCallInTry || nested.suspendCallCount != 1 || !nested.suspendCallOutsideTail
     }
 
     private fun IrSimpleFunction.returnsHeldValue(depth: Int): Boolean {
