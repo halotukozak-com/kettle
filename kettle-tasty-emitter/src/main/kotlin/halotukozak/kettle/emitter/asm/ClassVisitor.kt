@@ -82,7 +82,7 @@ internal open class ClassVisitor(internal open val underlying: ASMClassVisitor) 
         name: NonEmptyString,
         descriptor: Descriptor,
         signature: String? = null,
-    ): RecordComponentVisitor = underlying.visitRecordComponent(name.toString(), descriptor.toString(), signature)
+    ): RecordComponentVisitor? = underlying.visitRecordComponent(name.toString(), descriptor.toString(), signature)
 
     @IgnorableReturnValue
     internal open fun visitField(
@@ -177,7 +177,7 @@ internal open class ClassVisitor(internal open val underlying: ASMClassVisitor) 
             name: String,
             descriptor: String,
             signature: String?,
-        ): RecordComponentVisitor = wrapper.visitRecordComponent(NES(name), Descriptor(descriptor), signature)
+        ): RecordComponentVisitor? = wrapper.visitRecordComponent(NES(name), Descriptor(descriptor), signature)
 
         override fun visitField(
             access: Int,

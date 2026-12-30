@@ -701,6 +701,35 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
+    fun `a suspend member that stores the result of a virtual suspend call on its own instance is simple`() {
+        val bytes = hostClass {
+            visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_FINAL, "member", SUSPEND_DESC, null, null).apply {
+                visitCode()
+                callMarker(4)
+                visitVarInsn(Opcodes.ALOAD, 0)
+                visitVarInsn(Opcodes.ALOAD, 2)
+                inlineMarker(0)
+                visitMethodInsn(
+                    Opcodes.INVOKEVIRTUAL,
+                    HOST,
+                    "fetch",
+                    "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                    false,
+                )
+                inlineMarker(1)
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 3)
+                visitVarInsn(Opcodes.ALOAD, 3)
+                visitInsn(Opcodes.ARETURN)
+                visitMaxs(3, 4)
+                visitEnd()
+            }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("member"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
+
+    @Test
     fun `a suspend host that stores the results of two suspend calls is simple`() {
         val bytes = hostClass {
             suspendHost("twice", 2) {
