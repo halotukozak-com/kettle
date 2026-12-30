@@ -192,7 +192,8 @@ private class ReifiedUseScan(
     }
 
     private fun IrCall.isStatefulCandidate(): Boolean =
-        this in initializerCalls && !symbol.owner.isInline && tryDepth == 0 && inlinedLambdaDepth == followedBodyDepth &&
+        this in initializerCalls && !symbol.owner.isInline && tryDepth == 0 &&
+            inlinedLambdaDepth == followedBodyDepth &&
             argumentsByParameter.none { (_, argument) -> argument == null } &&
             !type.isUnit() && !type.isNothing() && type.classOrNull?.owner?.isValue != true
 

@@ -352,12 +352,6 @@ internal object ModuleFacadeRuntimeBacking {
         ?: facadeParams.lastIndex
 
     /**
-     * The op that turns the repeated `Seq` parameter of a facade method into the array the replayed host
-     * body reads from that same local; empty when [forwarder] has no repeated parameter. The `Seq` takes the
-     * slot of the host's array parameter (local 0 is the facade's own `this`).
-     */
-
-    /**
      * Where the state machine of a suspend forwarder resumes: its own method of the facade. A forwarder that rewrites
      * its arguments or its result around the host call (a vararg `Seq`, a bridged value class) has no such method.
      */
@@ -368,6 +362,11 @@ internal object ModuleFacadeRuntimeBacking {
             boxedReturn == null,
     ) { ReifiedClassVariantRewriter.SuspendVariant(facade, name, descriptor) }
 
+    /**
+     * The op that turns the repeated `Seq` parameter of a facade method into the array the replayed host
+     * body reads from that same local; empty when [forwarder] has no repeated parameter. The `Seq` takes the
+     * slot of the host's array parameter (local 0 is the facade's own `this`).
+     */
     private fun seqToArrayPrologue(forwarder: RuntimeBackingSpec.Forwarder): List<(MethodVisitor) -> Unit> {
         val element = forwarder.varargElementInternalName ?: return []
         val hostParams = Type.getMethodType(forwarder.hostDescriptor).argumentTypes
