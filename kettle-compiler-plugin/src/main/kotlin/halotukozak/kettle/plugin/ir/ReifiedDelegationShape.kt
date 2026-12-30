@@ -15,7 +15,8 @@ import org.jetbrains.kotlin.name.FqName
 
 /**
  * Whether this reified `suspend` function is nothing but `return f(a, b, Info(...))`: a call of an inline `suspend`
- * overload of its own name that passes every parameter on in order and adds one constructed argument. Only the shape is
+ * overload of its own name that passes every parameter on in order and adds one constructed argument, built either by
+ * a constructor or by a parameterless inline reified function. Only the shape is
  * decided here, and only a host whose defaults are constants and whose added argument is built from class references,
  * `typeOf` and constants qualifies; whether the compiled host really is that delegation is decided after compilation,
  * from its bytes.
@@ -34,9 +35,18 @@ private fun IrCall.callsInlineSiblingOf(host: IrSimpleFunction): Boolean = symbo
 
 private fun List<IrExpression?>.passOnAndAddEvidence(parameters: List<IrValueParameter>): Boolean {
     val (passedOn, added) = partition { it is IrGetValue }
-    val construction = added.singleOrNull() as? IrConstructorCall
-    return construction != null && construction.isBuiltFromEvidenceOnly() &&
-        passedOn.map { (it as IrGetValue).symbol.owner } == parameters
+    val extra = added.singleOrNull()
+    val isEvidence = when (extra) {
+        is IrConstructorCall -> extra.isBuiltFromEvidenceOnly()
+        is IrCall -> extra.isEvidenceFactory()
+        else -> false
+    }
+    return isEvidence && passedOn.map { (it as IrGetValue).symbol.owner } == parameters
+}
+
+private fun IrCall.isEvidenceFactory(): Boolean = symbol.owner.let { callee ->
+    callee.isInline && !callee.isSuspend && callee.typeParameters.any { it.isReified } &&
+        callee.regularParameters.isEmpty()
 }
 
 private fun IrValueParameter.hasConstantDefault(): Boolean =

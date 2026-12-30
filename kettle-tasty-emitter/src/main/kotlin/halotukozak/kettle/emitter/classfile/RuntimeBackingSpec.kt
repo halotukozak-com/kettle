@@ -457,6 +457,8 @@ public sealed interface RuntimeBackingSpec {
         val contextCount: Int = 0,
         /** The overload that a reified `suspend` host delegates to; see [Forwarder.reifiedDelegateDescriptor]. */
         val reifiedDelegateDescriptor: Descriptor? = null,
+        /** True when the IR showed the host to delegate to an overload; a host that does not pair with one is refused. */
+        val reifiedDelegatesToOverload: Boolean = false,
     )
 
     /**
@@ -717,6 +719,8 @@ public sealed interface RuntimeBackingSpec {
          * [halotukozak.kettle.emitter.reified.ReifiedDelegationRewriter].
          */
         val reifiedDelegateDescriptor: Descriptor? = null,
+        /** True when the IR showed the host to delegate to an overload; a host that does not pair with one is refused. */
+        val reifiedDelegatesToOverload: Boolean = false,
     ) {
         init {
             val directBridged = directBridgeReturn || directBridgeParamIndices.isNotEmpty()

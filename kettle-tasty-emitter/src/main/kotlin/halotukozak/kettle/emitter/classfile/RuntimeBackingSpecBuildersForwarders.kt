@@ -206,6 +206,7 @@ internal fun buildDefaultForwarder(
             valueClassReturn = underlyingReturn != null,
             contextCount = contextCount,
             reifiedDelegateDescriptor = def.reifiedDelegateDescriptor,
+            reifiedDelegatesToOverload = def.reifiedDelegatesToOverload,
         )
     }
 }
