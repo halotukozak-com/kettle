@@ -385,6 +385,10 @@ jobs:
       - name: Test compiler plugin
         run: ./gradlew :kettle-compiler-plugin:test --continue -Pcoverage -PscalaTestVersion=${{ matrix.scala3-version }}
 
+      - name: Report coverage across modules
+        if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
+        run: ./gradlew coverageReport -Pcoverage -PscalaTestVersion=${{ matrix.scala3-version }}
+
       - name: Upload coverage to Codecov
         if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
         uses: codecov/codecov-action@v7
@@ -470,6 +474,10 @@ jobs:
 
       - name: Build and test everything else
         run: ./gradlew build --continue -x :kettle-compiler-plugin:test -x :kettle-gradle-plugin:test -Pcoverage -PscalaTestVersion=${{ matrix.scala3-version }}
+
+      - name: Report coverage across modules
+        if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
+        run: ./gradlew coverageReport -Pcoverage -PscalaTestVersion=${{ matrix.scala3-version }}
 
       - name: Upload coverage to Codecov
         if: ${{ !cancelled() && matrix.scala3-version == fromJson(needs.matrix.outputs.primary-versions)[0] }}
