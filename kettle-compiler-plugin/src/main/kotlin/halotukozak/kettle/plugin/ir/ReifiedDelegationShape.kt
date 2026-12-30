@@ -45,7 +45,8 @@ private fun List<IrExpression?>.passOnAndAddEvidence(parameters: List<IrValuePar
 }
 
 private fun IrCall.isEvidenceFactory(): Boolean = symbol.owner.let { callee ->
-    callee.isInline && !callee.isSuspend && callee.typeParameters.any { it.isReified } && callee.parameters.isEmpty()
+    callee.isInline && !callee.isSuspend && callee.typeParameters.any { it.isReified } &&
+        callee.regularParameters.isEmpty()
 }
 
 private fun IrValueParameter.hasConstantDefault(): Boolean =
