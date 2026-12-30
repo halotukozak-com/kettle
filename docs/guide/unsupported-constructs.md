@@ -115,16 +115,15 @@ What derives:
 - A nullable position (`Meters?` as a parameter, a return type, a receiver, a property or a primary-constructor parameter, also inside the members of the class itself and on an abstract, defaulted or delegated interface property). It is `Meters | Null` in Scala and erases to `Object`: pass `null` or a `Meters` and read it back with `.nn` or a null check. Scala 3 has no way to make `Meters | Null` unbox, since a value class cannot erase to its underlying type once it is a union member, so the nullable form is boxed and the caller must unwrap it (`.nn`, `match`, or `Option(x)`); a null-friendly overload would collide with the erased `Object` signature.
 - Non-null constructor parameters, properties (`val` and `var`) and `data class` and `enum class` entries that hold it.
 - A context parameter of it, on a function, a member and a member of the class itself.
-- The class's own public methods, also defaulted, `suspend`, generic and extension ones, and its properties, also a `var` with custom accessors (`p.plus(q)`, `p.tag("x")`, `p.recorded = 4.0`). A `suspend` member is called through `Future.fromSuspend`, and a member extension takes its receiver as a first argument (`m.scaled(4)()`).
+- The class's own public methods, also defaulted, `suspend`, generic and extension ones, and its properties, also a `var` with custom accessors (`p.plus(q)`, `p.tag("x")`, `p.recorded = 4.0`). A `var` typed by it at the top level, in an `object` or in a companion is assigned and read from Scala too. A `suspend` member is called through `Future.fromSuspend`, and a member extension takes its receiver as a first argument (`m.scaled(4)()`).
 - Members of classes, objects and interfaces that take or return it. An open member or an interface member with a body can be overridden from Scala, and a Kotlin override is reached from Scala callers.
 - A top-level function over such a class that shares its erased signature with another overload gets the class name appended to its Scala name (`describe$Cents`) and loses its operator alias. A member overload that shares one is skipped with a diagnostic. With `curriedInline` on, a trailing-lambda function over such a class also gets its curried form.
 
 What is refused with a diagnostic:
 
-- A member of the class itself whose signature holds another value class that is not derived as `AnyVal`.
-- A `var` of it in an `object` or companion, because Kotlin mangles the setter name.
-- An interface member with a body that is `suspend`, `vararg` or defaulted.
-- A type parameter bounded by it.
+- A member of the class itself whose signature holds another value class that is not derived as `AnyVal`. Scala links the member to a forwarder that returns or takes the erased host value, while kotlinc compiled the member against the underlying type (`String` for a `value class Label(val text: String)`, `Int` for `UInt`) or `Object` for a generic one, so the forwarder would have to box and unbox at every such position; this is not done yet.
+- An interface member with a body that is `suspend`, `vararg` or defaulted. This is a limit: a Scala implementor inherits such a member through a forwarder that would bypass a Kotlin override of the name-mangled host method, so the dispatch cannot be made correct.
+- A type parameter bounded by it. This is a limit: scalac erases the bound to the class itself, while kotlinc erases the type parameter to the underlying type, so no signature can link to both.
 - `kotlin.time.Duration` and the unsigned types (`UInt`, `ULong`, `UByte`, `UShort`) keep their current representation: they live in the Kotlin standard library that Kettle derives once for every consumer, so their shape cannot depend on a consumer's feature setting.
 
 Kotlin does not allow a `vararg` of a user value class, so there is nothing to derive for it.

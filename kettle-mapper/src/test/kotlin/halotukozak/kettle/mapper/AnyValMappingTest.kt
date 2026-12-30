@@ -299,6 +299,34 @@ class AnyValMappingTest {
     }
 
     @Test
+    fun `a top-level var typed by the class is derived without a diagnostic`() {
+        val result = KModule(
+            [
+                KFileDecl(
+                    SAMPLE,
+                    NES("Lib.kt"),
+                    classes = [percentClass()],
+                    topLevelFunctions = [sanity],
+                    topLevelProperties = [KPropertyDecl(NES("current"), PERCENT, isMutable = true)],
+                ),
+            ],
+        ).mapped(ON)
+        result.diagnostics.shouldBeEmpty()
+        result.units
+            .single {
+                it.unit.objectDef
+                    ?.simpleName
+                    ?.toString()
+                    ?.endsWith("\$package") == true
+            }.unit.objectDef
+            .shouldNotBeNull()
+            .values
+            .single { it.name == NES("current") }
+            .isMutable
+            .shouldBeTrue()
+    }
+
+    @Test
     fun `an interface member with a body that takes the class is refused and an abstract one is derived`() {
         val sink = KClassDecl(
             packageName = SAMPLE,
