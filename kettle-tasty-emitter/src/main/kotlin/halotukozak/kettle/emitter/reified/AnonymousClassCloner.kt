@@ -63,7 +63,8 @@ import org.objectweb.asm.Type as AsmType
  * the extras on from the fields of `this`, and `invokeSuspend` and `invokeSuspend$$forInline` read them from
  * those fields. It must have one constructor and, when it has a `create` (kotlinc omits it where `invoke`
  * instantiates the lambda), a `create` that instantiates only the class itself among the classes of its own
- * family. Any other coroutine state machine (the continuation of a suspend function) and a class whose superclass
+ * family. The continuation of a suspend method of a nested class (`ContinuationImpl`) is cloned the same way, with
+ * one constructor and no `create`. Any other coroutine state machine and a class whose superclass
  * is generic in a type variable (the generic argument is read back reflectively) are refused. A singleton lambda (kotlinc's default lambda `{}` of a reified parameter) is cloned only when the
  * host reads its `INSTANCE` field: the clone drops the field and the class initializer, opens its constructor and
  * is instantiated per read with the tag classes, because one shared instance cannot carry a tag.
@@ -205,15 +206,15 @@ internal class AnonymousClassCloner(
             null
         }
 
-        facts.superName != JvmTypes.SUSPEND_LAMBDA -> {
+        facts.superName != JvmTypes.SUSPEND_LAMBDA && facts.superName != JvmTypes.CONTINUATION_IMPL -> {
             "$name extends ${facts.superName}, a coroutine state machine the clone does not rebuild"
         }
 
         facts.constructors != 1 -> {
-            "$name is a suspend lambda with ${facts.constructors} constructors, and the clone extends exactly one"
+            "$name is a ${coroutineKind(facts)} with ${facts.constructors} constructors, and the clone extends exactly one"
         }
 
-        facts.createInstantiated?.let { it != setOf(name) } == true -> {
+        facts.superName == JvmTypes.SUSPEND_LAMBDA && facts.createInstantiated?.let { it != setOf(name) } == true -> {
             "$name is a suspend lambda whose create does not instantiate only the class itself"
         }
 
@@ -221,6 +222,9 @@ internal class AnonymousClassCloner(
             null
         }
     }
+
+    private fun coroutineKind(facts: ClassFacts): String =
+        if (facts.superName == JvmTypes.SUSPEND_LAMBDA) "suspend lambda" else "suspend continuation"
 
     private fun hasGenericSuperclass(signature: String): Boolean {
         val visitor = SuperclassTypeVariables()
