@@ -157,7 +157,7 @@ internal object ReifiedClassVariantRewriter {
      * bytes: a `Continuation` anywhere else is an ordinary parameter. A `$default` bridge keeps the mask and the
      * marker after it.
      */
-    private fun isDefaultBridge(hostName: NonEmptyString, parameters: Array<Type>): Boolean =
+    private fun isDefaultBridge(hostName: NonEmptyString, parameters: List<Type>): Boolean =
         hostName.endsWith(DEFAULT_SUFFIX) && parameters.size >= DEFAULT_TAIL_PARAMETERS &&
             parameters[parameters.size - 2] == Type.INT &&
             parameters.last().descriptor == JvmTypes.OBJECT_DESCRIPTOR
