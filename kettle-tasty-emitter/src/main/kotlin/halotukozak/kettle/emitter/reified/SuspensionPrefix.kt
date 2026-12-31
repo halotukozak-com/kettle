@@ -76,6 +76,10 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     var refusal: String? = null
         private set
 
+    /** Set by a loop that assigns a local holding `null` at its head, wherever in the method the loop is. */
+    var nullAssignedInLoop: String? = null
+        private set
+
     /** The host locals known to be set here, by host local index. */
     private var locals = linkedMapOf<Int, PrefixLocal>().also { it.putAll(parameters) }
 
@@ -145,6 +149,11 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
 
     private fun backEdge(head: Label, state: FlowState) {
         if (state.stack.map { it.kind } != labelStacks[head]) unsupported("a loop that keeps a different operand stack")
+        val atHead = labelLocals[head].orEmpty()
+        if (state.locals.any { (slot, local) -> atHead[slot]?.isNull == true && !local.isNull }) {
+            nullAssignedInLoop = "a loop assigns a local that holds null at its head"
+            return
+        }
     }
 
     private fun reach(label: Label, state: FlowState) {
@@ -168,6 +177,9 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
             return FlowState(emptyList(), emptyMap())
         }
         val rewritten = storeLog.filter { (at, _) -> at in from..until }.map { it.second }.toSet()
+        if (rewritten.any { atStart[it]?.isNull == true }) {
+            unsupported("a local holding null before a try is assigned inside it")
+        }
         return FlowState(
             listOf(StackValue(SpillKind.OBJECT, handler.type)),
             atStart.filterKeys { it !in rewritten },
