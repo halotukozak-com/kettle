@@ -483,7 +483,7 @@ class ReifiedClassVariantRewriterTest {
             loadFacade("classNameOfT", "(Lscala/reflect/ClassTag;)Ljava/lang/String;", result.ops, Opcode.ARETURN)
 
         facade.call("classNameOfT", tag(String::class.java)) shouldEqual "String"
-        facade.call("classNameOfT", tag(Int::class.javaPrimitiveType!!)) shouldEqual "int"
+        facade.call("classNameOfT", tag(Int::class.javaPrimitiveType!!)) shouldEqual "Integer"
     }
 
     @Test
@@ -1899,9 +1899,9 @@ class ReifiedClassVariantRewriterTest {
 
         info.call("info", listOfUser) shouldEqual info<List<User>>()
         info.call("info", kTypeOf(String::class.java)) shouldEqual info<String>()
-        // kotlinc's own inline `T::class.java` is the boxed class for Int; every variant, ClassTag or KType, returns int
+        // kotlinc's own inline `T::class.java` is the boxed class for Int, and so is it for every variant
         info.call("info", kTypeOf(Int::class.javaPrimitiveType!!)) shouldEqual
-            (Int::class.javaPrimitiveType to typeOf<Int>())
+            (Int::class.javaObjectType to typeOf<Int>())
     }
 
     @Test
@@ -1918,7 +1918,7 @@ class ReifiedClassVariantRewriterTest {
         val types = listOf(
             userType to User::class.java,
             listOfUser to List::class.java,
-            kTypeOf(Int::class.javaPrimitiveType!!) to Int::class.javaPrimitiveType!!,
+            kTypeOf(Int::class.javaPrimitiveType!!) to Int::class.javaObjectType,
             typeOf<Array<User>>() to Array<User>::class.java,
         )
         val values = listOf(User(), listOf(User()), 5, arrayOf(User()), "s")
@@ -1941,7 +1941,7 @@ class ReifiedClassVariantRewriterTest {
         everything.call("everything", user, userType) shouldEqual everything<User>(user)
         everything.call("everything", "s", kTypeOf(String::class.java)) shouldEqual everything<String>("s")
         everything.call("everything", 5, kTypeOf(Int::class.javaPrimitiveType!!)) shouldEqual
-            Triple(true, Int::class.javaPrimitiveType, typeOf<Int>())
+            Triple(true, Int::class.javaObjectType, typeOf<Int>())
     }
 
     private fun outcome(block: () -> Any?): Any? = try {

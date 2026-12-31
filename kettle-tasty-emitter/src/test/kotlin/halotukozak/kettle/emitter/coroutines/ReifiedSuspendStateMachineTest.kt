@@ -118,10 +118,10 @@ class ReifiedSuspendStateMachineTest {
     }
 
     @Test
-    fun `a class literal of the type is the raw class of the tag`() {
+    fun `a class literal of the type is the class of the tag, boxed for a primitive`() {
         resultOf("classLiteral", OBJECT_ARGUMENT, [tag<String>()], ["x"]) shouldEqual "String:11:x"
         val primitive = ClassTag.apply<Any?>(Int::class.javaPrimitiveType)
-        resultOf("classLiteral", OBJECT_ARGUMENT, [primitive], ["x"]) shouldEqual "int:11:x"
+        resultOf("classLiteral", OBJECT_ARGUMENT, [primitive], ["x"]) shouldEqual "Integer:11:x"
     }
 
     @Test
