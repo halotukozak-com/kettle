@@ -57,24 +57,43 @@ internal class KotlincCoroutineTransformer private constructor(
 
     override fun close() = loader.close()
 
-    private class BridgeClassLoader(urls: Array<URL>) : URLClassLoader(urls, ClassLoader.getPlatformClassLoader()) {
+    private class BridgeClassLoader(urls: Array<URL>, private val adapterVariant: String?) :
+        URLClassLoader(urls, ClassLoader.getPlatformClassLoader()) {
         override fun findClass(name: String): Class<*> {
-            val resource = "$BRIDGE_RESOURCES/${name.replace('.', '/')}.class.bin"
-            val bytes = KotlincCoroutineTransformer::class.java.getResourceAsStream("/$resource")?.use {
-                it.readBytes()
+            val bytes = resourceDirectories(name).firstNotNullOfOrNull { directory ->
+                val resource = "/$directory/${name.replace('.', '/')}.class.bin"
+                KotlincCoroutineTransformer::class.java.getResourceAsStream(resource)?.use { it.readBytes() }
             }
             return if (bytes == null) super.findClass(name) else defineClass(name, bytes, 0, bytes.size)
         }
+
+        private fun resourceDirectories(name: String): List<String> =
+            if (adapterVariant != null && (name == ADAPTER || name.startsWith("$ADAPTER$"))) {
+                listOf("$BRIDGE_RESOURCES-$adapterVariant", BRIDGE_RESOURCES)
+            } else {
+                [BRIDGE_RESOURCES]
+            }
     }
 
     companion {
         private const val BRIDGE_RESOURCES = "halotukozak/kettle/emitter/coroutines/bridge-classes"
-        private const val BRIDGE_ENTRY = "halotukozak.kettle.emitter.coroutines.bridge.CoroutineBridge"
+        private const val BRIDGE_PACKAGE = "halotukozak.kettle.emitter.coroutines.bridge"
+        private const val BRIDGE_ENTRY = "$BRIDGE_PACKAGE.CoroutineBridge"
+        private const val ADAPTER = "$BRIDGE_PACKAGE.StateMachineAdapter"
 
-        /** A transformer over [compilerJar], with [runtimeJars] (the Kotlin standard library) beside it. */
-        fun open(compilerJar: Path, runtimeJars: List<Path>): KotlincCoroutineTransformer {
-            val loader =
-                BridgeClassLoader((listOf(compilerJar) + runtimeJars).map { it.toUri().toURL() }.toTypedArray())
+        /**
+         * A transformer over [compilerJar] of [line], with [runtimeJars] (the Kotlin standard library and whatever
+         * else the compiler needs) beside it.
+         */
+        fun open(
+            compilerJar: Path,
+            runtimeJars: List<Path>,
+            line: CompilerLine
+        ): KotlincCoroutineTransformer {
+            val loader = BridgeClassLoader(
+                (listOf(compilerJar) + runtimeJars).map { it.toUri().toURL() }.toTypedArray(),
+                line.adapterVariant,
+            )
             return try {
                 val entry = loader.loadClass(BRIDGE_ENTRY)
                 val method = entry.getMethod(

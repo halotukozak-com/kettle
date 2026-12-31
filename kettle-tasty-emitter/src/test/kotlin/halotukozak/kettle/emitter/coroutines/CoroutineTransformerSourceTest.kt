@@ -4,6 +4,8 @@ import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import java.nio.file.Path
 import java.util.jar.Attributes
 import java.util.jar.JarOutputStream
@@ -45,13 +47,13 @@ class CoroutineTransformerSourceTest {
 
     @Test
     fun `a compiler of a line the adapter does not cover is refused with its version`() {
-        for (version in ["2.0.21", "2.4.21", "2.5.0", "1.9.25"]) {
+        for (version in ["1.8.22", "2.6.0", "3.0.0"]) {
             val jar =
                 jarOf("kotlin-compiler-embeddable-$version.jar", "kotlin-compiler-embeddable", "$version-release-1")
 
             val reason = unavailableReason(CoroutineTransformerSource([jar]) { null })
 
-            reason shouldContain "2.1 to 2.3"
+            reason shouldContain "1.9 to 2.0, 2.1 to 2.3, 2.4 to 2.5"
             reason shouldContain version.substringBeforeLast('.')
         }
     }
@@ -63,21 +65,33 @@ class CoroutineTransformerSourceTest {
         unavailableReason(CoroutineTransformerSource([jar]) { null }) shouldEqual CoroutineTransformerSource.MISSING_JAR
     }
 
-    @Test
-    fun `the real compiler of a covered line opens`() {
-        val jar = Path.of(System.getProperty("kettle.coroutineCompiler.jar"))
-
-        CoroutineTransformerSource([jar]).use { source ->
+    @ParameterizedTest
+    @MethodSource("versions")
+    fun `the real compiler of every covered line opens`(version: String) {
+        CoroutineCompilers.source(version).use { source ->
             (source.transformer() is CoroutineTransformerSource.Availability.Available) shouldEqual true
         }
     }
 
     @Test
+    fun `the 1_9 compiler without trove4j is refused with the missing jar named`() {
+        val jar = CoroutineCompilers.byVersion.getValue("1.9.25").first()
+
+        CoroutineTransformerSource([jar]) { null }.use { source ->
+            unavailableReason(source) shouldContain "trove4j"
+        }
+    }
+
+    @Test
     fun `the compiler loaded in the process is used when the class path holds none`() {
-        val jar = Path.of(System.getProperty("kettle.coroutineCompiler.jar"))
+        val jar = CoroutineCompilers.byVersion.getValue("2.1.21").first()
 
         CoroutineTransformerSource([]) { jar }.use { source ->
             (source.transformer() is CoroutineTransformerSource.Availability.Available) shouldEqual true
         }
+    }
+
+    companion {
+        fun versions(): List<String> = CoroutineCompilers.versions()
     }
 }
