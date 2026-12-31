@@ -110,6 +110,25 @@ suspend inline fun <reified T> anonymous(x: Any?): String {
     return probe.test().toString() + ":" + settled
 }
 
+object Greeter {
+    @JvmField
+    val greeting: String = "hi"
+
+    suspend inline fun <reified T> greet(x: Any?): String {
+        val settled = settle(1)
+        return greeting + ":" + (x is T) + ":" + settled
+    }
+
+    suspend inline fun <reified T> greetTail(x: Any?): String = if (x is T) tell(greeting) else tell("no")
+}
+
+suspend fun tell(text: String): String = text + park()
+
+suspend inline fun <reified T : Enum<T>> enumByName(name: String): String {
+    val settled = settle(1)
+    return enumValueOf<T>(name).toString() + ":" + settled
+}
+
 fun resumeParked(value: Int) {
     val continuation = checkNotNull(Parking.parked) { "nothing is waiting" }
     Parking.parked = null

@@ -368,6 +368,7 @@ internal object ModuleFacadeRuntimeBacking {
         hostBytes: ByteArray?,
         transformers: CoroutineTransformerSource,
         access: ClassAccess,
+        inputClassBytes: (JvmInternalName) -> ByteArray?,
     ): ReifiedSuspendStateMachine.Outcome? {
         val isPlain = reifiedClassParams.isNotEmpty() && hostBytes != null && !reifiedDelegatesToOverload &&
             reifiedDelegateDescriptor == null && suspendVariantOf(facade) != null
@@ -383,9 +384,32 @@ internal object ModuleFacadeRuntimeBacking {
                 variantDescriptor = descriptor,
                 reifiedParameters = reifiedClassParams,
                 access = access,
+                receiver = hostReceiver(),
+                inputClassBytes = inputClassBytes,
             ),
             transformers,
         )
+    }
+
+    /** What loads the singleton an instance host runs on, or null for a static host. */
+    private fun RuntimeBackingSpec.Forwarder.hostReceiver(): ((MethodVisitor) -> Unit)? = ifOrNull(!hostIsStatic) {
+        { visitor ->
+            if (companionOuterInternalName != null && companionFieldName != null) {
+                visitor.visitFieldInsn(
+                    Opcode.GETSTATIC,
+                    companionOuterInternalName,
+                    companionFieldName,
+                    hostInternalName.asDescriptor(),
+                )
+            } else {
+                visitor.visitFieldInsn(
+                    Opcode.GETSTATIC,
+                    hostInternalName,
+                    JvmNames.INSTANCE,
+                    hostInternalName.asDescriptor(),
+                )
+            }
+        }
     }
 
     /**
@@ -862,6 +886,7 @@ internal object ModuleFacadeRuntimeBacking {
                             hostBytes,
                             transformers,
                             ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
+                            hostClassBytes,
                         )
                         if (stateMachine is ReifiedSuspendStateMachine.Outcome.Built) {
                             val helper = stateMachine.machine.helper

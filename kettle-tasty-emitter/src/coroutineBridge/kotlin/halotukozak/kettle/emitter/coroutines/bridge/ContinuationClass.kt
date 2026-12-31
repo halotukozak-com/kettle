@@ -22,6 +22,7 @@ internal class ContinuationClass(
     private val layout: HostLayout,
 ) {
     private val spillFields = linkedMapOf<String, String>()
+    private val annotations = mutableListOf<RecordedAnnotation>()
     private val owner = Type.getObjectType(helperOwner)
     private val continuation = Type.getObjectType(JvmTypes.CONTINUATION.toString())
     private val objectType = Type.getObjectType(JvmTypes.OBJECT.toString())
@@ -42,7 +43,7 @@ internal class ContinuationClass(
                 null
             }
 
-            "newAnnotation" -> IgnoredAnnotation()
+            "newAnnotation" -> RecordedAnnotation(arguments[0] as String).also { annotations += it }
 
             else -> null
         }
@@ -58,6 +59,11 @@ internal class ContinuationClass(
             JvmTypes.CONTINUATION_IMPL.toString(),
             null,
         )
+        for (annotation in annotations) {
+            val target = writer.visitAnnotation(annotation.descriptor, true)
+            annotation.replayOn(target)
+            target.visitEnd()
+        }
         writer.visitField(0, result, objectType.descriptor, null, null)
         writer.visitField(0, label, Type.INT_TYPE.descriptor, null, null)
         for ((fieldName, descriptor) in spillFields) writer.visitField(0, fieldName, descriptor, null, null)
@@ -133,8 +139,31 @@ internal class ContinuationClass(
         else -> Opcodes.ICONST_0
     }
 
-    private class IgnoredAnnotation : AnnotationVisitor(Opcodes.API_VERSION) {
-        override fun visitArray(name: String?): AnnotationVisitor = this
+    /** An annotation kotlinc builds on the continuation class (`@DebugMetadata`), kept to be written onto the class. */
+    private class RecordedAnnotation(val descriptor: String) : AnnotationVisitor(Opcodes.API_VERSION) {
+        private val values = mutableListOf<Pair<String?, Any?>>()
+
+        override fun visit(name: String?, value: Any?) {
+            values += name to value
+        }
+
+        override fun visitArray(name: String?): AnnotationVisitor {
+            val elements = RecordedAnnotation(descriptor)
+            values += name to elements
+            return elements
+        }
+
+        fun replayOn(target: AnnotationVisitor) {
+            for ((name, value) in values) {
+                if (value is RecordedAnnotation) {
+                    val array = target.visitArray(name)
+                    value.replayOn(array)
+                    array.visitEnd()
+                } else {
+                    target.visit(name, value)
+                }
+            }
+        }
     }
 
     private companion object {

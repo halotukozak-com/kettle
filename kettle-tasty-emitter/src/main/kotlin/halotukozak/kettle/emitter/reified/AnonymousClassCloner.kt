@@ -94,6 +94,10 @@ internal class AnonymousClassCloner(
     /** The cloned classes by clone name, in the order they were built. */
     val clones: Map<JvmInternalName, ByteArray> get() = built
 
+    /** The class each clone was made of, by clone name. */
+    val originals: Map<JvmInternalName, JvmInternalName>
+        get() = built.keys.associateWith { JvmInternalName(it.toString().removeSuffix(CLONE_SUFFIX)) }
+
     /** Whether the clone of [name] takes `KType` extras: it holds a `typeOf` marker or instantiates a class that does. */
     fun carriesKTypes(name: JvmInternalName): Boolean = kTypeIndices.isNotEmpty() && reachesTypeOf(name, mutableSetOf())
 

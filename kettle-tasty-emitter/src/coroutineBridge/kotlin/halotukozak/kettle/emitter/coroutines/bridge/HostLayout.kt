@@ -4,6 +4,7 @@ import halotukozak.kettle.util.JvmTypes
 import org.jetbrains.org.objectweb.asm.Opcodes
 import org.jetbrains.org.objectweb.asm.Type
 import org.jetbrains.org.objectweb.asm.tree.IincInsnNode
+import org.jetbrains.org.objectweb.asm.tree.MethodInsnNode
 import org.jetbrains.org.objectweb.asm.tree.MethodNode
 import org.jetbrains.org.objectweb.asm.tree.VarInsnNode
 
@@ -12,16 +13,24 @@ import org.jetbrains.org.objectweb.asm.tree.VarInsnNode
  * continuation; the made method takes the continuation before the evidence of each reified type, while kotlinc's
  * transformer wants the continuation last. [shifted] and [fromTransformer] translate between the two arrangements.
  */
-internal class HostLayout(host: MethodNode, private val evidence: List<ReifiedEvidence>) {
+internal class HostLayout(
+    host: MethodNode,
+    private val evidence: List<ReifiedEvidence>,
+    receiver: String? = null,
+) {
     val evidenceCount: Int = evidence.size
-    val isStatic: Boolean = host.access and Opcodes.ACC_STATIC != 0
-    val arguments: List<Type> = Type.getArgumentTypes(host.desc).dropLast(1)
+
+    /** Whether the made method is static: the host is, or it is an instance method of [receiver], another class, which the made method takes as its first argument. */
+    val isStatic: Boolean = receiver != null || host.access and Opcodes.ACC_STATIC != 0
+    val arguments: List<Type> =
+        listOfNotNull(receiver?.let(Type::getObjectType)) + Type.getArgumentTypes(host.desc).dropLast(1)
     val returnType: Type = Type.getReturnType(host.desc)
 
     private val continuationType: Type = Type.getObjectType(JvmTypes.CONTINUATION.toString())
     private val lastArgument: Type = Type.getArgumentTypes(host.desc).lastOrNull() ?: Type.VOID_TYPE
 
     val continuationSlot: Int = (if (isStatic) 0 else 1) + arguments.sumOf { it.size }
+    val movesReceiver: Boolean = receiver != null
 
     val transformerDescriptor: String =
         Type.getMethodDescriptor(returnType, *arguments.toTypedArray(), *evidenceTypes(), continuationType)
@@ -39,7 +48,13 @@ internal class HostLayout(host: MethodNode, private val evidence: List<ReifiedEv
 
     /** A copy of [host] that takes the `ClassTag` arguments before its continuation, every local after them moved up. */
     fun shifted(host: MethodNode): MethodNode {
-        val copy = MethodNode(host.access, host.name, transformerDescriptor, null, null)
+        val copy = MethodNode(
+            if (isStatic) host.access or Opcodes.ACC_STATIC else host.access,
+            host.name,
+            transformerDescriptor,
+            null,
+            null,
+        )
         host.accept(copy)
         copy.desc = transformerDescriptor
         copy.signature = null
@@ -47,6 +62,23 @@ internal class HostLayout(host: MethodNode, private val evidence: List<ReifiedEv
         copy.maxLocals += evidenceCount
         return copy
     }
+
+    /** [method], a host with only tail-call suspensions, arranged like a method the transformer made. */
+    fun withoutStateMachine(method: MethodNode): MethodNode {
+        for (instruction in method.instructions.toArray()) {
+            if (instruction is MethodInsnNode && instruction.isMark()) {
+                val constant = generateSequence(instruction.previous) { it.previous }.firstOrNull { it.opcode >= 0 }
+                if (constant != null) method.instructions.remove(constant)
+                method.instructions.remove(instruction)
+            }
+        }
+        fromTransformer(method)
+        method.desc = descriptor
+        method.access = (method.access and Opcodes.ACC_STATIC) or Opcodes.ACC_PUBLIC or Opcodes.ACC_SYNTHETIC
+        return method
+    }
+
+    private fun MethodInsnNode.isMark(): Boolean = owner == JvmTypes.INLINE_MARKER.toString() && name == MARK
 
     /** The slots of a method the transformer made, moved back to the arrangement with the continuation first. */
     fun fromTransformer(method: MethodNode) {
@@ -66,5 +98,9 @@ internal class HostLayout(host: MethodNode, private val evidence: List<ReifiedEv
             if (instruction is IincInsnNode) instruction.`var` = transform(instruction.`var`)
         }
         method.localVariables?.forEach { it.index = transform(it.index) }
+    }
+
+    private companion object {
+        const val MARK = "mark"
     }
 }

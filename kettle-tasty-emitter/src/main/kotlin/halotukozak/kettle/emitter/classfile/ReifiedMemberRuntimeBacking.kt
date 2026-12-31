@@ -98,6 +98,7 @@ internal object ReifiedMemberRuntimeBacking {
                     variantDescriptor = forwarder.descriptor,
                     reifiedParameters = forwarder.reifiedClassParams,
                     access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
+                    inputClassBytes = hostClassBytes,
                 ),
                 transformers,
             )

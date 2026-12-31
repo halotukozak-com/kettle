@@ -99,6 +99,44 @@ internal class EvidenceCode(private val evidence: ReifiedEvidence, private val s
         add(TypeInsnNode(Opcodes.CHECKCAST, arrayTypeOf(elements)))
     }
 
+    /** `enumValues<T>()`: the constants of the boxed enum class, as an array of [elements]. */
+    fun enumConstants(elements: String): InsnList = code {
+        add(boxedClass())
+        invoke(
+            Opcodes.INVOKEVIRTUAL,
+            JvmTypes.CLASS,
+            JvmNames.GET_ENUM_CONSTANTS,
+            JvmNames.NO_ARG_OBJECT_ARRAY_DESCRIPTOR,
+        )
+        add(TypeInsnNode(Opcodes.CHECKCAST, arrayTypeOf(elements)))
+    }
+
+    /** The class `enumValueOf<T>(name)` looks the constant up in. */
+    fun enumClass(): InsnList = boxedClass()
+
+    /**
+     * `typeOf<T>()` over a `ClassTag`, which holds no type arguments: the type of the raw class, marked nullable for
+     * `typeOf<T?>()`. A parameter that is read as a type argument is given a `KType` instead.
+     */
+    fun typeOfClass(nullable: Boolean): InsnList = code {
+        add(rawClass())
+        invoke(
+            Opcodes.INVOKESTATIC,
+            JvmTypes.REFLECTION,
+            if (nullable) JvmNames.NULLABLE_TYPE_OF else JvmNames.TYPE_OF,
+            Descriptor("(${JvmTypes.CLASS_DESCRIPTOR})${JvmTypes.KTYPE_DESCRIPTOR}"),
+        )
+    }
+
+    /** The evidence itself, the `KType` an extra parameter of a cloned class takes. */
+    fun evidenceValue(): InsnList = code { add(load()) }
+
+    /** The raw class of the evidence, an extra parameter of a cloned class. */
+    fun rawClassValue(): InsnList = rawClass()
+
+    /** The boxed class of the evidence, an extra parameter of a cloned class. */
+    fun boxedClassValue(): InsnList = boxedClass()
+
     /** `typeOf<T>()`, or with [nullable] `typeOf<T?>()`, built as `nullableTypeOf` from the class and arguments of the evidence. */
     fun typeOf(nullable: Boolean): InsnList = code {
         add(load())
