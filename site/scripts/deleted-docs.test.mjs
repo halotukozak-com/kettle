@@ -22,7 +22,7 @@ const DELETED = [
 ];
 
 const tracked = () =>
-  execFileSync('git', ['ls-files', '-z'], { cwd: REPO, encoding: 'utf8' })
+  execFileSync('git', ['ls-files', '-z'], { cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
     .split('\0')
     .filter((file) => file && file !== SELF && !/\.(png|jpg|jar|ico|woff2?|svg)$/.test(file));
 
