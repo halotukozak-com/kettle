@@ -98,6 +98,7 @@ internal object ReifiedMemberRuntimeBacking {
                     variantDescriptor = forwarder.descriptor,
                     reifiedParameters = forwarder.reifiedClassParams,
                     access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
+                    inputClassBytes = hostClassBytes,
                 ),
                 transformers,
             )
@@ -160,6 +161,20 @@ internal object ReifiedMemberRuntimeBacking {
             val bridge = NES("${forwarder.hostName}\$default")
             val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
             if (bridge to bridgeDescriptor !in bridges) {
+                val machine = bridgeStateMachineOf(forwarder, bridge, bridgeDescriptor)
+                if (machine is ReifiedSuspendStateMachine.Outcome.Built) {
+                    val helper = machine.machine.helper
+                    methods += Added(helper.name, helper.descriptor, helper.access) { helper.body(this) }
+                    methods += Added(bridge, bridgeDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
+                        machine.machine.variantBody(this)
+                    }
+                    extraClasses.putAll(machine.machine.extraClasses)
+                    bridges += bridge to bridgeDescriptor
+                    methods += Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) {
+                        emitBody(forwarder, reifiedBridgeOwner = spec.rootInternalName)
+                    }
+                    return
+                }
                 val ops = rewrite(
                     forwarder.name,
                     bridge,
@@ -179,6 +194,32 @@ internal object ReifiedMemberRuntimeBacking {
                 emitBody(forwarder, reifiedBridgeOwner = spec.rootInternalName)
             }
         }
+
+        private fun bridgeStateMachineOf(
+            forwarder: RuntimeBackingSpec.DefaultForwarder,
+            bridge: NonEmptyString,
+            bridgeDescriptor: Descriptor,
+        ): ReifiedSuspendStateMachine.Outcome? {
+            if (!forwarder.defaultMethodDescriptor.takesContinuation()) return null
+            return ReifiedSuspendStateMachine.build(
+                ReifiedSuspendStateMachine.Request(
+                    hostBytes = rootBytes,
+                    hostOwner = spec.rootInternalName,
+                    hostName = bridge,
+                    hostDescriptor = forwarder.defaultMethodDescriptor,
+                    variantOwner = spec.rootInternalName,
+                    variantName = bridge,
+                    variantDescriptor = bridgeDescriptor,
+                    reifiedParameters = forwarder.reifiedClassParams,
+                    access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
+                    inputClassBytes = hostClassBytes,
+                ),
+                transformers,
+            )
+        }
+
+        private fun Descriptor.takesContinuation(): Boolean =
+            Type.getArgumentTypes(this).any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
 
         /** The rewritten instructions of [hostName], or null after recording why it cannot be replayed. */
         private fun rewrite(

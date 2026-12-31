@@ -26,11 +26,25 @@ internal class KotlincCoroutineTransformer private constructor(
         val continuationName: JvmInternalName,
         val reifiedParameters: List<String>,
         val evidenceTypes: List<JvmInternalName>,
+        val receiver: JvmInternalName?,
+        val needsStateMachine: Boolean,
+        val clones: List<ClassClone>,
+        val trailingCount: Int,
+    )
+
+    /** A class the host instantiates and the clone that stands in for it, which takes the evidence of the reified types. */
+    class ClassClone(
+        val original: JvmInternalName,
+        val clone: JvmInternalName,
+        val carriesKTypes: Boolean
     )
 
     sealed interface Outcome {
-        /** [helperClass] holds the one method to add to the helper owner; [continuationClass] is its continuation. */
-        class Built(val helperClass: ByteArray, val continuationClass: ByteArray) : Outcome
+        /**
+         * [helperClass] holds the one method to add to the helper owner; [continuationClass] is its continuation, or
+         * null when the host needed no state machine.
+         */
+        class Built(val helperClass: ByteArray, val continuationClass: ByteArray?) : Outcome
 
         class Refused(val reason: String) : Outcome
     }
@@ -46,8 +60,12 @@ internal class KotlincCoroutineTransformer private constructor(
             request.continuationName.toString(),
             request.reifiedParameters,
             request.evidenceTypes.map(JvmInternalName::toString),
+            request.receiver?.toString(),
+            request.needsStateMachine,
+            request.clones.map { listOf(it.original.toString(), it.clone.toString(), it.carriesKTypes.toString()) },
+            request.trailingCount,
         ) as List<*>
-        Outcome.Built(classes[0] as ByteArray, classes[1] as ByteArray)
+        Outcome.Built(classes[0] as ByteArray, (classes[1] as ByteArray).takeIf { it.isNotEmpty() })
     } catch (failure: InvocationTargetException) {
         Outcome.Refused(reasonOf(failure.targetException))
     }
@@ -108,6 +126,10 @@ internal class KotlincCoroutineTransformer private constructor(
                     String::class.java,
                     List::class.java,
                     List::class.java,
+                    String::class.java,
+                    Boolean::class.javaPrimitiveType,
+                    List::class.java,
+                    Int::class.javaPrimitiveType,
                 )
                 KotlincCoroutineTransformer(loader, method)
             } catch (failure: ReflectiveOperationException) {

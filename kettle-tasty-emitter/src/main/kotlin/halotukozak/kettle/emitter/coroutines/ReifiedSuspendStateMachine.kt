@@ -9,19 +9,22 @@ import halotukozak.kettle.emitter.asm.MethodVisitor
 import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.ParsingOptions
 import halotukozak.kettle.emitter.asm.Type
+import halotukozak.kettle.emitter.reified.AnonymousClassCloner
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NonEmptyString
+import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.plus
 import org.objectweb.asm.Attribute
 
 /**
- * The evidence-taking variant of a reified suspend host whose suspension points are not all tail calls, made by kotlinc's
- * own coroutine transformer instead of a state machine built by hand. The host body, with its reified operations turned
- * into `calls on the evidence, is transformed into a method [helper] of the class that holds the
- * variant, and the variant is a forwarder to it. The continuation the transformer builds is [extraClasses].
+ * The evidence-taking variant of a reified suspend host, made by kotlinc's own coroutine transformer. The host body, with
+ * its reified operations turned into calls on the evidence, is transformed into a method [helper] of the class that
+ * holds the variant, and the variant is a forwarder to it. The continuation the transformer builds, and the clones of
+ * the classes the host instantiates, are [extraClasses]. A host whose suspensions are all tail calls needs no state
+ * machine and gets no continuation.
  */
 internal class ReifiedSuspendStateMachine(
     val helper: Method,
@@ -35,7 +38,11 @@ internal class ReifiedSuspendStateMachine(
         val body: (MethodVisitor) -> Unit,
     )
 
-    /** The host and the variant to make of it. [variantOwner] is the class that gets the variant, [hostOwner] declares the host. */
+    /**
+     * The host and the variant to make of it. [variantOwner] is the class that gets the variant, [hostOwner] declares the
+     * host. An instance host of another class takes its instance from [receiver], which pushes it. [inputClassBytes]
+     * reads the classes of the input, which are the ones that can be cloned.
+     */
     class Request(
         val hostBytes: ByteArray,
         val hostOwner: JvmInternalName,
@@ -46,6 +53,8 @@ internal class ReifiedSuspendStateMachine(
         val variantDescriptor: Descriptor,
         val reifiedParameters: List<NonEmptyString>,
         val access: ClassAccess,
+        val receiver: ((MethodVisitor) -> Unit)? = null,
+        val inputClassBytes: (JvmInternalName) -> ByteArray? = { null },
     )
 
     sealed interface Outcome {
@@ -59,21 +68,28 @@ internal class ReifiedSuspendStateMachine(
         private const val HELPER_SUFFIX = "\$kettleState"
         private const val CONTINUATION_INFIX = "\$kettleState\$"
         private const val HEX_RADIX = 16
+        private const val DEFAULT_SUFFIX = "\$default"
 
         fun build(request: Request, source: CoroutineTransformerSource): Outcome {
             val scan = HostScan.of(request.hostBytes, request.hostName, request.hostDescriptor)
             val movesToAnotherClass = request.variantOwner != request.hostOwner
             val evidence = evidenceTypesOf(request)
             return when {
-                scan == null || !scan.hasStatefulSuspension -> Outcome.Declined(null)
+                scan == null -> Outcome.Declined("the host class declares no method ${request.hostName}")
 
                 evidence == null || !keepsHostParameters(request) ->
                     Outcome.Declined(
                         "the variant is not the host with a ClassTag or a KType for each reified parameter",
                     )
 
-                movesToAnotherClass && !scan.isStatic ->
+                movesToAnotherClass && !scan.isStatic && request.receiver == null ->
                     Outcome.Declined("the host is an instance method of another class")
+
+                movesToAnotherClass && !scan.isStatic && !request.access.isPublicClass(request.hostOwner) ->
+                    Outcome
+                        .Declined(
+                            "the host is an instance method of the class ${request.hostOwner}, which is not public",
+                        )
 
                 movesToAnotherClass && scan.inaccessibleReason(request.access) != null ->
                     Outcome.Declined(scan.inaccessibleReason(request.access))
@@ -81,6 +97,32 @@ internal class ReifiedSuspendStateMachine(
                 else -> transform(request, scan, evidence, source)
             }
         }
+
+        /** The clones of the classes the host instantiates that kotlinc left marker-bearing, or the reason one cannot be made. */
+        private fun clonesOf(
+            request: Request,
+            scan: HostScan,
+            evidence: List<JvmInternalName>,
+        ): Pair<AnonymousClassCloner, String?> {
+            val kTypes = request.reifiedParameters
+                .zip(evidence)
+                .filter { it.second == JvmTypes.KTYPE }
+                .map { it.first }
+            val cloner =
+                AnonymousClassCloner(request.reifiedParameters, kTypes.toSet(), request.inputClassBytes, request.access)
+            val own = "${request.hostOwner}\$"
+            val reason = scan.singletonReads
+                .firstOrNull { it.startsWith(own) && cloner.needsClone(it) }
+                ?.let { "the host reads the singleton $it, which carries reified markers" }
+                ?: scan.instantiated
+                    .filter { it.startsWith(own) && cloner.needsClone(it) }
+                    .firstOrNull { !cloner.clone(it) }
+                    ?.let { cloner.rejected ?: "the class $it cannot be cloned" }
+            return cloner to reason
+        }
+
+        /** The parameters a `$default` bridge takes after its continuation: the mask and the marker. */
+        private fun trailingOf(request: Request): Int = if (request.hostName.endsWith(DEFAULT_SUFFIX)) 2 else 0
 
         /** The `ClassTag` or `KType` the variant takes for each reified parameter, or null when it takes anything else. */
         private fun evidenceTypesOf(request: Request): List<JvmInternalName>? {
@@ -90,13 +132,16 @@ internal class ReifiedSuspendStateMachine(
             )
             val types = Type
                 .getArgumentTypes(request.variantDescriptor)
+                .dropLast(trailingOf(request))
                 .takeLast(request.reifiedParameters.size)
                 .map { known[it.descriptor] }
             return if (null in types) null else types.filterNotNull()
         }
 
         private fun keepsHostParameters(request: Request): Boolean {
-            val variant = Type.getArgumentTypes(request.variantDescriptor).dropLast(request.reifiedParameters.size)
+            val arguments = Type.getArgumentTypes(request.variantDescriptor)
+            val trailing = arguments.takeLast(trailingOf(request))
+            val variant = arguments.dropLast(trailing.size).dropLast(request.reifiedParameters.size) + trailing
             return variant.map { it.descriptor } ==
                 Type.getArgumentTypes(request.hostDescriptor).map { it.descriptor }
         }
@@ -110,6 +155,8 @@ internal class ReifiedSuspendStateMachine(
             is CoroutineTransformerSource.Availability.Unavailable -> Outcome.Declined(availability.reason)
 
             is CoroutineTransformerSource.Availability.Available -> {
+                val (cloner, refusal) = clonesOf(request, scan, evidence)
+                if (refusal != null) return Outcome.Declined(refusal)
                 val helperName = request.variantName + HELPER_SUFFIX
                 val continuation = continuationName(request)
                 val outcome = availability.transformer.transform(
@@ -122,15 +169,28 @@ internal class ReifiedSuspendStateMachine(
                         continuation,
                         request.reifiedParameters.map(NonEmptyString::toString),
                         evidence,
+                        request.receiver?.let { request.hostOwner },
+                        scan.hasStatefulSuspension,
+                        cloner.originals.map { (clone, original) ->
+                            KotlincCoroutineTransformer.ClassClone(original, clone, cloner.carriesKTypes(original))
+                        },
+                        trailingOf(request),
                     ),
                 )
                 when (outcome) {
                     is KotlincCoroutineTransformer.Outcome.Refused -> Outcome.Declined(outcome.reason)
 
                     is KotlincCoroutineTransformer.Outcome.Built ->
-                        Outcome.Built(assemble(request, scan, helperName, continuation, outcome))
+                        Outcome.Built(assemble(request, scan, helperName, continuation, outcome, cloner.clones))
                 }
             }
+        }
+
+        /** The descriptor of the helper: the variant's own, with the instance of a host of another class first. */
+        private fun helperDescriptorOf(request: Request): Descriptor = if (request.receiver == null) {
+            request.variantDescriptor
+        } else {
+            Descriptor("(${request.hostOwner.asDescriptor()}${request.variantDescriptor.toString().removePrefix("(")}")
         }
 
         private fun continuationName(request: Request): JvmInternalName =
@@ -147,18 +207,21 @@ internal class ReifiedSuspendStateMachine(
             helperName: NonEmptyString,
             continuation: JvmInternalName,
             built: KotlincCoroutineTransformer.Outcome.Built,
+            clones: Map<JvmInternalName, ByteArray>,
         ): ReifiedSuspendStateMachine {
             val access = AccessFlag.PUBLIC or AccessFlag.SYNTHETIC
+            val isStatic = scan.isStatic || request.receiver != null
             val helper = Method(
                 helperName,
-                request.variantDescriptor,
-                if (scan.isStatic) access or AccessFlag.STATIC else access,
+                helperDescriptorOf(request),
+                if (isStatic) access or AccessFlag.STATIC else access,
                 replayOf(built.helperClass, helperName),
             )
+            val continuations = built.continuationClass?.let { mapOf(continuation to it) }.orEmpty()
             return ReifiedSuspendStateMachine(
                 helper,
-                { visitor -> forward(visitor, request, scan.isStatic, helperName) },
-                mapOf(continuation to built.continuationClass),
+                { visitor -> forward(visitor, request, isStatic, helperName, helper.descriptor) },
+                continuations + clones,
             )
         }
 
@@ -166,10 +229,16 @@ internal class ReifiedSuspendStateMachine(
             visitor: MethodVisitor,
             request: Request,
             isStatic: Boolean,
-            helperName: NonEmptyString
+            helperName: NonEmptyString,
+            helperDescriptor: Descriptor,
         ) {
             val signature = Type.getMethodType(request.variantDescriptor)
-            if (!isStatic) visitor.visitVarInsn(Opcode.ALOAD, 0)
+            val receiver = request.receiver
+            if (receiver != null) {
+                receiver(visitor)
+            } else if (!isStatic) {
+                visitor.visitVarInsn(Opcode.ALOAD, 0)
+            }
             var slot = 1
             for (argument in signature.argumentTypes) {
                 visitor.visitVarInsn(argument.getOpcode(Opcode.ILOAD), slot)
@@ -179,7 +248,7 @@ internal class ReifiedSuspendStateMachine(
                 if (isStatic) Opcode.INVOKESTATIC else Opcode.INVOKEVIRTUAL,
                 request.variantOwner,
                 helperName,
-                request.variantDescriptor,
+                helperDescriptor,
                 false,
             )
             visitor.visitInsn(signature.returnType.getOpcode(Opcode.IRETURN))

@@ -51,6 +51,8 @@ public object JvmNames {
     public val GET_ARGUMENTS: NonEmptyString = NES("getArguments")
     public val TO_ARRAY: NonEmptyString = NES("toArray")
     public val NULLABLE_TYPE_OF: NonEmptyString = NES("nullableTypeOf")
+    public val TYPE_OF: NonEmptyString = NES("typeOf")
+    public val GET_ENUM_CONSTANTS: NonEmptyString = NES("getEnumConstants")
 
     /** The method of a coroutine continuation that kotlinc's state machine re-enters on a resumption. */
     public val INVOKE_SUSPEND: NonEmptyString = NES("invokeSuspend")
@@ -60,6 +62,10 @@ public object JvmNames {
 
     /** The call kotlinc puts before instantiating a class whose reified type parameters the inliner must rewrite. */
     public val NEED_CLASS_REIFICATION: NonEmptyString = NES("needClassReification")
+
+    /** `InlineMarker.mark`, which kotlinc brackets each suspension point of an inline suspend function with. */
+    public val INLINE_MARK: NonEmptyString = NES("mark")
+    public val INT_TO_VOID_DESCRIPTOR: Descriptor = Descriptor("(I)V")
 
     /** The marker calls kotlinc brackets a duplicated `finally` block with, inside `InlineMarker`. */
     public val FINALLY_START: NonEmptyString = NES("finallyStart")
@@ -79,6 +85,8 @@ public object JvmNames {
     public val NO_ARG_STRING_DESCRIPTOR: Descriptor = Descriptor("()Ljava/lang/String;")
 
     public val NO_ARG_OBJECT_DESCRIPTOR: Descriptor = Descriptor("()Ljava/lang/Object;")
+
+    public val NO_ARG_OBJECT_ARRAY_DESCRIPTOR: Descriptor = Descriptor("()[Ljava/lang/Object;")
 
     public val NO_ARG_INT_DESCRIPTOR: Descriptor = Descriptor("()I")
 

@@ -11,6 +11,7 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
 import halotukozak.kettle.util.NonEmptyString
@@ -25,6 +26,8 @@ import org.objectweb.asm.Label
 internal class HostScan private constructor(
     val isStatic: Boolean,
     val hasStatefulSuspension: Boolean,
+    val instantiated: Set<JvmInternalName>,
+    val singletonReads: Set<JvmInternalName>,
     private val members: Set<Member>,
     private val types: Set<JvmInternalName>,
     private val hasForeignDynamicCall: Boolean,
@@ -56,17 +59,24 @@ internal class HostScan private constructor(
         MethodVisitor(APIVersion.ASM9) {
         private val members = mutableSetOf<Member>()
         private val types = mutableSetOf<JvmInternalName>()
+        private val instantiated = mutableSetOf<JvmInternalName>()
+        private val singletonReads = mutableSetOf<JvmInternalName>()
         private var hasStatefulSuspension = false
         private var hasForeignDynamicCall = false
         private var awaiting: Step? = null
+        private var markerKindPending = false
+        private var beforeSuspendMarked = false
 
-        override fun visitInsn(opcode: Opcode) = advance(
-            when (opcode) {
-                Opcode.ICONST_1 -> Step.INT_ONE
-                Opcode.ARETURN -> Step.RETURN
-                else -> Step.OTHER
-            },
-        )
+        override fun visitInsn(opcode: Opcode) {
+            advance(
+                when (opcode) {
+                    Opcode.ICONST_1 -> Step.INT_ONE
+                    Opcode.ARETURN -> Step.RETURN
+                    else -> Step.OTHER
+                },
+            )
+            markerKindPending = opcode == Opcode.ICONST_0 || opcode == Opcode.ICONST_3
+        }
 
         override fun visitMethodInsn(
             opcode: Opcode,
@@ -76,8 +86,10 @@ internal class HostScan private constructor(
             isInterface: Boolean,
         ) {
             members += Member(owner, name, descriptor, isField = false)
-            val isSuspension = descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL)
             val isMark = owner == JvmTypes.INLINE_MARKER && name == MARK
+            val isSuspension = descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) ||
+                (!isMark && beforeSuspendMarked)
+            beforeSuspendMarked = isMark && (markerKindPending || beforeSuspendMarked)
             advance(
                 when {
                     isSuspension -> Step.SUSPEND_CALL
@@ -94,11 +106,13 @@ internal class HostScan private constructor(
             descriptor: Descriptor
         ) {
             members += Member(owner, name, descriptor, isField = true)
+            if (opcode == Opcode.GETSTATIC && name == JvmNames.INSTANCE) singletonReads += owner
             advance(Step.OTHER)
         }
 
         override fun visitTypeInsn(opcode: Opcode, typeName: JvmInternalName) {
             types += typeName
+            if (opcode == Opcode.NEW) instantiated += typeName
             advance(Step.OTHER)
         }
 
@@ -126,8 +140,17 @@ internal class HostScan private constructor(
             types += type.internalName
         }
 
-        override fun visitEnd() =
-            onEnd(HostScan(isStatic, hasStatefulSuspension, members, types, hasForeignDynamicCall))
+        override fun visitEnd() = onEnd(
+            HostScan(
+                isStatic,
+                hasStatefulSuspension,
+                instantiated,
+                singletonReads,
+                members,
+                types,
+                hasForeignDynamicCall,
+            ),
+        )
 
         override fun visitVarInsn(opcode: Opcode, varIndex: Int) = advance(Step.OTHER)
 
@@ -157,6 +180,7 @@ internal class HostScan private constructor(
          * then resumes the host's own caller and the host needs no state of its own.
          */
         private fun advance(step: Step) {
+            markerKindPending = false
             val expected = awaiting
             if (expected != null && step != expected) hasStatefulSuspension = true
             awaiting = when {

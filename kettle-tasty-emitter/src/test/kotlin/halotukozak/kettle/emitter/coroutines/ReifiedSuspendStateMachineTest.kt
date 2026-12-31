@@ -1,13 +1,17 @@
 package halotukozak.kettle.emitter.coroutines
 
 import halotukozak.kettle.emitter.asm.AccessFlag
+import halotukozak.kettle.emitter.asm.MethodVisitor
+import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.classfile.ClassFileEditor
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
+import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.asDescriptor
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.equals.shouldEqual
@@ -18,6 +22,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import org.objectweb.asm.ClassReader
+import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.util.CheckClassAdapter
 import scala.reflect.ClassTag
 import java.io.PrintWriter
@@ -33,57 +38,11 @@ class ReifiedSuspendStateMachineTest {
     private val hostBytes: ByteArray = Parking::class.java
         .getResourceAsStream("ReifiedSuspendHostsKt.class")
         ?.use { it.readBytes() } ?: error("the test host class is missing")
-    private val access = ClassAccess { if (it == host) hostBytes else null }
+    private val access = ClassAccess(::classBytes)
+    private val greeter = JvmInternalName("halotukozak/kettle/emitter/coroutines/Greeter")
 
-    private fun request(
-        name: String,
-        variant: String = name,
-        hostDescriptor: String = OBJECT_ARGUMENT,
-        evidenceDescriptor: String = CLASS_TAG,
-    ): ReifiedSuspendStateMachine.Request = ReifiedSuspendStateMachine.Request(
-        hostBytes = hostBytes,
-        hostOwner = host,
-        hostName = NES(name),
-        hostDescriptor = Descriptor(hostDescriptor),
-        variantOwner = host,
-        variantName = NES(variant),
-        variantDescriptor = Descriptor(
-            hostDescriptor.replace(")Ljava/lang/Object;", "$evidenceDescriptor)Ljava/lang/Object;"),
-        ),
-        reifiedParameters = [NES("T")],
-        access = access,
-    )
-
-    private fun declinedReason(name: String, hostDescriptor: String = OBJECT_ARGUMENT): String? =
-        when (val outcome = ReifiedSuspendStateMachine.build(request(name, hostDescriptor = hostDescriptor), source)) {
-            is ReifiedSuspendStateMachine.Outcome.Declined -> outcome.reason
-            is ReifiedSuspendStateMachine.Outcome.Built -> error("$name was turned into a state machine")
-        }
-
-    @Test
-    fun `a host whose suspension points are all tail calls needs no state machine`() {
-        declinedReason("tailOnly") shouldEqual null
-    }
-
-    @Test
-    fun `an enumValues marker is declined with its operation`() {
-        declinedReason("enumNames", NO_ARGUMENTS) shouldContain "operation kind 5"
-    }
-
-    @Test
-    fun `a host that instantiates a class it reifies is declined`() {
-        declinedReason("anonymous") shouldContain "instantiates"
-    }
-
-    @Test
-    fun `a typeOf marker whose evidence is a class tag is declined`() {
-        val outcome = ReifiedSuspendStateMachine.build(
-            request("typeName", hostDescriptor = NO_ARGUMENTS, evidenceDescriptor = CLASS_TAG),
-            source,
-        )
-
-        (outcome as ReifiedSuspendStateMachine.Outcome.Declined).reason shouldContain "KType"
-    }
+    private fun classBytes(name: JvmInternalName): ByteArray? =
+        javaClass.classLoader.getResourceAsStream("$name.class")?.use { it.readBytes() }
 
     @Test
     fun `a variant whose parameters differ from the host is declined`() {
@@ -239,6 +198,129 @@ class ReifiedSuspendStateMachineTest {
             "[true, false]:11"
     }
 
+    @Test
+    fun `a host whose suspensions are all tail calls is replayed with no state machine`() {
+        val descriptor = OBJECT_ARGUMENT
+        val variant = descriptor.replace(")Ljava/lang/Object;", "$CLASS_TAG)Ljava/lang/Object;")
+        val machine = built("tailOnly", descriptor, variant, DECLINE_LINE)
+
+        machine.extraClasses.size shouldEqual 0
+        resultOf("tailOnly", descriptor, [tag<String>()], ["a"]) shouldEqual 11
+        resultOf("tailOnly", descriptor, [tag<String>()], [3]) shouldEqual 12
+    }
+
+    @Test
+    fun `the constants of an enum type are those of its boxed class`() {
+        resultOf("enumNames", NO_ARGUMENTS, [tag<java.time.DayOfWeek>()], []) shouldEqual "7:11"
+    }
+
+    @Test
+    fun `enumValueOf looks the constant up in the class of the evidence`() {
+        resultOf(
+            "enumByName",
+            "(Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+            [tag<java.time.DayOfWeek>()],
+            ["FRIDAY"],
+        ) shouldEqual "FRIDAY:11"
+    }
+
+    @Test
+    fun `typeOf over a class tag is the type of its class`() {
+        resultOf("typeName", NO_ARGUMENTS, [tag<String>()], []) shouldEqual "kotlin.String:11"
+        resultOf("nullableTypeName", NO_ARGUMENTS, [tag<String>()], []) shouldEqual "kotlin.String?:11"
+    }
+
+    @Test
+    fun `an object the host instantiates from its reified type is cloned and keeps the evidence across the suspension`() {
+        resultOf("anonymous", OBJECT_ARGUMENT, [tag<String>()], ["a"]) shouldEqual "true:11"
+        resultOf("anonymous", OBJECT_ARGUMENT, [tag<String>()], [3]) shouldEqual "false:11"
+    }
+
+    @Test
+    fun `a nested array of a cloned object is built from the clone`() {
+        resultOf("nestedAnonymous", OBJECT_ARGUMENT, [tag<String>()], ["a"]) shouldEqual "11true:11"
+    }
+
+    @Test
+    fun `an instance host of another class runs on its instance and keeps it across the suspension`() {
+        resultOf("greet", OBJECT_ARGUMENT, [tag<String>()], ["a"], greeter) shouldEqual "hi:true:11"
+        resultOf("greet", OBJECT_ARGUMENT, [tag<String>()], [3], greeter) shouldEqual "hi:false:11"
+        resultOf("greetTail", OBJECT_ARGUMENT, [tag<String>()], ["a"], greeter) shouldEqual "hi10"
+    }
+
+    @Test
+    fun `the continuation carries the debug metadata of kotlinc`() {
+        val variant = OBJECT_ARGUMENT.replace(")Ljava/lang/Object;", "$CLASS_TAG)Ljava/lang/Object;")
+        val machine = built("callsInner", OBJECT_ARGUMENT, variant, DECLINE_LINE)
+
+        val annotations = machine.extraClasses.values.single().let { bytes ->
+            ClassNode()
+                .also { ClassReader(bytes).accept(it, 0) }
+                .visibleAnnotations
+                .orEmpty()
+                .map { it.desc }
+        }
+
+        annotations shouldContain "Lkotlin/coroutines/jvm/internal/DebugMetadata;"
+    }
+
+    @Test
+    fun `a suspending function value called twice suspends and resumes at each call`() {
+        val block: suspend (Int) -> Int = { n -> park() + n }
+        val outcome = run(
+            "callsValue",
+            VALUE_ARGUMENTS,
+            [tag<String>()],
+            ["a", 1, block],
+            resumptions = [10, 20],
+        )
+
+        outcome.results.single().getOrNull() shouldEqual "true:11:31"
+    }
+
+    @Test
+    fun `a function value called through let suspends before its result is used`() {
+        val block: suspend (Int) -> Int = { n -> park() + n }
+        val outcome = run("letsValue", VALUE_ARGUMENTS, [tag<String>()], ["a", 2, block])
+
+        outcome.results.single().getOrNull() shouldEqual "true:12"
+    }
+
+    @Test
+    fun `a default bridge keeps its mask and marker after the evidence`() {
+        val machines = versions().map { version ->
+            built(
+                "withDefault\$default",
+                "(Ljava/lang/Object;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;",
+                "(Ljava/lang/Object;ILkotlin/coroutines/Continuation;${CLASS_TAG}ILjava/lang/Object;)Ljava/lang/Object;",
+                version,
+            )
+        }
+
+        machines.size shouldEqual versions().size
+    }
+
+    @Test
+    fun `the result a callee drops is not read before the callee resumes`() {
+        val outcome =
+            run(
+                "dropsResult",
+                "(Ljava/lang/Object;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                [tag<String>()],
+                ["a", 2],
+            )
+
+        outcome.results.single().getOrNull() shouldEqual "true:2:12"
+    }
+
+    @Test
+    fun `the Unit result of a function value is not read before the value resumes`() {
+        val block: suspend (Int) -> Unit = { n -> record(n) }
+        val outcome = run("dropsValueResult", VALUE_ARGUMENTS, [tag<String>()], ["a", 2, block])
+
+        outcome.results.single().getOrNull() shouldEqual "true:2:12"
+    }
+
     private class Outcome(
         val started: Any?,
         val afterFirst: Int,
@@ -251,8 +333,9 @@ class ReifiedSuspendStateMachineTest {
         name: String,
         hostDescriptor: String,
         evidence: List<Any>,
-        arguments: List<Any?>
-    ): Any? = run(name, hostDescriptor, evidence, arguments).results.single().getOrThrow()
+        arguments: List<Any?>,
+        owner: JvmInternalName = host,
+    ): Any? = run(name, hostDescriptor, evidence, arguments, owner = owner).results.single().getOrThrow()
 
     private fun failureOf(
         name: String,
@@ -267,8 +350,11 @@ class ReifiedSuspendStateMachineTest {
         evidence: List<Any>,
         arguments: List<Any?>,
         resumptions: List<Int> = [10],
+        owner: JvmInternalName = host,
     ): Outcome {
-        val outcomes = versions().associateWith { runOn(it, name, hostDescriptor, evidence, arguments, resumptions) }
+        val outcomes = versions().associateWith {
+            runOn(it, name, hostDescriptor, evidence, arguments, resumptions, owner)
+        }
         val shapes = outcomes.mapValues { (_, outcome) ->
             outcome.results.map { it.getOrNull() ?: it.exceptionOrNull()?.javaClass }
         }
@@ -283,10 +369,11 @@ class ReifiedSuspendStateMachineTest {
         evidence: List<Any>,
         arguments: List<Any?>,
         resumptions: List<Int>,
+        owner: JvmInternalName,
     ): Outcome {
         val tail = evidence.joinToString("") { if (it is KType) KTYPE else CLASS_TAG }
         val variantDescriptor = hostDescriptor.replace(")Ljava/lang/Object;", "$tail)Ljava/lang/Object;")
-        val classes = facadeOf(built(name, hostDescriptor, variantDescriptor, version), variantDescriptor)
+        val classes = facadeOf(built(name, hostDescriptor, variantDescriptor, version, owner), variantDescriptor)
         val loader = InMemoryClassLoader(*classes.toList().toTypedArray(), parent = javaClass.classLoader)
         classes.forEach { (className, bytes) -> verify(className, bytes, loader) }
         val facade = loader.loadClass(FACADE.toString().replace('/', '.'))
@@ -315,10 +402,11 @@ class ReifiedSuspendStateMachineTest {
         hostDescriptor: String,
         variantDescriptor: String,
         version: String,
+        owner: JvmInternalName = host,
     ): ReifiedSuspendStateMachine {
         val request = ReifiedSuspendStateMachine.Request(
-            hostBytes = hostBytes,
-            hostOwner = host,
+            hostBytes = classBytes(owner) ?: error("no bytes for $owner"),
+            hostOwner = owner,
             hostName = NES(name),
             hostDescriptor = Descriptor(hostDescriptor),
             variantOwner = FACADE,
@@ -326,11 +414,19 @@ class ReifiedSuspendStateMachineTest {
             variantDescriptor = Descriptor(variantDescriptor),
             reifiedParameters = [NES("T")],
             access = access,
+            receiver = ifInstance(owner),
+            inputClassBytes = ::classBytes,
         )
         return when (val outcome = ReifiedSuspendStateMachine.build(request, sources.getValue(version))) {
             is ReifiedSuspendStateMachine.Outcome.Built -> outcome.machine
             is ReifiedSuspendStateMachine.Outcome.Declined -> error("declined: ${outcome.reason}")
         }
+    }
+
+    private fun ifInstance(owner: JvmInternalName): ((MethodVisitor) -> Unit)? = if (owner == host) {
+        null
+    } else {
+        { it.visitFieldInsn(Opcode.GETSTATIC, owner, JvmNames.INSTANCE, owner.asDescriptor()) }
     }
 
     private fun facadeOf(machine: ReifiedSuspendStateMachine, variantDescriptor: String): Map<String, ByteArray> {
@@ -355,6 +451,8 @@ class ReifiedSuspendStateMachineTest {
         val FACADE = JvmInternalName("halotukozak/kettle/emitter/coroutines/GeneratedFacade")
         const val VARIANT = "variantOfHost"
         const val OBJECT_ARGUMENT = "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        const val VALUE_ARGUMENTS =
+            "(Ljava/lang/Object;ILkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         const val NO_ARGUMENTS = "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         val CLASS_TAG = JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR.toString()
         val KTYPE = JvmTypes.KTYPE_DESCRIPTOR.toString()

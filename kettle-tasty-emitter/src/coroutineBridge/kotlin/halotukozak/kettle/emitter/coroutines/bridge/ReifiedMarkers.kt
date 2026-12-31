@@ -35,7 +35,7 @@ internal class ReifiedMarkers(private val layout: HostLayout, private val eviden
                 instruction.isMarkerOf(
                     JvmTypes.INTRINSICS.toString(),
                     JvmNames.NEED_CLASS_REIFICATION.toString(),
-                ) -> refuse("the host reifies a class it instantiates")
+                ) -> method.instructions.remove(instruction)
             }
         }
         return method
@@ -98,12 +98,28 @@ internal class ReifiedMarkers(private val layout: HostLayout, private val eviden
         }
 
         TYPE_OF -> {
-            if (!evidence.isKType) refuse("the typeOf marker for ${operation.parameter} needs a KType, not a ClassTag")
             if (placeholder.opcode != Opcodes.ACONST_NULL) refuse("a typeOf marker is not followed by its placeholder")
-            code.typeOf(operation.nullable)
+            if (evidence.isKType) code.typeOf(operation.nullable) else code.typeOfClass(operation.nullable)
         }
 
+        ENUM -> enumOperationOf(code, placeholder, replaced)
+
         else -> refuse("the reified operation kind ${operation.kind} is not one the evidence can stand in for")
+    }
+
+    /** `enumValueOf` reads the class where the marker leaves `aconst_null`, `enumValues` an empty array of the bound. */
+    private fun enumOperationOf(
+        code: EvidenceCode,
+        placeholder: AbstractInsnNode,
+        replaced: MutableList<AbstractInsnNode>,
+    ): InsnList {
+        if (placeholder.opcode == Opcodes.ACONST_NULL) return code.enumClass()
+        val array = placeholder.nextReal()
+        if (placeholder.opcode != Opcodes.ICONST_0 || array == null || array.opcode != Opcodes.ANEWARRAY) {
+            refuse("an enum marker is followed by neither a class placeholder nor an empty array")
+        }
+        replaced += array
+        return code.enumConstants((array as TypeInsnNode).desc)
     }
 
     private fun isCheckOf(
@@ -148,6 +164,7 @@ internal class ReifiedMarkers(private val layout: HostLayout, private val eviden
         const val SAFE_AS = 2
         const val IS = 3
         const val CLASS_LITERAL = 4
+        const val ENUM = 5
         const val TYPE_OF = 6
         val NULLABLE_KINDS = setOf(NEW_ARRAY, AS, SAFE_AS, IS, CLASS_LITERAL, TYPE_OF)
         const val NULLABLE_SUFFIX = "?"

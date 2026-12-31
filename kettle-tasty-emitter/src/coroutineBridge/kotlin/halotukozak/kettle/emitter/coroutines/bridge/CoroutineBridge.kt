@@ -15,8 +15,13 @@ import org.jetbrains.org.objectweb.asm.tree.MethodNode
 object CoroutineBridge {
     /**
      * Turns the compiled body of the suspend host [hostName] of [hostClass] into a state machine that takes the
-     * evidence of each name in [evidence] after its continuation, of the type [evidenceTypes] gives at the same index. Returns two class files: a holder of the single
-     * method [helperName] to add to [helperOwner], and the continuation class [shellName] that method resumes through.
+     * evidence of each name in [evidence] after its continuation, of the type [evidenceTypes] gives at the same index.
+     * Returns two class files: a holder of the single method [helperName] to add to [helperOwner], and the continuation
+     * class [shellName] that method resumes through, empty when [needsStateMachine] is false and every suspension is a
+     * tail call. A [receiver] is the class of an instance host that moves to [helperOwner], where the made method takes
+     * it as its first argument. [clones] are the classes the host instantiates, each a list of the original, its clone
+     * and whether the clone takes `KType` evidence. The last [trailingCount] parameters of the host come after its
+     * continuation, as those of a `$default` bridge do.
      */
     @JvmStatic
     fun transform(
@@ -28,13 +33,26 @@ object CoroutineBridge {
         shellName: String,
         evidence: List<String>,
         evidenceTypes: List<String>,
+        receiver: String?,
+        needsStateMachine: Boolean,
+        clones: List<List<String>>,
+        trailingCount: Int,
     ): List<ByteArray> {
         val owner = ClassNode().also { ClassReader(hostClass).accept(it, ClassReader.SKIP_FRAMES) }
         val host = owner.methods.singleOrNull { it.name == hostName && it.desc == hostDescriptor }
             ?: refuse("the host class declares no method $hostName$hostDescriptor")
         val reified = evidence.zip(evidenceTypes) { name, type -> ReifiedEvidence(name, JvmInternalName(type)) }
-        val layout = HostLayout(host, reified)
-        val prepared = ReifiedMarkers(layout, reified).rewrite(layout.shifted(host))
+        val layout = HostLayout(host, reified, receiver, trailingCount)
+        val shifted = layout.shifted(host)
+        ContinuationPlaceholders.fill(shifted, layout.transformerContinuationSlot)
+        val prepared = ReifiedMarkers(layout, reified).rewrite(shifted)
+        ClassClones(reified, layout, clones.map { ClassClone(it[0], it[1], it[2].toBoolean()) }).rewrite(prepared)
+        if (!needsStateMachine) {
+            return listOf(
+                holderOf(layout.withoutStateMachine(prepared).also { it.name = helperName }),
+                ByteArray(0),
+            )
+        }
         val continuation = ContinuationClass(shellName, helperOwner, helperName, layout)
         val transformed = StateMachine(helperOwner, continuation).apply(prepared, layout).also { it.name = helperName }
         return listOf(holderOf(transformed), continuation.generate())

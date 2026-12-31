@@ -8,6 +8,9 @@ import kotlin.reflect.typeOf
 object Parking {
     @JvmField
     var parked: Continuation<Int>? = null
+
+    @JvmField
+    var recorded: Int = 0
 }
 
 suspend fun park(): Int = suspendCoroutine { Parking.parked = it }
@@ -108,6 +111,76 @@ suspend inline fun <reified T> anonymous(x: Any?): String {
         fun test() = x is T
     }
     return probe.test().toString() + ":" + settled
+}
+
+suspend inline fun <reified T> nestedAnonymous(x: Any?): String {
+    val settled = settle(1)
+    val probe = object {
+        fun test() = x is T
+    }
+    val nested = arrayOf(arrayOf(probe))
+    return nested.size.toString() + nested[0].size + nested[0][0].test() + ":" + settled
+}
+
+object Greeter {
+    @JvmField
+    val greeting: String = String(charArrayOf('h', 'i'))
+
+    suspend inline fun <reified T> greet(x: Any?): String {
+        val settled = settle(1)
+        return greeting + ":" + (x is T) + ":" + settled
+    }
+
+    suspend inline fun <reified T> greetTail(x: Any?): String = if (x is T) tell(greeting) else tell("no")
+}
+
+suspend fun tell(text: String): String = text + park()
+
+suspend inline fun <reified T : Enum<T>> enumByName(name: String): String {
+    val settled = settle(1)
+    return enumValueOf<T>(name).toString() + ":" + settled
+}
+
+suspend fun record(n: Int) {
+    Parking.recorded = park() + n
+}
+
+suspend inline fun <reified T> letsValue(
+    x: Any?,
+    n: Int,
+    crossinline block: suspend (Int) -> Int
+): String {
+    val result = n.let { block(it) }
+    return (x is T).toString() + ":" + result
+}
+
+suspend inline fun <reified T> withDefault(x: Any?, n: Int = 5): String {
+    val settled = settle(n)
+    return (x is T).toString() + ":" + settled
+}
+
+suspend inline fun <reified T> callsValue(
+    x: Any?,
+    n: Int,
+    noinline block: suspend (Int) -> Int
+): String {
+    val first = block(n)
+    val second = block(first)
+    return (x is T).toString() + ":" + first + ":" + second
+}
+
+suspend inline fun <reified T> dropsResult(x: Any?, n: Int): String {
+    record(n)
+    return (x is T).toString() + ":" + n + ":" + Parking.recorded
+}
+
+suspend inline fun <reified T> dropsValueResult(
+    x: Any?,
+    n: Int,
+    noinline block: suspend (Int) -> Unit
+): String {
+    block(n)
+    return (x is T).toString() + ":" + n + ":" + Parking.recorded
 }
 
 fun resumeParked(value: Int) {
