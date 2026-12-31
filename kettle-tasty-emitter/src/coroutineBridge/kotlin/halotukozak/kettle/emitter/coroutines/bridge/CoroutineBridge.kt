@@ -20,7 +20,8 @@ object CoroutineBridge {
      * class [shellName] that method resumes through, empty when [needsStateMachine] is false and every suspension is a
      * tail call. A [receiver] is the class of an instance host that moves to [helperOwner], where the made method takes
      * it as its first argument. [clones] are the classes the host instantiates, each a list of the original, its clone
-     * and whether the clone takes `KType` evidence. The last [trailingCount] parameters of the host come after its
+     * and whether the clone takes `KType` evidence. [captured] lists each class that captures a type in its generic
+     * superclass with the index of that type's evidence. The last [trailingCount] parameters of the host come after its
      * continuation, as those of a `$default` bridge do.
      */
     @JvmStatic
@@ -37,6 +38,7 @@ object CoroutineBridge {
         needsStateMachine: Boolean,
         clones: List<List<String>>,
         trailingCount: Int,
+        captured: List<List<String>>,
     ): List<ByteArray> {
         val owner = ClassNode().also { ClassReader(hostClass).accept(it, ClassReader.SKIP_FRAMES) }
         val host = owner.methods.singleOrNull { it.name == hostName && it.desc == hostDescriptor }
@@ -46,6 +48,7 @@ object CoroutineBridge {
         val shifted = layout.shifted(host)
         ContinuationPlaceholders.fill(shifted, layout.transformerContinuationSlot)
         val prepared = ReifiedMarkers(layout, reified).rewrite(shifted)
+        CapturedObjects(reified, layout, captured.map { CapturedClass(it[0], it[1].toInt()) }).rewrite(prepared)
         ClassClones(reified, layout, clones.map { ClassClone(it[0], it[1], it[2].toBoolean()) }).rewrite(prepared)
         if (!needsStateMachine) {
             return listOf(

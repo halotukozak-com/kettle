@@ -10,6 +10,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.ParsingOptions
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.reified.AnonymousClassCloner
+import halotukozak.kettle.emitter.reified.CapturedSuperclass
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
@@ -76,7 +77,8 @@ internal class ReifiedSuspendStateMachine(
         fun build(request: Request, source: CoroutineTransformerSource): Outcome {
             val scan = HostScan.of(request.hostBytes, request.hostName, request.hostDescriptor)
             val movesToAnotherClass = request.variantOwner != request.hostOwner
-            val evidence = evidenceTypesOf(request)
+            val captured = scan?.let { capturedOf(request, it) }.orEmpty()
+            val evidence = evidenceTypesOf(request, captured)
             return when {
                 scan == null -> Outcome.Declined("the host class declares no method ${request.hostName}")
 
@@ -95,7 +97,7 @@ internal class ReifiedSuspendStateMachine(
                         )
 
                 else -> inaccessible(request, scan, movesToAnotherClass)
-                    ?: transform(request, scan, evidence, source)
+                    ?: transform(request, scan, evidence, captured, source)
             }
         }
 
@@ -132,17 +134,41 @@ internal class ReifiedSuspendStateMachine(
         /** The parameters a `$default` bridge takes after its continuation: the mask and the marker. */
         private fun trailingOf(request: Request): Int = if (request.hostName.endsWith(DEFAULT_SUFFIX)) 2 else 0
 
-        /** The `ClassTag` or `KType` the variant takes for each reified parameter, or null when it takes anything else. */
-        private fun evidenceTypesOf(request: Request): List<JvmInternalName>? {
+        /**
+         * The classes the host instantiates that capture a reified type in their generic superclass, with the index of
+         * that type among the reified parameters.
+         */
+        private fun capturedOf(request: Request, scan: HostScan): List<KotlincCoroutineTransformer.CapturedClass> {
+            val own = "${request.hostOwner}\$"
+            return scan.instantiated.filter { it.startsWith(own) }.mapNotNull { name ->
+                val found = request.inputClassBytes(name)?.let(CapturedSuperclass::of) ?: return@mapNotNull null
+                val index = request.reifiedParameters.indexOf(found.typeVariable)
+                if (index < 0) null else KotlincCoroutineTransformer.CapturedClass(name, index)
+            }
+        }
+
+        /**
+         * The `ClassTag` or `KType` the variant takes for each reified parameter, or, for a parameter a class of [captured]
+         * reads back from its generic superclass, the object type it takes instead; null when it takes anything else.
+         */
+        private fun evidenceTypesOf(
+            request: Request,
+            captured: List<KotlincCoroutineTransformer.CapturedClass>,
+        ): List<JvmInternalName>? {
             val known = mapOf(
                 JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR to JvmTypes.SCALA_CLASS_TAG,
                 JvmTypes.KTYPE_DESCRIPTOR to JvmTypes.KTYPE,
             )
+            val capturedIndices = captured.map { it.evidenceIndex }.toSet()
             val types = Type
                 .getArgumentTypes(request.variantDescriptor)
                 .dropLast(trailingOf(request))
                 .takeLast(request.reifiedParameters.size)
-                .map { known[it.descriptor] }
+                .mapIndexed { index, type ->
+                    known[type.descriptor] ?: type.internalName.takeIf {
+                        index in capturedIndices && type.sort == Type.Sort.OBJECT
+                    }
+                }
             return if (null in types) null else types.filterNotNull()
         }
 
@@ -158,7 +184,8 @@ internal class ReifiedSuspendStateMachine(
             request: Request,
             scan: HostScan,
             evidence: List<JvmInternalName>,
-            source: CoroutineTransformerSource
+            captured: List<KotlincCoroutineTransformer.CapturedClass>,
+            source: CoroutineTransformerSource,
         ): Outcome = when (val availability = source.transformer()) {
             is CoroutineTransformerSource.Availability.Unavailable -> Outcome.Declined(availability.reason)
 
@@ -183,6 +210,7 @@ internal class ReifiedSuspendStateMachine(
                             KotlincCoroutineTransformer.ClassClone(original, clone, cloner.carriesKTypes(original))
                         },
                         trailingOf(request),
+                        captured,
                     ),
                 )
                 when (outcome) {
