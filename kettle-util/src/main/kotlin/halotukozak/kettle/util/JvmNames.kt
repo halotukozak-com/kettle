@@ -63,6 +63,10 @@ public object JvmNames {
     /** The call kotlinc puts before instantiating a class whose reified type parameters the inliner must rewrite. */
     public val NEED_CLASS_REIFICATION: NonEmptyString = NES("needClassReification")
 
+    /** `InlineMarker.mark`, which kotlinc brackets each suspension point of an inline suspend function with. */
+    public val INLINE_MARK: NonEmptyString = NES("mark")
+    public val INT_TO_VOID_DESCRIPTOR: Descriptor = Descriptor("(I)V")
+
     /** The marker calls kotlinc brackets a duplicated `finally` block with, inside `InlineMarker`. */
     public val FINALLY_START: NonEmptyString = NES("finallyStart")
     public val FINALLY_END: NonEmptyString = NES("finallyEnd")
