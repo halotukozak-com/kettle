@@ -73,6 +73,7 @@ internal object ReifiedSuspendContinuation {
      * A variant that is a method of an instance of [host] and not of its module object has that instance kept in the
      * continuation, when [storesReceiver] is set, and is re-entered on it.
      * The variant takes one value per [arguments] descriptor, then the `Continuation`, then the [evidence] values,
+     * then the [trailing] ones (the mask and marker of a `$default` bridge, which a resumption passes as dummies),
      * and returns `Object`. [spills] are the locals a suspension keeps in the continuation.
      */
     class Layout(
@@ -84,6 +85,7 @@ internal object ReifiedSuspendContinuation {
         val evidence: List<Descriptor>,
         val arguments: List<Descriptor>,
         val spills: Set<Spill>,
+        val trailing: List<Descriptor> = emptyList(),
     ) {
         init {
             require(evidence.all { it.isReference() }) { "evidence of a variant is a reference: $evidence" }
@@ -91,8 +93,8 @@ internal object ReifiedSuspendContinuation {
 
         val variantDescriptor: Descriptor
             get() = Descriptor(
-                "(${arguments.joinToString("")}${JvmTypes.CONTINUATION_DESCRIPTOR}${evidence.joinToString("")})" +
-                    JvmTypes.OBJECT_DESCRIPTOR,
+                "(${arguments.joinToString("")}${JvmTypes.CONTINUATION_DESCRIPTOR}${evidence.joinToString("")}" +
+                    "${trailing.joinToString("")})${JvmTypes.OBJECT_DESCRIPTOR}",
             )
 
         val constructorDescriptor: Descriptor
@@ -191,6 +193,7 @@ internal object ReifiedSuspendContinuation {
                     visitVarInsn(Opcode.ALOAD, 0)
                     visitFieldInsn(Opcode.GETFIELD, name, evidenceField(index), descriptor)
                 }
+                trailing.forEach { pushDummy(it) }
                 visitMethodInsn(
                     if (hostIsStatic) Opcode.INVOKESTATIC else Opcode.INVOKEVIRTUAL,
                     host,

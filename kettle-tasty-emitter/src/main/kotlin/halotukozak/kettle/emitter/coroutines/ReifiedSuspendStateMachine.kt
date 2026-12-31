@@ -67,9 +67,10 @@ internal class ReifiedSuspendStateMachine(
             return when {
                 scan == null || !scan.hasStatefulSuspension -> Outcome.Declined(null)
 
-                evidence == null ->
-                    Outcome
-                        .Declined("the evidence of the variant is not a ClassTag or a KType for each reified parameter")
+                evidence == null || !keepsHostParameters(request) ->
+                    Outcome.Declined(
+                        "the variant is not the host with a ClassTag or a KType for each reified parameter",
+                    )
 
                 movesToAnotherClass && !scan.isStatic ->
                     Outcome.Declined("the host is an instance method of another class")
@@ -92,6 +93,12 @@ internal class ReifiedSuspendStateMachine(
                 .takeLast(request.reifiedParameters.size)
                 .map { known[it.descriptor] }
             return if (null in types) null else types.filterNotNull()
+        }
+
+        private fun keepsHostParameters(request: Request): Boolean {
+            val variant = Type.getArgumentTypes(request.variantDescriptor).dropLast(request.reifiedParameters.size)
+            return variant.map { it.descriptor } ==
+                Type.getArgumentTypes(request.hostDescriptor).map { it.descriptor }
         }
 
         private fun transform(
