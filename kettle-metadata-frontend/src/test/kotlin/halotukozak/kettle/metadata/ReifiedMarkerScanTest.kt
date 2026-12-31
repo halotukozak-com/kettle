@@ -140,6 +140,8 @@ private fun MethodVisitor.markerThenIndy(
 }
 
 private const val SUSPEND_DESC = "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+private const val DEFAULT_SUSPEND_DESC =
+    "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;"
 
 private fun MethodVisitor.inlineMarker(index: Int) {
     visitInsn(Opcodes.ICONST_0 + index)
@@ -185,9 +187,13 @@ private fun MethodVisitor.tailSuspendCall() {
 }
 
 /** A suspend host: a class-literal marker, then [body]. */
-private fun ClassWriter.suspendMethod(name: String, body: MethodVisitor.() -> Unit) {
+private fun ClassWriter.suspendMethod(
+    name: String,
+    descriptor: String = SUSPEND_DESC,
+    body: MethodVisitor.() -> Unit,
+) {
     val flags = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL
-    visitMethod(flags, name, SUSPEND_DESC, null, null).apply {
+    visitMethod(flags, name, descriptor, null, null).apply {
         visitCode()
         callMarker(4)
         body()
@@ -695,6 +701,23 @@ class ReifiedMarkerScanTest {
                 visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
                 visitVarInsn(Opcodes.ASTORE, 2)
             }
+        }
+
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("stateful"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a suspend host and its default bridge that store the result of a suspend call are simple`() {
+        val bytes = hostClass {
+            val store: MethodVisitor.() -> Unit = {
+                inlineMarker(0)
+                suspendCall()
+                inlineMarker(1)
+                visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String")
+                visitVarInsn(Opcodes.ASTORE, 2)
+            }
+            suspendMethod("stateful", body = store)
+            suspendMethod("stateful\$default", DEFAULT_SUSPEND_DESC, store)
         }
 
         AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("stateful"), Descriptor(SUSPEND_DESC)).shouldBeTrue()

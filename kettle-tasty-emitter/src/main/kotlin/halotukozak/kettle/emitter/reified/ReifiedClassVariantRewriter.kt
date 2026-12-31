@@ -282,7 +282,11 @@ internal object ReifiedClassVariantRewriter {
                 true
         }
         return if (capture.rejected == null && !callsMarkerHolder) {
-            Result.Ok(capture.prologue() + capture.finishedOps(), capture.clones, capture.kTypeParametersReached)
+            Result.Ok(
+                capture.dispatchOps + capture.prologue() + capture.finishedOps(),
+                capture.clones + capture.generatedClasses,
+                capture.kTypeParametersReached,
+            )
         } else {
             null
         }
@@ -535,6 +539,7 @@ internal object ReifiedClassVariantRewriter {
         private var replacedCall: StatefulCall? = null
 
         private val leading = if (isStatic) 0 else 1
+        private val tailSlots = hostParameterSlots - tagSlot
         private val prefix = SuspensionPrefix(parameterLocals())
         private val statefulCalls = mutableListOf<StatefulCall>()
 
@@ -1142,6 +1147,7 @@ internal object ReifiedClassVariantRewriter {
                 return
             }
             if (capturedState == CapturedNew.AWAIT_INIT) {
+                prefix.call(opcode, owner, name, descriptor)
                 skipCapturedConstructor(opcode, owner, name, descriptor)
                 return
             }
@@ -1603,6 +1609,7 @@ internal object ReifiedClassVariantRewriter {
                 SpillSite(spill(kind, slot(local)), slot(local), type.internalName.takeIf { kind == SpillKind.OBJECT })
                     .also { local += type.size }
             }
+            val continuationIndex = local
             val parkingBase = freeSlot + 2
             return statefulCalls.map { call ->
                 var parking = parkingBase
@@ -1611,7 +1618,7 @@ internal object ReifiedClassVariantRewriter {
                 }
                 PointSites(
                     locals = argumentSites + call.locals
-                        .filterKeys { it >= hostParameterSlots + leading }
+                        .filterKeys { it > continuationIndex }
                         .map { (index, held) -> SpillSite(spill(held.kind, slot(index)), slot(index), held.narrowTo) },
                     held = call.held.zip(parked).map { (value, place) ->
                         SpillSite(spill(value.kind, place.slot), place.slot, value.type)
@@ -1642,9 +1649,11 @@ internal object ReifiedClassVariantRewriter {
             val types = Type.getArgumentTypes(variant.descriptor)
             val continuationIndex = types.indexOfLast { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
             val arguments = types.take(continuationIndex.coerceAtLeast(0))
-            val evidence = types.drop(continuationIndex + 1)
+            val afterContinuation = types.drop(continuationIndex + 1)
+            val trailing = afterContinuation.takeLast(tailSlots)
+            val evidence = afterContinuation.dropLast(tailSlots)
             if (continuationIndex < 0 || evidence.size != reified.size || arguments.sumOf { it.size } != continuation ||
-                hostParameterSlots != continuation + 1
+                hostParameterSlots != continuation + 1 + tailSlots
             ) {
                 reject(
                     "the variant ${variant.name}${variant.descriptor} does not take its continuation after the host's own arguments",
@@ -1668,6 +1677,7 @@ internal object ReifiedClassVariantRewriter {
                 evidence = evidence.map { it.descriptor },
                 arguments = arguments.map { it.descriptor },
                 spills = sites.flatMap { it.locals + it.held }.map { it.spill }.toSet(),
+                trailing = trailing.map { it.descriptor },
             )
             val frame = ReifiedSuspendContinuation.Frame(
                 continuationParameter = slot(continuation + leading),
