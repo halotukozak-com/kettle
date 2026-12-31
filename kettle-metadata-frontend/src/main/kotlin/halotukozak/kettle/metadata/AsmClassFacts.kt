@@ -329,10 +329,13 @@ internal object AsmClassFacts {
         val continuationReassigned = instructions.any {
             it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
         }
+        val beforeMarkers = instructions.count { it.isInlineMarkerCall(BEFORE_SUSPEND_MARKER) }
+        val placeholders = calls.any { !it.previousRealInsnSkippingInlineMarkers().isLoadOf(continuationSlot) }
+        if (placeholders && beforeMarkers > calls.size) return false
         return calls.any { it.needsStateMachine(continuationSlot) } && !continuationReassigned && calls.all { call ->
             (call.isStaticSuspendCall() || call.isFunctionValueCall()) &&
                 call.previousRealInsnSkippingInlineMarkers().loadsContinuation(continuationSlot) &&
-                call.resultIsUsedOrReturnedOrDropped()
+                call.resultIsUsedOrReturnedOrDropped(continuationSlot)
         }
     }
 
@@ -358,8 +361,14 @@ internal object AsmClassFacts {
         return result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE || result.isReifiedAsCast()
     }
 
-    private fun MethodInsnNode.resultIsUsedOrReturnedOrDropped(): Boolean = resultIsUsed() || returnsResultOrUnit() ||
-        nextRealInsnSkippingInlineMarkers()?.opcode.let { it == Opcodes.POP || it == Opcodes.GOTO }
+    private fun MethodInsnNode.resultIsUsedOrReturnedOrDropped(continuationSlot: Int): Boolean {
+        val next = nextRealInsnSkippingInlineMarkers()?.opcode
+        val placeholder = !previousRealInsnSkippingInlineMarkers().isLoadOf(continuationSlot)
+        return resultIsUsed() || returnsResultOrUnit() || next == Opcodes.POP || placeholder && next == Opcodes.GOTO
+    }
+
+    private fun AbstractInsnNode?.isLoadOf(slot: Int): Boolean =
+        this is VarInsnNode && opcode == Opcodes.ALOAD && `var` == slot
 
     /**
      * Whether the call's result is returned straight away, or popped and replaced by `Unit` right before the return;
