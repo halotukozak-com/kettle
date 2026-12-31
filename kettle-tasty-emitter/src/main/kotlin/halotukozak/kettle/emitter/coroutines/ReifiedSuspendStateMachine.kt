@@ -60,8 +60,11 @@ internal class ReifiedSuspendStateMachine(
     sealed interface Outcome {
         class Built(val machine: ReifiedSuspendStateMachine) : Outcome
 
-        /** The coroutine transformer does not apply; [reason] is null when the host simply needs no state machine. */
-        class Declined(val reason: String?) : Outcome
+        /** The coroutine transformer does not apply to the host, which has no other way to be made. */
+        class Declined(val reason: String) : Outcome {
+            fun refusal(host: NonEmptyString, descriptor: Descriptor): String =
+                "kettle: cannot rewrite reified suspend $host$descriptor -- $reason; skipped"
+        }
     }
 
     companion {
@@ -91,12 +94,13 @@ internal class ReifiedSuspendStateMachine(
                             "the host is an instance method of the class ${request.hostOwner}, which is not public",
                         )
 
-                movesToAnotherClass && scan.inaccessibleReason(request.access) != null ->
-                    Outcome.Declined(scan.inaccessibleReason(request.access))
-
-                else -> transform(request, scan, evidence, source)
+                else -> inaccessible(request, scan, movesToAnotherClass)
+                    ?: transform(request, scan, evidence, source)
             }
         }
+
+        private fun inaccessible(request: Request, scan: HostScan, movesToAnotherClass: Boolean): Outcome.Declined? =
+            if (movesToAnotherClass) scan.inaccessibleReason(request.access)?.let(Outcome::Declined) else null
 
         /** The clones of the classes the host instantiates that kotlinc left marker-bearing, or the reason one cannot be made. */
         private fun clonesOf(
@@ -286,7 +290,3 @@ internal class ReifiedSuspendStateMachine(
         override fun visitParameter(name: NonEmptyString, access: AccessFlag) = Unit
     }
 }
-
-/** What a refusal of the hand-built path says when the coroutine transformer was the other way to make the variant. */
-internal fun String?.asReasonSuffix(): String =
-    this?.let { " (kotlinc's coroutine transformer was not used: $it)" }.orEmpty()

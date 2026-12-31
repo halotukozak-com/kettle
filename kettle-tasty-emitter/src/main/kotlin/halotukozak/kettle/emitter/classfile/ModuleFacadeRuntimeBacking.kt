@@ -22,7 +22,6 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsB
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.coroutines.CoroutineTransformerSource
 import halotukozak.kettle.emitter.coroutines.ReifiedSuspendStateMachine
-import halotukozak.kettle.emitter.coroutines.asReasonSuffix
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.emitter.reified.ReifiedDelegationRewriter
@@ -359,8 +358,8 @@ internal object ModuleFacadeRuntimeBacking {
         Type.getArgumentTypes(this).any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
 
     /**
-     * The variant of this reified suspend forwarder made by kotlinc's coroutine transformer, when the host needs a state
-     * machine and the forwarder is the plain shape that [suspendVariantOf] describes; null when it is some other shape.
+     * The variant of this reified suspend forwarder made by kotlinc's coroutine transformer, when the forwarder is the
+     * plain shape that [hasOwnMethod] describes; null when it is some other shape.
      */
     private fun RuntimeBackingSpec.Forwarder.stateMachineOf(
         facade: JvmInternalName,
@@ -370,7 +369,7 @@ internal object ModuleFacadeRuntimeBacking {
         access: ClassAccess,
         inputClassBytes: (JvmInternalName) -> ByteArray?,
     ): ReifiedSuspendStateMachine.Outcome? {
-        val isPlain = reifiedClassParams.isNotEmpty() && hostBytes != null && suspendVariantOf(facade) != null
+        val isPlain = reifiedClassParams.isNotEmpty() && hostBytes != null && hasOwnMethod()
         if (!isPlain) return null
         return ReifiedSuspendStateMachine.build(
             ReifiedSuspendStateMachine.Request(
@@ -436,15 +435,12 @@ internal object ModuleFacadeRuntimeBacking {
     }
 
     /**
-     * Where the state machine of a suspend forwarder resumes: its own method of the facade. A forwarder that rewrites
-     * its arguments or its result around the host call (a vararg `Seq`, a bridged value class) has no such method.
+     * Whether a suspend forwarder is a method of its own that a state machine can resume into. A forwarder that
+     * rewrites its arguments or its result around the host call (a vararg `Seq`, a bridged value class) is not.
      */
-    private fun RuntimeBackingSpec.Forwarder.suspendVariantOf(
-        facade: JvmInternalName,
-    ): ReifiedClassVariantRewriter.SuspendVariant? = ifOrNull(
-        varargElementInternalName == null && !directBridgeReturn && directBridgeParamIndices.isEmpty() &&
-            boxedReturn == null,
-    ) { ReifiedClassVariantRewriter.SuspendVariant(facade, name, descriptor) }
+    private fun RuntimeBackingSpec.Forwarder.hasOwnMethod(): Boolean =
+        descriptor.takesContinuation() && varargElementInternalName == null && !directBridgeReturn &&
+            directBridgeParamIndices.isEmpty() && boxedReturn == null
 
     /**
      * The op that turns the repeated `Seq` parameter of a facade method into the array the replayed host
@@ -918,7 +914,14 @@ internal object ModuleFacadeRuntimeBacking {
                             extraClasses.putAll(stateMachine.machine.extraClasses)
                             continue
                         }
-                        val transformerDeclined = (stateMachine as? ReifiedSuspendStateMachine.Outcome.Declined)?.reason
+                        if (stateMachine is ReifiedSuspendStateMachine.Outcome.Declined) {
+                            refuseReified(
+                                forwarder.hostInternalName,
+                                forwarder.hostName,
+                                stateMachine.refusal(effectiveHostName, forwarder.hostDescriptor),
+                            )
+                            continue
+                        }
                         val reifiedOps = when {
                             forwarder.reifiedClassParams.isEmpty() -> {
                                 null
@@ -976,7 +979,6 @@ internal object ModuleFacadeRuntimeBacking {
                                     hostClassBytes,
                                     externalClassBytes,
                                     forwarder.reifiedKTypeParams.toSet(),
-                                    suspendVariant = forwarder.suspendVariantOf(moduleInternalName),
                                 )
                             ) {
                                 is ReifiedClassVariantRewriter.Result.Ok -> {
@@ -994,7 +996,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     refuseReified(
                                         forwarder.hostInternalName,
                                         forwarder.hostName,
-                                        result.reason + transformerDeclined.asReasonSuffix(),
+                                        result.reason,
                                     )
                                     null
                                 }
@@ -1083,12 +1085,7 @@ internal object ModuleFacadeRuntimeBacking {
                     forwarder.reifiedClassParams.isNotEmpty() -> {
                         val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
                         val bridge = NES($$"$${forwarder.hostName}$default")
-                        val bridgeVariant = if (forwarder.defaultMethodDescriptor.takesContinuation()) {
-                            ReifiedClassVariantRewriter.SuspendVariant(moduleInternalName, bridge, bridgeDescriptor)
-                        } else {
-                            null
-                        }
-                        val bridgeMachine = ifOrNull(hostBytes != null && bridgeVariant != null) {
+                        val bridgeMachine = ifOrNull(hostBytes != null && forwarder.defaultMethodDescriptor.takesContinuation()) {
                             forwarder.bridgeStateMachineOf(
                                 moduleInternalName,
                                 bridge,
@@ -1109,6 +1106,14 @@ internal object ModuleFacadeRuntimeBacking {
                                 emitBody(forwarder, reifiedBridgeOwner = moduleInternalName)
                             }
                             extraClasses.putAll(bridgeMachine.machine.extraClasses)
+                            continue
+                        }
+                        if (bridgeMachine is ReifiedSuspendStateMachine.Outcome.Declined) {
+                            refuseReified(
+                                forwarder.hostInternalName,
+                                forwarder.hostName,
+                                bridgeMachine.refusal(bridge, forwarder.defaultMethodDescriptor),
+                            )
                             continue
                         }
                         val rewritten = rewrittenDefaultBridges.getOrPut(bridge to bridgeDescriptor) {
@@ -1148,7 +1153,6 @@ internal object ModuleFacadeRuntimeBacking {
                                     hostClassBytes,
                                     externalClassBytes,
                                     forwarder.reifiedKTypeParams.toSet(),
-                                    suspendVariant = bridgeVariant,
                                 )
                             }
                         }

@@ -7,7 +7,6 @@ import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.coroutines.CoroutineTransformerSource
 import halotukozak.kettle.emitter.coroutines.ReifiedSuspendStateMachine
-import halotukozak.kettle.emitter.coroutines.asReasonSuffix
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.util.Descriptor
@@ -66,14 +65,16 @@ internal object ReifiedMemberRuntimeBacking {
                 add(forwarder, stateMachine.machine)
                 return
             }
+            if (stateMachine is ReifiedSuspendStateMachine.Outcome.Declined) {
+                refuse(hostName, stateMachine.refusal(hostName, forwarder.hostDescriptor))
+                return
+            }
             val ops = rewrite(
                 forwarder.name,
                 hostName,
                 forwarder.hostDescriptor,
                 forwarder.reifiedClassParams,
                 forwarder.reifiedKTypeParams,
-                suspendVariant = suspendVariantOf(forwarder),
-                transformerDeclined = (stateMachine as? ReifiedSuspendStateMachine.Outcome.Declined)?.reason,
             ) ?: return
             val returnType = Type.getReturnType(forwarder.descriptor)
             methods += Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) {
@@ -86,7 +87,7 @@ internal object ReifiedMemberRuntimeBacking {
             forwarder: RuntimeBackingSpec.Forwarder,
             hostName: NonEmptyString,
         ): ReifiedSuspendStateMachine.Outcome? {
-            if (suspendVariantOf(forwarder) == null) return null
+            if (!forwarder.descriptor.takesContinuation()) return null
             return ReifiedSuspendStateMachine.build(
                 ReifiedSuspendStateMachine.Request(
                     hostBytes = rootBytes,
@@ -109,24 +110,6 @@ internal object ReifiedMemberRuntimeBacking {
             methods += Added(helper.name, helper.descriptor, helper.access) { helper.body(this) }
             methods += Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) { machine.variantBody(this) }
             extraClasses.putAll(machine.extraClasses)
-        }
-
-        private fun suspendVariantOf(
-            forwarder: RuntimeBackingSpec.Forwarder,
-        ): ReifiedClassVariantRewriter.SuspendVariant? {
-            val suspends = Type.getArgumentTypes(forwarder.descriptor).any {
-                it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR
-            }
-            return if (suspends) {
-                ReifiedClassVariantRewriter.SuspendVariant(
-                    spec.rootInternalName,
-                    forwarder.name,
-                    forwarder.descriptor,
-                    storesReceiver = true,
-                )
-            } else {
-                null
-            }
         }
 
         /** The real name of the instance method [forwarder] replays, or null after recording why none matches. */
@@ -173,6 +156,10 @@ internal object ReifiedMemberRuntimeBacking {
                     methods += Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) {
                         emitBody(forwarder, reifiedBridgeOwner = spec.rootInternalName)
                     }
+                    return
+                }
+                if (machine is ReifiedSuspendStateMachine.Outcome.Declined) {
+                    refuse(forwarder.hostName, machine.refusal(bridge, forwarder.defaultMethodDescriptor))
                     return
                 }
                 val ops = rewrite(
@@ -229,8 +216,6 @@ internal object ReifiedMemberRuntimeBacking {
             reified: List<NonEmptyString>,
             kTypes: List<NonEmptyString>,
             reportedHost: NonEmptyString = hostName,
-            suspendVariant: ReifiedClassVariantRewriter.SuspendVariant? = null,
-            transformerDeclined: String? = null,
         ): List<(MethodVisitor) -> Unit>? {
             val result = ReifiedClassVariantRewriter.rewrite(
                 rootBytes,
@@ -241,11 +226,10 @@ internal object ReifiedMemberRuntimeBacking {
                 externalClassBytes,
                 kTypes.toSet(),
                 hostInstance = { it.visitVarInsn(Opcode.ALOAD, 0) },
-                suspendVariant = suspendVariant,
             )
             return when (result) {
                 is ReifiedClassVariantRewriter.Result.Skip -> {
-                    refuse(reportedHost, result.reason + transformerDeclined.asReasonSuffix())
+                    refuse(reportedHost, result.reason)
                     null
                 }
 
