@@ -149,6 +149,19 @@ internal object ReifiedClassVariantRewriter {
         prologueOnly = prologueOnly,
     )
 
+    private fun suspendHostRefusal(
+        hostName: NonEmptyString,
+        hostDescriptor: Descriptor,
+        prologueOnly: Boolean,
+    ): Result.Skip? {
+        val suspends = Type.getArgumentTypes(hostDescriptor).any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
+        if (prologueOnly || !suspends) return null
+        return Result.Skip(
+            "kettle: cannot rewrite reified $hostName$hostDescriptor -- a suspend host is a state machine, " +
+                "which only kotlinc's coroutine transformer can build; skipped",
+        )
+    }
+
     private fun rewrite(
         hostBytes: ByteArray,
         hostName: NonEmptyString,
@@ -163,12 +176,7 @@ internal object ReifiedClassVariantRewriter {
     ): Result {
         var captured: Capture? = null
         val hostParameterTypes = Type.getArgumentTypes(hostDescriptor)
-        if (!prologueOnly && hostParameterTypes.any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }) {
-            return Result.Skip(
-                "kettle: cannot rewrite reified $hostName$hostDescriptor -- a suspend host is a state machine, " +
-                    "which only kotlinc's coroutine transformer can build; skipped",
-            )
-        }
+        suspendHostRefusal(hostName, hostDescriptor, prologueOnly)?.let { return it }
         val hostParameterSlots = hostParameterTypes.sumOf { it.size }
         val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
             hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
