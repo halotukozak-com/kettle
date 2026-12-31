@@ -34,14 +34,18 @@ internal object TastyAttributionMain {
             "usage: TastyAttributionMain [$CLASSPATH_FILE_OPTION <file>] <classesDir> [<classesDir> ...]"
         }
         DependencyClasses(classpath).use { dependencies ->
-            main(classesDirs.map { Path.of(it) }.toNonEmpty(), dependencies::bytesOf)
+            main(classesDirs.map { Path.of(it) }.toNonEmpty(), dependencies::bytesOf, classpath)
         }
     }
 
     context(io: IO)
-    public fun main(classesDirs: NonEmptyList<Path>, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }) {
+    public fun main(
+        classesDirs: NonEmptyList<Path>,
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
+        compilerClasspath: List<Path> = [],
+    ) {
         for (arg in classesDirs) {
-            val report = TastyAttributionPass.run(arg, externalClassBytes)
+            val report = TastyAttributionPass.run(arg, compilerClasspath, externalClassBytes)
             io.println(
                 "Kettle: attributed $arg — backed=${report.runtimeBacking.backed.size} " +
                     "skipped=${report.skipped.size + report.runtimeBacking.skipped.size} " +

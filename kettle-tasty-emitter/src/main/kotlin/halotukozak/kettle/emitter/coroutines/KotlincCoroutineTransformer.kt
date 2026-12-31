@@ -1,0 +1,119 @@
+package halotukozak.kettle.emitter.coroutines
+
+import halotukozak.kettle.util.JvmInternalName
+import java.io.Closeable
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.net.URL
+import java.net.URLClassLoader
+import java.nio.file.Path
+
+/**
+ * kotlinc's own coroutine transformer, run in a class loader of its own over the compiler jar of the Kotlin line that
+ * compiled the input. Its shaded ASM never reaches Kettle: only class files and strings cross the boundary.
+ */
+internal class KotlincCoroutineTransformer private constructor(
+    private val loader: BridgeClassLoader,
+    private val transform: Method,
+) : Closeable {
+    /** What to turn into a state machine: the method [hostName] of [hostClass], whose reified types come as `Class`es. */
+    class Request(
+        val hostClass: ByteArray,
+        val hostName: String,
+        val hostDescriptor: String,
+        val helperOwner: JvmInternalName,
+        val helperName: String,
+        val continuationName: JvmInternalName,
+        val reifiedParameters: List<String>,
+    )
+
+    sealed interface Outcome {
+        /** [helperClass] holds the one method to add to the helper owner; [continuationClass] is its continuation. */
+        class Built(val helperClass: ByteArray, val continuationClass: ByteArray) : Outcome
+
+        class Refused(val reason: String) : Outcome
+    }
+
+    fun transform(request: Request): Outcome = try {
+        val classes = transform.invoke(
+            null,
+            request.hostClass,
+            request.hostName,
+            request.hostDescriptor,
+            request.helperOwner.toString(),
+            request.helperName,
+            request.continuationName.toString(),
+            request.reifiedParameters,
+        ) as List<*>
+        Outcome.Built(classes[0] as ByteArray, classes[1] as ByteArray)
+    } catch (failure: InvocationTargetException) {
+        Outcome.Refused(reasonOf(failure.targetException))
+    }
+
+    private fun reasonOf(failure: Throwable): String = when (failure) {
+        is IllegalStateException -> "kotlinc's coroutine transformer cannot take the host: ${failure.message}"
+        else -> "kotlinc's coroutine transformer failed with ${failure.javaClass.simpleName}: ${failure.message}"
+    }
+
+    override fun close() = loader.close()
+
+    private class BridgeClassLoader(urls: Array<URL>, private val adapterVariant: String?) :
+        URLClassLoader(urls, ClassLoader.getPlatformClassLoader()) {
+        override fun findClass(name: String): Class<*> {
+            val bytes = resourceDirectories(name).firstNotNullOfOrNull { directory ->
+                val resource = "/$directory/${name.replace('.', '/')}.class.bin"
+                KotlincCoroutineTransformer::class.java.getResourceAsStream(resource)?.use { it.readBytes() }
+            }
+            return if (bytes == null) super.findClass(name) else defineClass(name, bytes, 0, bytes.size)
+        }
+
+        private fun resourceDirectories(name: String): List<String> =
+            if (adapterVariant != null && (name == ADAPTER || name.startsWith("$ADAPTER$"))) {
+                listOf("$BRIDGE_RESOURCES-$adapterVariant", BRIDGE_RESOURCES)
+            } else {
+                [BRIDGE_RESOURCES]
+            }
+    }
+
+    companion {
+        private const val BRIDGE_RESOURCES = "halotukozak/kettle/emitter/coroutines/bridge-classes"
+        private const val BRIDGE_PACKAGE = "halotukozak.kettle.emitter.coroutines.bridge"
+        private const val BRIDGE_ENTRY = "$BRIDGE_PACKAGE.CoroutineBridge"
+        private const val ADAPTER = "$BRIDGE_PACKAGE.StateMachineAdapter"
+
+        /**
+         * A transformer over [compilerJar] of [line], with [runtimeJars] (the Kotlin standard library and whatever
+         * else the compiler needs) beside it.
+         */
+        fun open(
+            compilerJar: Path,
+            runtimeJars: List<Path>,
+            line: CompilerLine
+        ): KotlincCoroutineTransformer {
+            val loader = BridgeClassLoader(
+                (listOf(compilerJar) + runtimeJars).map { it.toUri().toURL() }.toTypedArray(),
+                line.adapterVariant,
+            )
+            return try {
+                val entry = loader.loadClass(BRIDGE_ENTRY)
+                val method = entry.getMethod(
+                    "transform",
+                    ByteArray::class.java,
+                    String::class.java,
+                    String::class.java,
+                    String::class.java,
+                    String::class.java,
+                    String::class.java,
+                    List::class.java,
+                )
+                KotlincCoroutineTransformer(loader, method)
+            } catch (failure: ReflectiveOperationException) {
+                loader.close()
+                throw failure
+            } catch (failure: LinkageError) {
+                loader.close()
+                throw failure
+            }
+        }
+    }
+}

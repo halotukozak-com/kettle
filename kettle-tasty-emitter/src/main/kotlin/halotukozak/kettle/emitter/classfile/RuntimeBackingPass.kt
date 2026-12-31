@@ -1,5 +1,6 @@
 package halotukozak.kettle.emitter.classfile
 
+import halotukozak.kettle.emitter.coroutines.CoroutineTransformerSource
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.NonEmptyString
 import java.nio.file.Files
@@ -38,18 +39,27 @@ public object RuntimeBackingPass {
         val unitRoot: JvmInternalName,
     )
 
-    /** Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards. */
-    public fun run(rootDir: Path, externalClassBytes: (JvmInternalName) -> ByteArray? = { null }): Report =
-        run(rootDir, externalClassBytes, ClassFileStore())
+    /**
+     * Walks [rootDir], applies every `.kettle-backing` sidecar found, and deletes each sidecar afterwards.
+     * [compilerClasspath] is the class path searched for the `kotlin-compiler-embeddable` jar that kotlinc's coroutine
+     * transformer is run from; the compiler loaded in this process is used when it holds none.
+     */
+    public fun run(
+        rootDir: Path,
+        compilerClasspath: List<Path> = [],
+        externalClassBytes: (JvmInternalName) -> ByteArray? = { null },
+    ): Report = run(rootDir, externalClassBytes, ClassFileStore(), compilerClasspath)
 
     internal fun run(
         rootDir: Path,
         externalClassBytes: (JvmInternalName) -> ByteArray?,
         store: ClassFileStore,
+        compilerClasspath: List<Path> = [],
     ): Report {
         if (!Files.isDirectory(rootDir)) return Report()
 
-        val application = Application(rootDir, externalClassBytes, store)
+        val transformers = CoroutineTransformerSource(compilerClasspath)
+        val application = Application(rootDir, externalClassBytes, store, transformers)
         try {
             for (sidecar in findSidecars(rootDir)) {
                 try {
@@ -64,6 +74,7 @@ public object RuntimeBackingPass {
             application.applyInterfaceStaticForwarders()
         } finally {
             store.flush()
+            transformers.close()
         }
         return application.report()
     }
@@ -81,6 +92,7 @@ public object RuntimeBackingPass {
         private val rootDir: Path,
         private val externalClassBytes: (JvmInternalName) -> ByteArray?,
         private val store: ClassFileStore,
+        private val transformers: CoroutineTransformerSource,
     ) {
         private val backedFiles = mutableListOf<Path>()
         private val skippedReasons = mutableListOf<String>()
@@ -538,6 +550,7 @@ public object RuntimeBackingPass {
                 store.read(rootClassFile),
                 { host -> hostClassBytes(host) },
                 externalClassBytes,
+                transformers,
             )
             store.write(rootClassFile, result.rootBytes)
             backedFiles.add(rootClassFile)
@@ -550,9 +563,12 @@ public object RuntimeBackingPass {
 
         private fun applyModuleFacade(spec: RuntimeBackingSpec.ModuleFacade) {
             when (
-                val result = ModuleFacadeRuntimeBacking.apply(spec, externalClassBytes) { host ->
-                    hostClassBytes(host)
-                }
+                val result = ModuleFacadeRuntimeBacking.apply(
+                    spec,
+                    externalClassBytes,
+                    transformers = transformers,
+                    hostClassBytes = ::hostClassBytes,
+                )
             ) {
                 is BackingResult.Backed -> {
                     val module =

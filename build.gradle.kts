@@ -32,6 +32,13 @@ if (providers.gradleProperty("coverage").isPresent) {
         extensions.configure<JacocoPluginExtension> { toolVersion = "0.8.14" }
         tasks.withType<Test>().configureEach { finalizedBy(tasks.withType<JacocoReport>()) }
         tasks.withType<JacocoReport>().configureEach { reports.xml.required.set(true) }
+        // The emitter ships one class per Kotlin compiler line under one name, as resources; JaCoCo refuses the clash.
+        afterEvaluate {
+            tasks.withType<JacocoReport>().configureEach {
+                val analysed = classDirectories.files
+                classDirectories.setFrom(analysed.map { dir -> fileTree(dir) { exclude("**/bridge-classes*/**") } })
+            }
+        }
     }
 
     apply(plugin = "jacoco")

@@ -6,6 +6,9 @@ public object JvmNames {
     /** The real JVM name of a static initializer, `<clinit>`. */
     public val CLINIT: NonEmptyString = NES("<clinit>")
 
+    /** The real JVM name of a constructor, `<init>`. */
+    public val CONSTRUCTOR: NonEmptyString = NES("<init>")
+
     /** The conventional field name of a Kotlin `object`'s own singleton instance. */
     public val INSTANCE: NonEmptyString = NES("INSTANCE")
 
@@ -23,6 +26,40 @@ public object JvmNames {
 
     /** kotlinc's own instance unboxing method for a boxed value class / `kotlin.Result`. */
     public val UNBOX_IMPL: NonEmptyString = NES("unbox-impl")
+
+    /** `Class.isInstance`, the test a reified `is T` becomes once the type is a `Class` argument. */
+    public val IS_INSTANCE: NonEmptyString = NES("isInstance")
+
+    /** `ClassTag.runtimeClass`, which may be a primitive class. */
+    public val RUNTIME_CLASS: NonEmptyString = NES("runtimeClass")
+
+    /** The `MethodType` calls that turn a primitive class into its box, whose `isInstance` accepts boxed values. */
+    public val METHOD_TYPE_FACTORY: NonEmptyString = NES("methodType")
+    public val WRAP: NonEmptyString = NES("wrap")
+    public val RETURN_TYPE: NonEmptyString = NES("returnType")
+    public val CLASS_TO_METHOD_TYPE_DESCRIPTOR: Descriptor =
+        Descriptor("(Ljava/lang/Class;)Ljava/lang/invoke/MethodType;")
+    public val NO_ARG_METHOD_TYPE_DESCRIPTOR: Descriptor = Descriptor("()Ljava/lang/invoke/MethodType;")
+
+    /** The method of a coroutine continuation that kotlinc's state machine re-enters on a resumption. */
+    public val INVOKE_SUSPEND: NonEmptyString = NES("invokeSuspend")
+
+    /** The marker call kotlinc leaves in front of each reified operation of an inline function body. */
+    public val REIFIED_OPERATION_MARKER: NonEmptyString = NES("reifiedOperationMarker")
+
+    /** The call kotlinc puts before instantiating a class whose reified type parameters the inliner must rewrite. */
+    public val NEED_CLASS_REIFICATION: NonEmptyString = NES("needClassReification")
+
+    /** The marker calls kotlinc brackets a duplicated `finally` block with, inside `InlineMarker`. */
+    public val FINALLY_START: NonEmptyString = NES("finallyStart")
+    public val FINALLY_END: NonEmptyString = NES("finallyEnd")
+
+    /** The fields of a coroutine continuation class: the resumption result and the state machine label. */
+    public val CONTINUATION_RESULT_FIELD: NonEmptyString = NES("result")
+    public val CONTINUATION_LABEL_FIELD: NonEmptyString = NES("label")
+
+    /** The field a continuation keeps the instance a suspend method belongs to in, as kotlinc names it. */
+    public val OUTER_INSTANCE_FIELD: NonEmptyString = NES("this\$0")
 
     public val OBJECT_TO_BOOLEAN_DESCRIPTOR: Descriptor = Descriptor("(Ljava/lang/Object;)Z")
 

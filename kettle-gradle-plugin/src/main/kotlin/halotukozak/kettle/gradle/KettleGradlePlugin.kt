@@ -3,6 +3,7 @@ package halotukozak.kettle.gradle
 import halotukozak.kettle.model.KettlePluginCoordinates
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
+import org.gradle.api.artifacts.Configuration
 import org.gradle.api.file.Directory
 import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.Provider
@@ -147,7 +148,14 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
             // The dependencies go through a file: a real project's classpath does not fit on a command line.
             val classpathFile = task.temporaryDir.resolve("dependencies.txt")
             task.inputs.files(dependencies).withPropertyName("dependencies")
-            task.doFirst { classpathFile.writeText(dependencies.joinToString("\n") { it.absolutePath }) }
+            // The Kotlin compiler of the build is listed first: kotlinc's own coroutine transformer is run from the
+            // first compiler jar, so a compiler among the project's own dependencies must not win over it.
+            val compilerFiles: FileCollection = kotlinCompilerFiles(project)
+            task.inputs.files(compilerFiles).withPropertyName("kotlinCompiler")
+            task.doFirst {
+                val jars = compilerFiles.files + dependencies.files
+                classpathFile.writeText(jars.joinToString("\n") { it.absolutePath })
+            }
             task.argumentProviders.add(
                 CommandLineArgumentProvider {
                     ["--classpath-file", classpathFile.absolutePath, classesDir.get().absolutePath]
@@ -181,6 +189,13 @@ internal class KettleGradlePlugin : KotlinCompilerPluginSupportPlugin {
     companion {
         public const val TASTY_ATTRIBUTION_MAIN_CLASS: String =
             "halotukozak.kettle.emitter.classfile.TastyAttributionMain"
+        private const val KOTLIN_COMPILER_CONFIGURATION: String = "kotlinCompilerClasspath"
+
+        private fun kotlinCompilerFiles(project: Project): FileCollection {
+            val compiler: Configuration? = project.configurations.findByName(KOTLIN_COMPILER_CONFIGURATION)
+            return if (compiler == null) project.files() else project.files(compiler)
+        }
+
         public const val ATTRIBUTION_TASK_PREFIX: String = "kettleAttachTasty"
         public const val VERSION_RESOURCE: String = "/halotukozak/kettle/gradle/kettle-version.properties"
 
