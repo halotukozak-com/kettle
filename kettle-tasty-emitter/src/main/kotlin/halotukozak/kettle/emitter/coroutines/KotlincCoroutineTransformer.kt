@@ -29,10 +29,15 @@ internal class KotlincCoroutineTransformer private constructor(
         val receiver: JvmInternalName?,
         val needsStateMachine: Boolean,
         val clones: List<ClassClone>,
+        val trailingCount: Int,
     )
 
     /** A class the host instantiates and the clone that stands in for it, which takes the evidence of the reified types. */
-    class ClassClone(val original: JvmInternalName, val clone: JvmInternalName, val carriesKTypes: Boolean)
+    class ClassClone(
+        val original: JvmInternalName,
+        val clone: JvmInternalName,
+        val carriesKTypes: Boolean
+    )
 
     sealed interface Outcome {
         /**
@@ -58,6 +63,7 @@ internal class KotlincCoroutineTransformer private constructor(
             request.receiver?.toString(),
             request.needsStateMachine,
             request.clones.map { listOf(it.original.toString(), it.clone.toString(), it.carriesKTypes.toString()) },
+            request.trailingCount,
         ) as List<*>
         Outcome.Built(classes[0] as ByteArray, (classes[1] as ByteArray).takeIf { it.isNotEmpty() })
     } catch (failure: InvocationTargetException) {
@@ -123,6 +129,7 @@ internal class KotlincCoroutineTransformer private constructor(
                     String::class.java,
                     Boolean::class.javaPrimitiveType,
                     List::class.java,
+                    Int::class.javaPrimitiveType,
                 )
                 KotlincCoroutineTransformer(loader, method)
             } catch (failure: ReflectiveOperationException) {

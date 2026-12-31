@@ -119,6 +119,7 @@ internal class ContinuationClass(
         for (argument in layout.arguments) code.visitInsn(defaultValueOf(argument))
         code.visitVarInsn(Opcodes.ALOAD, 0)
         repeat(layout.evidenceCount) { code.visitInsn(Opcodes.ACONST_NULL) }
+        for (argument in layout.trailing) code.visitInsn(defaultValueOf(argument))
         code.visitMethodInsn(
             if (layout.isStatic) Opcodes.INVOKESTATIC else Opcodes.INVOKEVIRTUAL,
             helperOwner,

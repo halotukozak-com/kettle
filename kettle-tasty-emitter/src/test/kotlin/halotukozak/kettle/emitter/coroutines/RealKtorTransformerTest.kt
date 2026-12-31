@@ -74,7 +74,11 @@ class RealKtorTransformerTest {
         }
     }
 
-    private fun load(machine: ReifiedSuspendStateMachine, name: String, variantDescriptor: String): Class<*> {
+    private fun load(
+        machine: ReifiedSuspendStateMachine,
+        name: String,
+        variantDescriptor: String
+    ): Class<*> {
         val bytes = ClassFileEditor.moduleClass(facade, []) {
             field(NES("receiver"), Descriptor("L$statement;"), AccessFlag.PUBLIC)
             method(machine.helper.name, machine.helper.descriptor, machine.helper.access) { machine.helper.body(this) }
@@ -86,7 +90,11 @@ class RealKtorTransformerTest {
         return loader.loadClass(facade.toString().replace('/', '.'))
     }
 
-    private fun verify(name: String, bytes: ByteArray, loader: ClassLoader) {
+    private fun verify(
+        name: String,
+        bytes: ByteArray,
+        loader: ClassLoader
+    ) {
         val output = StringWriter()
         CheckClassAdapter.verify(ClassReader(bytes), loader, false, PrintWriter(output))
         withClue(name) { output.toString().shouldBeBlank() }
@@ -154,13 +162,17 @@ class RealKtorTransformerTest {
         val hostDescriptor =
             "(Lio/ktor/server/application/ApplicationCall;Lio/ktor/http/HttpStatusCode;Ljava/lang/Object;" +
                 "Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
-        val variantDescriptor = hostDescriptor.replace(")Ljava/lang/Object;", "Lkotlin/reflect/KType;)Ljava/lang/Object;")
+        val variantDescriptor = hostDescriptor
+            .replace(")Ljava/lang/Object;", "Lkotlin/reflect/KType;)Ljava/lang/Object;")
 
         assertSoftly {
             for (name in listOf("respondWithType", "respondNullable")) {
                 withClue(name) {
-                    load(machine(responseFunctions, name, hostDescriptor, variantDescriptor, null), name, variantDescriptor)
-                        .shouldBeInstanceOf<Class<*>>()
+                    load(
+                        machine(responseFunctions, name, hostDescriptor, variantDescriptor, null),
+                        name,
+                        variantDescriptor,
+                    ).shouldBeInstanceOf<Class<*>>()
                 }
             }
         }

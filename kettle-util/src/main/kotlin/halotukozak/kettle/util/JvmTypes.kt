@@ -27,6 +27,7 @@ public object JvmTypes {
     public val JVM_CLASS_MAPPING: JvmInternalName = JvmInternalName("kotlin/jvm/JvmClassMappingKt")
     public val CONTINUATION: JvmInternalName = JvmInternalName("kotlin/coroutines/Continuation")
     public val INTRINSICS: JvmInternalName = JvmInternalName("kotlin/jvm/internal/Intrinsics")
+
     /** The prefix of the names of the interfaces kotlinc gives a function value, `Function0`, `Function1` and on. */
     public const val FUNCTION_VALUE_PREFIX: String = "kotlin/jvm/functions/Function"
     public val INLINE_MARKER: JvmInternalName = JvmInternalName("kotlin/jvm/internal/InlineMarker")

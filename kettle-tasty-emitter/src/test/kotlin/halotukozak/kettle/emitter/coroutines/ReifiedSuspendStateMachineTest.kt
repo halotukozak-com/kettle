@@ -1,17 +1,17 @@
 package halotukozak.kettle.emitter.coroutines
 
 import halotukozak.kettle.emitter.asm.AccessFlag
+import halotukozak.kettle.emitter.asm.MethodVisitor
+import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.classfile.ClassFileEditor
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.support.InMemoryClassLoader
-import halotukozak.kettle.emitter.asm.MethodVisitor
-import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmNames
-import halotukozak.kettle.util.asDescriptor
 import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NES
+import halotukozak.kettle.util.asDescriptor
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.equals.shouldEqual
@@ -249,10 +249,49 @@ class ReifiedSuspendStateMachineTest {
         val machine = built("callsInner", OBJECT_ARGUMENT, variant, DECLINE_LINE)
 
         val annotations = machine.extraClasses.values.single().let { bytes ->
-            ClassNode().also { ClassReader(bytes).accept(it, 0) }.visibleAnnotations.orEmpty().map { it.desc }
+            ClassNode()
+                .also { ClassReader(bytes).accept(it, 0) }
+                .visibleAnnotations
+                .orEmpty()
+                .map { it.desc }
         }
 
         annotations shouldContain "Lkotlin/coroutines/jvm/internal/DebugMetadata;"
+    }
+
+    @Test
+    fun `a suspending function value called twice suspends and resumes at each call`() {
+        val block: suspend (Int) -> Int = { n -> park() + n }
+        val outcome = run(
+            "callsValue",
+            VALUE_ARGUMENTS,
+            [tag<String>()],
+            ["a", 1, block],
+            resumptions = [10, 20],
+        )
+
+        outcome.results.single().getOrNull() shouldEqual "true:11:31"
+    }
+
+    @Test
+    fun `the result a callee drops is not read before the callee resumes`() {
+        val outcome =
+            run(
+                "dropsResult",
+                "(Ljava/lang/Object;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+                [tag<String>()],
+                ["a", 2],
+            )
+
+        outcome.results.single().getOrNull() shouldEqual "true:2:12"
+    }
+
+    @Test
+    fun `the Unit result of a function value is not read before the value resumes`() {
+        val block: suspend (Int) -> Unit = { n -> record(n) }
+        val outcome = run("dropsValueResult", VALUE_ARGUMENTS, [tag<String>()], ["a", 2, block])
+
+        outcome.results.single().getOrNull() shouldEqual "true:2:12"
     }
 
     private class Outcome(
@@ -286,7 +325,9 @@ class ReifiedSuspendStateMachineTest {
         resumptions: List<Int> = [10],
         owner: JvmInternalName = host,
     ): Outcome {
-        val outcomes = versions().associateWith { runOn(it, name, hostDescriptor, evidence, arguments, resumptions, owner) }
+        val outcomes = versions().associateWith {
+            runOn(it, name, hostDescriptor, evidence, arguments, resumptions, owner)
+        }
         val shapes = outcomes.mapValues { (_, outcome) ->
             outcome.results.map { it.getOrNull() ?: it.exceptionOrNull()?.javaClass }
         }
@@ -383,6 +424,8 @@ class ReifiedSuspendStateMachineTest {
         val FACADE = JvmInternalName("halotukozak/kettle/emitter/coroutines/GeneratedFacade")
         const val VARIANT = "variantOfHost"
         const val OBJECT_ARGUMENT = "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+        const val VALUE_ARGUMENTS =
+            "(Ljava/lang/Object;ILkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         const val NO_ARGUMENTS = "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         val CLASS_TAG = JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR.toString()
         val KTYPE = JvmTypes.KTYPE_DESCRIPTOR.toString()

@@ -68,6 +68,7 @@ internal class ReifiedSuspendStateMachine(
         private const val HELPER_SUFFIX = "\$kettleState"
         private const val CONTINUATION_INFIX = "\$kettleState\$"
         private const val HEX_RADIX = 16
+        private const val DEFAULT_SUFFIX = "\$default"
 
         fun build(request: Request, source: CoroutineTransformerSource): Outcome {
             val scan = HostScan.of(request.hostBytes, request.hostName, request.hostDescriptor)
@@ -85,7 +86,10 @@ internal class ReifiedSuspendStateMachine(
                     Outcome.Declined("the host is an instance method of another class")
 
                 movesToAnotherClass && !scan.isStatic && !request.access.isPublicClass(request.hostOwner) ->
-                    Outcome.Declined("the host is an instance method of the class ${request.hostOwner}, which is not public")
+                    Outcome
+                        .Declined(
+                            "the host is an instance method of the class ${request.hostOwner}, which is not public",
+                        )
 
                 movesToAnotherClass && scan.inaccessibleReason(request.access) != null ->
                     Outcome.Declined(scan.inaccessibleReason(request.access))
@@ -100,8 +104,12 @@ internal class ReifiedSuspendStateMachine(
             scan: HostScan,
             evidence: List<JvmInternalName>,
         ): Pair<AnonymousClassCloner, String?> {
-            val kTypes = request.reifiedParameters.zip(evidence).filter { it.second == JvmTypes.KTYPE }.map { it.first }
-            val cloner = AnonymousClassCloner(request.reifiedParameters, kTypes.toSet(), request.inputClassBytes, request.access)
+            val kTypes = request.reifiedParameters
+                .zip(evidence)
+                .filter { it.second == JvmTypes.KTYPE }
+                .map { it.first }
+            val cloner =
+                AnonymousClassCloner(request.reifiedParameters, kTypes.toSet(), request.inputClassBytes, request.access)
             val own = "${request.hostOwner}\$"
             val reason = scan.singletonReads
                 .firstOrNull { it.startsWith(own) && cloner.needsClone(it) }
@@ -113,6 +121,9 @@ internal class ReifiedSuspendStateMachine(
             return cloner to reason
         }
 
+        /** The parameters a `$default` bridge takes after its continuation: the mask and the marker. */
+        private fun trailingOf(request: Request): Int = if (request.hostName.endsWith(DEFAULT_SUFFIX)) 2 else 0
+
         /** The `ClassTag` or `KType` the variant takes for each reified parameter, or null when it takes anything else. */
         private fun evidenceTypesOf(request: Request): List<JvmInternalName>? {
             val known = mapOf(
@@ -121,6 +132,7 @@ internal class ReifiedSuspendStateMachine(
             )
             val types = Type
                 .getArgumentTypes(request.variantDescriptor)
+                .dropLast(trailingOf(request))
                 .takeLast(request.reifiedParameters.size)
                 .map { known[it.descriptor] }
             return if (null in types) null else types.filterNotNull()
@@ -160,6 +172,7 @@ internal class ReifiedSuspendStateMachine(
                         cloner.originals.map { (clone, original) ->
                             KotlincCoroutineTransformer.ClassClone(original, clone, cloner.carriesKTypes(original))
                         },
+                        trailingOf(request),
                     ),
                 )
                 when (outcome) {
@@ -219,7 +232,11 @@ internal class ReifiedSuspendStateMachine(
         ) {
             val signature = Type.getMethodType(request.variantDescriptor)
             val receiver = request.receiver
-            if (receiver != null) receiver(visitor) else if (!isStatic) visitor.visitVarInsn(Opcode.ALOAD, 0)
+            if (receiver != null) {
+                receiver(visitor)
+            } else if (!isStatic) {
+                visitor.visitVarInsn(Opcode.ALOAD, 0)
+            }
             var slot = 1
             for (argument in signature.argumentTypes) {
                 visitor.visitVarInsn(argument.getOpcode(Opcode.ILOAD), slot)

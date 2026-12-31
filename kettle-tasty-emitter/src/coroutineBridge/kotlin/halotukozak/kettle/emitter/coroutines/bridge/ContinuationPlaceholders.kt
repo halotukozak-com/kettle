@@ -32,7 +32,11 @@ internal object ContinuationPlaceholders {
     private fun isFunctionValueCall(call: MethodInsnNode): Boolean =
         call.owner.startsWith(JvmTypes.FUNCTION_VALUE_PREFIX) && !call.desc.endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL)
 
-    private fun fillBefore(method: MethodNode, call: MethodInsnNode, continuationSlot: Int) {
+    private fun fillBefore(
+        method: MethodNode,
+        call: MethodInsnNode,
+        continuationSlot: Int
+    ) {
         val placeholder = call.previousReal()
         val mark = placeholder?.previousReal()
         val kind = mark?.previousReal()
@@ -52,8 +56,13 @@ internal object ContinuationPlaceholders {
         return inserted
     }
 
-    private fun markCall(): MethodInsnNode =
-        MethodInsnNode(Opcodes.INVOKESTATIC, JvmTypes.INLINE_MARKER.toString(), JvmNames.INLINE_MARK.toString(), JvmNames.INT_TO_VOID_DESCRIPTOR.toString(), false)
+    private fun markCall(): MethodInsnNode = MethodInsnNode(
+        Opcodes.INVOKESTATIC,
+        JvmTypes.INLINE_MARKER.toString(),
+        JvmNames.INLINE_MARK.toString(),
+        JvmNames.INT_TO_VOID_DESCRIPTOR.toString(),
+        false,
+    )
 
     private fun AbstractInsnNode?.isMark(): Boolean =
         this is MethodInsnNode && owner == JvmTypes.INLINE_MARKER.toString() && name == JvmNames.INLINE_MARK.toString()

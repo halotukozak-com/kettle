@@ -2,24 +2,32 @@ package halotukozak.kettle.emitter.coroutines.bridge
 
 import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.JvmTypes
+import org.jetbrains.org.objectweb.asm.Opcodes
+import org.jetbrains.org.objectweb.asm.Type
 import org.jetbrains.org.objectweb.asm.tree.FieldInsnNode
 import org.jetbrains.org.objectweb.asm.tree.InsnList
 import org.jetbrains.org.objectweb.asm.tree.LdcInsnNode
 import org.jetbrains.org.objectweb.asm.tree.MethodInsnNode
 import org.jetbrains.org.objectweb.asm.tree.MethodNode
 import org.jetbrains.org.objectweb.asm.tree.TypeInsnNode
-import org.jetbrains.org.objectweb.asm.Opcodes
-import org.jetbrains.org.objectweb.asm.Type
 
 /**
  * A class the host instantiates that kotlinc left marker-bearing, and its clone: a copy whose constructor takes, after
  * its own parameters, the raw class and then the boxed class of every reified type parameter, then the `KType` of each
  * parameter whose evidence is one when [carriesKTypes] says the clone reads them.
  */
-internal class ClassClone(val original: String, val clone: String, val carriesKTypes: Boolean)
+internal class ClassClone(
+    val original: String,
+    val clone: String,
+    val carriesKTypes: Boolean
+)
 
 /** Points the host at the clones of the classes it instantiates and hands each constructor the evidence it asks for. */
-internal class ClassClones(private val evidence: List<ReifiedEvidence>, private val layout: HostLayout, clones: List<ClassClone>) {
+internal class ClassClones(
+    private val evidence: List<ReifiedEvidence>,
+    private val layout: HostLayout,
+    clones: List<ClassClone>
+) {
     private val byOriginal = clones.associateBy { it.original }
 
     fun rewrite(method: MethodNode) {
@@ -35,7 +43,9 @@ internal class ClassClones(private val evidence: List<ReifiedEvidence>, private 
 
                 is MethodInsnNode -> callOf(method, instruction)
 
-                is LdcInsnNode -> (instruction.cst as? Type)?.let { instruction.cst = Type.getType(renamedDescriptor(it.descriptor)) }
+                is LdcInsnNode -> (instruction.cst as? Type)?.let {
+                    instruction.cst = Type.getType(renamedDescriptor(it.descriptor))
+                }
             }
         }
     }

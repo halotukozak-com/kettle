@@ -370,8 +370,7 @@ internal object ModuleFacadeRuntimeBacking {
         access: ClassAccess,
         inputClassBytes: (JvmInternalName) -> ByteArray?,
     ): ReifiedSuspendStateMachine.Outcome? {
-        val isPlain = reifiedClassParams.isNotEmpty() && hostBytes != null && !reifiedDelegatesToOverload &&
-            reifiedDelegateDescriptor == null && suspendVariantOf(facade) != null
+        val isPlain = reifiedClassParams.isNotEmpty() && hostBytes != null && suspendVariantOf(facade) != null
         if (!isPlain) return null
         return ReifiedSuspendStateMachine.build(
             ReifiedSuspendStateMachine.Request(
@@ -390,6 +389,30 @@ internal object ModuleFacadeRuntimeBacking {
             transformers,
         )
     }
+
+    private fun RuntimeBackingSpec.DefaultForwarder.bridgeStateMachineOf(
+        facade: JvmInternalName,
+        bridge: NonEmptyString,
+        bridgeDescriptor: Descriptor,
+        hostBytes: ByteArray,
+        transformers: CoroutineTransformerSource,
+        access: ClassAccess,
+        inputClassBytes: (JvmInternalName) -> ByteArray?,
+    ): ReifiedSuspendStateMachine.Outcome = ReifiedSuspendStateMachine.build(
+        ReifiedSuspendStateMachine.Request(
+            hostBytes = hostBytes,
+            hostOwner = hostInternalName,
+            hostName = bridge,
+            hostDescriptor = defaultMethodDescriptor,
+            variantOwner = facade,
+            variantName = bridge,
+            variantDescriptor = bridgeDescriptor,
+            reifiedParameters = reifiedClassParams,
+            access = access,
+            inputClassBytes = inputClassBytes,
+        ),
+        transformers,
+    )
 
     /** What loads the singleton an instance host runs on, or null for a static host. */
     private fun RuntimeBackingSpec.Forwarder.hostReceiver(): ((MethodVisitor) -> Unit)? = ifOrNull(!hostIsStatic) {
@@ -1064,6 +1087,29 @@ internal object ModuleFacadeRuntimeBacking {
                             ReifiedClassVariantRewriter.SuspendVariant(moduleInternalName, bridge, bridgeDescriptor)
                         } else {
                             null
+                        }
+                        val bridgeMachine = ifOrNull(hostBytes != null && bridgeVariant != null) {
+                            forwarder.bridgeStateMachineOf(
+                                moduleInternalName,
+                                bridge,
+                                bridgeDescriptor,
+                                hostBytes,
+                                transformers,
+                                ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
+                                hostClassBytes,
+                            )
+                        }
+                        if (bridgeMachine is ReifiedSuspendStateMachine.Outcome.Built) {
+                            val helper = bridgeMachine.machine.helper
+                            method(helper.name, helper.descriptor, helper.access) { helper.body(this) }
+                            method(bridge, bridgeDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
+                                bridgeMachine.machine.variantBody(this)
+                            }
+                            method(forwarder.name, forwarder.descriptor) {
+                                emitBody(forwarder, reifiedBridgeOwner = moduleInternalName)
+                            }
+                            extraClasses.putAll(bridgeMachine.machine.extraClasses)
+                            continue
                         }
                         val rewritten = rewrittenDefaultBridges.getOrPut(bridge to bridgeDescriptor) {
                             // the value is set by the preceding pass; a missing one is a bug that must fail loudly

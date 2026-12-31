@@ -20,7 +20,8 @@ object CoroutineBridge {
      * class [shellName] that method resumes through, empty when [needsStateMachine] is false and every suspension is a
      * tail call. A [receiver] is the class of an instance host that moves to [helperOwner], where the made method takes
      * it as its first argument. [clones] are the classes the host instantiates, each a list of the original, its clone
-     * and whether the clone takes `KType` evidence.
+     * and whether the clone takes `KType` evidence. The last [trailingCount] parameters of the host come after its
+     * continuation, as those of a `$default` bridge do.
      */
     @JvmStatic
     fun transform(
@@ -35,17 +36,23 @@ object CoroutineBridge {
         receiver: String?,
         needsStateMachine: Boolean,
         clones: List<List<String>>,
+        trailingCount: Int,
     ): List<ByteArray> {
         val owner = ClassNode().also { ClassReader(hostClass).accept(it, ClassReader.SKIP_FRAMES) }
         val host = owner.methods.singleOrNull { it.name == hostName && it.desc == hostDescriptor }
             ?: refuse("the host class declares no method $hostName$hostDescriptor")
         val reified = evidence.zip(evidenceTypes) { name, type -> ReifiedEvidence(name, JvmInternalName(type)) }
-        val layout = HostLayout(host, reified, receiver)
+        val layout = HostLayout(host, reified, receiver, trailingCount)
         val shifted = layout.shifted(host)
-        ContinuationPlaceholders.fill(shifted, layout.continuationSlot + layout.evidenceCount)
+        ContinuationPlaceholders.fill(shifted, layout.transformerContinuationSlot)
         val prepared = ReifiedMarkers(layout, reified).rewrite(shifted)
         ClassClones(reified, layout, clones.map { ClassClone(it[0], it[1], it[2].toBoolean()) }).rewrite(prepared)
-        if (!needsStateMachine) return listOf(holderOf(layout.withoutStateMachine(prepared).also { it.name = helperName }), ByteArray(0))
+        if (!needsStateMachine) {
+            return listOf(
+                holderOf(layout.withoutStateMachine(prepared).also { it.name = helperName }),
+                ByteArray(0),
+            )
+        }
         val continuation = ContinuationClass(shellName, helperOwner, helperName, layout)
         val transformed = StateMachine(helperOwner, continuation).apply(prepared, layout).also { it.name = helperName }
         return listOf(holderOf(transformed), continuation.generate())

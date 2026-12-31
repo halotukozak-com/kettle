@@ -8,6 +8,9 @@ import kotlin.reflect.typeOf
 object Parking {
     @JvmField
     var parked: Continuation<Int>? = null
+
+    @JvmField
+    var recorded: Int = 0
 }
 
 suspend fun park(): Int = suspendCoroutine { Parking.parked = it }
@@ -112,7 +115,7 @@ suspend inline fun <reified T> anonymous(x: Any?): String {
 
 object Greeter {
     @JvmField
-    val greeting: String = "hi"
+    val greeting: String = String(charArrayOf('h', 'i'))
 
     suspend inline fun <reified T> greet(x: Any?): String {
         val settled = settle(1)
@@ -127,6 +130,34 @@ suspend fun tell(text: String): String = text + park()
 suspend inline fun <reified T : Enum<T>> enumByName(name: String): String {
     val settled = settle(1)
     return enumValueOf<T>(name).toString() + ":" + settled
+}
+
+suspend fun record(n: Int) {
+    Parking.recorded = park() + n
+}
+
+suspend inline fun <reified T> callsValue(
+    x: Any?,
+    n: Int,
+    noinline block: suspend (Int) -> Int
+): String {
+    val first = block(n)
+    val second = block(first)
+    return (x is T).toString() + ":" + first + ":" + second
+}
+
+suspend inline fun <reified T> dropsResult(x: Any?, n: Int): String {
+    record(n)
+    return (x is T).toString() + ":" + n + ":" + Parking.recorded
+}
+
+suspend inline fun <reified T> dropsValueResult(
+    x: Any?,
+    n: Int,
+    noinline block: suspend (Int) -> Unit
+): String {
+    block(n)
+    return (x is T).toString() + ":" + n + ":" + Parking.recorded
 }
 
 fun resumeParked(value: Int) {
