@@ -10,8 +10,15 @@ import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.NonEmptyString
 import org.objectweb.asm.Label
 
-/** A host local set before a suspension: its spill [kind] and, for a reference, the type its value was cast to. */
-internal data class PrefixLocal(val kind: SpillKind, val narrowTo: JvmInternalName? = null)
+/**
+ * A host local set before a suspension: its spill [kind] and, for a reference, the type its value was cast to. A local
+ * that holds the `null` constant is [isNull]: it has no type to be narrowed to, so a resumption sets it to `null` again.
+ */
+internal data class PrefixLocal(
+    val kind: SpillKind,
+    val narrowTo: JvmInternalName? = null,
+    val isNull: Boolean = false,
+)
 
 /**
  * An operand stack entry: its [kind], and for a reference the [type] it is known to have, or null when it is not
@@ -21,6 +28,7 @@ internal class StackValue(
     val kind: SpillKind,
     val type: JvmInternalName? = null,
     val uninitialized: Boolean = false,
+    val isNull: Boolean = false,
 ) {
     val slots: Int get() = if (kind == SpillKind.LONG || kind == SpillKind.DOUBLE) 2 else 1
 }
@@ -174,7 +182,7 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
             return first
         }
         val stack = first.stack.zip(second.stack).map { (a, b) ->
-            if (a.type == b.type) a else StackValue(a.kind, null, a.uninitialized)
+            if (a.type == b.type && a.isNull == b.isNull) a else StackValue(a.kind, null, a.uninitialized)
         }
         val merged = linkedMapOf<Int, PrefixLocal>()
         for ((slot, local) in first.locals) {
@@ -201,9 +209,10 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     private fun push(
         kind: SpillKind,
         type: JvmInternalName? = null,
-        uninitialized: Boolean = false
+        uninitialized: Boolean = false,
+        isNull: Boolean = false,
     ) {
-        values += StackValue(kind, type, uninitialized)
+        values += StackValue(kind, type, uninitialized, isNull)
     }
 
     private fun pop(): StackValue? {
@@ -241,15 +250,29 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
         val underlying = opcode.underlying
         when (underlying) {
             Opcode.ISTORE.underlying -> store(local, SpillKind.INT, 1)
+
             Opcode.LSTORE.underlying -> store(local, SpillKind.LONG, 2)
+
             Opcode.FSTORE.underlying -> store(local, SpillKind.FLOAT, 1)
+
             Opcode.DSTORE.underlying -> store(local, SpillKind.DOUBLE, 2)
+
             Opcode.ASTORE.underlying -> storeReference(local)
+
             Opcode.ILOAD.underlying -> push(SpillKind.INT)
+
             Opcode.LLOAD.underlying -> push(SpillKind.LONG)
+
             Opcode.FLOAD.underlying -> push(SpillKind.FLOAT)
+
             Opcode.DLOAD.underlying -> push(SpillKind.DOUBLE)
-            Opcode.ALOAD.underlying -> push(SpillKind.OBJECT, locals[local]?.narrowTo)
+
+            Opcode.ALOAD.underlying -> push(
+                SpillKind.OBJECT,
+                locals[local]?.narrowTo,
+                isNull = locals[local]?.isNull == true,
+            )
+
             else -> unsupported("a local instruction $opcode before the suspension")
         }
     }
@@ -258,22 +281,22 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
         val underlying = opcode.underlying
         when (underlying) {
             in Opcode.IRETURN.underlying..Opcode.RETURN.underlying, Opcode.ATHROW.underlying -> terminate(opcode)
-
             Opcode.NOP.underlying -> Unit
-
-            Opcode.ACONST_NULL.underlying -> push(SpillKind.OBJECT)
-
+            Opcode.ACONST_NULL.underlying -> push(SpillKind.OBJECT, JvmTypes.OBJECT, isNull = true)
             in Opcode.ICONST_M1.underlying..Opcode.ICONST_5.underlying -> push(SpillKind.INT)
-
             in Opcode.LCONST_0.underlying..Opcode.LCONST_1.underlying -> push(SpillKind.LONG)
-
             in Opcode.FCONST_0.underlying..Opcode.FCONST_2.underlying -> push(SpillKind.FLOAT)
-
             in Opcode.DCONST_0.underlying..Opcode.DCONST_1.underlying -> push(SpillKind.DOUBLE)
-
             Opcode.DUP.underlying -> duplicate()
-
             Opcode.POP.underlying -> popSlots(1)
+            in Opcode.IADD.underlying..Opcode.LXOR.underlying -> arithmetic(underlying)
+            else -> unsupported("the instruction $opcode before the suspension")
+        }
+    }
+
+    private fun arithmetic(underlying: Int) {
+        when (underlying) {
+            in Opcode.INEG.underlying..Opcode.DNEG.underlying -> Unit
 
             in Opcode.IADD.underlying..Opcode.DREM.underlying -> {
                 val kind = ARITHMETIC_KINDS[(underlying - Opcode.IADD.underlying) % ARITHMETIC_KINDS.size]
@@ -281,11 +304,21 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
                 push(kind)
             }
 
-            in Opcode.INEG.underlying..Opcode.DNEG.underlying -> Unit
+            in Opcode.ISHL.underlying..Opcode.LUSHR.underlying -> {
+                val kind = integralKind(underlying - Opcode.ISHL.underlying)
+                popSlots(kind.slotsOf() + 1)
+                push(kind)
+            }
 
-            else -> unsupported("the instruction $opcode before the suspension")
+            else -> {
+                val kind = integralKind(underlying - Opcode.IAND.underlying)
+                popSlots(kind.slotsOf() * 2)
+                push(kind)
+            }
         }
     }
+
+    private fun integralKind(offset: Int): SpillKind = if (offset % 2 == 0) SpillKind.INT else SpillKind.LONG
 
     private fun SpillKind.slotsOf(): Int = if (this == SpillKind.LONG || this == SpillKind.DOUBLE) 2 else 1
 
@@ -329,6 +362,12 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
 
             else -> unsupported("a field write before the suspension")
         }
+    }
+
+    /** The placeholder on top of the stack is replaced by a value of [type]. */
+    fun retypeTop(type: JvmInternalName) {
+        val top = pop() ?: return
+        push(top.kind, type)
     }
 
     /** `InlineMarker.mark(int)`: consumes the constant pushed for it. */
@@ -405,10 +444,12 @@ internal class SuspensionPrefix(private val parameters: Map<Int, PrefixLocal> = 
     private fun storeReference(local: Int) {
         val value = pop() ?: return
         val type = value.type
-        if (type == null || value.uninitialized) {
+        if (value.isNull && locals[local] != null) {
+            noteStore(local)
+        } else if (type == null || value.uninitialized) {
             unsupported("a reference of unknown type stored in a local")
         } else {
-            locals[local] = PrefixLocal(SpillKind.OBJECT, type)
+            locals[local] = PrefixLocal(SpillKind.OBJECT, type, value.isNull)
             noteStore(local)
         }
     }

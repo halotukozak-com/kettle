@@ -355,6 +355,9 @@ internal object ModuleFacadeRuntimeBacking {
     }
         ?: facadeParams.lastIndex
 
+    private fun Descriptor.takesContinuation(): Boolean =
+        Type.getArgumentTypes(this).any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
+
     /**
      * The variant of this reified suspend forwarder made by kotlinc's coroutine transformer, when the host needs a state
      * machine and the forwarder is the plain shape that [suspendVariantOf] describes; null when it is some other shape.
@@ -1033,6 +1036,11 @@ internal object ModuleFacadeRuntimeBacking {
                     forwarder.reifiedClassParams.isNotEmpty() -> {
                         val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
                         val bridge = NES($$"$${forwarder.hostName}$default")
+                        val bridgeVariant = if (forwarder.defaultMethodDescriptor.takesContinuation()) {
+                            ReifiedClassVariantRewriter.SuspendVariant(moduleInternalName, bridge, bridgeDescriptor)
+                        } else {
+                            null
+                        }
                         val rewritten = rewrittenDefaultBridges.getOrPut(bridge to bridgeDescriptor) {
                             // the value is set by the preceding pass; a missing one is a bug that must fail loudly
                             @Suppress("ForbiddenMethodCall")
@@ -1070,6 +1078,7 @@ internal object ModuleFacadeRuntimeBacking {
                                     hostClassBytes,
                                     externalClassBytes,
                                     forwarder.reifiedKTypeParams.toSet(),
+                                    suspendVariant = bridgeVariant,
                                 )
                             }
                         }

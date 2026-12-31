@@ -19,7 +19,7 @@ import java.io.StringWriter
  * Loads a facade whose single instance method [name]`[descriptor]` carries [ops] plus [returnOpcode], with
  * [extraClasses] defined next to it. With a [parent] the facade is also run through `CheckClassAdapter`, and the
  * frame computation resolves common super classes in that loader; without one the classes load from
- * [defaultParent].
+ * [defaultParent]. A [receiver] adds a public field `receiver` of that type for the ops to read.
  */
 internal fun loadVariantFacade(
     name: String,
@@ -29,6 +29,7 @@ internal fun loadVariantFacade(
     extraClasses: Map<JvmInternalName, ByteArray>,
     parent: ClassLoader?,
     defaultParent: ClassLoader,
+    receiver: JvmInternalName? = null,
 ): Any {
     val cw = ClassWriter(
         ClassWriter.COMPUTE_FRAMES or ClassWriter.COMPUTE_MAXS,
@@ -41,6 +42,7 @@ internal fun loadVariantFacade(
             JvmInternalName("kettle/sample/Facade"),
             superName = JvmInternalName("java/lang/Object"),
         )
+        if (receiver != null) visitField(AccessFlag.PUBLIC, NES("receiver"), Descriptor("L$receiver;"))
         with(visitMethod(AccessFlag.PUBLIC, NES("<init>"), Descriptor("()V")).shouldNotBeNull()) {
             visitCode()
             visitVarInsn(Opcode.ALOAD, 0)
