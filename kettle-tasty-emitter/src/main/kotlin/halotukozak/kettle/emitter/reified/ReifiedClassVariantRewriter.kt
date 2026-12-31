@@ -125,6 +125,7 @@ internal object ReifiedClassVariantRewriter {
     private val IS_MARKED_NULLABLE = NES("isMarkedNullable")
     private const val DEFAULT_SUFFIX = "\$default"
     private const val DEFAULT_TAIL_SLOTS = 2
+    private const val DEFAULT_TAIL_PARAMETERS = 2
 
     fun rewrite(
         hostBytes: ByteArray,
@@ -136,6 +137,7 @@ internal object ReifiedClassVariantRewriter {
         kTypeParameters: Set<NonEmptyString> = emptySet(),
         hostInstance: ((MethodVisitor) -> Unit)? = null,
         prologueOnly: Boolean = false,
+        isSuspend: Boolean = endsInContinuation(hostName, hostDescriptor),
     ): Result = rewrite(
         hostBytes,
         hostName,
@@ -147,15 +149,32 @@ internal object ReifiedClassVariantRewriter {
         hostInstance,
         followStub = !prologueOnly,
         prologueOnly = prologueOnly,
+        isSuspend = isSuspend,
     )
+
+    /**
+     * Whether the last real parameter of a host is a `Continuation`, which is what a suspend function looks like in
+     * bytes: a `Continuation` anywhere else is an ordinary parameter. A `$default` bridge keeps the mask and the
+     * marker after it.
+     */
+    private fun isDefaultBridge(hostName: NonEmptyString, parameters: List<Type>): Boolean =
+        hostName.endsWith(DEFAULT_SUFFIX) && parameters.size >= DEFAULT_TAIL_PARAMETERS &&
+            parameters[parameters.size - 2] == Type.INT &&
+            parameters.last().descriptor == JvmTypes.OBJECT_DESCRIPTOR
+
+    fun endsInContinuation(hostName: NonEmptyString, hostDescriptor: Descriptor): Boolean {
+        val parameters = Type.getArgumentTypes(hostDescriptor)
+        val tail = if (isDefaultBridge(hostName, parameters)) DEFAULT_TAIL_PARAMETERS else 0
+        return parameters.getOrNull(parameters.size - 1 - tail)?.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR
+    }
 
     private fun suspendHostRefusal(
         hostName: NonEmptyString,
         hostDescriptor: Descriptor,
         prologueOnly: Boolean,
+        isSuspend: Boolean,
     ): Result.Skip? {
-        val suspends = Type.getArgumentTypes(hostDescriptor).any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
-        if (prologueOnly || !suspends) return null
+        if (prologueOnly || !isSuspend) return null
         return Result.Skip(
             "kettle: cannot rewrite reified $hostName$hostDescriptor -- a suspend host is a state machine, " +
                 "which only kotlinc's coroutine transformer can build; skipped",
@@ -173,14 +192,13 @@ internal object ReifiedClassVariantRewriter {
         hostInstance: ((MethodVisitor) -> Unit)?,
         followStub: Boolean,
         prologueOnly: Boolean = false,
+        isSuspend: Boolean,
     ): Result {
         var captured: Capture? = null
         val hostParameterTypes = Type.getArgumentTypes(hostDescriptor)
-        suspendHostRefusal(hostName, hostDescriptor, prologueOnly)?.let { return it }
+        suspendHostRefusal(hostName, hostDescriptor, prologueOnly, isSuspend)?.let { return it }
         val hostParameterSlots = hostParameterTypes.sumOf { it.size }
-        val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
-            hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
-            hostParameterTypes.last().descriptor == JvmTypes.OBJECT_DESCRIPTOR
+        val isDefaultBridge = isDefaultBridge(hostName, hostParameterTypes)
         val tagSlot = if (isDefaultBridge) hostParameterSlots - DEFAULT_TAIL_SLOTS else hostParameterSlots
         ClassReader(hostBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {
@@ -225,6 +243,7 @@ internal object ReifiedClassVariantRewriter {
                     kTypeParameters,
                     hostInstance,
                     followStub = false,
+                    isSuspend = isSuspend,
                 )
             } ?: markerFreeReplay(capture, hostClassBytes, externalClassBytes) ?: Result.Skip(
                 "kettle: cannot rewrite reified $hostName$hostDescriptor -- ${capture.rejected ?: "the host holds no reified marker, so replaying it would call an unrewritten method"}; skipped",

@@ -30,8 +30,19 @@ suspend inline fun <S : Node> Node.addChild(state: S, init: Block<S>): S {
     return state
 }
 
+@Volatile
+private var recording: Continuation<Unit>? = null
+
 suspend fun record(node: Node) {
     node.visits += "recorded"
+    if (node.name == "b") suspendCoroutine { continuation -> recording = continuation }
+}
+
+fun releaseRecord() {
+    recording?.let {
+        recording = null
+        it.resume(Unit)
+    }
 }
 
 suspend inline fun <S : Node> Node.addInitial(state: S, init: Block<S>): S {
@@ -65,13 +76,19 @@ fun describe(root: Node, node: DataNode?): String =
         "${node?.accepts}"
 
 fun <T> outcomeOf(block: suspend () -> T, render: (T) -> String): String {
+    val outcome = startOutcome(block, render)
+    releaseRecord()
+    return outcome.get()
+}
+
+private fun <T> startOutcome(block: suspend () -> T, render: (T) -> String): CompletableFuture<String> {
     val outcome = CompletableFuture<String>()
     block.startCoroutine(
         Continuation(EmptyCoroutineContext) { result ->
             outcome.complete(result.fold(render, { "ex:${it.javaClass.simpleName}" }))
         },
     )
-    return outcome.get()
+    return outcome
 }
 
 fun expectedData(kind: String): String {
@@ -79,7 +96,7 @@ fun expectedData(kind: String): String {
     return outcomeOf({ root.dataNode<String>("a", "text", blockFor(kind)) }) { describe(root, it) }
 }
 
-fun expectedInitial(kind: String): String {
+fun expectedInitial(kind: String, name: String): String {
     val root = Node("root")
-    return outcomeOf({ root.initialDataNode<String>("b", 1, blockFor(kind)) }) { describe(root, it) }
+    return outcomeOf({ root.initialDataNode<String>(name, 1, blockFor(kind)) }) { describe(root, it) }
 }

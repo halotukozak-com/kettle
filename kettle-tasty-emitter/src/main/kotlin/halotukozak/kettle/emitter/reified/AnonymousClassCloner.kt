@@ -727,7 +727,7 @@ internal class AnonymousClassCloner(
                 if (pendingArrayRank > 0) {
                     out.arrayClass(pendingArrayRank) { loadBoxed(pendingParameter) }
                 } else {
-                    loadRaw(pendingParameter)
+                    loadBoxed(pendingParameter)
                 }
                 return
             }
