@@ -329,20 +329,27 @@ internal object AsmClassFacts {
         val continuationReassigned = instructions.any {
             it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
         }
+        val beforeMarkers = instructions.count { it.isInlineMarkerCall(BEFORE_SUSPEND_MARKER) }
+        val placeholders = calls.any { !it.previousRealInsnSkippingInlineMarkers().isLoadOf(continuationSlot) }
+        if (placeholders && beforeMarkers > calls.size) return false
         return calls.any { it.needsStateMachine(continuationSlot) } && !continuationReassigned && calls.all { call ->
             (call.isStaticSuspendCall() || call.isFunctionValueCall()) &&
-                call.previousRealInsnSkippingInlineMarkers().let {
-                    it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
-                } &&
-                call.resultIsUsedOrReturnedOrDropped()
+                call.previousRealInsnSkippingInlineMarkers().loadsContinuation(continuationSlot) &&
+                call.resultIsUsedOrReturnedOrDropped(continuationSlot)
         }
     }
 
     private fun MethodInsnNode.isStaticSuspendCall(): Boolean =
         (opcode == Opcodes.INVOKESTATIC || opcode == Opcodes.INVOKEVIRTUAL) && desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)
 
-    private fun MethodInsnNode.isFunctionValueCall(): Boolean =
-        opcode == Opcodes.INVOKEINTERFACE && !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && followsBeforeSuspendMarker()
+    private fun MethodInsnNode.isFunctionValueCall(): Boolean = opcode == Opcodes.INVOKEINTERFACE &&
+        !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && (followsBeforeSuspendMarker() || followsFakeContinuation())
+
+    /** The call of an inlined suspend lambda is handed `aconst_null` as its continuation, behind the inline-suspend marker. */
+    private fun MethodInsnNode.followsFakeContinuation(): Boolean {
+        val load = previousRealInsn()
+        return load?.opcode == Opcodes.ACONST_NULL && load.previousRealInsn().isInlineMarkerCall(INLINE_SUSPEND_MARKER)
+    }
 
     private fun MethodInsnNode.needsStateMachine(continuationSlot: Int): Boolean {
         val dropped = nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.POP
@@ -354,8 +361,14 @@ internal object AsmClassFacts {
         return result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE || result.isReifiedAsCast()
     }
 
-    private fun MethodInsnNode.resultIsUsedOrReturnedOrDropped(): Boolean =
-        resultIsUsed() || returnsResultOrUnit() || nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.POP
+    private fun MethodInsnNode.resultIsUsedOrReturnedOrDropped(continuationSlot: Int): Boolean {
+        val next = nextRealInsnSkippingInlineMarkers()?.opcode
+        val placeholder = !previousRealInsnSkippingInlineMarkers().isLoadOf(continuationSlot)
+        return resultIsUsed() || returnsResultOrUnit() || next == Opcodes.POP || (placeholder && next == Opcodes.GOTO)
+    }
+
+    private fun AbstractInsnNode?.isLoadOf(slot: Int): Boolean =
+        this is VarInsnNode && opcode == Opcodes.ALOAD && `var` == slot
 
     /**
      * Whether the call's result is returned straight away, or popped and replaced by `Unit` right before the return;
@@ -422,7 +435,8 @@ internal object AsmClassFacts {
     }
 
     private fun MethodInsnNode.isSuspensionPoint(): Boolean =
-        desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || followsBeforeSuspendMarker()
+        desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || followsBeforeSuspendMarker() ||
+            (opcode == Opcodes.INVOKEINTERFACE && followsFakeContinuation())
 
     /** The call comes right after `InlineMarker.mark(0)`, possibly with other markers, such as the `Unit` result one, between. */
     private fun MethodInsnNode.followsBeforeSuspendMarker(): Boolean {
@@ -452,6 +466,28 @@ internal object AsmClassFacts {
             }
         }
         return null
+    }
+
+    /**
+     * The host's own `Continuation`, or the null placeholder kotlinc passes in the compiled copy of an inline suspend
+     * function: `aconst_null`, or a load of a local that was last stored a null constant.
+     */
+    private fun AbstractInsnNode?.loadsContinuation(continuationSlot: Int): Boolean = when {
+        this is VarInsnNode && opcode == Opcodes.ALOAD && `var` == continuationSlot -> true
+        this?.opcode == Opcodes.ACONST_NULL -> true
+        this is VarInsnNode && opcode == Opcodes.ALOAD -> holdsNullConstant()
+        else -> false
+    }
+
+    private fun VarInsnNode.holdsNullConstant(): Boolean {
+        var previous = this.previous
+        while (previous != null) {
+            if (previous is VarInsnNode && previous.opcode == Opcodes.ASTORE && previous.`var` == `var`) {
+                return previous.previousRealInsn()?.opcode == Opcodes.ACONST_NULL
+            }
+            previous = previous.previous
+        }
+        return false
     }
 
     private fun MethodInsnNode.previousRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
@@ -654,6 +690,7 @@ internal object AsmClassFacts {
     private const val REIFIED_MARKER = "reifiedOperationMarker"
     private val INLINE_MARKER = JvmTypes.INLINE_MARKER.toString()
     private const val BEFORE_SUSPEND_MARKER = 0
+    private const val INLINE_SUSPEND_MARKER = 3
     private val CONTINUATION_DESCRIPTOR = JvmTypes.CONTINUATION_DESCRIPTOR.toString()
     private val SUSPEND_DESCRIPTOR_TAIL = JvmTypes.SUSPEND_DESCRIPTOR_TAIL
     private val INSTANCE_FIELD = JvmNames.INSTANCE.toString()
