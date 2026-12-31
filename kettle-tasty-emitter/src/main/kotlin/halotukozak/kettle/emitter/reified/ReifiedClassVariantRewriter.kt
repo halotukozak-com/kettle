@@ -195,7 +195,7 @@ internal object ReifiedClassVariantRewriter {
                         hostInstance = hostInstance,
                         hostOwner = ClassReader(hostBytes).className,
                         prologueOnly = prologueOnly,
-                                    )
+                    )
                     captured = capture
                     return capture
                 }
@@ -217,7 +217,7 @@ internal object ReifiedClassVariantRewriter {
                     kTypeParameters,
                     hostInstance,
                     followStub = false,
-                            )
+                )
             } ?: markerFreeReplay(capture, hostClassBytes, externalClassBytes) ?: Result.Skip(
                 "kettle: cannot rewrite reified $hostName$hostDescriptor -- ${capture.rejected ?: "the host holds no reified marker, so replaying it would call an unrewritten method"}; skipped",
             )
@@ -447,8 +447,7 @@ internal object ReifiedClassVariantRewriter {
          * ((KClass) kType.getClassifier()).getJavaClass()` (which is what `KClassOf` is); then
          * `boxed = MethodType.methodType(raw).wrap().returnType()`.
          */
-        fun prologue(): List<(MethodVisitor) -> Unit> =
-            listOfNotNull(hostInstanceOp()) + evidenceOps()
+        fun prologue(): List<(MethodVisitor) -> Unit> = listOfNotNull(hostInstanceOp()) + evidenceOps()
 
         private fun evidenceOps(): List<(MethodVisitor) -> Unit> = reified.indices.map { i ->
             val raw = rawClassSlot(i)
@@ -589,7 +588,6 @@ internal object ReifiedClassVariantRewriter {
             val value = opcode.underlying - Opcode.ICONST_0.underlying
             when {
                 value in 0..5 -> lastConst = value to ops.lastIndex
-
                 opcode == Opcode.ACONST_NULL -> nullConstantIndex = ops.lastIndex
             }
         }

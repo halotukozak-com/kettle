@@ -1085,17 +1085,18 @@ internal object ModuleFacadeRuntimeBacking {
                     forwarder.reifiedClassParams.isNotEmpty() -> {
                         val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
                         val bridge = NES($$"$${forwarder.hostName}$default")
-                        val bridgeMachine = ifOrNull(hostBytes != null && forwarder.defaultMethodDescriptor.takesContinuation()) {
-                            forwarder.bridgeStateMachineOf(
-                                moduleInternalName,
-                                bridge,
-                                bridgeDescriptor,
-                                hostBytes,
-                                transformers,
-                                ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
-                                hostClassBytes,
-                            )
-                        }
+                        val bridgeMachine =
+                            ifOrNull(hostBytes != null && forwarder.defaultMethodDescriptor.takesContinuation()) {
+                                forwarder.bridgeStateMachineOf(
+                                    moduleInternalName,
+                                    bridge,
+                                    bridgeDescriptor,
+                                    hostBytes,
+                                    transformers,
+                                    ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
+                                    hostClassBytes,
+                                )
+                            }
                         if (bridgeMachine is ReifiedSuspendStateMachine.Outcome.Built) {
                             val helper = bridgeMachine.machine.helper
                             method(helper.name, helper.descriptor, helper.access) { helper.body(this) }

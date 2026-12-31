@@ -99,7 +99,11 @@ internal class ReifiedSuspendStateMachine(
             }
         }
 
-        private fun inaccessible(request: Request, scan: HostScan, movesToAnotherClass: Boolean): Outcome.Declined? =
+        private fun inaccessible(
+            request: Request,
+            scan: HostScan,
+            movesToAnotherClass: Boolean
+        ): Outcome.Declined? =
             if (movesToAnotherClass) scan.inaccessibleReason(request.access)?.let(Outcome::Declined) else null
 
         /** The clones of the classes the host instantiates that kotlinc left marker-bearing, or the reason one cannot be made. */

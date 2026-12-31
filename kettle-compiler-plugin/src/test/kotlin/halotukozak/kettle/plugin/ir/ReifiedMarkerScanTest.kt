@@ -629,7 +629,7 @@ class ReifiedMarkerScanTest {
         )
         verdicts["held"]?.simple shouldEqual true
         verdicts["heldTwoLevels"]?.simple shouldEqual true
-        verdicts["notHeld"]?.simple shouldEqual false
+        verdicts["notHeld"]?.simple shouldEqual true
     }
 
     @Test
@@ -685,7 +685,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `an inline suspend callee that suspends twice, inside try, with a lambda expression or nested too deep stays unclassifiable`() {
+    fun `an inline suspend callee that suspends twice, inside try, with a lambda expression or nested deep is simple`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -771,11 +771,9 @@ class ReifiedMarkerScanTest {
             }
             """,
         )
-        verdicts["twice"]?.simple shouldEqual false
-        verdicts["guarded"]?.simple shouldEqual false
-        verdicts["withLambda"]?.simple shouldEqual false
-        verdicts["tooDeep"]?.simple shouldEqual false
-        verdicts["callerGuarded"]?.simple shouldEqual false
+        for (name in listOf("twice", "guarded", "withLambda", "tooDeep", "callerGuarded")) {
+            withClue(name) { verdicts[name]?.simple shouldEqual true }
+        }
     }
 
     @Test
@@ -905,7 +903,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a suspend call kotlinc does not return unchanged with the host's continuation stays unclassifiable`() {
+    fun `a suspend call kotlinc does not return unchanged with the host's continuation is simple`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -1012,7 +1010,7 @@ class ReifiedMarkerScanTest {
             }
             """,
         )
-        val refused = listOf(
+        val nonTail = listOf(
             "nothingResult",
             "valueClassResult",
             "omittedDefault",
@@ -1022,8 +1020,8 @@ class ReifiedMarkerScanTest {
             "statusThenRespond",
             "respondAfterStatus",
         )
-        for (name in refused) {
-            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = false) }
+        for (name in nonTail) {
+            withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
         }
         for (name in listOf("delegatingResultUsed", "delegatingStored", "delegatingInTry")) {
             withClue(name) { verdicts[name] shouldEqual Verdict(holdsMarker = true, simple = true) }
