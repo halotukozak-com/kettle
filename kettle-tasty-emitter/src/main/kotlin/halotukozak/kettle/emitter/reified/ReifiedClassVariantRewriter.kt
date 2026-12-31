@@ -610,12 +610,11 @@ internal object ReifiedClassVariantRewriter {
             if (pendingKind == CLASS_LITERAL_KIND && value is AsmType && value.sort == AsmType.OBJECT) {
                 this.pendingKind = null
                 val rank = pendingArrayRank
+                val boxed = boxedClassSlot(pendingParameter)
                 if (rank > 0) {
-                    val boxed = boxedClassSlot(pendingParameter)
                     ops += { it.arrayClass(rank) { visitVarInsn(Opcode.ALOAD, boxed) } }
                 } else {
-                    val cls = rawClassSlot(pendingParameter)
-                    ops += { it.visitVarInsn(Opcode.ALOAD, cls) }
+                    ops += { it.visitVarInsn(Opcode.ALOAD, boxed) }
                 }
                 return
             }
