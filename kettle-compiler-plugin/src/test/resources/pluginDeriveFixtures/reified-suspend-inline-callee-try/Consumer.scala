@@ -9,7 +9,7 @@ import scala.concurrent.duration.DurationInt
 object Consumer {
   private def outcome(root: Node, call: => Future[DataNode]): String =
     try describe(root, Await.result(call, 10.seconds))
-    catch { case e: Exception => s"ex:${e.getClass.getSimpleName}" }
+    catch { case e: Exception => s"ex:${e.getClass.getSimpleName}:${stateOf(root)}" }
 
   private def data(kind: String): String = {
     val root = new Node("root")

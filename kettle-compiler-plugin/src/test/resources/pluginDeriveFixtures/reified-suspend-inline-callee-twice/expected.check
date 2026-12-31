@@ -1,1 +1,1 @@
-data-sync=true|initial-sync=true|data-async=true|initial-async=true|data-throw=true|initial-throw=true|data-asyncThrow=true|initial-asyncThrow=true
+data-sync=true|initial-suspending-sync=true|initial-synchronous-sync=true|data-async=true|initial-suspending-async=true|initial-synchronous-async=true|data-throw=true|initial-suspending-throw=true|initial-synchronous-throw=true|data-asyncThrow=true|initial-suspending-asyncThrow=true|initial-synchronous-asyncThrow=true

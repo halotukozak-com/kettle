@@ -62,11 +62,14 @@ fun describe(root: Node, node: DataNode?): String =
     "${node?.name}:${root.initial === node}:${root.children.size}:${root.children.firstOrNull()?.visits}:" +
         "${node?.accepts}"
 
-fun <T> outcomeOf(block: suspend () -> T, render: (T) -> String): String {
+fun stateOf(root: Node): String =
+    "${root.initial?.name}:${root.children.size}:${root.children.firstOrNull()?.visits}"
+
+fun <T> outcomeOf(block: suspend () -> T, render: (T) -> String, failure: (Throwable) -> String): String {
     val outcome = CompletableFuture<String>()
     block.startCoroutine(
         Continuation(EmptyCoroutineContext) { result ->
-            outcome.complete(result.fold(render, { "ex:${it.javaClass.simpleName}" }))
+            outcome.complete(result.fold(render, failure))
         },
     )
     return outcome.get()
@@ -74,10 +77,10 @@ fun <T> outcomeOf(block: suspend () -> T, render: (T) -> String): String {
 
 fun expectedData(kind: String): String {
     val root = Node("root")
-    return outcomeOf({ root.dataNode<String>("a", "text", blockFor(kind)) }) { describe(root, it) }
+    return outcomeOf({ root.dataNode<String>("a", "text", blockFor(kind)) }, { describe(root, it) }, { "ex:${it.javaClass.simpleName}:${stateOf(root)}" })
 }
 
 fun expectedInitial(kind: String): String {
     val root = Node("root")
-    return outcomeOf({ root.initialDataNode<String>("b", 1, blockFor(kind)) }) { describe(root, it) }
+    return outcomeOf({ root.initialDataNode<String>("b", 1, blockFor(kind)) }, { describe(root, it) }, { "ex:${it.javaClass.simpleName}:${stateOf(root)}" })
 }

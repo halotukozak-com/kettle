@@ -32,6 +32,7 @@ suspend inline fun <S : Node> Node.addChild(state: S, init: Block<S>): S {
 
 suspend fun record(node: Node) {
     node.visits += "recorded"
+    if (node.name == "b") suspendCoroutine { continuation -> Thread { continuation.resume(Unit) }.start() }
 }
 
 suspend inline fun <S : Node> Node.addInitial(state: S, init: Block<S>): S {
@@ -79,7 +80,7 @@ fun expectedData(kind: String): String {
     return outcomeOf({ root.dataNode<String>("a", "text", blockFor(kind)) }) { describe(root, it) }
 }
 
-fun expectedInitial(kind: String): String {
+fun expectedInitial(kind: String, name: String): String {
     val root = Node("root")
-    return outcomeOf({ root.initialDataNode<String>("b", 1, blockFor(kind)) }) { describe(root, it) }
+    return outcomeOf({ root.initialDataNode<String>(name, 1, blockFor(kind)) }) { describe(root, it) }
 }
