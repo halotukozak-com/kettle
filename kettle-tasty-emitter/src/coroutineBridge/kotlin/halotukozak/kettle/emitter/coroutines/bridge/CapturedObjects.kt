@@ -47,11 +47,13 @@ internal class CapturedObjects(
         for (instruction in method.instructions) {
             when (instruction) {
                 is MethodInsnNode -> {
+                    refuseForeignDescriptor(instruction.owner, instruction.desc, superclasses)
                     instruction.owner = superclasses[instruction.owner] ?: instruction.owner
                     instruction.desc = replacedIn(instruction.desc, superclasses)
                 }
 
                 is FieldInsnNode -> {
+                    refuseForeignDescriptor(instruction.owner, instruction.desc, superclasses)
                     instruction.owner = superclasses[instruction.owner] ?: instruction.owner
                     instruction.desc = replacedIn(instruction.desc, superclasses)
                 }
@@ -59,6 +61,17 @@ internal class CapturedObjects(
                 is TypeInsnNode -> instruction.desc = superclasses[instruction.desc] ?: instruction.desc
             }
         }
+    }
+
+    private fun refuseForeignDescriptor(
+        owner: String,
+        descriptor: String,
+        superclasses: Map<String, String>
+    ) {
+        if (owner in superclasses || replacedIn(descriptor, superclasses) == descriptor) return
+        refuse(
+            "a member of $owner names a captured class in its descriptor $descriptor, which that declaration keeps",
+        )
     }
 
     private fun replacedIn(descriptor: String, superclasses: Map<String, String>): String =
