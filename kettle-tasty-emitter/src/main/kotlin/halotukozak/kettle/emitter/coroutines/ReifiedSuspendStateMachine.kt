@@ -19,8 +19,8 @@ import org.objectweb.asm.Attribute
 
 /**
  * The evidence-taking variant of a reified suspend host whose suspension points are not all tail calls, made by kotlinc's
- * own coroutine transformer instead of a state machine built by hand. The host body, with its reified `is` checks turned
- * into `Class.isInstance` calls on the evidence, is transformed into a method [helper] of the class that holds the
+ * own coroutine transformer instead of a state machine built by hand. The host body, with its reified operations turned
+ * into `calls on the evidence, is transformed into a method [helper] of the class that holds the
  * variant, and the variant is a forwarder to it. The continuation the transformer builds is [extraClasses].
  */
 internal class ReifiedSuspendStateMachine(
@@ -45,7 +45,6 @@ internal class ReifiedSuspendStateMachine(
         val variantName: NonEmptyString,
         val variantDescriptor: Descriptor,
         val reifiedParameters: List<NonEmptyString>,
-        val hasKTypeEvidence: Boolean,
         val access: ClassAccess,
     )
 
@@ -64,11 +63,14 @@ internal class ReifiedSuspendStateMachine(
         fun build(request: Request, source: CoroutineTransformerSource): Outcome {
             val scan = HostScan.of(request.hostBytes, request.hostName, request.hostDescriptor)
             val movesToAnotherClass = request.variantOwner != request.hostOwner
+            val evidence = evidenceTypesOf(request)
             return when {
                 scan == null || !scan.hasStatefulSuspension -> Outcome.Declined(null)
 
-                request.hasKTypeEvidence || !takesOnlyClassTags(request) || !keepsHostParameters(request) ->
-                    Outcome.Declined("the variant is not the host with a ClassTag for each reified parameter")
+                evidence == null || !keepsHostParameters(request) ->
+                    Outcome.Declined(
+                        "the variant is not the host with a ClassTag or a KType for each reified parameter",
+                    )
 
                 movesToAnotherClass && !scan.isStatic ->
                     Outcome.Declined("the host is an instance method of another class")
@@ -76,8 +78,21 @@ internal class ReifiedSuspendStateMachine(
                 movesToAnotherClass && scan.inaccessibleReason(request.access) != null ->
                     Outcome.Declined(scan.inaccessibleReason(request.access))
 
-                else -> transform(request, scan, source)
+                else -> transform(request, scan, evidence, source)
             }
+        }
+
+        /** The `ClassTag` or `KType` the variant takes for each reified parameter, or null when it takes anything else. */
+        private fun evidenceTypesOf(request: Request): List<JvmInternalName>? {
+            val known = mapOf(
+                JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR to JvmTypes.SCALA_CLASS_TAG,
+                JvmTypes.KTYPE_DESCRIPTOR to JvmTypes.KTYPE,
+            )
+            val types = Type
+                .getArgumentTypes(request.variantDescriptor)
+                .takeLast(request.reifiedParameters.size)
+                .map { known[it.descriptor] }
+            return if (null in types) null else types.filterNotNull()
         }
 
         private fun keepsHostParameters(request: Request): Boolean {
@@ -86,14 +101,10 @@ internal class ReifiedSuspendStateMachine(
                 Type.getArgumentTypes(request.hostDescriptor).map { it.descriptor }
         }
 
-        private fun takesOnlyClassTags(request: Request): Boolean = Type
-            .getArgumentTypes(request.variantDescriptor)
-            .takeLast(request.reifiedParameters.size)
-            .all { it.descriptor == JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR }
-
         private fun transform(
             request: Request,
             scan: HostScan,
+            evidence: List<JvmInternalName>,
             source: CoroutineTransformerSource
         ): Outcome = when (val availability = source.transformer()) {
             is CoroutineTransformerSource.Availability.Unavailable -> Outcome.Declined(availability.reason)
@@ -110,6 +121,7 @@ internal class ReifiedSuspendStateMachine(
                         helperName.toString(),
                         continuation,
                         request.reifiedParameters.map(NonEmptyString::toString),
+                        evidence,
                     ),
                 )
                 when (outcome) {

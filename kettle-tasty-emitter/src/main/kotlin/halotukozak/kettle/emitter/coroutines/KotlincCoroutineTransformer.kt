@@ -16,7 +16,7 @@ internal class KotlincCoroutineTransformer private constructor(
     private val loader: BridgeClassLoader,
     private val transform: Method,
 ) : Closeable {
-    /** What to turn into a state machine: the method [hostName] of [hostClass], whose reified types come as `Class`es. */
+    /** What to turn into a state machine: the method [hostName] of [hostClass], whose reified types come as the evidence of [evidenceTypes]. */
     class Request(
         val hostClass: ByteArray,
         val hostName: String,
@@ -25,6 +25,7 @@ internal class KotlincCoroutineTransformer private constructor(
         val helperName: String,
         val continuationName: JvmInternalName,
         val reifiedParameters: List<String>,
+        val evidenceTypes: List<JvmInternalName>,
     )
 
     sealed interface Outcome {
@@ -44,6 +45,7 @@ internal class KotlincCoroutineTransformer private constructor(
             request.helperName,
             request.continuationName.toString(),
             request.reifiedParameters,
+            request.evidenceTypes.map(JvmInternalName::toString),
         ) as List<*>
         Outcome.Built(classes[0] as ByteArray, classes[1] as ByteArray)
     } catch (failure: InvocationTargetException) {
@@ -104,6 +106,7 @@ internal class KotlincCoroutineTransformer private constructor(
                     String::class.java,
                     String::class.java,
                     String::class.java,
+                    List::class.java,
                     List::class.java,
                 )
                 KotlincCoroutineTransformer(loader, method)

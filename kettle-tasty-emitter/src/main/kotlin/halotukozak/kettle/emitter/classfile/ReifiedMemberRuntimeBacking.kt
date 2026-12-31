@@ -97,7 +97,6 @@ internal object ReifiedMemberRuntimeBacking {
                     variantName = forwarder.name,
                     variantDescriptor = forwarder.descriptor,
                     reifiedParameters = forwarder.reifiedClassParams,
-                    hasKTypeEvidence = forwarder.reifiedKTypeParams.isNotEmpty(),
                     access = ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
                 ),
                 transformers,
