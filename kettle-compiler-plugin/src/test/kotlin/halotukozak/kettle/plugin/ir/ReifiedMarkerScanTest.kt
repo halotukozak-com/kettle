@@ -245,7 +245,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `an object expression the post-compile clone cannot rebuild stays unclassifiable`() {
+    fun `an object expression the post-compile clone cannot rebuild stays unclassifiable, one kept in a local is simple`() {
         val verdicts = verdicts(
             """
             package kettle.sample
@@ -307,7 +307,6 @@ class ReifiedMarkerScanTest {
             """,
         )
         val refused = listOf(
-            "keptInVariable",
             "genericSuper",
             "plainSuper",
             "privateCall",
@@ -318,6 +317,7 @@ class ReifiedMarkerScanTest {
         for (name in refused) {
             withClue(name) { verdicts[name]?.simple shouldEqual false }
         }
+        verdicts["keptInVariable"]?.simple shouldEqual true
     }
 
     @Test
