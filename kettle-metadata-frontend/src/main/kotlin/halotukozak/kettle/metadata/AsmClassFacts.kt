@@ -364,7 +364,7 @@ internal object AsmClassFacts {
     private fun MethodInsnNode.resultIsUsedOrReturnedOrDropped(continuationSlot: Int): Boolean {
         val next = nextRealInsnSkippingInlineMarkers()?.opcode
         val placeholder = !previousRealInsnSkippingInlineMarkers().isLoadOf(continuationSlot)
-        return resultIsUsed() || returnsResultOrUnit() || next == Opcodes.POP || placeholder && next == Opcodes.GOTO
+        return resultIsUsed() || returnsResultOrUnit() || next == Opcodes.POP || (placeholder && next == Opcodes.GOTO)
     }
 
     private fun AbstractInsnNode?.isLoadOf(slot: Int): Boolean =
