@@ -15,12 +15,13 @@ import io.kotest.matchers.string.shouldBeBlank
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.util.CheckClassAdapter
 import scala.reflect.ClassTag
 import java.io.PrintWriter
 import java.io.StringWriter
-import java.nio.file.Path
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
@@ -243,9 +244,25 @@ class ReifiedSuspendStateMachineTest {
         arguments: List<Any?>,
         resumptions: List<Int> = [10],
     ): Outcome {
+        val outcomes = versions().associateWith { runOn(it, name, hostDescriptor, evidence, arguments, resumptions) }
+        val shapes = outcomes.mapValues { (_, outcome) ->
+            outcome.results.map { it.getOrNull() ?: it.exceptionOrNull()?.javaClass }
+        }
+        withClue("the same results on every compiler line: $shapes") { shapes.values.toSet().size shouldEqual 1 }
+        return outcomes.values.first()
+    }
+
+    private fun runOn(
+        version: String,
+        name: String,
+        hostDescriptor: String,
+        evidence: List<Any>,
+        arguments: List<Any?>,
+        resumptions: List<Int>,
+    ): Outcome {
         val tail = evidence.joinToString("") { if (it is KType) KTYPE else CLASS_TAG }
         val variantDescriptor = hostDescriptor.replace(")Ljava/lang/Object;", "$tail)Ljava/lang/Object;")
-        val classes = facadeOf(built(name, hostDescriptor, variantDescriptor), variantDescriptor)
+        val classes = facadeOf(built(name, hostDescriptor, variantDescriptor, version), variantDescriptor)
         val loader = InMemoryClassLoader(*classes.toList().toTypedArray(), parent = javaClass.classLoader)
         classes.forEach { (className, bytes) -> verify(className, bytes, loader) }
         val facade = loader.loadClass(FACADE.toString().replace('/', '.'))
@@ -272,7 +289,8 @@ class ReifiedSuspendStateMachineTest {
     private fun built(
         name: String,
         hostDescriptor: String,
-        variantDescriptor: String
+        variantDescriptor: String,
+        version: String,
     ): ReifiedSuspendStateMachine {
         val request = ReifiedSuspendStateMachine.Request(
             hostBytes = hostBytes,
@@ -285,7 +303,7 @@ class ReifiedSuspendStateMachineTest {
             reifiedParameters = [NES("T")],
             access = access,
         )
-        return when (val outcome = ReifiedSuspendStateMachine.build(request, source)) {
+        return when (val outcome = ReifiedSuspendStateMachine.build(request, sources.getValue(version))) {
             is ReifiedSuspendStateMachine.Outcome.Built -> outcome.machine
             is ReifiedSuspendStateMachine.Outcome.Declined -> error("declined: ${outcome.reason}")
         }
@@ -309,13 +327,17 @@ class ReifiedSuspendStateMachineTest {
         withClue(name) { output.toString().shouldBeBlank() }
     }
 
-    private companion object {
+    companion {
         val FACADE = JvmInternalName("halotukozak/kettle/emitter/coroutines/GeneratedFacade")
         const val VARIANT = "variantOfHost"
         const val OBJECT_ARGUMENT = "(Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         const val NO_ARGUMENTS = "(Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
         val CLASS_TAG = JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR.toString()
         val KTYPE = JvmTypes.KTYPE_DESCRIPTOR.toString()
-        val source = CoroutineTransformerSource([Path.of(System.getProperty("kettle.coroutineCompiler.jar"))])
+        private const val DECLINE_LINE = "2.1.21"
+        private val source = CoroutineCompilers.source(DECLINE_LINE)
+        private val sources = CoroutineCompilers.versions().associateWith(CoroutineCompilers::source)
+
+        fun versions(): List<String> = CoroutineCompilers.versions()
     }
 }

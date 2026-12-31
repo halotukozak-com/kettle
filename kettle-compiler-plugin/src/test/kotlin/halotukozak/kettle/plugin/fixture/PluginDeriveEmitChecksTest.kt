@@ -544,33 +544,6 @@ class PluginDeriveEmitChecksTest {
     }
 
     @Test
-    fun `expectFiles on named Kotlin lines is only enforced by those lines`(
-        @TempDir dir: Path
-    ) {
-        val checks = PluginDeriveFixtureSpec
-            .parse(setup(dir, "expectFiles=kettle/sample/Point.class", "expectFilesOnKotlinLines=21, 22"))
-            .emitChecks
-        val observation = observation(files = ["kettle/sample/Other.class"])
-        val previous = System.getProperty("kettle.kotlinLine")
-        try {
-            System.setProperty("kettle.kotlinLine", "21")
-            checks.violations(observation).shouldNotBeEmpty()
-            System.setProperty("kettle.kotlinLine", "24")
-            checks.violations(observation).shouldBeEmpty()
-            System.clearProperty("kettle.kotlinLine")
-            checks.violations(observation).shouldBeEmpty()
-        } finally {
-            if (previous ==
-                null
-            ) {
-                System.clearProperty("kettle.kotlinLine")
-            } else {
-                System.setProperty("kettle.kotlinLine", previous)
-            }
-        }
-    }
-
-    @Test
     fun `expectWarningCount enforces min, max and both bounds`(
         @TempDir dir: Path
     ) {

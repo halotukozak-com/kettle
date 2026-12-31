@@ -181,7 +181,7 @@ class PluginDeriveFixtureSpec(
             "mode", "expect", "entryPoint", "scalaOptions", "arrowCore", "description",
             "emitChecks", "runtimeBackingSkipScope", "noWarningsMentioning", "expectClassWithoutTasty",
             "kotlincArgs", "jvmTarget", "features", "libraryFeatures", "consumerClasspath", "invokeClasspath",
-            "expectFiles", "expectFilesOnKotlinLines",
+            "expectFiles",
             "expectNoFiles", "expectWarningCount", "expectConsumerOutputBlank", "derivedStdlibFirst", "scalaLibrary",
             "skipKotlinLines",
             "minScalaVersion", "knownGapReason", "knownGapUpstreamReason", "maxScalaVersion", "skipReason", "gateKind",
@@ -431,8 +431,6 @@ data class EmitChecks(
     val expectFiles: List<String> = [],
     /** Relative emitted paths that must be absent. */
     val expectNoFiles: List<String> = [],
-    /** When not empty, [expectFiles] is only enforced by the per-line test task of one of these Kotlin lines. */
-    val expectFilesOnKotlinLines: List<String> = [],
     val warningCounts: List<WarningCount> = [],
 ) {
     fun violations(observation: EmitObservation): List<String> {
@@ -459,17 +457,7 @@ data class EmitChecks(
         }
         if (expectFiles.isNotEmpty() || expectNoFiles.isNotEmpty()) {
             val files = checkNotNull(observation.files) { "this fixture's mode does not expose emitted files" }
-            val line = System.getProperty("kettle.kotlinLine")
-            val enforced = expectFilesOnKotlinLines.isEmpty() || line in expectFilesOnKotlinLines
-            if (enforced) {
-                for (path in expectFiles) {
-                    if (path !in
-                        files
-                    ) {
-                        found += "expected $path to be emitted; got: $files"
-                    }
-                }
-            }
+            for (path in expectFiles) if (path !in files) found += "expected $path to be emitted; got: $files"
             for (path in expectNoFiles) if (path in files) found += "expected $path not to be emitted; got: $files"
         }
         for (count in warningCounts) count.violation(warnings)?.let { found += it }
@@ -575,7 +563,6 @@ data class EmitChecks(
                 noDerivedSkips = "no-derived-skips" in tokens,
                 expectFiles = list("expectFiles"),
                 expectNoFiles = list("expectNoFiles"),
-                expectFilesOnKotlinLines = list("expectFilesOnKotlinLines"),
                 warningCounts = props
                     .getProperty("expectWarningCount")
                     ?.split(';')

@@ -72,9 +72,45 @@ tasks.processResources {
     }
 }
 
-// The Kotlin compiler of the line the coroutine bridge is built for, as a file: the transformer tests run kotlinc's own
-// coroutine transformer from it, so it must not be on the test class path itself.
-val coroutineCompilerProbe = detachedJarProbe("coroutineCompilerProbe")
+// The one class of the bridge whose compiler calls differ between compiler lines is its adapter. The 2.1 to 2.3 adapter
+// is part of the bridge; each other line has the adapter alone, compiled against that line's own compiler, and the
+// class loader prefers it to the bridge's own.
+val coroutineAdapterLines = mapOf(
+    "20" to "kettleKotlinLine20Version", // the 1.9 and 2.0 compilers
+    "24" to "kettleKotlinLine24Version", // the 2.4 and 2.5 compilers
+)
+for ((line, versionProperty) in coroutineAdapterLines) {
+    val adapter = sourceSets.create("coroutineAdapter$line")
+    val compiler =
+        findTypedProperty<String>(versionProperty) ?: error("$versionProperty (gradle.properties) is not set")
+    dependencies {
+        "coroutineAdapter${line}CompileOnly"("org.jetbrains.kotlin:kotlin-compiler-embeddable:$compiler")
+        "coroutineAdapter${line}CompileOnly"(kotlin("stdlib"))
+    }
+    tasks.processResources {
+        from(adapter.output.classesDirs) {
+            into("$coroutineBridgeResourceDir-$line")
+            rename { "$it.bin" }
+        }
+    }
+}
+
+// One compiler of every Kotlin line the transformer covers, as files: the transformer tests run kotlinc's own coroutine
+// transformer from them, so they must not be on the test class path themselves. The 1.9 compiler needs trove4j beside it.
+val coroutineCompilerVersions = listOf(
+    "kettleKotlinLine19Version",
+    "kettleKotlinLine20Version",
+    "kettleKotlinLine21Version",
+    "kettleKotlinLine22Version",
+    "kettleKotlinLine23Version",
+    "kettleKotlinLine24Version",
+    "kettleKotlinVersion",
+).map { property ->
+    findTypedProperty<String>(property) ?: error("$property (gradle.properties) is not set")
+}
+val coroutineCompilerProbes = coroutineCompilerVersions.associateWith { version ->
+    detachedJarProbe("coroutineCompiler${version.replace('.', '_').replace('-', '_')}")
+}
 
 dependencies {
     implementation(project(":kettle-model"))
@@ -117,7 +153,13 @@ dependencies {
     add("arrowRaiseKtorServerProbe", "io.arrow-kt:arrow-raise-ktor-server-jvm:$kettleArrowRelease")
     add("arrowRaiseKtorServerProbe", kotlin("stdlib"))
     add("kotlinReflectProbe", "org.jetbrains.kotlin:kotlin-reflect:$kettleKotlinVersion")
-    add("coroutineCompilerProbe", "org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettleKotlinLine21")
+    for ((version, probe) in coroutineCompilerProbes) {
+        add(probe.name, "org.jetbrains.kotlin:kotlin-compiler-embeddable:$version")
+    }
+    add(
+        coroutineCompilerProbes.getValue(coroutineCompilerVersions.first()).name,
+        "org.jetbrains.intellij.deps:trove4j:1.0.20200330",
+    )
 
     // The real arrow-raise-ktor-server(-resources) routing hosts and an in-memory ktor engine: the suspend-lambda
     // clone rows serve real requests through the rewritten hosts.
@@ -155,7 +197,7 @@ tasks.test {
     inputs.files(extContextFixture).withPropertyName("extContextFixtureJar")
     inputs.files(arrowRaiseKtorServerProbe).withPropertyName("arrowRaiseKtorServerClasspath")
     inputs.files(kotlinReflectProbe).withPropertyName("kotlinReflectJar")
-    inputs.files(coroutineCompilerProbe).withPropertyName("coroutineCompilerJar")
+    inputs.files(coroutineCompilerProbes.values).withPropertyName("coroutineCompilerJars")
     inputs.files(kettleRuntimeJar).withPropertyName("kettleRuntimeJarFile")
     // Captured at configuration time as FileCollections, not as resolved paths: a
     // CommandLineArgumentProvider is part of the task state the configuration cache serializes, and reading
@@ -167,7 +209,7 @@ tasks.test {
     val extContextFixtureFiles = files(extContextFixture)
     val arrowRaiseKtorServerFiles = files(arrowRaiseKtorServerProbe)
     val kotlinReflectFiles = files(kotlinReflectProbe)
-    val coroutineCompilerFiles = files(coroutineCompilerProbe)
+    val coroutineCompilerFiles = files(coroutineCompilerProbes.values)
     val kettleRuntimeFiles = files(kettleRuntimeJar)
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
@@ -177,7 +219,7 @@ tasks.test {
                 "-Dkettle.extContextFixture.jar=${extContextFixtureFiles.asPath}",
                 "-Dkettle.arrowRaiseKtorServer.classpath=${arrowRaiseKtorServerFiles.asPath}",
                 "-Dkettle.kotlinReflect.jar=${kotlinReflectFiles.asPath}",
-                "-Dkettle.coroutineCompiler.jar=${coroutineCompilerFiles.asPath}",
+                "-Dkettle.coroutineCompilers=${coroutineCompilerFiles.asPath}",
                 "-Dkettle.kettleRuntime.jar=${kettleRuntimeFiles.asPath}",
             )
         },
