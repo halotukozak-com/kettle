@@ -13,7 +13,6 @@ import org.jetbrains.kotlin.ir.declarations.IrDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrDeclarationWithVisibility
 import org.jetbrains.kotlin.ir.declarations.IrFunction
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
-import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.IrBlockBody
 import org.jetbrains.kotlin.ir.expressions.IrBody
 import org.jetbrains.kotlin.ir.expressions.IrCall
@@ -78,8 +77,8 @@ internal fun IrSimpleFunction.hostHoldsReifiedMarker(callees: InlineCalleeReader
  * part of the body when the post-compile clone of its class can rebuild it: its
  * supertypes are interfaces, and its body holds only the simple operators above, no `typeOf` or reified callee, no
  * nested object, callable reference, local function, suspend function that suspends or default value, and
- * reaches only public or internal members outside itself; the host may call its members but not keep it in a
- * variable of the object's own class. A non-suspend lambda in the host body
+ * reaches only public or internal members outside itself; the host may call its members and keep it in a local.
+ * A non-suspend lambda in the host body
  * that kotlinc compiles into a class of the host's own (handed to a non-inline function or a `noinline` parameter,
  * converted to a SAM type, or kept as a value) follows the object-expression rules, except that it may delegate to a reified callee as above.
  * Anything the scan cannot classify (a reified
@@ -295,12 +294,6 @@ private class ReifiedUseScan(
             }
         })
         return calls
-    }
-
-    override fun visitVariable(declaration: IrVariable): IrStatement {
-        val objectClass = declaration.type.classOrNull?.owner
-        markUnclassifiable(objectClass?.isAnonymousObject == true)
-        return super.visitVariable(declaration)
     }
 
     private val IrClass.isClonableObjectExpression: Boolean
