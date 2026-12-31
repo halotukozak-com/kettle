@@ -75,6 +75,7 @@ internal object ReifiedMemberRuntimeBacking {
                 forwarder.hostDescriptor,
                 forwarder.reifiedClassParams,
                 forwarder.reifiedKTypeParams,
+                isSuspend = ReifiedClassVariantRewriter.endsInContinuation(hostName, forwarder.hostDescriptor),
             ) ?: return
             val returnType = Type.getReturnType(forwarder.descriptor)
             methods += Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) {
@@ -87,7 +88,7 @@ internal object ReifiedMemberRuntimeBacking {
             forwarder: RuntimeBackingSpec.Forwarder,
             hostName: NonEmptyString,
         ): ReifiedSuspendStateMachine.Outcome? {
-            if (!forwarder.descriptor.takesContinuation()) return null
+            if (!ReifiedClassVariantRewriter.endsInContinuation(hostName, forwarder.hostDescriptor)) return null
             return ReifiedSuspendStateMachine.build(
                 ReifiedSuspendStateMachine.Request(
                     hostBytes = rootBytes,
@@ -187,7 +188,7 @@ internal object ReifiedMemberRuntimeBacking {
             bridge: NonEmptyString,
             bridgeDescriptor: Descriptor,
         ): ReifiedSuspendStateMachine.Outcome? {
-            if (!forwarder.defaultMethodDescriptor.takesContinuation()) return null
+            if (!ReifiedClassVariantRewriter.endsInContinuation(bridge, forwarder.defaultMethodDescriptor)) return null
             return ReifiedSuspendStateMachine.build(
                 ReifiedSuspendStateMachine.Request(
                     hostBytes = rootBytes,
@@ -205,9 +206,6 @@ internal object ReifiedMemberRuntimeBacking {
             )
         }
 
-        private fun Descriptor.takesContinuation(): Boolean =
-            Type.getArgumentTypes(this).any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
-
         /** The rewritten instructions of [hostName], or null after recording why it cannot be replayed. */
         private fun rewrite(
             name: NonEmptyString,
@@ -216,6 +214,7 @@ internal object ReifiedMemberRuntimeBacking {
             reified: List<NonEmptyString>,
             kTypes: List<NonEmptyString>,
             reportedHost: NonEmptyString = hostName,
+            isSuspend: Boolean = ReifiedClassVariantRewriter.endsInContinuation(hostName, hostDescriptor),
         ): List<(MethodVisitor) -> Unit>? {
             val result = ReifiedClassVariantRewriter.rewrite(
                 rootBytes,
@@ -226,6 +225,7 @@ internal object ReifiedMemberRuntimeBacking {
                 externalClassBytes,
                 kTypes.toSet(),
                 hostInstance = { it.visitVarInsn(Opcode.ALOAD, 0) },
+                isSuspend = isSuspend,
             )
             return when (result) {
                 is ReifiedClassVariantRewriter.Result.Skip -> {

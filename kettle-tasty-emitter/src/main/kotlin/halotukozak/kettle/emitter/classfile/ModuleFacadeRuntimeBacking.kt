@@ -21,6 +21,7 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgs
 import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsBridgingNothing
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.coroutines.CoroutineTransformerSource
+import halotukozak.kettle.emitter.coroutines.HostScan
 import halotukozak.kettle.emitter.coroutines.ReifiedSuspendStateMachine
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
@@ -354,9 +355,6 @@ internal object ModuleFacadeRuntimeBacking {
     }
         ?: facadeParams.lastIndex
 
-    private fun Descriptor.takesContinuation(): Boolean =
-        Type.getArgumentTypes(this).any { it.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR }
-
     /**
      * The variant of this reified suspend forwarder made by kotlinc's coroutine transformer, when the forwarder is the
      * plain shape that [hasOwnMethod] describes; null when it is some other shape.
@@ -388,6 +386,17 @@ internal object ModuleFacadeRuntimeBacking {
             transformers,
         )
     }
+
+    /** Whether the compiled host of this forwarder is a suspend function, which ends in its `Continuation`. */
+    private fun RuntimeBackingSpec.Forwarder.takesContinuation(): Boolean =
+        ReifiedClassVariantRewriter.endsInContinuation(hostName, hostDescriptor)
+
+    /**
+     * Whether the compiled body of [hostName] suspends at all. A suspend host that never suspends is an ordinary body
+     * that merely takes a continuation, which the plain rewrite replays whatever the shape of its forwarder.
+     */
+    private fun RuntimeBackingSpec.Forwarder.suspends(hostBytes: ByteArray, hostName: NonEmptyString): Boolean =
+        HostScan.of(hostBytes, hostName, hostDescriptor)?.hasSuspension != false
 
     private fun RuntimeBackingSpec.DefaultForwarder.bridgeStateMachineOf(
         facade: JvmInternalName,
@@ -439,7 +448,7 @@ internal object ModuleFacadeRuntimeBacking {
      * rewrites its arguments or its result around the host call (a vararg `Seq`, a bridged value class) is not.
      */
     private fun RuntimeBackingSpec.Forwarder.hasOwnMethod(): Boolean =
-        descriptor.takesContinuation() && varargElementInternalName == null && !directBridgeReturn &&
+        takesContinuation() && varargElementInternalName == null && !directBridgeReturn &&
             directBridgeParamIndices.isEmpty() && boxedReturn == null
 
     /**
@@ -731,6 +740,7 @@ internal object ModuleFacadeRuntimeBacking {
                                 externalClassBytes,
                                 forwarder.reifiedKTypeParams.toSet(),
                                 hostInstanceLoader(forwarder),
+                                isSuspend = forwarder.takesContinuation(),
                             )
                         ) {
                             is ReifiedClassVariantRewriter.Result.Ok -> {
@@ -914,7 +924,15 @@ internal object ModuleFacadeRuntimeBacking {
                             extraClasses.putAll(stateMachine.machine.extraClasses)
                             continue
                         }
-                        if (stateMachine is ReifiedSuspendStateMachine.Outcome.Declined) {
+                        val delegatesToOverload = hostBytes != null && (
+                            forwarder.reifiedDelegateDescriptor != null ||
+                                ReifiedDelegationRewriter.pairedOverload(
+                                    hostBytes,
+                                    effectiveHostName,
+                                    forwarder.hostDescriptor,
+                                ) != null
+                        )
+                        if (stateMachine is ReifiedSuspendStateMachine.Outcome.Declined && !delegatesToOverload) {
                             refuseReified(
                                 forwarder.hostInternalName,
                                 forwarder.hostName,
@@ -979,6 +997,9 @@ internal object ModuleFacadeRuntimeBacking {
                                     hostClassBytes,
                                     externalClassBytes,
                                     forwarder.reifiedKTypeParams.toSet(),
+                                    isSuspend =
+                                        forwarder.takesContinuation() &&
+                                            forwarder.suspends(hostBytes, effectiveHostName),
                                 )
                             ) {
                                 is ReifiedClassVariantRewriter.Result.Ok -> {
@@ -1086,7 +1107,13 @@ internal object ModuleFacadeRuntimeBacking {
                         val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
                         val bridge = NES($$"$${forwarder.hostName}$default")
                         val bridgeMachine =
-                            ifOrNull(hostBytes != null && forwarder.defaultMethodDescriptor.takesContinuation()) {
+                            ifOrNull(
+                                hostBytes != null &&
+                                    ReifiedClassVariantRewriter.endsInContinuation(
+                                        bridge,
+                                        forwarder.defaultMethodDescriptor,
+                                    ),
+                            ) {
                                 forwarder.bridgeStateMachineOf(
                                     moduleInternalName,
                                     bridge,
@@ -1109,7 +1136,15 @@ internal object ModuleFacadeRuntimeBacking {
                             extraClasses.putAll(bridgeMachine.machine.extraClasses)
                             continue
                         }
-                        if (bridgeMachine is ReifiedSuspendStateMachine.Outcome.Declined) {
+                        val bridgeDelegates = hostBytes != null && (
+                            forwarder.reifiedDelegateDescriptor != null ||
+                                ReifiedDelegationRewriter.pairedOverloadOfBridge(
+                                    hostBytes,
+                                    forwarder.hostName,
+                                    forwarder.defaultMethodDescriptor,
+                                ) != null
+                        )
+                        if (bridgeMachine is ReifiedSuspendStateMachine.Outcome.Declined && !bridgeDelegates) {
                             refuseReified(
                                 forwarder.hostInternalName,
                                 forwarder.hostName,
