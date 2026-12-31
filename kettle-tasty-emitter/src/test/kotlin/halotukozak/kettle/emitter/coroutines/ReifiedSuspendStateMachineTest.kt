@@ -68,6 +68,31 @@ class ReifiedSuspendStateMachineTest {
     }
 
     @Test
+    fun `a variant whose parameters differ from the host is declined`() {
+        val request = ReifiedSuspendStateMachine.Request(
+            hostBytes = hostBytes,
+            hostOwner = host,
+            hostName = NES("twoPoints"),
+            hostDescriptor = Descriptor("(Ljava/lang/Object;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;"),
+            variantOwner = host,
+            variantName = NES("twoPointsVariant"),
+            variantDescriptor = Descriptor(
+                "(Ljava/lang/Object;Lscala/runtime/BoxedUnit;Lkotlin/coroutines/Continuation;" +
+                    "Lscala/reflect/ClassTag;)Ljava/lang/Object;",
+            ),
+            reifiedParameters = [NES("T")],
+            hasKTypeEvidence = false,
+            access = access,
+        )
+        when (val outcome = ReifiedSuspendStateMachine.build(request, source)) {
+            is ReifiedSuspendStateMachine.Outcome.Declined ->
+                outcome.reason shouldContain "not the host with a ClassTag"
+
+            is ReifiedSuspendStateMachine.Outcome.Built -> error("a variant of other parameters was transformed")
+        }
+    }
+
+    @Test
     fun `a variant that takes something else than a class tag for its type is declined`() {
         val request = ReifiedSuspendStateMachine.Request(
             hostBytes = hostBytes,
