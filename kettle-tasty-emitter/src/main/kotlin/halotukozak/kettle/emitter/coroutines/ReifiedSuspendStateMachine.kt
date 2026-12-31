@@ -139,7 +139,9 @@ internal class ReifiedSuspendStateMachine(
         }
 
         private fun keepsHostParameters(request: Request): Boolean {
-            val variant = Type.getArgumentTypes(request.variantDescriptor).dropLast(request.reifiedParameters.size)
+            val arguments = Type.getArgumentTypes(request.variantDescriptor)
+            val trailing = arguments.takeLast(trailingOf(request))
+            val variant = arguments.dropLast(trailing.size).dropLast(request.reifiedParameters.size) + trailing
             return variant.map { it.descriptor } ==
                 Type.getArgumentTypes(request.hostDescriptor).map { it.descriptor }
         }

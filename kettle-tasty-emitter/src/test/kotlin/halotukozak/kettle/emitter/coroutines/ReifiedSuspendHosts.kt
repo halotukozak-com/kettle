@@ -113,6 +113,15 @@ suspend inline fun <reified T> anonymous(x: Any?): String {
     return probe.test().toString() + ":" + settled
 }
 
+suspend inline fun <reified T> nestedAnonymous(x: Any?): String {
+    val settled = settle(1)
+    val probe = object {
+        fun test() = x is T
+    }
+    val nested = arrayOf(arrayOf(probe))
+    return nested.size.toString() + nested[0].size + nested[0][0].test() + ":" + settled
+}
+
 object Greeter {
     @JvmField
     val greeting: String = String(charArrayOf('h', 'i'))
@@ -134,6 +143,20 @@ suspend inline fun <reified T : Enum<T>> enumByName(name: String): String {
 
 suspend fun record(n: Int) {
     Parking.recorded = park() + n
+}
+
+suspend inline fun <reified T> letsValue(
+    x: Any?,
+    n: Int,
+    crossinline block: suspend (Int) -> Int
+): String {
+    val result = n.let { block(it) }
+    return (x is T).toString() + ":" + result
+}
+
+suspend inline fun <reified T> withDefault(x: Any?, n: Int = 5): String {
+    val settled = settle(n)
+    return (x is T).toString() + ":" + settled
 }
 
 suspend inline fun <reified T> callsValue(

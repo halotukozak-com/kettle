@@ -64,7 +64,7 @@ internal class HostScan private constructor(
         private var hasStatefulSuspension = false
         private var hasForeignDynamicCall = false
         private var awaiting: Step? = null
-        private var zeroPending = false
+        private var markerKindPending = false
         private var beforeSuspendMarked = false
 
         override fun visitInsn(opcode: Opcode) {
@@ -75,7 +75,7 @@ internal class HostScan private constructor(
                     else -> Step.OTHER
                 },
             )
-            zeroPending = opcode == Opcode.ICONST_0
+            markerKindPending = opcode == Opcode.ICONST_0 || opcode == Opcode.ICONST_3
         }
 
         override fun visitMethodInsn(
@@ -89,7 +89,7 @@ internal class HostScan private constructor(
             val isMark = owner == JvmTypes.INLINE_MARKER && name == MARK
             val isSuspension = descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) ||
                 (!isMark && beforeSuspendMarked)
-            beforeSuspendMarked = isMark && (zeroPending || beforeSuspendMarked)
+            beforeSuspendMarked = isMark && (markerKindPending || beforeSuspendMarked)
             advance(
                 when {
                     isSuspension -> Step.SUSPEND_CALL
@@ -180,7 +180,7 @@ internal class HostScan private constructor(
          * then resumes the host's own caller and the host needs no state of its own.
          */
         private fun advance(step: Step) {
-            zeroPending = false
+            markerKindPending = false
             val expected = awaiting
             if (expected != null && step != expected) hasStatefulSuspension = true
             awaiting = when {

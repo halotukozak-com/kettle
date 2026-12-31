@@ -1,7 +1,9 @@
 package halotukozak.kettle.emitter.coroutines.bridge
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmNames
 import halotukozak.kettle.util.JvmTypes
+import halotukozak.kettle.util.asDescriptor
 import org.jetbrains.org.objectweb.asm.Opcodes
 import org.jetbrains.org.objectweb.asm.Type
 import org.jetbrains.org.objectweb.asm.tree.FieldInsnNode
@@ -75,8 +77,14 @@ internal class ClassClones(
         JvmTypes.CLASS_DESCRIPTOR.toString().repeat(2 * evidence.size) +
             if (clone.carriesKTypes) JvmTypes.KTYPE_DESCRIPTOR.toString().repeat(evidence.count { it.isKType }) else ""
 
-    private fun renamed(name: String): String = byOriginal[name]?.clone ?: name
+    private fun renamed(name: String): String =
+        if (Type.getObjectType(name).sort == Type.ARRAY) renamedDescriptor(name) else byOriginal[name]?.clone ?: name
 
-    private fun renamedDescriptor(descriptor: String): String =
-        byOriginal.values.fold(descriptor) { acc, each -> acc.replace("L${each.original};", "L${each.clone};") }
+    private fun renamedDescriptor(descriptor: String): String = byOriginal.values.fold(descriptor) { acc, each ->
+        acc
+            .replace(
+                JvmInternalName(each.original).asDescriptor().toString(),
+                JvmInternalName(each.clone).asDescriptor().toString(),
+            )
+    }
 }

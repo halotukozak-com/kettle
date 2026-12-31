@@ -237,6 +237,11 @@ class ReifiedSuspendStateMachineTest {
     }
 
     @Test
+    fun `a nested array of a cloned object is built from the clone`() {
+        resultOf("nestedAnonymous", OBJECT_ARGUMENT, [tag<String>()], ["a"]) shouldEqual "11true:11"
+    }
+
+    @Test
     fun `an instance host of another class runs on its instance and keeps it across the suspension`() {
         resultOf("greet", OBJECT_ARGUMENT, [tag<String>()], ["a"], greeter) shouldEqual "hi:true:11"
         resultOf("greet", OBJECT_ARGUMENT, [tag<String>()], [3], greeter) shouldEqual "hi:false:11"
@@ -271,6 +276,28 @@ class ReifiedSuspendStateMachineTest {
         )
 
         outcome.results.single().getOrNull() shouldEqual "true:11:31"
+    }
+
+    @Test
+    fun `a function value called through let suspends before its result is used`() {
+        val block: suspend (Int) -> Int = { n -> park() + n }
+        val outcome = run("letsValue", VALUE_ARGUMENTS, [tag<String>()], ["a", 2, block])
+
+        outcome.results.single().getOrNull() shouldEqual "true:12"
+    }
+
+    @Test
+    fun `a default bridge keeps its mask and marker after the evidence`() {
+        val machines = versions().map { version ->
+            built(
+                "withDefault\$default",
+                "(Ljava/lang/Object;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;",
+                "(Ljava/lang/Object;ILkotlin/coroutines/Continuation;${CLASS_TAG}ILjava/lang/Object;)Ljava/lang/Object;",
+                version,
+            )
+        }
+
+        machines.size shouldEqual versions().size
     }
 
     @Test
