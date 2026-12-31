@@ -26,6 +26,7 @@ import org.objectweb.asm.Label
 internal class HostScan private constructor(
     val isStatic: Boolean,
     val hasStatefulSuspension: Boolean,
+    val hasSuspension: Boolean,
     val instantiated: Set<JvmInternalName>,
     val singletonReads: Set<JvmInternalName>,
     private val members: Set<Member>,
@@ -53,6 +54,14 @@ internal class HostScan private constructor(
         }
     }
 
+    /**
+     * A suspension inside a `try` range is never a plain tail call: the callee may resume the host with an exception,
+     * which only a state machine can route to the handler.
+     */
+    private class ProtectedRange(val start: Label, val end: Label) {
+        var isOpen = false
+    }
+
     private enum class Step { INT_ONE, MARK, RETURN, SUSPEND_CALL, OTHER }
 
     private class Scanner(private val isStatic: Boolean, private val onEnd: (HostScan) -> Unit) :
@@ -62,6 +71,8 @@ internal class HostScan private constructor(
         private val instantiated = mutableSetOf<JvmInternalName>()
         private val singletonReads = mutableSetOf<JvmInternalName>()
         private var hasStatefulSuspension = false
+        private var hasSuspension = false
+        private val protectedRanges = mutableListOf<ProtectedRange>()
         private var hasForeignDynamicCall = false
         private var awaiting: Step? = null
         private var markerKindPending = false
@@ -90,6 +101,10 @@ internal class HostScan private constructor(
             val isSuspension = descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL) ||
                 (!isMark && beforeSuspendMarked)
             beforeSuspendMarked = isMark && (markerKindPending || beforeSuspendMarked)
+            if (isSuspension) {
+                hasSuspension = true
+                if (protectedRanges.any { it.isOpen }) hasStatefulSuspension = true
+            }
             advance(
                 when {
                     isSuspension -> Step.SUSPEND_CALL
@@ -138,12 +153,21 @@ internal class HostScan private constructor(
             type: Type
         ) {
             types += type.internalName
+            protectedRanges += ProtectedRange(start, end)
+        }
+
+        override fun visitLabel(label: Label) {
+            for (range in protectedRanges) {
+                if (range.start == label) range.isOpen = true
+                if (range.end == label) range.isOpen = false
+            }
         }
 
         override fun visitEnd() = onEnd(
             HostScan(
                 isStatic,
                 hasStatefulSuspension,
+                hasSuspension,
                 instantiated,
                 singletonReads,
                 members,
