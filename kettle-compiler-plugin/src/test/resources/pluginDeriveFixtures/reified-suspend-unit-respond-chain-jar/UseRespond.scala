@@ -9,6 +9,7 @@ import scala.concurrent.duration.DurationInt
 object UseRespond {
   def run: String = {
     val sending = Future.fromSuspend(new Call().respondWithType[String]("ok", "body"))
+    assert(!sending.isCompleted)
     release(7)
     Await.result(sending, 10.seconds)
     sentValue()

@@ -1613,7 +1613,7 @@ internal object ReifiedClassVariantRewriter {
         }
 
         private fun pointRefusal(): String? {
-            val unknown = statefulCalls.last().refusal
+            val unknown = statefulCalls.last().refusal ?: prefix.nullAssignedInLoop
             val misaligned = statefulCalls.firstOrNull { !it.aligned }
             val unspillable = statefulCalls.flatMap { it.held }.firstNotNullOfOrNull(::heldRefusal)
             val inaccessible = statefulCalls.flatMap { it.locals.values }.firstNotNullOfOrNull { local ->
