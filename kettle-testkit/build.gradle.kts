@@ -1141,6 +1141,9 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(testFixtures(project(":kettle-util")))
     testRuntimeOnly(libs.junit.platform.launcher)
+    // The derivation of a reified suspend function runs kotlinc's coroutine transformer from the compiler already
+    // loaded in the process; the product never bundles it.
+    testRuntimeOnly("org.jetbrains.kotlin:kotlin-compiler-embeddable:$kettlePinnedKotlinVersion")
     // DataEnumSealedFixtureHygieneTest: ClassNode-level InnerClasses/SourceFile reads
     // (same asm-tree recipe kettle-metadata-frontend/src/main already uses).
     testImplementation(libs.asm.tree)

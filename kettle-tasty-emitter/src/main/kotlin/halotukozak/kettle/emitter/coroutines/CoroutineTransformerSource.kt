@@ -64,11 +64,24 @@ internal class CoroutineTransformerSource(
     private fun troveJar(): Path? = classpath.firstOrNull { it.name.startsWith(TROVE_JAR_PREFIX) && it.isRegularFile() }
         ?: jarOfResource(TROVE_PROBE)
 
-    private fun runtimeJar(): Path? = Unit::class.java.protectionDomain
-        ?.codeSource
-        ?.location
-        ?.let { Path.of(it.toURI()) }
-        ?.takeIf { it.exists() }
+    /**
+     * The Kotlin standard library the compiler runs on. A derived standard library on the class path declares the same
+     * classes with Scala parents, which kotlinc cannot run on, so a jar named `kotlin-stdlib` that is not derived wins over the first one.
+     */
+    private fun runtimeJar(): Path? {
+        val loaders = listOfNotNull(Thread.currentThread().contextClassLoader, ClassLoader.getSystemClassLoader())
+        val jars = loaders
+            .flatMap { it.getResources(STDLIB_PROBE).toList() }
+            .mapNotNull { (it.openConnection() as? JarURLConnection)?.jarFileURL?.toURI()?.let(Path::of) }
+            .filter { it.exists() }
+        return jars.firstOrNull { it.name.startsWith(STDLIB_JAR_PREFIX) && DERIVED_MARK !in it.name }
+            ?: jars.firstOrNull()
+            ?: Unit::class.java.protectionDomain
+                ?.codeSource
+                ?.location
+                ?.let { Path.of(it.toURI()) }
+                ?.takeIf { it.exists() }
+    }
 
     private fun versionOf(jar: Path): CompilerVersion? = JarFile(jar.toFile()).use { file ->
         val text = file.manifest?.mainAttributes?.getValue(VERSION) ?: return null
@@ -103,4 +116,7 @@ private fun jarOfResource(name: String): Path? {
     return Path.of(connection.jarFileURL.toURI()).takeIf { it.exists() }
 }
 
+private const val STDLIB_PROBE = "kotlin/Unit.class"
+private const val STDLIB_JAR_PREFIX = "kotlin-stdlib"
+private const val DERIVED_MARK = "derived"
 private const val COMPILER_PROBE = "org/jetbrains/kotlin/codegen/ClassBuilder.class"
