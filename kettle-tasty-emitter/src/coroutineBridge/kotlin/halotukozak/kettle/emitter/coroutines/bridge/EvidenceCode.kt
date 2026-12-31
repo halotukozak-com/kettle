@@ -77,13 +77,13 @@ internal class EvidenceCode(private val evidence: ReifiedEvidence, private val s
         checkcastUnlessObject(bound)
     }
 
-    /** `T::class.java`, and for a class literal of `Array<T>` nested [rank] times the class of an empty array of the box. */
+    /**
+     * `T::class.java`, which is the box of a primitive as kotlinc inlines it, and for a class literal of `Array<T>`
+     * nested [rank] times the class of an empty array of the box.
+     */
     fun classLiteral(rank: Int): InsnList = code {
-        if (rank == 0) {
-            add(rawClass())
-            return@code
-        }
         add(boxedClass())
+        if (rank == 0) return@code
         repeat(rank) {
             add(InsnNode(Opcodes.ICONST_0))
             invoke(Opcodes.INVOKESTATIC, JvmTypes.REFLECT_ARRAY, JvmNames.NEW_INSTANCE, CLASS_AND_INT_TO_OBJECT)

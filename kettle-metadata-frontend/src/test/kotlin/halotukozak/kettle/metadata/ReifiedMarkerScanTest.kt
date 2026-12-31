@@ -804,7 +804,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a suspend host whose returned suspend call sits in a try block is not simple`() {
+    fun `a suspend host whose returned suspend call sits in a try block is simple`() {
         val bytes = hostClass {
             suspendMethod("guarded") {
                 val start = Label()
@@ -819,11 +819,11 @@ class ReifiedMarkerScanTest {
             }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("guarded"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("guarded"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
 
     @Test
-    fun `a suspend host that hands a placeholder continuation to its returned suspend call is not simple`() {
+    fun `a suspend host that hands a placeholder continuation to its returned suspend call is simple`() {
         val bytes = hostClass {
             suspendMethod("placeholder") {
                 visitVarInsn(Opcodes.ALOAD, 0)
@@ -835,11 +835,11 @@ class ReifiedMarkerScanTest {
             }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("placeholder"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("placeholder"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
 
     @Test
-    fun `a suspend host that overwrites its continuation before a returned suspend call is not simple`() {
+    fun `a suspend host that overwrites its continuation before a returned suspend call is simple`() {
         val bytes = hostClass {
             suspendMethod("rebound") {
                 visitInsn(Opcodes.ACONST_NULL)
@@ -848,7 +848,7 @@ class ReifiedMarkerScanTest {
             }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("rebound"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("rebound"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
 
     @Test
@@ -917,7 +917,7 @@ class ReifiedMarkerScanTest {
     }
 
     @Test
-    fun `a suspend host that hands a local holding another value to a suspend call is not simple`() {
+    fun `a suspend host that hands a local holding another value to a suspend call is simple`() {
         val bytes = hostClass {
             suspendMethod("otherLocal") {
                 visitVarInsn(Opcodes.ALOAD, 0)
@@ -934,7 +934,7 @@ class ReifiedMarkerScanTest {
             }
         }
 
-        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("otherLocal"), Descriptor(SUSPEND_DESC)).shouldBeFalse()
+        AsmClassFacts.reifiedMarkersAreSimple(bytes, NES("otherLocal"), Descriptor(SUSPEND_DESC)).shouldBeTrue()
     }
 
     @Test

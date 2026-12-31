@@ -10,6 +10,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.ParsingOptions
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.reified.AnonymousClassCloner
+import halotukozak.kettle.emitter.reified.CapturedSuperclass
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.util.Descriptor
 import halotukozak.kettle.util.JvmInternalName
@@ -60,8 +61,11 @@ internal class ReifiedSuspendStateMachine(
     sealed interface Outcome {
         class Built(val machine: ReifiedSuspendStateMachine) : Outcome
 
-        /** The coroutine transformer does not apply; [reason] is null when the host simply needs no state machine. */
-        class Declined(val reason: String?) : Outcome
+        /** The coroutine transformer does not apply to the host, which has no other way to be made. */
+        class Declined(val reason: String) : Outcome {
+            fun refusal(host: NonEmptyString, descriptor: Descriptor): String =
+                "kettle: cannot rewrite reified suspend $host$descriptor -- $reason; skipped"
+        }
     }
 
     companion {
@@ -73,7 +77,8 @@ internal class ReifiedSuspendStateMachine(
         fun build(request: Request, source: CoroutineTransformerSource): Outcome {
             val scan = HostScan.of(request.hostBytes, request.hostName, request.hostDescriptor)
             val movesToAnotherClass = request.variantOwner != request.hostOwner
-            val evidence = evidenceTypesOf(request)
+            val captured = scan?.let { capturedOf(request, it) }.orEmpty()
+            val evidence = evidenceTypesOf(request, captured)
             return when {
                 scan == null -> Outcome.Declined("the host class declares no method ${request.hostName}")
 
@@ -91,12 +96,17 @@ internal class ReifiedSuspendStateMachine(
                             "the host is an instance method of the class ${request.hostOwner}, which is not public",
                         )
 
-                movesToAnotherClass && scan.inaccessibleReason(request.access) != null ->
-                    Outcome.Declined(scan.inaccessibleReason(request.access))
-
-                else -> transform(request, scan, evidence, source)
+                else -> inaccessible(request, scan, movesToAnotherClass)
+                    ?: transform(request, scan, evidence, captured, source)
             }
         }
+
+        private fun inaccessible(
+            request: Request,
+            scan: HostScan,
+            movesToAnotherClass: Boolean
+        ): Outcome.Declined? =
+            if (movesToAnotherClass) scan.inaccessibleReason(request.access)?.let(Outcome::Declined) else null
 
         /** The clones of the classes the host instantiates that kotlinc left marker-bearing, or the reason one cannot be made. */
         private fun clonesOf(
@@ -124,17 +134,41 @@ internal class ReifiedSuspendStateMachine(
         /** The parameters a `$default` bridge takes after its continuation: the mask and the marker. */
         private fun trailingOf(request: Request): Int = if (request.hostName.endsWith(DEFAULT_SUFFIX)) 2 else 0
 
-        /** The `ClassTag` or `KType` the variant takes for each reified parameter, or null when it takes anything else. */
-        private fun evidenceTypesOf(request: Request): List<JvmInternalName>? {
+        /**
+         * The classes the host instantiates that capture a reified type in their generic superclass, with the index of
+         * that type among the reified parameters.
+         */
+        private fun capturedOf(request: Request, scan: HostScan): List<KotlincCoroutineTransformer.CapturedClass> {
+            val own = "${request.hostOwner}\$"
+            return scan.instantiated.filter { it.startsWith(own) }.mapNotNull { name ->
+                val found = request.inputClassBytes(name)?.let(CapturedSuperclass::of) ?: return@mapNotNull null
+                val index = request.reifiedParameters.indexOf(found.typeVariable)
+                if (index < 0) null else KotlincCoroutineTransformer.CapturedClass(name, index)
+            }
+        }
+
+        /**
+         * The `ClassTag` or `KType` the variant takes for each reified parameter, or, for a parameter a class of [captured]
+         * reads back from its generic superclass, the object type it takes instead; null when it takes anything else.
+         */
+        private fun evidenceTypesOf(
+            request: Request,
+            captured: List<KotlincCoroutineTransformer.CapturedClass>,
+        ): List<JvmInternalName>? {
             val known = mapOf(
                 JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR to JvmTypes.SCALA_CLASS_TAG,
                 JvmTypes.KTYPE_DESCRIPTOR to JvmTypes.KTYPE,
             )
+            val capturedIndices = captured.map { it.evidenceIndex }.toSet()
             val types = Type
                 .getArgumentTypes(request.variantDescriptor)
                 .dropLast(trailingOf(request))
                 .takeLast(request.reifiedParameters.size)
-                .map { known[it.descriptor] }
+                .mapIndexed { index, type ->
+                    known[type.descriptor] ?: type.internalName.takeIf {
+                        index in capturedIndices && type.sort == Type.Sort.OBJECT
+                    }
+                }
             return if (null in types) null else types.filterNotNull()
         }
 
@@ -150,7 +184,8 @@ internal class ReifiedSuspendStateMachine(
             request: Request,
             scan: HostScan,
             evidence: List<JvmInternalName>,
-            source: CoroutineTransformerSource
+            captured: List<KotlincCoroutineTransformer.CapturedClass>,
+            source: CoroutineTransformerSource,
         ): Outcome = when (val availability = source.transformer()) {
             is CoroutineTransformerSource.Availability.Unavailable -> Outcome.Declined(availability.reason)
 
@@ -175,6 +210,7 @@ internal class ReifiedSuspendStateMachine(
                             KotlincCoroutineTransformer.ClassClone(original, clone, cloner.carriesKTypes(original))
                         },
                         trailingOf(request),
+                        captured,
                     ),
                 )
                 when (outcome) {
@@ -286,7 +322,3 @@ internal class ReifiedSuspendStateMachine(
         override fun visitParameter(name: NonEmptyString, access: AccessFlag) = Unit
     }
 }
-
-/** What a refusal of the hand-built path says when the coroutine transformer was the other way to make the variant. */
-internal fun String?.asReasonSuffix(): String =
-    this?.let { " (kotlinc's coroutine transformer was not used: $it)" }.orEmpty()

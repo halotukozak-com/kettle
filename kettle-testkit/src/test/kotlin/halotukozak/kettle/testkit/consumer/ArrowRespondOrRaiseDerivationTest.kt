@@ -3,7 +3,6 @@ package halotukozak.kettle.testkit.consumer
 import halotukozak.kettle.consumer.DerivedJarAssembler
 import halotukozak.kettle.util.ZipFile
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.equals.shouldEqual
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.string.shouldContain
 import org.junit.jupiter.api.Test
@@ -28,7 +27,7 @@ class ArrowRespondOrRaiseDerivationTest {
 
     @Test
     @Timeout(15, unit = TimeUnit.MINUTES)
-    fun `the plain respondOrRaise derives as a KType variant with its default bridge and the errorResponse one stays refused`(
+    fun `the plain respondOrRaise and the errorResponse one derive as KType variants with their default bridge`(
         @TempDir tmp: Path,
     ) {
         val files = System
@@ -42,8 +41,7 @@ class ArrowRespondOrRaiseDerivationTest {
             .assemble(jar, files - jar + listOf(kettleRuntimeJar), tmp.resolve("work"), tmp.resolve("derived.jar"))
 
         val refused = derived.mapperUnsupported.filter { it.declarationName.toString().endsWith("respondOrRaise") }
-        refused.size shouldEqual 1
-        refused.single().reason.toString() shouldContain "reified type parameter"
+        refused.shouldBeEmpty()
         derived.skipped.shouldBeEmpty()
         val facade = ZipFile(derived.jar.toFile()).use { zip ->
             zip.getBytes("arrow/raise/ktor/server/response/RespondOrRaise\$package\$.class").shouldNotBeNull()

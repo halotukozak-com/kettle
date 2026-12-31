@@ -130,10 +130,7 @@ internal object AsmClassFacts {
                 insn.isCapturedNew(JvmInternalName(node.name), classBytes, capturableTypeVariables) ||
                     insn.isSimpleForClassVariant(JvmInternalName(node.name), classBytes)
             }
-        } && (
-            !host.desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) ||
-                methods.all { it.suspendCallsOnlyInTailPosition() || it.everySuspensionResultIsUsed() }
-        )
+        }
     }
 
     /**
@@ -288,215 +285,6 @@ internal object AsmClassFacts {
             .flatMap { it.instantiatedFamily(owner) }
             .flatMap { nestedTypeOfNames(JvmInternalName(it), owner, classBytes, visited) }
         return typeOfNames(node.methods) + deeper
-    }
-
-    /**
-     * A suspend host is rewritable by replaying it only when it has no state machine: an `inline` suspend function compiles to a
-     * plain body that the variant replays with its own `Continuation`. That is sound when every suspension point (a
-     * call taking the trailing `Continuation`, or a call kotlinc brackets with the before-suspend inline marker)
-     * passes the host's own, never reassigned `Continuation`, returns its result straight away, so a
-     * `COROUTINE_SUSPENDED` goes up unchanged and the callee later resumes the caller with the host's own result,
-     * and lies outside every `try` range, whose handler a failure delivered on resumption would bypass.
-     */
-    private fun MethodNode.suspendCallsOnlyInTailPosition(): Boolean {
-        val continuationSlot = continuationSlot()
-        val suspensionPoints = instructions.filterIsInstance<MethodInsnNode>().filter { it.isSuspensionPoint() }
-        if (suspensionPoints.isEmpty()) return true
-        val guarded = tryCatchBlocks.map { instructions.indexOf(it.start) until instructions.indexOf(it.end) }
-        val continuationReassigned = instructions.any {
-            it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
-        }
-        return !continuationReassigned && suspensionPoints.all { call ->
-            val index = instructions.indexOf(call)
-            (call.returnsResultOrUnit() || call.returnsHeldLocal(continuationSlot)) &&
-                call.previousRealInsnSkippingInlineMarkers().let {
-                    it is VarInsnNode && it.opcode == Opcodes.ALOAD && it.`var` == continuationSlot
-                } &&
-                guarded.none { index in it }
-        }
-    }
-
-    /**
-     * A suspend host whose suspension points all have their result used (cast, then stored) or returned straight away,
-     * with at least one used: kotlinc
-     * compiles it into one linear body that never checks for `COROUTINE_SUSPENDED`, which Kettle turns into a state
-     * machine of its own. Each call must be static and take the host's own, never reassigned `Continuation`; how the
-     * operand stack looks at a call is left to the rewrite, which refuses what it cannot spill.
-     */
-    private fun MethodNode.everySuspensionResultIsUsed(): Boolean {
-        val continuationSlot = continuationSlot()
-        val calls = instructions.filterIsInstance<MethodInsnNode>().filter { it.isSuspensionPoint() }
-        val continuationReassigned = instructions.any {
-            it is VarInsnNode && it.opcode == Opcodes.ASTORE && it.`var` == continuationSlot
-        }
-        val beforeMarkers = instructions.count { it.isInlineMarkerCall(BEFORE_SUSPEND_MARKER) }
-        val placeholders = calls.any { !it.previousRealInsnSkippingInlineMarkers().isLoadOf(continuationSlot) }
-        if (placeholders && beforeMarkers > calls.size) return false
-        return calls.any { it.needsStateMachine(continuationSlot) } && !continuationReassigned && calls.all { call ->
-            (call.isStaticSuspendCall() || call.isFunctionValueCall()) &&
-                call.previousRealInsnSkippingInlineMarkers().loadsContinuation(continuationSlot) &&
-                call.resultIsUsedOrReturnedOrDropped(continuationSlot)
-        }
-    }
-
-    private fun MethodInsnNode.isStaticSuspendCall(): Boolean =
-        (opcode == Opcodes.INVOKESTATIC || opcode == Opcodes.INVOKEVIRTUAL) && desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)
-
-    private fun MethodInsnNode.isFunctionValueCall(): Boolean = opcode == Opcodes.INVOKEINTERFACE &&
-        !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) && (followsBeforeSuspendMarker() || followsFakeContinuation())
-
-    /** The call of an inlined suspend lambda is handed `aconst_null` as its continuation, behind the inline-suspend marker. */
-    private fun MethodInsnNode.followsFakeContinuation(): Boolean {
-        val load = previousRealInsn()
-        return load?.opcode == Opcodes.ACONST_NULL && load.previousRealInsn().isInlineMarkerCall(INLINE_SUSPEND_MARKER)
-    }
-
-    private fun MethodInsnNode.needsStateMachine(continuationSlot: Int): Boolean {
-        val dropped = nextRealInsnSkippingInlineMarkers()?.opcode == Opcodes.POP
-        return resultIsUsed() || (dropped && !returnsResultOrUnit() && !returnsHeldLocal(continuationSlot))
-    }
-
-    private fun MethodInsnNode.resultIsUsed(): Boolean {
-        val result = nextRealInsnSkippingInlineMarkers()
-        return result?.opcode == Opcodes.CHECKCAST || result?.opcode == Opcodes.ASTORE || result.isReifiedAsCast()
-    }
-
-    private fun MethodInsnNode.resultIsUsedOrReturnedOrDropped(continuationSlot: Int): Boolean {
-        val next = nextRealInsnSkippingInlineMarkers()?.opcode
-        val placeholder = !previousRealInsnSkippingInlineMarkers().isLoadOf(continuationSlot)
-        return resultIsUsed() || returnsResultOrUnit() || next == Opcodes.POP || (placeholder && next == Opcodes.GOTO)
-    }
-
-    private fun AbstractInsnNode?.isLoadOf(slot: Int): Boolean =
-        this is VarInsnNode && opcode == Opcodes.ALOAD && `var` == slot
-
-    /**
-     * Whether the call's result is returned straight away, or popped and replaced by `Unit` right before the return;
-     * the variant turns the second shape into the first, so a `COROUTINE_SUSPENDED` from a `Unit` callee goes up too.
-     */
-    private fun MethodInsnNode.returnsResultOrUnit(): Boolean {
-        val next = nextRealInsnSkippingInlineMarkers()
-        if (next?.opcode == Opcodes.ARETURN || next.isReifiedAsCastThenReturn()) return true
-        if (next?.opcode != Opcodes.POP || !desc.endsWith(SUSPEND_DESCRIPTOR_TAIL)) return false
-        val unit = next.nextRealInsn()
-        return unit is FieldInsnNode && unit.isUnitInstance() && unit.nextRealInsn()?.opcode == Opcodes.ARETURN
-    }
-
-    /**
-     * Whether the call's result is dropped and a local that is not the continuation is returned right after:
-     * `pop; aload local; areturn`. The local holds a value the host computed before the call, so the variant has the
-     * callee resume its caller with that value, and returns it after a direct return.
-     */
-    private fun MethodInsnNode.returnsHeldLocal(continuationSlot: Int): Boolean {
-        val pop = nextRealInsnSkippingInlineMarkers()
-        if (pop?.opcode != Opcodes.POP) return false
-        val load = pop.nextRealInsn() as? VarInsnNode
-        return load != null && load.opcode == Opcodes.ALOAD && load.`var` != continuationSlot &&
-            load.nextRealInsnSkippingNops()?.opcode == Opcodes.ARETURN
-    }
-
-    /**
-     * The `as T` of a reified type parameter, returned straight away: `iconst kind; ldc "T"; reifiedOperationMarker;
-     * checkcast; areturn`. The variant casts the value of a direct return itself and has the callee resume its caller
-     * through a continuation that casts too.
-     */
-    private fun AbstractInsnNode?.isReifiedAsCastThenReturn(): Boolean {
-        if (this?.isMarkerArgument() != true) return false
-        val marker = nextRealInsn()?.nextRealInsn() as? MethodInsnNode ?: return false
-        val cast = marker.nextRealInsn()
-        return marker.isReifiedMarker() && marker.markerKind() == AS_MARKER_KIND &&
-            cast?.opcode == Opcodes.CHECKCAST && cast.nextRealInsnSkippingNops()?.opcode == Opcodes.ARETURN
-    }
-
-    /** The `as T` of a reified type parameter applied to the value on the stack: `iconst kind; ldc "T"; reifiedOperationMarker; checkcast`. */
-    private fun AbstractInsnNode?.isReifiedAsCast(): Boolean {
-        if (this?.isMarkerArgument() != true) return false
-        val marker = nextRealInsn()?.nextRealInsn() as? MethodInsnNode ?: return false
-        return marker.isReifiedMarker() && marker.markerKind() == AS_MARKER_KIND &&
-            marker.nextRealInsn()?.opcode == Opcodes.CHECKCAST
-    }
-
-    private fun AbstractInsnNode.nextRealInsnSkippingNops(): AbstractInsnNode? {
-        var next = nextRealInsn()
-        while (next != null && (next.opcode == Opcodes.NOP || next.isJumpToNextInsn())) next = next.nextRealInsn()
-        return next
-    }
-
-    private fun FieldInsnNode.isUnitInstance(): Boolean =
-        opcode == Opcodes.GETSTATIC && owner == UNIT_OWNER && name == INSTANCE_FIELD &&
-            desc == JvmTypes.KOTLIN_UNIT_DESCRIPTOR.toString()
-
-    /** The local slot of the last `Continuation` parameter, which a `$default` sibling follows with its mask. */
-    private fun MethodNode.continuationSlot(): Int {
-        val arguments = Type.getArgumentTypes(desc)
-        val leading = if (access and Opcodes.ACC_STATIC == 0) 1 else 0
-        val continuation = arguments.indexOfLast { it.descriptor == CONTINUATION_DESCRIPTOR }
-        return leading + arguments.take(continuation).sumOf { it.size }
-    }
-
-    private fun MethodInsnNode.isSuspensionPoint(): Boolean =
-        desc.endsWith(SUSPEND_DESCRIPTOR_TAIL) || followsBeforeSuspendMarker() ||
-            (opcode == Opcodes.INVOKEINTERFACE && followsFakeContinuation())
-
-    /** The call comes right after `InlineMarker.mark(0)`, possibly with other markers, such as the `Unit` result one, between. */
-    private fun MethodInsnNode.followsBeforeSuspendMarker(): Boolean {
-        var previous = previousRealInsn()
-        while (previous.isInlineMarkerCall()) {
-            val argument = previous?.previousRealInsn()
-            if (argument is InsnNode && argument.opcode == Opcodes.ICONST_0 + BEFORE_SUSPEND_MARKER) return true
-            previous = argument?.previousRealInsn()
-        }
-        return false
-    }
-
-    private fun MethodInsnNode.nextRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
-        var next = this.next
-        while (next != null) {
-            when {
-                next.opcode < 0 -> next = next.next
-
-                next is MethodInsnNode && next.owner == INLINE_MARKER -> next = next.next
-
-                next.opcode == Opcodes.NOP || next.isJumpToNextInsn() -> next = next.next
-
-                next.isMarkerArgument() ->
-                    if (next.next.isInlineMarkerCall()) next = next.next else return next
-
-                else -> return next
-            }
-        }
-        return null
-    }
-
-    /**
-     * The host's own `Continuation`, or the null placeholder kotlinc passes in the compiled copy of an inline suspend
-     * function: `aconst_null`, or a load of a local that was last stored a null constant.
-     */
-    private fun AbstractInsnNode?.loadsContinuation(continuationSlot: Int): Boolean = when {
-        this is VarInsnNode && opcode == Opcodes.ALOAD && `var` == continuationSlot -> true
-        this?.opcode == Opcodes.ACONST_NULL -> true
-        this is VarInsnNode && opcode == Opcodes.ALOAD -> holdsNullConstant()
-        else -> false
-    }
-
-    private fun VarInsnNode.holdsNullConstant(): Boolean {
-        var previous = this.previous
-        while (previous != null) {
-            if (previous is VarInsnNode && previous.opcode == Opcodes.ASTORE && previous.`var` == `var`) {
-                return previous.previousRealInsn()?.opcode == Opcodes.ACONST_NULL
-            }
-            previous = previous.previous
-        }
-        return false
-    }
-
-    private fun MethodInsnNode.previousRealInsnSkippingInlineMarkers(): AbstractInsnNode? {
-        var previous = previousRealInsn()
-        while (previous is MethodInsnNode && previous.owner == INLINE_MARKER) {
-            val argument = previous.previousRealInsn()
-            previous = if (argument?.isMarkerArgument() == true) argument.previousRealInsn() else return argument
-        }
-        return previous
     }
 
     /** The `goto` that older kotlinc lines leave after an inlined call, to the instruction that follows it anyway. */
@@ -689,8 +477,6 @@ internal object AsmClassFacts {
     private const val TYPE_SWITCH = "typeSwitch"
     private const val REIFIED_MARKER = "reifiedOperationMarker"
     private val INLINE_MARKER = JvmTypes.INLINE_MARKER.toString()
-    private const val BEFORE_SUSPEND_MARKER = 0
-    private const val INLINE_SUSPEND_MARKER = 3
     private val CONTINUATION_DESCRIPTOR = JvmTypes.CONTINUATION_DESCRIPTOR.toString()
     private val SUSPEND_DESCRIPTOR_TAIL = JvmTypes.SUSPEND_DESCRIPTOR_TAIL
     private val INSTANCE_FIELD = JvmNames.INSTANCE.toString()
@@ -698,12 +484,10 @@ internal object AsmClassFacts {
 
     private val SUSPEND_LAMBDA = JvmTypes.SUSPEND_LAMBDA.toString()
     private val CONTINUATION_IMPL = JvmTypes.CONTINUATION_IMPL.toString()
-    private val UNIT_OWNER = JvmTypes.KOTLIN_UNIT.toString()
 
     private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")
 
     /** The `reifiedOperationMarker` kind of `typeOf<T>()`. */
-    private const val AS_MARKER_KIND = 1
     private const val TYPE_OF_MARKER_KIND = 6
 
     /**
