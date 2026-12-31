@@ -173,6 +173,11 @@ internal class EvidenceCode(private val evidence: ReifiedEvidence, private val s
     private fun load(): VarInsnNode = VarInsnNode(Opcodes.ALOAD, slot)
 
     private fun rawClass(): InsnList = code {
+        if (!evidence.isKType && !evidence.isClassTag) {
+            refuse(
+                "the evidence ${evidence.name} is the object of a generic superclass, which holds no class to test or read",
+            )
+        }
         add(load())
         if (evidence.isKType) {
             classOfKType()

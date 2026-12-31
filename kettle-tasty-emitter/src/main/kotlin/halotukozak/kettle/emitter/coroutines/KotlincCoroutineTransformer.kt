@@ -34,7 +34,11 @@ internal class KotlincCoroutineTransformer private constructor(
     )
 
     /** A class that captures the reified type of the evidence at [evidenceIndex] in its generic superclass. */
-    class CapturedClass(val name: JvmInternalName, val evidenceIndex: Int)
+    class CapturedClass(
+        val name: JvmInternalName,
+        val evidenceIndex: Int,
+        val superclass: JvmInternalName
+    )
 
     /** A class the host instantiates and the clone that stands in for it, which takes the evidence of the reified types. */
     class ClassClone(
@@ -68,7 +72,7 @@ internal class KotlincCoroutineTransformer private constructor(
             request.needsStateMachine,
             request.clones.map { listOf(it.original.toString(), it.clone.toString(), it.carriesKTypes.toString()) },
             request.trailingCount,
-            request.captured.map { listOf(it.name.toString(), it.evidenceIndex.toString()) },
+            request.captured.map { listOf(it.name.toString(), it.evidenceIndex.toString(), it.superclass.toString()) },
         ) as List<*>
         Outcome.Built(classes[0] as ByteArray, (classes[1] as ByteArray).takeIf { it.isNotEmpty() })
     } catch (failure: InvocationTargetException) {

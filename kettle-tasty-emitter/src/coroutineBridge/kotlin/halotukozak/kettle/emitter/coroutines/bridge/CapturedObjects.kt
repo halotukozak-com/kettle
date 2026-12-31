@@ -3,6 +3,7 @@ package halotukozak.kettle.emitter.coroutines.bridge
 import halotukozak.kettle.util.JvmNames
 import org.jetbrains.org.objectweb.asm.Opcodes
 import org.jetbrains.org.objectweb.asm.tree.AbstractInsnNode
+import org.jetbrains.org.objectweb.asm.tree.FieldInsnNode
 import org.jetbrains.org.objectweb.asm.tree.InsnList
 import org.jetbrains.org.objectweb.asm.tree.MethodInsnNode
 import org.jetbrains.org.objectweb.asm.tree.MethodNode
@@ -14,7 +15,11 @@ import org.jetbrains.org.objectweb.asm.tree.VarInsnNode
  * The host takes the object of that superclass from its caller, so `new Class; dup; invokespecial <init>()V` becomes
  * a load of that evidence.
  */
-internal class CapturedClass(val name: String, val evidenceIndex: Int)
+internal class CapturedClass(
+    val name: String,
+    val evidenceIndex: Int,
+    val superclass: String
+)
 
 internal class CapturedObjects(
     private val evidence: List<ReifiedEvidence>,
@@ -31,7 +36,31 @@ internal class CapturedObjects(
             val captured = byName[creation.desc] ?: continue
             replace(method.instructions, creation, captured)
         }
+        retarget(method)
     }
+
+    /** The object is now of its superclass, so every later use that names the class it was created from names the superclass. */
+    private fun retarget(method: MethodNode) {
+        val superclasses = byName.mapValues { it.value.superclass }
+        for (instruction in method.instructions) {
+            when (instruction) {
+                is MethodInsnNode -> {
+                    instruction.owner = superclasses[instruction.owner] ?: instruction.owner
+                    instruction.desc = replacedIn(instruction.desc, superclasses)
+                }
+
+                is FieldInsnNode -> {
+                    instruction.owner = superclasses[instruction.owner] ?: instruction.owner
+                    instruction.desc = replacedIn(instruction.desc, superclasses)
+                }
+
+                is TypeInsnNode -> instruction.desc = superclasses[instruction.desc] ?: instruction.desc
+            }
+        }
+    }
+
+    private fun replacedIn(descriptor: String, superclasses: Map<String, String>): String =
+        superclasses.entries.fold(descriptor) { acc, (name, superclass) -> acc.replace("L$name;", "L$superclass;") }
 
     private fun replace(
         instructions: InsnList,

@@ -84,7 +84,7 @@ internal class ReifiedSuspendStateMachine(
 
                 evidence == null || !keepsHostParameters(request) ->
                     Outcome.Declined(
-                        "the variant is not the host with a ClassTag or a KType for each reified parameter",
+                        "the variant is not the host with a ClassTag or a KType for each reified parameter, or with the superclass object a type is captured in",
                     )
 
                 movesToAnotherClass && !scan.isStatic && request.receiver == null ->
@@ -143,7 +143,7 @@ internal class ReifiedSuspendStateMachine(
             return scan.instantiated.filter { it.startsWith(own) }.mapNotNull { name ->
                 val found = request.inputClassBytes(name)?.let(CapturedSuperclass::of) ?: return@mapNotNull null
                 val index = request.reifiedParameters.indexOf(found.typeVariable)
-                if (index < 0) null else KotlincCoroutineTransformer.CapturedClass(name, index)
+                if (index < 0) null else KotlincCoroutineTransformer.CapturedClass(name, index, found.superclass)
             }
         }
 
@@ -159,14 +159,21 @@ internal class ReifiedSuspendStateMachine(
                 JvmTypes.SCALA_CLASS_TAG_DESCRIPTOR to JvmTypes.SCALA_CLASS_TAG,
                 JvmTypes.KTYPE_DESCRIPTOR to JvmTypes.KTYPE,
             )
-            val capturedIndices = captured.map { it.evidenceIndex }.toSet()
+            val superclasses = captured.groupBy({ it.evidenceIndex }, { it.superclass }).mapValues { it.value.toSet() }
             val types = Type
                 .getArgumentTypes(request.variantDescriptor)
                 .dropLast(trailingOf(request))
                 .takeLast(request.reifiedParameters.size)
                 .mapIndexed { index, type ->
-                    known[type.descriptor] ?: type.internalName.takeIf {
-                        index in capturedIndices && type.sort == Type.Sort.OBJECT
+                    val capturedBy = superclasses[index]
+                    when {
+                        capturedBy == null -> known[type.descriptor]
+
+                        capturedBy.size == 1 && type.sort == Type.Sort.OBJECT &&
+                            type.internalName == capturedBy.single() ->
+                            type.internalName
+
+                        else -> null
                     }
                 }
             return if (null in types) null else types.filterNotNull()
