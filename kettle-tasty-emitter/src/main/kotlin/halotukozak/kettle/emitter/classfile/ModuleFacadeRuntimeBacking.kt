@@ -1003,7 +1003,10 @@ internal object ModuleFacadeRuntimeBacking {
                                     forwarder.reifiedKTypeParams.toSet(),
                                     isSuspend =
                                         forwarder.takesContinuation() &&
-                                            forwarder.suspends(hostBytes, effectiveHostName),
+                                            (
+                                                !forwarder.replaysPlainly() ||
+                                                    forwarder.suspends(hostBytes, effectiveHostName)
+                                            ),
                                 )
                             ) {
                                 is ReifiedClassVariantRewriter.Result.Ok -> {
