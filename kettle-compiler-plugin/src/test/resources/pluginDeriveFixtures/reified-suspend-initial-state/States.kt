@@ -92,3 +92,8 @@ fun expectedInitial(kind: String): String {
     val root = Node("root")
     return outcomeOf({ root.initialDataNode<String>("b", defaultExtractor<String>(), blockFor(kind)) }) { describe(root, it) }
 }
+
+fun expectedInitialOmitted(kind: String): String {
+    val root = Node("root")
+    return outcomeOf({ root.initialDataNode<String>(init = blockFor(kind)) }) { describe(root, it) }
+}
