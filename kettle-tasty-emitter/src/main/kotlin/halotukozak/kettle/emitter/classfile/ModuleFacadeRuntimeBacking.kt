@@ -391,6 +391,10 @@ internal object ModuleFacadeRuntimeBacking {
     private fun RuntimeBackingSpec.Forwarder.takesContinuation(): Boolean =
         ReifiedClassVariantRewriter.endsInContinuation(hostName, hostDescriptor)
 
+    /** Whether the host body can be replayed as it is: no bridged parameter or result needs adapting around it. */
+    private fun RuntimeBackingSpec.Forwarder.replaysPlainly(): Boolean =
+        !directBridgeReturn && directBridgeParamIndices.isEmpty() && boxedReturn == null
+
     /**
      * Whether the compiled body of [hostName] suspends at all. A suspend host that never suspends is an ordinary body
      * that merely takes a continuation, which the plain rewrite replays whatever the shape of its forwarder.

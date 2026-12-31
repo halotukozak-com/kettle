@@ -1,6 +1,7 @@
 package halotukozak.kettle.testkit.consumer
 
 import halotukozak.kettle.consumer.DerivedJarAssembler
+import halotukozak.kettle.util.JvmTypes
 import halotukozak.kettle.util.ZipFile
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.equals.shouldEqual
@@ -69,16 +70,17 @@ class ArrowRespondOrRaiseDerivationTest {
                     signature: String?,
                     exceptions: Array<out String>?,
                 ): MethodVisitor? {
-                    if (descriptor.contains(KTYPE_DESCRIPTOR)) found.getOrPut(name) { mutableSetOf() } += descriptor
+                    if (descriptor.contains(JvmTypes.KTYPE_DESCRIPTOR.toString())) {
+                        found.getOrPut(name) {
+                            mutableSetOf()
+                        } +=
+                            descriptor
+                    }
                     return null
                 }
             },
             ClassReader.SKIP_CODE,
         )
         return found
-    }
-
-    private companion object {
-        const val KTYPE_DESCRIPTOR = "Lkotlin/reflect/KType;"
     }
 }

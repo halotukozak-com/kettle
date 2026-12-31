@@ -157,9 +157,14 @@ internal object ReifiedClassVariantRewriter {
      * bytes: a `Continuation` anywhere else is an ordinary parameter. A `$default` bridge keeps the mask and the
      * marker after it.
      */
+    private fun isDefaultBridge(hostName: NonEmptyString, parameters: Array<Type>): Boolean =
+        hostName.endsWith(DEFAULT_SUFFIX) && parameters.size >= DEFAULT_TAIL_PARAMETERS &&
+            parameters[parameters.size - 2] == Type.INT &&
+            parameters.last().descriptor == JvmTypes.OBJECT_DESCRIPTOR
+
     fun endsInContinuation(hostName: NonEmptyString, hostDescriptor: Descriptor): Boolean {
         val parameters = Type.getArgumentTypes(hostDescriptor)
-        val tail = if (hostName.endsWith(DEFAULT_SUFFIX)) DEFAULT_TAIL_PARAMETERS else 0
+        val tail = if (isDefaultBridge(hostName, parameters)) DEFAULT_TAIL_PARAMETERS else 0
         return parameters.getOrNull(parameters.size - 1 - tail)?.descriptor == JvmTypes.CONTINUATION_DESCRIPTOR
     }
 
@@ -193,9 +198,7 @@ internal object ReifiedClassVariantRewriter {
         val hostParameterTypes = Type.getArgumentTypes(hostDescriptor)
         suspendHostRefusal(hostName, hostDescriptor, prologueOnly, isSuspend)?.let { return it }
         val hostParameterSlots = hostParameterTypes.sumOf { it.size }
-        val isDefaultBridge = hostName.endsWith(DEFAULT_SUFFIX) && hostParameterTypes.size >= 2 &&
-            hostParameterTypes[hostParameterTypes.size - 2] == Type.INT &&
-            hostParameterTypes.last().descriptor == JvmTypes.OBJECT_DESCRIPTOR
+        val isDefaultBridge = isDefaultBridge(hostName, hostParameterTypes)
         val tagSlot = if (isDefaultBridge) hostParameterSlots - DEFAULT_TAIL_SLOTS else hostParameterSlots
         ClassReader(hostBytes).accept(
             object : ClassVisitor(APIVersion.ASM9) {

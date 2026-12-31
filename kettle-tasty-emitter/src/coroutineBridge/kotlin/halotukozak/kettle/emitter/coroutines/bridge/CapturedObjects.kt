@@ -1,6 +1,8 @@
 package halotukozak.kettle.emitter.coroutines.bridge
 
+import halotukozak.kettle.util.JvmInternalName
 import halotukozak.kettle.util.JvmNames
+import halotukozak.kettle.util.asDescriptor
 import org.jetbrains.org.objectweb.asm.Opcodes
 import org.jetbrains.org.objectweb.asm.tree.AbstractInsnNode
 import org.jetbrains.org.objectweb.asm.tree.FieldInsnNode
@@ -60,7 +62,13 @@ internal class CapturedObjects(
     }
 
     private fun replacedIn(descriptor: String, superclasses: Map<String, String>): String =
-        superclasses.entries.fold(descriptor) { acc, (name, superclass) -> acc.replace("L$name;", "L$superclass;") }
+        superclasses.entries.fold(descriptor) { acc, (name, superclass) ->
+            acc
+                .replace(
+                    JvmInternalName(name).asDescriptor().toString(),
+                    JvmInternalName(superclass).asDescriptor().toString(),
+                )
+        }
 
     private fun replace(
         instructions: InsnList,
