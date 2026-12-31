@@ -1152,7 +1152,6 @@ internal object ReifiedClassVariantRewriter {
                 return
             }
             if (opcode == Opcode.INVOKESPECIAL && name == CONSTRUCTOR_NAME && cloner.isCloned(owner)) {
-                prefix.call(opcode, owner, name, descriptor)
                 replayClonedConstructorCall(owner, descriptor)
                 return
             }
