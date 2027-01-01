@@ -33,7 +33,7 @@ import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
 import kotlin.reflect.KType
 import kotlin.reflect.typeOf
 
-class ReifiedSuspendStateMachineTest {
+class ReifiedSuspendVariantTest {
     private val host = JvmInternalName("halotukozak/kettle/emitter/coroutines/ReifiedSuspendHostsKt")
     private val hostBytes: ByteArray = Parking::class.java
         .getResourceAsStream("ReifiedSuspendHostsKt.class")
@@ -46,7 +46,7 @@ class ReifiedSuspendStateMachineTest {
 
     @Test
     fun `a variant whose parameters differ from the host is declined`() {
-        val request = ReifiedSuspendStateMachine.Request(
+        val request = ReifiedSuspendVariant.Request(
             hostBytes = hostBytes,
             hostOwner = host,
             hostName = NES("twoPoints"),
@@ -60,17 +60,17 @@ class ReifiedSuspendStateMachineTest {
             reifiedParameters = [NES("T")],
             access = access,
         )
-        when (val outcome = ReifiedSuspendStateMachine.build(request, source)) {
-            is ReifiedSuspendStateMachine.Outcome.Declined ->
+        when (val outcome = ReifiedSuspendVariant.build(request, source)) {
+            is ReifiedSuspendVariant.Outcome.Declined ->
                 outcome.reason shouldContain "not the host with a ClassTag"
 
-            is ReifiedSuspendStateMachine.Outcome.Built -> error("a variant of other parameters was transformed")
+            is ReifiedSuspendVariant.Outcome.Built -> error("a variant of other parameters was transformed")
         }
     }
 
     @Test
     fun `a variant that takes something else than a class tag for its type is declined`() {
-        val request = ReifiedSuspendStateMachine.Request(
+        val request = ReifiedSuspendVariant.Request(
             hostBytes = hostBytes,
             hostOwner = host,
             hostName = NES("twoPoints"),
@@ -84,9 +84,9 @@ class ReifiedSuspendStateMachineTest {
             access = access,
         )
 
-        val outcome = ReifiedSuspendStateMachine.build(request, source)
+        val outcome = ReifiedSuspendVariant.build(request, source)
 
-        (outcome as ReifiedSuspendStateMachine.Outcome.Declined).reason shouldContain "ClassTag"
+        (outcome as ReifiedSuspendVariant.Outcome.Declined).reason shouldContain "ClassTag"
     }
 
     @Test
@@ -202,9 +202,9 @@ class ReifiedSuspendStateMachineTest {
     fun `a host whose suspensions are all tail calls is replayed with no state machine`() {
         val descriptor = OBJECT_ARGUMENT
         val variant = descriptor.replace(")Ljava/lang/Object;", "$CLASS_TAG)Ljava/lang/Object;")
-        val machine = built("tailOnly", descriptor, variant, DECLINE_LINE)
+        val suspendVariant = built("tailOnly", descriptor, variant, DECLINE_LINE)
 
-        machine.extraClasses.size shouldEqual 0
+        suspendVariant.extraClasses.size shouldEqual 0
         resultOf("tailOnly", descriptor, [tag<String>()], ["a"]) shouldEqual 11
         resultOf("tailOnly", descriptor, [tag<String>()], [3]) shouldEqual 12
     }
@@ -251,9 +251,9 @@ class ReifiedSuspendStateMachineTest {
     @Test
     fun `the continuation carries the debug metadata of kotlinc`() {
         val variant = OBJECT_ARGUMENT.replace(")Ljava/lang/Object;", "$CLASS_TAG)Ljava/lang/Object;")
-        val machine = built("callsInner", OBJECT_ARGUMENT, variant, DECLINE_LINE)
+        val suspendVariant = built("callsInner", OBJECT_ARGUMENT, variant, DECLINE_LINE)
 
-        val annotations = machine.extraClasses.values.single().let { bytes ->
+        val annotations = suspendVariant.extraClasses.values.single().let { bytes ->
             ClassNode()
                 .also { ClassReader(bytes).accept(it, 0) }
                 .visibleAnnotations
@@ -403,8 +403,8 @@ class ReifiedSuspendStateMachineTest {
         variantDescriptor: String,
         version: String,
         owner: JvmInternalName = host,
-    ): ReifiedSuspendStateMachine {
-        val request = ReifiedSuspendStateMachine.Request(
+    ): ReifiedSuspendVariant {
+        val request = ReifiedSuspendVariant.Request(
             hostBytes = classBytes(owner) ?: error("no bytes for $owner"),
             hostOwner = owner,
             hostName = NES(name),
@@ -417,9 +417,9 @@ class ReifiedSuspendStateMachineTest {
             receiver = ifInstance(owner),
             inputClassBytes = ::classBytes,
         )
-        return when (val outcome = ReifiedSuspendStateMachine.build(request, sources.getValue(version))) {
-            is ReifiedSuspendStateMachine.Outcome.Built -> outcome.machine
-            is ReifiedSuspendStateMachine.Outcome.Declined -> error("declined: ${outcome.reason}")
+        return when (val outcome = ReifiedSuspendVariant.build(request, sources.getValue(version))) {
+            is ReifiedSuspendVariant.Outcome.Built -> outcome.variant
+            is ReifiedSuspendVariant.Outcome.Declined -> error("declined: ${outcome.reason}")
         }
     }
 
@@ -429,12 +429,14 @@ class ReifiedSuspendStateMachineTest {
         { it.visitFieldInsn(Opcode.GETSTATIC, owner, JvmNames.INSTANCE, owner.asDescriptor()) }
     }
 
-    private fun facadeOf(machine: ReifiedSuspendStateMachine, variantDescriptor: String): Map<String, ByteArray> {
+    private fun facadeOf(suspendVariant: ReifiedSuspendVariant, variantDescriptor: String): Map<String, ByteArray> {
         val facade = ClassFileEditor.moduleClass(FACADE, []) {
-            method(machine.helper.name, machine.helper.descriptor, machine.helper.access) { machine.helper.body(this) }
-            method(NES(VARIANT), Descriptor(variantDescriptor), AccessFlag.PUBLIC) { machine.variantBody(this) }
+            method(suspendVariant.helper.name, suspendVariant.helper.descriptor, suspendVariant.helper.access) {
+                suspendVariant.helper.body(this)
+            }
+            method(NES(VARIANT), Descriptor(variantDescriptor), AccessFlag.PUBLIC) { suspendVariant.variantBody(this) }
         }
-        return mapOf(FACADE.toString() to facade) + machine.extraClasses.mapKeys { it.key.toString() }
+        return mapOf(FACADE.toString() to facade) + suspendVariant.extraClasses.mapKeys { it.key.toString() }
     }
 
     private fun verify(

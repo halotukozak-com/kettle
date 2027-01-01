@@ -22,7 +22,7 @@ import halotukozak.kettle.emitter.classfile.ModuleFacadeRuntimeBacking.loadArgsB
 import halotukozak.kettle.emitter.classfile.SuspendRuntimeBacking.emitBoxedValueClassReturn
 import halotukozak.kettle.emitter.coroutines.CoroutineTransformerSource
 import halotukozak.kettle.emitter.coroutines.HostScan
-import halotukozak.kettle.emitter.coroutines.ReifiedSuspendStateMachine
+import halotukozak.kettle.emitter.coroutines.ReifiedSuspendVariant
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.emitter.reified.ReifiedDelegationRewriter
@@ -359,18 +359,18 @@ internal object ModuleFacadeRuntimeBacking {
      * The variant of this reified suspend forwarder made by kotlinc's coroutine transformer, when the forwarder is the
      * plain shape that [hasOwnMethod] describes; null when it is some other shape.
      */
-    private fun RuntimeBackingSpec.Forwarder.stateMachineOf(
+    private fun RuntimeBackingSpec.Forwarder.variantOf(
         facade: JvmInternalName,
         hostName: NonEmptyString,
         hostBytes: ByteArray?,
         transformers: CoroutineTransformerSource,
         access: ClassAccess,
         inputClassBytes: (JvmInternalName) -> ByteArray?,
-    ): ReifiedSuspendStateMachine.Outcome? {
+    ): ReifiedSuspendVariant.Outcome? {
         val isPlain = reifiedClassParams.isNotEmpty() && hostBytes != null && hasOwnMethod()
         if (!isPlain) return null
-        return ReifiedSuspendStateMachine.build(
-            ReifiedSuspendStateMachine.Request(
+        return ReifiedSuspendVariant.build(
+            ReifiedSuspendVariant.Request(
                 hostBytes = hostBytes,
                 hostOwner = hostInternalName,
                 hostName = hostName,
@@ -402,7 +402,7 @@ internal object ModuleFacadeRuntimeBacking {
     private fun RuntimeBackingSpec.Forwarder.suspends(hostBytes: ByteArray, hostName: NonEmptyString): Boolean =
         HostScan.of(hostBytes, hostName, hostDescriptor)?.hasSuspension != false
 
-    private fun RuntimeBackingSpec.DefaultForwarder.bridgeStateMachineOf(
+    private fun RuntimeBackingSpec.DefaultForwarder.bridgeVariantOf(
         facade: JvmInternalName,
         bridge: NonEmptyString,
         bridgeDescriptor: Descriptor,
@@ -410,8 +410,8 @@ internal object ModuleFacadeRuntimeBacking {
         transformers: CoroutineTransformerSource,
         access: ClassAccess,
         inputClassBytes: (JvmInternalName) -> ByteArray?,
-    ): ReifiedSuspendStateMachine.Outcome = ReifiedSuspendStateMachine.build(
-        ReifiedSuspendStateMachine.Request(
+    ): ReifiedSuspendVariant.Outcome = ReifiedSuspendVariant.build(
+        ReifiedSuspendVariant.Request(
             hostBytes = hostBytes,
             hostOwner = hostInternalName,
             hostName = bridge,
@@ -913,7 +913,7 @@ internal object ModuleFacadeRuntimeBacking {
                         val forwarderType = Type.getType(forwarder.descriptor)
                         val hostType = Type.getType(forwarder.hostDescriptor)
                         val hostBytes = hostClassBytes(forwarder.hostInternalName)
-                        val stateMachine = forwarder.stateMachineOf(
+                        val reifiedVariant = forwarder.variantOf(
                             moduleInternalName,
                             effectiveHostName,
                             hostBytes,
@@ -921,11 +921,11 @@ internal object ModuleFacadeRuntimeBacking {
                             ClassAccess { hostClassBytes(it) ?: externalClassBytes(it) },
                             hostClassBytes,
                         )
-                        if (stateMachine is ReifiedSuspendStateMachine.Outcome.Built) {
-                            val helper = stateMachine.machine.helper
+                        if (reifiedVariant is ReifiedSuspendVariant.Outcome.Built) {
+                            val helper = reifiedVariant.variant.helper
                             method(helper.name, helper.descriptor, helper.access) { helper.body(this) }
-                            method(forwarder.name, forwarder.descriptor) { stateMachine.machine.variantBody(this) }
-                            extraClasses.putAll(stateMachine.machine.extraClasses)
+                            method(forwarder.name, forwarder.descriptor) { reifiedVariant.variant.variantBody(this) }
+                            extraClasses.putAll(reifiedVariant.variant.extraClasses)
                             continue
                         }
                         val delegatesToOverload = hostBytes != null && (
@@ -936,11 +936,11 @@ internal object ModuleFacadeRuntimeBacking {
                                     forwarder.hostDescriptor,
                                 ) != null
                         )
-                        if (stateMachine is ReifiedSuspendStateMachine.Outcome.Declined && !delegatesToOverload) {
+                        if (reifiedVariant is ReifiedSuspendVariant.Outcome.Declined && !delegatesToOverload) {
                             refuseReified(
                                 forwarder.hostInternalName,
                                 forwarder.hostName,
-                                stateMachine.refusal(effectiveHostName, forwarder.hostDescriptor),
+                                reifiedVariant.refusal(effectiveHostName, forwarder.hostDescriptor),
                             )
                             continue
                         }
@@ -1113,7 +1113,7 @@ internal object ModuleFacadeRuntimeBacking {
                     forwarder.reifiedClassParams.isNotEmpty() -> {
                         val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
                         val bridge = NES($$"$${forwarder.hostName}$default")
-                        val bridgeMachine =
+                        val bridgeVariant =
                             ifOrNull(
                                 hostBytes != null &&
                                     ReifiedClassVariantRewriter.endsInContinuation(
@@ -1121,7 +1121,7 @@ internal object ModuleFacadeRuntimeBacking {
                                         forwarder.defaultMethodDescriptor,
                                     ),
                             ) {
-                                forwarder.bridgeStateMachineOf(
+                                forwarder.bridgeVariantOf(
                                     moduleInternalName,
                                     bridge,
                                     bridgeDescriptor,
@@ -1131,16 +1131,16 @@ internal object ModuleFacadeRuntimeBacking {
                                     hostClassBytes,
                                 )
                             }
-                        if (bridgeMachine is ReifiedSuspendStateMachine.Outcome.Built) {
-                            val helper = bridgeMachine.machine.helper
+                        if (bridgeVariant is ReifiedSuspendVariant.Outcome.Built) {
+                            val helper = bridgeVariant.variant.helper
                             method(helper.name, helper.descriptor, helper.access) { helper.body(this) }
                             method(bridge, bridgeDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
-                                bridgeMachine.machine.variantBody(this)
+                                bridgeVariant.variant.variantBody(this)
                             }
                             method(forwarder.name, forwarder.descriptor) {
                                 emitBody(forwarder, reifiedBridgeOwner = moduleInternalName)
                             }
-                            extraClasses.putAll(bridgeMachine.machine.extraClasses)
+                            extraClasses.putAll(bridgeVariant.variant.extraClasses)
                             continue
                         }
                         val bridgeDelegates = hostBytes != null && (
@@ -1151,11 +1151,11 @@ internal object ModuleFacadeRuntimeBacking {
                                     forwarder.defaultMethodDescriptor,
                                 ) != null
                         )
-                        if (bridgeMachine is ReifiedSuspendStateMachine.Outcome.Declined && !bridgeDelegates) {
+                        if (bridgeVariant is ReifiedSuspendVariant.Outcome.Declined && !bridgeDelegates) {
                             refuseReified(
                                 forwarder.hostInternalName,
                                 forwarder.hostName,
-                                bridgeMachine.refusal(bridge, forwarder.defaultMethodDescriptor),
+                                bridgeVariant.refusal(bridge, forwarder.defaultMethodDescriptor),
                             )
                             continue
                         }
