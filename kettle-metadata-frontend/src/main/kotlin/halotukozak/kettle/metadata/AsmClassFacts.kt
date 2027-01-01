@@ -256,11 +256,13 @@ internal object AsmClassFacts {
 
     /**
      * A class with no fields, no interfaces and one no-argument constructor, whose generic superclass is the
-     * superclass with a type variable as its only argument: what kotlinc writes for `object : Super<T>() {}`.
+     * superclass with a type variable as its only argument: what kotlinc writes for `object : Super<T>() {}`. The
+     * constructor only calls the superclass constructor, so an `init` block makes the class not captured.
      */
     private fun isCapturedClass(node: ClassNode): Boolean = node.interfaces.isEmpty() && node.fields.isEmpty() &&
         node.methods.all {
-            it.name == CONSTRUCTOR_NAME.toString() && it.desc == JvmNames.NO_ARG_VOID_DESCRIPTOR.toString()
+            it.name == CONSTRUCTOR_NAME.toString() && it.desc == JvmNames.NO_ARG_VOID_DESCRIPTOR.toString() &&
+                it.instructions.count { instruction -> instruction.opcode >= 0 } == BARE_CONSTRUCTOR_INSTRUCTIONS
         } &&
         node.signature?.let { CAPTURED_SIGNATURE.matchEntire(it)?.groupValues?.get(1) } == node.superName
 
@@ -484,6 +486,9 @@ internal object AsmClassFacts {
 
     private val SUSPEND_LAMBDA = JvmTypes.SUSPEND_LAMBDA.toString()
     private val CONTINUATION_IMPL = JvmTypes.CONTINUATION_IMPL.toString()
+
+    /** `aload_0`, `invokespecial` of the superclass constructor and `return`. */
+    private const val BARE_CONSTRUCTOR_INSTRUCTIONS = 3
 
     private val CAPTURED_SIGNATURE = Regex("""L([^<;>]+)<T([^;<>]+);>;""")
 

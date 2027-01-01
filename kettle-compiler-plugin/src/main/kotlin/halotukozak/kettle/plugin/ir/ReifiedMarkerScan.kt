@@ -244,6 +244,8 @@ private class ReifiedUseScan(
 
     override fun visitClass(declaration: IrClass): IrStatement {
         markUnclassifiable(clonedScope != null || !declaration.isClonableObjectExpression)
+        // A superclass generic in a reified parameter reads it back reflectively, which leaves no marker to find.
+        if (declaration.superTypes.any { it.reifiedMentions().isNotEmpty() }) found = true
         clonedClassDepth++
         try {
             return inClonedScope(declaration) { super.visitClass(declaration) }
