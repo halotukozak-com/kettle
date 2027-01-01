@@ -28,7 +28,7 @@ final class FutureContinuation[T](ctx: CoroutineContext = EmptyCoroutineContext)
       case Success(kotlin.Unit()) => Success(().asInstanceOf[T])
       case other => other
     if !promise.tryComplete(normalized) then
-      FutureContinuation.log.warning(s"continuation already completed; ignoring second outcome $normalized")
+      FutureContinuation.log.warning(s"continuation already completed; ignoring second outcome ${normalized.toString}")
 
 object FutureContinuation:
   private val log = Logger.getLogger(classOf[FutureContinuation[?]].getName)
