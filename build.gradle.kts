@@ -269,6 +269,20 @@ subprojects {
         scalaCompileOptions.additionalParameters =
             (scalaCompileOptions.additionalParameters ?: emptyList()) + listOf("-Werror", "-release", "17")
     }
+
+    // The strict flags of the other repositories, for production Scala only. The 3.3 leg lacks several of them.
+    val scalaLeg = findTypedProperty<String>("scalaTestVersion") ?: findTypedProperty<String>("kettleScalaLtsVersion")
+    if (scalaLeg?.startsWith("3.3.") == false) {
+        tasks.withType<ScalaCompile>().matching { it.name == "compileScala" }.configureEach {
+            scalaCompileOptions.additionalParameters = scalaCompileOptions.additionalParameters.orEmpty() + listOf(
+                "-deprecation", "-feature", "-unchecked", "-new-syntax", "-language:noAutoTupling",
+                "-Yexplicit-nulls", "-Wsafe-init", "-Wunused:all", "-Wvalue-discard", "-Wnonunit-statement",
+                "-Wenum-comment-discard", "-Wimplausible-patterns", "-WunstableInlineAccessors",
+                "-Wtostring-interpolated", "-Wrecurse-with-default", "-Wwrong-arrow", "-Winfer-union",
+                "-Wshadow:private-shadow",
+            )
+        }
+    }
 }
 
 // Type-resolved detekt over every module's main, test and testFixtures source sets; the frozen Kotlin-line source sets are not analysed.
