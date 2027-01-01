@@ -1448,11 +1448,15 @@ private fun Scala3DefDef.typeParamsCanFollowReceiver(): Boolean {
 private fun Scala3DefDef.reifiedParamsCanFollowReceiver(): Boolean {
     val receiver = receiverParam ?: return false
     if (synthesis != null || reifiedClassParams.isEmpty() || (!usingLast && contextParams.isNotEmpty())) return false
+    if (typeParamsCanFollowReceiver()) return false
     val reified = reifiedClassParams.toSet()
-    val receiverParams = typeParams.mapTo(mutableSetOf()) { it.name } - reified
-    return receiverParams.isNotEmpty() && reified.all { name -> typeParams.any { it.name == name } } &&
-        !receiver.type.mentionsTypeParam(reified)
+    val leading = typeParams.filter { it.name !in reified }
+    return leading.isNotEmpty() && !receiver.type.mentionsTypeParam(reified) &&
+        leading.none { param -> param.bounds.any { it.mentionsTypeParam(reified) } }
 }
+
+private val Scala3TypeParam.bounds: List<Scala3TypeRef>
+    get() = listOf(lowerBound, upperBound) + additionalUpperBounds
 
 private fun Scala3TypeRef.mentionsTypeParam(names: Set<NonEmptyString>): Boolean = when (this) {
     is Scala3TypeRef.BoundedWildcard -> upperBound.mentionsTypeParam(names) || lowerBound.mentionsTypeParam(names)
