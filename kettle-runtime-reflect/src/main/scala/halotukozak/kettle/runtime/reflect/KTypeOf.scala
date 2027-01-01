@@ -90,7 +90,7 @@ object KTypeOf:
       case primitiveArray @ AppliedType(constructor, List(element))
           if constructor.typeSymbol == defn.ArrayClass && scalaPrimitives(element.dealias.typeSymbol) =>
         build(classLiteral(primitiveArray), Nil, isNullable)
-      case applied @ AppliedType(constructor, arguments) =>
+      case applied @ AppliedType(_, arguments) =>
         build(classLiteral(applied), arguments.map(projection), isNullable)
       case abstractTpe if abstractTpe.typeSymbol.isTypeParam || abstractTpe.typeSymbol.isAbstractType =>
         abstractTpe.asType match

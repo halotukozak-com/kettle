@@ -10,7 +10,7 @@ object CapturedTypes:
       case cls: Class[?] => cls
       case parameterized: ParameterizedType => erase(parameterized.getRawType)
       case array: GenericArrayType => erase(array.getGenericComponentType).arrayType
-      case other => throw IllegalStateException(s"kettle: no class for the captured type $other")
+      case other => throw IllegalStateException(s"kettle: no class for the captured type ${other.toString}")
     captured.getClass.getGenericSuperclass match
       case superclass: ParameterizedType => erase(superclass.getActualTypeArguments.head)
-      case other => throw IllegalStateException(s"kettle: $other captures no type")
+      case other => throw IllegalStateException(s"kettle: ${other.toString} captures no type")
