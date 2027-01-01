@@ -120,13 +120,20 @@ private fun KTypeRef.isBridgedAnyValMemberType(): Boolean = isBridgedGenericValu
 
 context(mapper: KotlinToScala3Mapper)
 private fun KTypeRef.isUnsupportedAnyValMemberType(): Boolean =
-    isValueClass && !isAnyValValueClass() && !isBridgedAnyValMemberType()
+    isValueClass && !isAnyValValueClass() && !isBridgedAnyValMemberType() && !isErasedNullableValueClass()
+
+/**
+ * A nullable value class over a reference type: kotlinc passes the underlying value or null, so the position
+ * keeps the erased underlying type, as it does in a member of any other class.
+ */
+context(mapper: KotlinToScala3Mapper)
+private fun KTypeRef.isErasedNullableValueClass(): Boolean = isNullable && erasedValueClassReference() != null
 
 context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
     val types = listOfNotNull(returnType) + valueParameters.map { it.type }
     return when {
-        types.any { it.isValueClass && !it.isAnyValValueClass() && !bridgesPosition(it, false) } ->
+        types.any { it.isUnsupportedAnyValMemberType() && !bridgesPosition(it, false) } ->
             "a member whose signature holds a value class not derived as a Scala AnyVal class"
 
         else -> null

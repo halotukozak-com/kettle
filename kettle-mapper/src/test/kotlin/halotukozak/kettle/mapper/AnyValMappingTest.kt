@@ -231,7 +231,23 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a member of the class that holds a nullable value class not derived as AnyVal is refused with a diagnostic`() {
+    fun `a member of the class that holds a nullable value class over a primitive not derived as AnyVal is refused`() {
+        val other = KTypeRef(
+            NES("kotlin.time"),
+            NES("Duration"),
+            isValueClass = true,
+            valueClassUnderlying = KTypeRef.LONG,
+            isNullable = true,
+        )
+        val result = map(
+            ON,
+            [percentClass(functions = [fn("holdsOther", params = [KValueParam(NES("o"), other)])])],
+        )
+        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.holdsOther", "not supported yet")
+    }
+
+    @Test
+    fun `a member of the class that holds a nullable value class over a reference keeps the underlying type`() {
         val other = KTypeRef(
             SAMPLE,
             NES("Other"),
@@ -241,9 +257,17 @@ class AnyValMappingTest {
         )
         val result = map(
             ON,
-            [percentClass(functions = [fn("holdsOther", params = [KValueParam(NES("o"), other)])])],
+            [percentClass(functions = [fn("holdsOther", returnType = other, params = [KValueParam(NES("o"), other)])])],
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.holdsOther", "not supported yet")
+        result.diagnostics.shouldBeEmpty()
+        val method = result.units
+            .single { it.unit.classDef?.simpleName == NES("Percent") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("holdsOther") }
+        method.directBridgeReturn.shouldBeFalse()
+        method.returnType.descriptor().toString() shouldEqual "Ljava/lang/String;"
     }
 
     @Test
