@@ -120,7 +120,8 @@ private fun KTypeRef.isBridgedAnyValMemberType(): Boolean = isBridgedGenericValu
 
 context(mapper: KotlinToScala3Mapper)
 private fun KTypeRef.isUnsupportedAnyValMemberType(): Boolean =
-    isValueClass && !isAnyValValueClass() && !isBridgedAnyValMemberType() && !isErasedNullableValueClass()
+    isValueClass && !isAnyValValueClass() && !isBridgedAnyValMemberType() && !isErasedNullableValueClass() &&
+        !isBoxedNullableValueClass() && !isDirectResult
 
 /**
  * A nullable value class over a reference type: kotlinc passes the underlying value or null, so the position
@@ -129,10 +130,16 @@ private fun KTypeRef.isUnsupportedAnyValMemberType(): Boolean =
 context(mapper: KotlinToScala3Mapper)
 private fun KTypeRef.isErasedNullableValueClass(): Boolean = isNullable && erasedValueClassReference() != null
 
+/** A nullable non-generic value class over a primitive: kotlinc keeps it boxed, as in a member of any other class. */
+private fun KTypeRef.isBoxedNullableValueClass(): Boolean = isNullable && !isResult && typeArguments.isEmpty()
+
 context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
     val types = listOfNotNull(returnType) + valueParameters.map { it.type }
     return when {
+        types.any { it.isResult && it.isNullable } ->
+            "a nullable kotlin.Result, which kotlinc boxes under a mangled name"
+
         types.any { it.isUnsupportedAnyValMemberType() && !bridgesPosition(it, false) } ->
             "a member whose signature holds a value class not derived as a Scala AnyVal class"
 
@@ -164,14 +171,24 @@ private fun KPropertyDecl.toAnyValAccessors(
     return if (isMutable) [getter, toAnyValSetter(getter.returnType)] else [getter]
 }
 
-private fun KPropertyDecl.toAnyValSetter(valueType: Scala3TypeRef): Scala3DefDef = Scala3DefDef(
-    name = name + "_=",
-    params = [Scala3Param(NES("value"), valueType)],
-    returnType = Scala3TypeRef.UNIT,
-    hasParamClause = true,
-    jvmOwnerIsStatic = false,
-    hostSourceName = kotlinSetterName(name),
-)
+context(mapper: KotlinToScala3Mapper)
+private fun KPropertyDecl.toAnyValSetter(valueType: Scala3TypeRef): Scala3DefDef {
+    val bridged = type.isBridgedAnyValMemberType()
+    return Scala3DefDef(
+        name = name + "_=",
+        params = [Scala3Param(NES("value"), valueType)],
+        returnType = Scala3TypeRef.UNIT,
+        hasParamClause = true,
+        jvmOwnerIsStatic = false,
+        hostSourceName = kotlinSetterName(name),
+        directBridgeParamIndices = if (bridged) [0] else [],
+        directBridgeUnderlying = if (bridged) {
+            listOfNotNull(type.bridgedUnderlying?.let { 0 to it }).toMap()
+        } else {
+            emptyMap()
+        },
+    )
+}
 
 /**
  * A public property of the value class as a parameterless `def`: scalac does not forward a `val` of a value class,
@@ -182,8 +199,8 @@ private fun KPropertyDecl.toAnyValGetter(ownerFullName: NonEmptyString, underlyi
     if (visibility != KVisibility.PUBLIC || name == underlying) return null
     val bridged = type.isBridgedAnyValMemberType()
     val reason = when {
+        type.isResult -> "a property of type kotlin.Result, whose getter name is mangled"
         type.isUnsupportedAnyValMemberType() -> "a property holding a value class not derived as a Scala AnyVal class"
-        bridged && isMutable -> "a mutable property holding a value class not derived as a Scala AnyVal class"
         else -> null
     }
     if (reason != null) {
