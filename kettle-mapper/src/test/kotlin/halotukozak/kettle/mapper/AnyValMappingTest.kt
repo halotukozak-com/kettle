@@ -260,6 +260,7 @@ class AnyValMappingTest {
                 percentClass(
                     functions = [
                         fn("holdsNullable", params = [KValueParam(NES("r"), plain.copy(isNullable = true))]),
+                        fn("load", returnType = plain, isSuspend = true),
                     ],
                 ).copy(
                     properties = [
@@ -270,6 +271,7 @@ class AnyValMappingTest {
             ],
         )
         refused.diagnostics.shouldHaveDiagnosticContaining("Percent.holdsNullable", "a nullable kotlin.Result")
+        refused.diagnostics.shouldHaveDiagnosticContaining("Percent.load", "a suspend member holding a kotlin.Result")
         refused.diagnostics.shouldHaveDiagnosticContaining("Percent.outcome", "a property of type kotlin.Result")
     }
 

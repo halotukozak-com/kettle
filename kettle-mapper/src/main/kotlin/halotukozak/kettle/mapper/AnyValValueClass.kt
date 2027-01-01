@@ -137,6 +137,9 @@ context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
     val types = listOfNotNull(returnType) + valueParameters.map { it.type }
     return when {
+        isSuspend && types.any { it.isResult } ->
+            "a suspend member holding a kotlin.Result, whose suspension marker the bridge would box"
+
         types.any { it.isResult && it.isNullable } ->
             "a nullable kotlin.Result, which kotlinc boxes under a mangled name"
 
