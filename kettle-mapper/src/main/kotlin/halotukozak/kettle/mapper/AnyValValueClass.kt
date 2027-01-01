@@ -121,7 +121,7 @@ private fun KTypeRef.isBridgedAnyValMemberType(): Boolean = isBridgedGenericValu
 context(mapper: KotlinToScala3Mapper)
 private fun KTypeRef.isUnsupportedAnyValMemberType(): Boolean =
     isValueClass && !isAnyValValueClass() && !isBridgedAnyValMemberType() && !isErasedNullableValueClass() &&
-        !isBoxedNullableValueClass() && !isDirectResult
+        !isBoxedNullableValueClass() && !isResult
 
 /**
  * A nullable value class over a reference type: kotlinc passes the underlying value or null, so the position
@@ -137,12 +137,6 @@ context(mapper: KotlinToScala3Mapper)
 private fun KFunctionDecl.unsupportedAnyValMemberReason(): String? {
     val types = listOfNotNull(returnType) + valueParameters.map { it.type }
     return when {
-        isSuspend && types.any { it.isResult } ->
-            "a suspend member holding a kotlin.Result, whose suspension marker the bridge would box"
-
-        types.any { it.isResult && it.isNullable } ->
-            "a nullable kotlin.Result, which kotlinc boxes under a mangled name"
-
         types.any { it.isUnsupportedAnyValMemberType() && !bridgesPosition(it, false) } ->
             "a member whose signature holds a value class not derived as a Scala AnyVal class"
 
@@ -177,6 +171,7 @@ private fun KPropertyDecl.toAnyValAccessors(
 context(mapper: KotlinToScala3Mapper)
 private fun KPropertyDecl.toAnyValSetter(valueType: Scala3TypeRef): Scala3DefDef {
     val bridged = type.isBridgedAnyValMemberType()
+    val directResult = type.isDirectResult
     return Scala3DefDef(
         name = name + "_=",
         params = [Scala3Param(NES("value"), valueType)],
@@ -184,7 +179,7 @@ private fun KPropertyDecl.toAnyValSetter(valueType: Scala3TypeRef): Scala3DefDef
         hasParamClause = true,
         jvmOwnerIsStatic = false,
         hostSourceName = kotlinSetterName(name),
-        directBridgeParamIndices = if (bridged) [0] else [],
+        directBridgeParamIndices = if (bridged || directResult) [0] else [],
         directBridgeUnderlying = if (bridged) {
             listOfNotNull(type.bridgedUnderlying?.let { 0 to it }).toMap()
         } else {
@@ -202,7 +197,6 @@ private fun KPropertyDecl.toAnyValGetter(ownerFullName: NonEmptyString, underlyi
     if (visibility != KVisibility.PUBLIC || name == underlying) return null
     val bridged = type.isBridgedAnyValMemberType()
     val reason = when {
-        type.isResult -> "a property of type kotlin.Result, whose getter name is mangled"
         type.isUnsupportedAnyValMemberType() -> "a property holding a value class not derived as a Scala AnyVal class"
         else -> null
     }
@@ -223,7 +217,7 @@ private fun KPropertyDecl.toAnyValGetter(ownerFullName: NonEmptyString, underlyi
         hasParamClause = false,
         jvmOwnerIsStatic = false,
         hostSourceName = kotlinGetterName(name),
-        directBridgeReturn = bridged,
+        directBridgeReturn = bridged || type.isDirectResult,
         directBridgeUnderlying = if (bridged) {
             listOfNotNull(type.bridgedUnderlying?.let { Scala3DefDef.BRIDGE_RETURN to it }).toMap()
         } else {

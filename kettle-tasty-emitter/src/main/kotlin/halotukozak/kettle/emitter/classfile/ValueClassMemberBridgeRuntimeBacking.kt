@@ -222,9 +222,22 @@ internal object ValueClassMemberBridgeRuntimeBacking {
             target.methodDescriptor,
             false,
         )
+        emitBridgedReturnAndReturn(bridge)
+    }
+
+    /** Boxes the host result as [bridge] requires and returns it; a suspend `kotlin.Result` return passes the suspension marker through. */
+    internal fun MethodVisitor.emitBridgedReturnAndReturn(bridge: RuntimeBackingSpec.ValueClassMemberBridge) {
+        if (bridge.returnsSuspendedResult()) {
+            with(DirectBoxBridgeRuntimeBacking) { emitSuspendCheckedBoxReturn() }
+            return
+        }
         emitBridgedReturn(bridge)
         visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
     }
+
+    /** A suspend bridge over a direct `kotlin.Result` return: the host may hand back the suspension marker, which must not be boxed. */
+    private fun RuntimeBackingSpec.ValueClassMemberBridge.returnsSuspendedResult(): Boolean =
+        returnBridged && hostDescriptor == null && descriptor.toString().endsWith(JvmTypes.SUSPEND_DESCRIPTOR_TAIL)
 
     /**
      * [RuntimeBackingSpec.ValueClassMemberBridgeRoot] only: augments [rootClassBytes] directly with one new

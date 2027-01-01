@@ -247,32 +247,45 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a member of the class that takes a kotlin Result is derived and a nullable or property one is refused`() {
+    fun `a member of the class that holds a kotlin Result derives, bridging only the direct positions`() {
         val plain = KTypeRef(NES("kotlin"), NES("Result"), isValueClass = true, typeArguments = [KTypeRef.INT])
-        val derived = map(
-            ON,
-            [percentClass(functions = [fn("holdsResult", params = [KValueParam(NES("r"), plain)])])],
-        )
-        derived.diagnostics.shouldBeEmpty()
-        val refused = map(
+        val nullable = plain.copy(isNullable = true)
+        val result = map(
             ON,
             [
                 percentClass(
                     functions = [
-                        fn("holdsNullable", params = [KValueParam(NES("r"), plain.copy(isNullable = true))]),
+                        fn("holdsResult", params = [KValueParam(NES("r"), plain)]),
+                        fn("holdsNullable", params = [KValueParam(NES("r"), nullable)]),
                         fn("load", returnType = plain, isSuspend = true),
+                        fn("loadNullable", returnType = nullable, isSuspend = true),
                     ],
                 ).copy(
                     properties = [
                         KPropertyDecl(NES("value"), KTypeRef.INT),
                         KPropertyDecl(NES("outcome"), plain),
+                        KPropertyDecl(NES("stored"), plain, isMutable = true),
+                        KPropertyDecl(NES("maybe"), nullable, isMutable = true),
                     ],
                 ),
             ],
         )
-        refused.diagnostics.shouldHaveDiagnosticContaining("Percent.holdsNullable", "a nullable kotlin.Result")
-        refused.diagnostics.shouldHaveDiagnosticContaining("Percent.load", "a suspend member holding a kotlin.Result")
-        refused.diagnostics.shouldHaveDiagnosticContaining("Percent.outcome", "a property of type kotlin.Result")
+        result.diagnostics.shouldBeEmpty()
+        val methods = result.units
+            .single { it.unit.classDef?.simpleName == NES("Percent") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .associateBy { it.name.toString() }
+        methods.getValue("holdsResult").directBridgeParamIndices shouldEqual setOf(0)
+        methods.getValue("holdsNullable").directBridgeParamIndices shouldEqual emptySet()
+        methods.getValue("load").directBridgeReturn.shouldBeTrue()
+        methods.getValue("loadNullable").directBridgeReturn.shouldBeFalse()
+        methods.getValue("outcome").directBridgeReturn.shouldBeTrue()
+        methods.getValue("stored").directBridgeReturn.shouldBeTrue()
+        methods.getValue("stored_=").directBridgeParamIndices shouldEqual setOf(0)
+        methods.getValue("maybe").directBridgeReturn.shouldBeFalse()
+        methods.getValue("maybe_=").directBridgeParamIndices shouldEqual emptySet()
     }
 
     @Test
