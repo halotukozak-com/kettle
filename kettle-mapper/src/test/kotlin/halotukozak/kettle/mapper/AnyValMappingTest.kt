@@ -441,6 +441,34 @@ class AnyValMappingTest {
     }
 
     @Test
+    fun `a class type parameter bounded by the class is refused and a method one is derived`() {
+        val bounded = listOf(KTypeParam(NES("T"), upperBounds = [PERCENT]))
+        val holder = KClassDecl(
+            packageName = SAMPLE,
+            simpleName = NES("Holder"),
+            shape = KPlainClass(),
+            typeParameters = bounded,
+        )
+        val tools = KClassDecl(
+            packageName = SAMPLE,
+            simpleName = NES("Tools"),
+            shape = KPlainClass(),
+            functions = [fn("keep").copy(typeParameters = bounded)],
+        )
+        val result = map(ON, [holder, tools])
+        result.diagnostics.shouldHaveDiagnosticContaining(
+            "kettle.sample.Holder.T",
+            "is bounded by a value class derived as a Scala AnyVal class",
+        )
+        result.units
+            .single { it.unit.classDef?.simpleName == NES("Tools") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .map { it.name.toString() } shouldContain "keep"
+    }
+
+    @Test
     fun `an interface member with a body that takes the class is refused and an abstract one is derived`() {
         val sink = KClassDecl(
             packageName = SAMPLE,
