@@ -27,7 +27,7 @@ import org.objectweb.asm.Attribute
  * the classes the host instantiates, are [extraClasses]. A host whose suspensions are all tail calls needs no state
  * machine and gets no continuation.
  */
-internal class ReifiedSuspendStateMachine(
+internal class ReifiedSuspendVariant(
     val helper: Method,
     val variantBody: (MethodVisitor) -> Unit,
     val extraClasses: Map<JvmInternalName, ByteArray>,
@@ -59,7 +59,7 @@ internal class ReifiedSuspendStateMachine(
     )
 
     sealed interface Outcome {
-        class Built(val machine: ReifiedSuspendStateMachine) : Outcome
+        class Built(val variant: ReifiedSuspendVariant) : Outcome
 
         /** The coroutine transformer does not apply to the host, which has no other way to be made. */
         class Declined(val reason: String) : Outcome {
@@ -251,7 +251,7 @@ internal class ReifiedSuspendStateMachine(
             continuation: JvmInternalName,
             built: KotlincCoroutineTransformer.Outcome.Built,
             clones: Map<JvmInternalName, ByteArray>,
-        ): ReifiedSuspendStateMachine {
+        ): ReifiedSuspendVariant {
             val access = AccessFlag.PUBLIC or AccessFlag.SYNTHETIC
             val isStatic = scan.isStatic || request.receiver != null
             val helper = Method(
@@ -261,7 +261,7 @@ internal class ReifiedSuspendStateMachine(
                 replayOf(built.helperClass, helperName),
             )
             val continuations = built.continuationClass?.let { mapOf(continuation to it) }.orEmpty()
-            return ReifiedSuspendStateMachine(
+            return ReifiedSuspendVariant(
                 helper,
                 { visitor -> forward(visitor, request, isStatic, helperName, helper.descriptor) },
                 continuations + clones,

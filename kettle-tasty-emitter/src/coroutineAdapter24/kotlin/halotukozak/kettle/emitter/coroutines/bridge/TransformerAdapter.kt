@@ -11,7 +11,7 @@ import org.jetbrains.org.objectweb.asm.tree.MethodNode
  * The adapter for the compiler lines 2.4 and 2.5, whose transformer has no tail-call switch and reports each state
  * machine it generates. It replaces the one in the bridge when one of those compilers is the one that runs.
  */
-internal object StateMachineAdapter {
+internal object TransformerAdapter {
     private const val SOURCE_LINE = 1
 
     @OptIn(CompilerConfiguration.Internals::class)

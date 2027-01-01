@@ -57,7 +57,9 @@ object CoroutineBridge {
             )
         }
         val continuation = ContinuationClass(shellName, helperOwner, helperName, layout)
-        val transformed = StateMachine(helperOwner, continuation).apply(prepared, layout).also { it.name = helperName }
+        val transformed = CoroutineTransform(helperOwner, continuation).apply(prepared, layout).also {
+            it.name = helperName
+        }
         return listOf(holderOf(transformed), continuation.generate())
     }
 

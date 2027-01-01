@@ -2,16 +2,14 @@ package halotukozak.kettle.emitter.coroutines.bridge
 
 import org.jetbrains.kotlin.codegen.ClassBuilder
 import org.jetbrains.kotlin.codegen.coroutines.CoroutineTransformerMethodVisitor
-import org.jetbrains.kotlin.codegen.state.JvmBackendConfig
-import org.jetbrains.kotlin.config.CompilerConfiguration
 import org.jetbrains.org.objectweb.asm.MethodVisitor
 import org.jetbrains.org.objectweb.asm.tree.MethodNode
 
 /**
- * The one place that constructs kotlinc's transformer, for the compiler lines 2.1 to 2.3. Another line, whose
- * constructor differs, gets an adapter of its own.
+ * The adapter for the compiler lines 1.9 and 2.0, whose transformer takes no compiler configuration. It replaces the
+ * one in the bridge when one of those compilers is the one that runs.
  */
-internal object StateMachineAdapter {
+internal object TransformerAdapter {
     private const val SOURCE_LINE = 1
 
     fun visitor(
@@ -35,7 +33,6 @@ internal object StateMachineAdapter {
         onMonitor,
         SOURCE_LINE,
         owner,
-        JvmBackendConfig(CompilerConfiguration()),
-        hasReceiver,
+        needDispatchReceiver = hasReceiver,
     )
 }

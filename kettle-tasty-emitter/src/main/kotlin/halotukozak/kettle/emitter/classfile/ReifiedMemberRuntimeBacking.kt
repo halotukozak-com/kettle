@@ -6,7 +6,7 @@ import halotukozak.kettle.emitter.asm.Opcode
 import halotukozak.kettle.emitter.asm.Type
 import halotukozak.kettle.emitter.classfile.DefaultForwarderRuntimeBacking.emitBody
 import halotukozak.kettle.emitter.coroutines.CoroutineTransformerSource
-import halotukozak.kettle.emitter.coroutines.ReifiedSuspendStateMachine
+import halotukozak.kettle.emitter.coroutines.ReifiedSuspendVariant
 import halotukozak.kettle.emitter.reified.ClassAccess
 import halotukozak.kettle.emitter.reified.ReifiedClassVariantRewriter
 import halotukozak.kettle.util.Descriptor
@@ -60,13 +60,13 @@ internal object ReifiedMemberRuntimeBacking {
         private fun member(forwarder: RuntimeBackingSpec.Forwarder) {
             val table = ClassMemberTable.read(rootBytes)
             val hostName = resolveHostName(table, forwarder) ?: return
-            val stateMachine = stateMachineOf(forwarder, hostName)
-            if (stateMachine is ReifiedSuspendStateMachine.Outcome.Built) {
-                add(forwarder, stateMachine.machine)
+            val reifiedVariant = variantOf(forwarder, hostName)
+            if (reifiedVariant is ReifiedSuspendVariant.Outcome.Built) {
+                add(forwarder, reifiedVariant.variant)
                 return
             }
-            if (stateMachine is ReifiedSuspendStateMachine.Outcome.Declined) {
-                refuse(hostName, stateMachine.refusal(hostName, forwarder.hostDescriptor))
+            if (reifiedVariant is ReifiedSuspendVariant.Outcome.Declined) {
+                refuse(hostName, reifiedVariant.refusal(hostName, forwarder.hostDescriptor))
                 return
             }
             val ops = rewrite(
@@ -84,13 +84,13 @@ internal object ReifiedMemberRuntimeBacking {
             }
         }
 
-        private fun stateMachineOf(
+        private fun variantOf(
             forwarder: RuntimeBackingSpec.Forwarder,
             hostName: NonEmptyString,
-        ): ReifiedSuspendStateMachine.Outcome? {
+        ): ReifiedSuspendVariant.Outcome? {
             if (!ReifiedClassVariantRewriter.endsInContinuation(hostName, forwarder.hostDescriptor)) return null
-            return ReifiedSuspendStateMachine.build(
-                ReifiedSuspendStateMachine.Request(
+            return ReifiedSuspendVariant.build(
+                ReifiedSuspendVariant.Request(
                     hostBytes = rootBytes,
                     hostOwner = spec.rootInternalName,
                     hostName = hostName,
@@ -106,11 +106,12 @@ internal object ReifiedMemberRuntimeBacking {
             )
         }
 
-        private fun add(forwarder: RuntimeBackingSpec.Forwarder, machine: ReifiedSuspendStateMachine) {
-            val helper = machine.helper
+        private fun add(forwarder: RuntimeBackingSpec.Forwarder, reifiedVariant: ReifiedSuspendVariant) {
+            val helper = reifiedVariant.helper
             methods += Added(helper.name, helper.descriptor, helper.access) { helper.body(this) }
-            methods += Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) { machine.variantBody(this) }
-            extraClasses.putAll(machine.extraClasses)
+            methods +=
+                Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) { reifiedVariant.variantBody(this) }
+            extraClasses.putAll(reifiedVariant.extraClasses)
         }
 
         /** The real name of the instance method [forwarder] replays, or null after recording why none matches. */
@@ -145,22 +146,22 @@ internal object ReifiedMemberRuntimeBacking {
             val bridge = NES("${forwarder.hostName}\$default")
             val bridgeDescriptor = DefaultForwarderRuntimeBacking.reifiedBridgeDescriptor(forwarder)
             if (bridge to bridgeDescriptor !in bridges) {
-                val machine = bridgeStateMachineOf(forwarder, bridge, bridgeDescriptor)
-                if (machine is ReifiedSuspendStateMachine.Outcome.Built) {
-                    val helper = machine.machine.helper
+                val reifiedVariant = bridgeVariantOf(forwarder, bridge, bridgeDescriptor)
+                if (reifiedVariant is ReifiedSuspendVariant.Outcome.Built) {
+                    val helper = reifiedVariant.variant.helper
                     methods += Added(helper.name, helper.descriptor, helper.access) { helper.body(this) }
                     methods += Added(bridge, bridgeDescriptor, AccessFlag.PUBLIC or AccessFlag.SYNTHETIC) {
-                        machine.machine.variantBody(this)
+                        reifiedVariant.variant.variantBody(this)
                     }
-                    extraClasses.putAll(machine.machine.extraClasses)
+                    extraClasses.putAll(reifiedVariant.variant.extraClasses)
                     bridges += bridge to bridgeDescriptor
                     methods += Added(forwarder.name, forwarder.descriptor, AccessFlag.PUBLIC) {
                         emitBody(forwarder, reifiedBridgeOwner = spec.rootInternalName)
                     }
                     return
                 }
-                if (machine is ReifiedSuspendStateMachine.Outcome.Declined) {
-                    refuse(forwarder.hostName, machine.refusal(bridge, forwarder.defaultMethodDescriptor))
+                if (reifiedVariant is ReifiedSuspendVariant.Outcome.Declined) {
+                    refuse(forwarder.hostName, reifiedVariant.refusal(bridge, forwarder.defaultMethodDescriptor))
                     return
                 }
                 val ops = rewrite(
@@ -183,14 +184,14 @@ internal object ReifiedMemberRuntimeBacking {
             }
         }
 
-        private fun bridgeStateMachineOf(
+        private fun bridgeVariantOf(
             forwarder: RuntimeBackingSpec.DefaultForwarder,
             bridge: NonEmptyString,
             bridgeDescriptor: Descriptor,
-        ): ReifiedSuspendStateMachine.Outcome? {
+        ): ReifiedSuspendVariant.Outcome? {
             if (!ReifiedClassVariantRewriter.endsInContinuation(bridge, forwarder.defaultMethodDescriptor)) return null
-            return ReifiedSuspendStateMachine.build(
-                ReifiedSuspendStateMachine.Request(
+            return ReifiedSuspendVariant.build(
+                ReifiedSuspendVariant.Request(
                     hostBytes = rootBytes,
                     hostOwner = spec.rootInternalName,
                     hostName = bridge,

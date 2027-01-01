@@ -48,14 +48,14 @@ class RealKtorTransformerTest {
     private fun classBytes(name: JvmInternalName): ByteArray? =
         javaClass.classLoader.getResourceAsStream("$name.class")?.use { it.readBytes() }
 
-    private fun machine(
+    private fun variantOf(
         owner: JvmInternalName,
         name: String,
         hostDescriptor: String,
         variantDescriptor: String,
         receiver: ((MethodVisitor) -> Unit)?,
-    ): ReifiedSuspendStateMachine {
-        val request = ReifiedSuspendStateMachine.Request(
+    ): ReifiedSuspendVariant {
+        val request = ReifiedSuspendVariant.Request(
             hostBytes = classBytes(owner) ?: error("no bytes for $owner"),
             hostOwner = owner,
             hostName = NES(name),
@@ -68,23 +68,25 @@ class RealKtorTransformerTest {
             receiver = receiver,
             inputClassBytes = ::classBytes,
         )
-        return when (val outcome = ReifiedSuspendStateMachine.build(request, source)) {
-            is ReifiedSuspendStateMachine.Outcome.Built -> outcome.machine
-            is ReifiedSuspendStateMachine.Outcome.Declined -> error("declined: ${outcome.reason}")
+        return when (val outcome = ReifiedSuspendVariant.build(request, source)) {
+            is ReifiedSuspendVariant.Outcome.Built -> outcome.variant
+            is ReifiedSuspendVariant.Outcome.Declined -> error("declined: ${outcome.reason}")
         }
     }
 
     private fun load(
-        machine: ReifiedSuspendStateMachine,
+        suspendVariant: ReifiedSuspendVariant,
         name: String,
         variantDescriptor: String
     ): Class<*> {
         val bytes = ClassFileEditor.moduleClass(facade, []) {
             field(NES("receiver"), Descriptor("L$statement;"), AccessFlag.PUBLIC)
-            method(machine.helper.name, machine.helper.descriptor, machine.helper.access) { machine.helper.body(this) }
-            method(NES(name), Descriptor(variantDescriptor), AccessFlag.PUBLIC) { machine.variantBody(this) }
+            method(suspendVariant.helper.name, suspendVariant.helper.descriptor, suspendVariant.helper.access) {
+                suspendVariant.helper.body(this)
+            }
+            method(NES(name), Descriptor(variantDescriptor), AccessFlag.PUBLIC) { suspendVariant.variantBody(this) }
         }
-        val classes = machine.extraClasses.mapKeys { it.key.toString() } + (facade.toString() to bytes)
+        val classes = suspendVariant.extraClasses.mapKeys { it.key.toString() } + (facade.toString() to bytes)
         val loader = InMemoryClassLoader(*classes.toList().toTypedArray(), parent = javaClass.classLoader)
         classes.forEach { (className, classBytes) -> verify(className, classBytes, loader) }
         return loader.loadClass(facade.toString().replace('/', '.'))
@@ -105,7 +107,11 @@ class RealKtorTransformerTest {
             visitor.visitVarInsn(Opcode.ALOAD, 0)
             visitor.visitFieldInsn(Opcode.GETFIELD, facade, NES("receiver"), Descriptor("L$statement;"))
         }
-        return load(machine(statement, "body", hostDescriptor, variantDescriptor, receiver), "body", variantDescriptor)
+        return load(
+            variantOf(statement, "body", hostDescriptor, variantDescriptor, receiver),
+            "body",
+            variantDescriptor,
+        )
     }
 
     private suspend fun Class<*>.invokeBody(http: HttpStatement, vararg leading: Any?): Any? {
@@ -169,7 +175,7 @@ class RealKtorTransformerTest {
             for (name in listOf("respondWithType", "respondNullable")) {
                 withClue(name) {
                     load(
-                        machine(responseFunctions, name, hostDescriptor, variantDescriptor, null),
+                        variantOf(responseFunctions, name, hostDescriptor, variantDescriptor, null),
                         name,
                         variantDescriptor,
                     ).shouldBeInstanceOf<Class<*>>()

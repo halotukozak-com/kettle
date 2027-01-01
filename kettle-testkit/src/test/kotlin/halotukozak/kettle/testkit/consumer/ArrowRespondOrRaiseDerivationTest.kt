@@ -52,10 +52,10 @@ class ArrowRespondOrRaiseDerivationTest {
             zip.getBytes("arrow/raise/ktor/server/response/RespondOrRaise\$package\$.class").shouldNotBeNull()
         }
         val descriptors = kTypeDescriptors(facade)
-        val stateMachines = descriptors.keys.filter {
+        val transformedHelpers = descriptors.keys.filter {
             it.startsWith("respondOrRaise\$ktype\$") && it.endsWith("\$kettleState")
         }
-        stateMachines.size shouldEqual 2
+        transformedHelpers.size shouldEqual 2
         descriptors.getValue("respondOrRaise\$default").size shouldEqual 2
     }
 

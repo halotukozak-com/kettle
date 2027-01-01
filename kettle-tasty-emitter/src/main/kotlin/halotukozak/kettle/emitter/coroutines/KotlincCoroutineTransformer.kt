@@ -108,7 +108,7 @@ internal class KotlincCoroutineTransformer private constructor(
         private const val BRIDGE_RESOURCES = "halotukozak/kettle/emitter/coroutines/bridge-classes"
         private const val BRIDGE_PACKAGE = "halotukozak.kettle.emitter.coroutines.bridge"
         private const val BRIDGE_ENTRY = "$BRIDGE_PACKAGE.CoroutineBridge"
-        private const val ADAPTER = "$BRIDGE_PACKAGE.StateMachineAdapter"
+        private const val ADAPTER = "$BRIDGE_PACKAGE.TransformerAdapter"
 
         /**
          * A transformer over [compilerJar] of [line], with [runtimeJars] (the Kotlin standard library and whatever
