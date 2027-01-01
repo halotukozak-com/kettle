@@ -136,8 +136,7 @@ internal object ValueClassRuntimeBacking {
             target.methodDescriptor,
             false,
         )
-        with(ValueClassMemberBridgeRuntimeBacking) { emitBridgedReturn(bridge) }
-        visitInsn(Type.getReturnType(bridge.descriptor).getOpcode(Opcode.IRETURN))
+        with(ValueClassMemberBridgeRuntimeBacking) { emitBridgedReturnAndReturn(bridge) }
     }
 
     /** The body of a companion forwarder for a default-argument overload: box the receiver, call the root's method. */
