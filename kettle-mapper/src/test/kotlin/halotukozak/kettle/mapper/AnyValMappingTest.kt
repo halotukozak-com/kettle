@@ -231,7 +231,7 @@ class AnyValMappingTest {
     }
 
     @Test
-    fun `a member of the class that holds a nullable value class over a primitive not derived as AnyVal is refused`() {
+    fun `a member of the class that holds a nullable value class over a primitive not derived as AnyVal is derived`() {
         val other = KTypeRef(
             NES("kotlin.time"),
             NES("Duration"),
@@ -243,7 +243,60 @@ class AnyValMappingTest {
             ON,
             [percentClass(functions = [fn("holdsOther", params = [KValueParam(NES("o"), other)])])],
         )
-        result.diagnostics.shouldHaveDiagnosticContaining("kettle.sample.Percent.holdsOther", "not supported yet")
+        result.diagnostics.shouldBeEmpty()
+    }
+
+    @Test
+    fun `a member of the class that takes a kotlin Result is derived and a nullable or property one is refused`() {
+        val plain = KTypeRef(NES("kotlin"), NES("Result"), isValueClass = true, typeArguments = [KTypeRef.INT])
+        val derived = map(
+            ON,
+            [percentClass(functions = [fn("holdsResult", params = [KValueParam(NES("r"), plain)])])],
+        )
+        derived.diagnostics.shouldBeEmpty()
+        val refused = map(
+            ON,
+            [
+                percentClass(
+                    functions = [
+                        fn("holdsNullable", params = [KValueParam(NES("r"), plain.copy(isNullable = true))]),
+                        fn("load", returnType = plain, isSuspend = true),
+                    ],
+                ).copy(
+                    properties = [
+                        KPropertyDecl(NES("value"), KTypeRef.INT),
+                        KPropertyDecl(NES("outcome"), plain),
+                    ],
+                ),
+            ],
+        )
+        refused.diagnostics.shouldHaveDiagnosticContaining("Percent.holdsNullable", "a nullable kotlin.Result")
+        refused.diagnostics.shouldHaveDiagnosticContaining("Percent.load", "a suspend member holding a kotlin.Result")
+        refused.diagnostics.shouldHaveDiagnosticContaining("Percent.outcome", "a property of type kotlin.Result")
+    }
+
+    @Test
+    fun `a var of the class typed by a value class not derived as AnyVal bridges its setter`() {
+        val other = KTypeRef(SAMPLE, NES("Other"), isValueClass = true, valueClassUnderlying = KTypeRef.STRING)
+        val result = map(
+            ON,
+            [
+                percentClass().copy(
+                    properties = [
+                        KPropertyDecl(NES("value"), KTypeRef.INT),
+                        KPropertyDecl(NES("other"), other, isMutable = true),
+                    ],
+                ),
+            ],
+        )
+        result.diagnostics.shouldBeEmpty()
+        val setter = result.units
+            .single { it.unit.classDef?.simpleName == NES("Percent") }
+            .unit.classDef
+            .shouldNotBeNull()
+            .methods
+            .single { it.name == NES("other_=") }
+        setter.directBridgeParamIndices shouldEqual setOf(0)
     }
 
     @Test
