@@ -1,0 +1,11 @@
+kettle.sample.Gauge.bump
+interface member with a body
+value class derived as a Scala AnyVal class
+
+kettle.sample.Gauge.spread
+interface member with a body
+value class derived as a Scala AnyVal class
+
+kettle.sample.Gauge.later
+interface member with a body
+value class derived as a Scala AnyVal class
