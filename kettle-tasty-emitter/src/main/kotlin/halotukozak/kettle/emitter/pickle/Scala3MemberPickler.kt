@@ -117,6 +117,7 @@ internal class Scala3MemberPickler(
         val methodTypeParamLabels = def.typeParams.associate { it.name to "defdef$scopeId:${it.name}" }
 
         val typeParamsAfterReceiver = typeClauseFollowsReceiver && def.typeParamsCanFollowReceiver()
+        val reifiedAfterReceiver = typeClauseFollowsReceiver && def.reifiedParamsCanFollowReceiver()
         val curriedBody = pickleInlineTwin(
             def,
             owner,
@@ -127,7 +128,7 @@ internal class Scala3MemberPickler(
         )
 
         val clauses = curriedBody?.clauses
-            ?: pickleParamClauses(def, owner, methodTypeParamLabels, typeParamsAfterReceiver)
+            ?: pickleParamClauses(def, owner, methodTypeParamLabels, typeParamsAfterReceiver || reifiedAfterReceiver)
 
         val rhs = curriedBody?.rhs ?: pickleDefDefRhsPlaceholder(def.isAbstract)
 
@@ -138,11 +139,14 @@ internal class Scala3MemberPickler(
         // final offset with no separate offset bookkeeping here.
         val typeParams = pickleMethodTypeParams(def.typeParams, owner, methodTypeParamLabels)
         val receiverEnd = if (curriedBody == null) RECEIVER_CLAUSE_END else 1
-        val typeAndParamClauses = if (typeParamsAfterReceiver) {
-            clausesWithTypeClauseAfterReceiver(typeParams, clauses, receiverEnd)
-        } else {
-            typeParams + clauses
-        }
+        val typeAndParamClauses = typeAndParamClauses(
+            def,
+            typeParams,
+            clauses,
+            receiverEnd,
+            typeParamsAfterReceiver,
+            reifiedAfterReceiver,
+        )
 
         val jvmName = if (def.usingLast) usingLastJvmName(targetName ?: def.name.toString()) else targetName
 
@@ -1198,6 +1202,36 @@ internal class Scala3MemberPickler(
         receiverEnd: Int,
     ): List<Picked> = clauses.take(receiverEnd) + typeParams + clauses.drop(receiverEnd)
 
+    private fun typeAndParamClauses(
+        def: Scala3DefDef,
+        typeParams: List<Picked>,
+        clauses: List<Picked>,
+        receiverEnd: Int,
+        typeParamsAfterReceiver: Boolean,
+        reifiedAfterReceiver: Boolean,
+    ): List<Picked> = when {
+        typeParamsAfterReceiver -> clausesWithTypeClauseAfterReceiver(typeParams, clauses, receiverEnd)
+        reifiedAfterReceiver -> clausesWithReifiedAfterReceiver(def, typeParams, clauses, receiverEnd)
+        else -> typeParams + clauses
+    }
+
+    /**
+     * `def f[T](self: T)[R](p: P)`: the receiver's own type parameters lead, the reified ones sit right after the
+     * receiver clause, so `recv.f[R](p)` names the reified one.
+     */
+    private fun clausesWithReifiedAfterReceiver(
+        def: Scala3DefDef,
+        typeParams: List<Picked>,
+        clauses: List<Picked>,
+        receiverEnd: Int,
+    ): List<Picked> {
+        val [reified, leading] = def.typeParams.zip(typeParams).partition { [param, _] ->
+            param.name in def.reifiedClassParams
+        }
+        return leading.map { it.second } +
+            clausesWithTypeClauseAfterReceiver(reified.map { it.second }, clauses, receiverEnd)
+    }
+
     /** A forwarder's receiver clause. No split follows it when the type clause does. */
     private fun receiverParamClauses(
         receiver: Picked,
@@ -1384,7 +1418,10 @@ private const val RECEIVER_CLAUSE_END = 3
  * has none there. The flat method of a captured-type twin is called by that twin, so it keeps the twin's layout.
  */
 internal fun namesWithLeadingTypeClause(overloads: List<Scala3DefDef>): Set<NonEmptyString> {
-    val leading = overloads.filterNot { it.typeParamsCanFollowReceiver() }.mapTo(mutableSetOf()) { it.name }
+    val mixed = overloads.groupBy { it.name }.filterValues { group ->
+        !group.all { it.typeParamsCanFollowReceiver() } && !group.all { it.reifiedParamsCanFollowReceiver() }
+    }
+    val leading = mixed.keys
     val flatSiblings = overloads.mapNotNull { def ->
         (def.synthesis as? Scala3CapturedSuperclassInline)?.flatName?.takeIf { def.name in leading }
             ?: (def.synthesis as? Scala3KTypeInline)?.flatName?.takeIf { def.name in leading }
@@ -1401,6 +1438,20 @@ private fun Scala3DefDef.typeParamsCanFollowReceiver(): Boolean {
     if (typeParams.isEmpty() || (!usingLast && contextParams.isNotEmpty())) return false
     val names = typeParams.mapTo(mutableSetOf()) { it.name }
     return !receiver.type.mentionsTypeParam(names)
+}
+
+/**
+ * True for a plain reified extension whose receiver mentions some type parameters but none of the reified ones:
+ * the receiver's type parameters lead, the reified ones follow the receiver, as Scala's
+ * `extension [T](recv: T) def f[R: ClassTag](p)`, so `recv.f[R](p)` names the reified one and `T` is inferred.
+ */
+private fun Scala3DefDef.reifiedParamsCanFollowReceiver(): Boolean {
+    val receiver = receiverParam ?: return false
+    if (synthesis != null || reifiedClassParams.isEmpty() || (!usingLast && contextParams.isNotEmpty())) return false
+    val reified = reifiedClassParams.toSet()
+    val receiverParams = typeParams.mapTo(mutableSetOf()) { it.name } - reified
+    return receiverParams.isNotEmpty() && reified.all { name -> typeParams.any { it.name == name } } &&
+        !receiver.type.mentionsTypeParam(reified)
 }
 
 private fun Scala3TypeRef.mentionsTypeParam(names: Set<NonEmptyString>): Boolean = when (this) {
