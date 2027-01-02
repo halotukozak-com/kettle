@@ -1441,14 +1441,14 @@ private fun Scala3DefDef.typeParamsCanFollowReceiver(): Boolean {
 }
 
 /**
- * True for a plain reified extension whose receiver mentions some type parameters but none of the reified ones:
+ * True for a plain reified extension whose receiver is a bare non-reified type parameter (`T.f`):
  * the receiver's type parameters lead, the reified ones follow the receiver, as Scala's
  * `extension [T](recv: T) def f[R: ClassTag](p)`, so `recv.f[R](p)` names the reified one and `T` is inferred.
  */
 private fun Scala3DefDef.reifiedParamsCanFollowReceiver(): Boolean {
     val receiver = receiverParam ?: return false
     if (synthesis != null || reifiedClassParams.isEmpty() || (!usingLast && contextParams.isNotEmpty())) return false
-    if (typeParamsCanFollowReceiver()) return false
+    if (typeParamsCanFollowReceiver() || !receiver.type.isTypeParamRef) return false
     val reified = reifiedClassParams.toSet()
     val leading = typeParams.filter { it.name !in reified }
     return leading.isNotEmpty() && !receiver.type.mentionsTypeParam(reified) &&
